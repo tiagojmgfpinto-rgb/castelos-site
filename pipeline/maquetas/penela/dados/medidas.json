@@ -6,6 +6,10 @@
   "chao_castelejo": 300.8
  },
  "picos_castelejo_tirados": 59,
+ "rocha_pano_poente": {
+  "comprimento_m": 41.1,
+  "pe_torreao_3": 278.5
+ },
  "rochedo_castelejo": {
   "alvenaria_sobre_a_rocha": [
    2.2,
@@ -46,15 +50,15 @@
   },
   "rocha": {
    "area_m2": 1523.1,
-   "triangulos": 3566
+   "triangulos": 3569
   },
   "relva": {
    "area_m2": 4577.0,
-   "triangulos": 11197
+   "triangulos": 11248
   },
   "erva": {
    "area_m2": 24255.2,
-   "triangulos": 59396
+   "triangulos": 59394
   },
   "mato": {
    "area_m2": 28605.5,
@@ -134,10 +138,10 @@
  "rocha_poente": {
   "pano_poente_e_sul": {
    "altura": [
-    2.9,
+    0.7,
     7.8
    ],
-   "comprimento": 35.9
+   "comprimento": 40.7
   }
  },
  "castelejo": {

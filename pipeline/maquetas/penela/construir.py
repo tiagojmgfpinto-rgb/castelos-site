@@ -22,6 +22,8 @@ import bpy  # noqa: I001 (o bpy tem de vir antes do bmesh)
 import bmesh
 import numpy as np
 import shapely
+import shapely.ops  # noqa: E402
+import shapely.geometry.polygon  # noqa: E402
 from scipy import ndimage as ndi
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # pipeline/, para o kit comum
@@ -288,10 +290,19 @@ def construir_terreno():
         pts_ = shapely.points(px, py)
         d_ = shapely.distance(ln_, pts_)
         sp = shapely.line_locate_point(ln_, pts_)
-        fora_q = ~shapely.contains_xy(PERIM_POLY, px, py) & (sp > 0.2) & (sp < sl_[-1] - 0.2) & (d_ < 9.0)
+        # lado de fora pela própria linha da face (arranjo da revisão 2): o PERIM_POLY é a linha do OSM e o pano, encostado
+        # à crista do MDS, chega a estar 1 m para fora dele; o chão entre os dois ficava alto e fazia uma falésia de 1 m
+        # de largo à frente da rocha (a faixa esverdeada e a cunha ocre da V03). Por baixo do pano (até 0,9 m para
+        # dentro da face) também baixa: a falésia que sobra fica escondida dentro da alvenaria e atrás da rocha.
+        pa_ = np.array([ln_.interpolate(t_).coords[0] for t_ in np.clip(sp - 0.2, 0, None)])
+        pb_ = np.array([ln_.interpolate(t_).coords[0] for t_ in np.clip(sp + 0.2, None, sl_[-1])])
+        pr_ = np.array([ln_.interpolate(t_).coords[0] for t_ in sp])
+        lado = (pb_[:, 0] - pa_[:, 0]) * (py - pr_[:, 1]) - (pb_[:, 1] - pa_[:, 1]) * (px - pr_[:, 0])
+        fora_q = ((lado < 0) | (d_ < 0.9)) & (sp > 0.2) & (sp < sl_[-1] - 0.2) & (d_ < 9.0)
         zr_ = np.interp(sp, sl_, tr["zrua"])
         cap = np.where(d_ < 1.6, zr_ - 0.4, zr_ + 0.05 * (d_ - 1.6)) + 4.0 * np.clip(d_ - 7.0, 0, None)
-        torre_ = shapely.union_all([shapely.Polygon(b_) for b_ in torres.values()])
+        # o 3.º torreão assenta na escarpa (arranjo da revisão 2): o chão baixa também à volta dele
+        torre_ = shapely.union_all([shapely.Polygon(b_) for k_, b_ in torres.items() if k_ != "torreao_poente_3"])
         w_ = np.clip((shapely.distance(torre_, pts_) - 0.8) / 1.5, 0, 1) * np.clip(np.minimum(sp, sl_[-1] - sp) / 1.0, 0, 1)
         zq = Z[jj]
         Z[jj] = np.where(fora_q, zq - w_ * np.clip(zq - cap, 0, None), zq)
@@ -1651,7 +1662,10 @@ def preparar_rocha_poente():
     de fora do pano (a mesma do perfil), a cota do pé da alvenaria (fora) e a da rua (percentil 30 do MDT de 2,5 a
     7 m da face). O terreno baixa até à rua nessa faixa (construir_terreno) e a rocha é uma malha à parte."""
     partes = []
-    for nome, filtro in (("pano_poente", lambda p_: p_[:, 1] < -22.5), ("pano_sul", None)):
+    # arranjo da revisão 2 (G05): a escarpa começa logo a sul do 2.º torreão (antes só a sul do 3.º, e o MDT em
+    # rampa entre os dois ficava como picos e uma cunha ocre encostada ao 3.º)
+    y_t2 = float(np.min(torres["torreao_poente_2"][:, 1]))
+    for nome, filtro in (("pano_poente", lambda p_: p_[:, 1] < y_t2 - 0.3), ("pano_sul", None)):
         lin_, topo_, fora_, _ = perfil(SECTORES[nome], MUR["espessura"])
         ext_ = desvio(lin_, -MUR["espessura"] / 2)
         sl_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ext_, axis=0), axis=1))])
@@ -1665,6 +1679,33 @@ def preparar_rocha_poente():
     f2 = np.concatenate([p_[1] for p_ in partes])
     keep = np.concatenate([[True], np.linalg.norm(np.diff(e2, axis=0), axis=1) > 0.05])
     e2, f2 = e2[keep], f2[keep]
+    # a escarpa contorna o 3.º torreão (foto V03: a torre assenta na mesma rocha); a linha passa a ser o contorno de
+    # fora do pano mais a torre, e o topo da rocha ao pé da torre é o pé dela (o mesmo da construção das torres)
+    t3 = torres["torreao_poente_3"]
+    t3 = t3 if area(t3) > 0 else t3[::-1]
+    pe_t3 = float(np.min(cota(*densificar(desvio(t3, -1.0, True), 1.0, True).T)))
+    faixa = shapely.Polygon(np.vstack([e2, desvio(e2, MUR["espessura"])[::-1]])).buffer(0)
+    P3 = shapely.geometry.polygon.orient(shapely.union_all([faixa, shapely.Polygon(t3).buffer(0)]), 1)
+    if P3.geom_type != "Polygon":
+        P3 = shapely.geometry.polygon.orient(max(P3.geoms, key=lambda g_: g_.area), 1)
+    anel = shapely.LineString(P3.exterior.coords)
+    s0_, s1_ = anel.project(shapely.Point(e2[0])), anel.project(shapely.Point(e2[-1]))
+    if s1_ > s0_:
+        arco_ = shapely.ops.substring(anel, s0_, s1_)
+        cc = np.array(arco_.coords)
+    else:
+        cc = np.vstack([np.array(shapely.ops.substring(anel, s0_, anel.length).coords),
+                        np.array(shapely.ops.substring(anel, 0, s1_).coords)[1:]])
+    arco_ = shapely.LineString(cc)
+    ss3 = np.arange(0, arco_.length, 0.4)
+    e3 = np.array([arco_.interpolate(t_).coords[0] for t_ in ss3])
+    # topo: o pé do pano no ponto da linha antiga mais perto; junto à torre, o pé dela
+    j_ = np.argmin(np.linalg.norm(e3[:, None, :] - e2[None, :, :], axis=2), axis=1)
+    f3 = f2[j_]
+    na_t3 = shapely.distance(shapely.Polygon(t3), shapely.points(e3)) < 0.3
+    f3 = np.where(na_t3, pe_t3, f3)
+    e2, f2 = e3, mediana_movel(f3, 3)
+    MEDIDAS["rocha_pano_poente"] = {"comprimento_m": round(float(arco_.length), 1), "pe_torreao_3": round(pe_t3 + ZREF, 2)}
     n2 = e2 - desvio(e2, 1.0)  # para fora (a direita da linha é o exterior)
     n2 = n2 / np.linalg.norm(n2, axis=1)[:, None]
     ker = np.ones(5) / 5
