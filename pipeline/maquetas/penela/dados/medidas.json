@@ -27,8 +27,8 @@
    "triangulos": 16636
   },
   "calcada": {
-   "area_m2": 2188.2,
-   "triangulos": 4886
+   "area_m2": 2326.8,
+   "triangulos": 5176
   },
   "lajeado": {
    "area_m2": 337.5,
@@ -36,33 +36,33 @@
   },
   "saibro": {
    "area_m2": 1840.1,
-   "triangulos": 4940
+   "triangulos": 4945
   },
   "terra": {
    "area_m2": 701.7,
    "triangulos": 2961
   },
   "rocha": {
-   "area_m2": 1183.8,
-   "triangulos": 2481
+   "area_m2": 1523.1,
+   "triangulos": 3319
   },
   "relva": {
-   "area_m2": 4867.2,
-   "triangulos": 11528
+   "area_m2": 4577.0,
+   "triangulos": 11184
   },
   "erva": {
-   "area_m2": 24418.2,
-   "triangulos": 59639
+   "area_m2": 24259.1,
+   "triangulos": 59377
   },
   "mato": {
-   "area_m2": 28634.2,
-   "triangulos": 63559
+   "area_m2": 28605.5,
+   "triangulos": 63503
   }
  },
  "pano_norte": {
   "topo": [
    291.5,
-   297.9
+   297.7
   ],
   "altura_exterior": [
    7.0,
@@ -70,7 +70,7 @@
   ],
   "acima_do_chao_interior": [
    1.2,
-   2.9
+   2.8
   ]
  },
  "pano_noroeste": {
@@ -125,7 +125,7 @@
    10.6
   ],
   "acima_do_chao_interior": [
-   1.6,
+   1.2,
    9.0
   ]
  },
@@ -143,6 +143,12 @@
    1.9,
    4.9
   ]
+ },
+ "castelejo_interior": {
+  "escada_degraus": 8,
+  "escada_espelho": 0.2,
+  "portal_soleira": 300.7,
+  "guardas_prumos": 29
  },
  "escada_castelejo": {
   "degraus": 17,
@@ -237,6 +243,11 @@
   ],
   "comprimento": 26.0
  },
+ "terreiro": {
+  "trabucos": 3,
+  "passadico_m": 17.9,
+  "vedacao_postes": 17
+ },
  "vila": {
   "edificios": 60,
   "do_osm": 28,
@@ -245,10 +256,11 @@
  },
  "ciprestes": 3,
  "vegetacao": {
-  "arvores": 558,
-  "encolhidas": 19,
-  "retiradas": 81
+  "arvores": 557,
+  "encolhidas": 18,
+  "retiradas": 82
  },
+ "sujidade_faces": 69804,
  "texturas_foto": {
   "cliff_side": {
    "titulo": "Cliff Side",
