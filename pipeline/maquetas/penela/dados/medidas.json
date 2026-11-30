@@ -5,6 +5,7 @@
   "celulas_subidas": 2084,
   "chao_castelejo": 300.8
  },
+ "picos_castelejo_tirados": 59,
  "rochedo_castelejo": {
   "alvenaria_sobre_a_rocha": [
    2.2,
@@ -12,11 +13,11 @@
   ],
   "rocha_topo": [
    299.6,
-   302.7
+   302.8
   ],
   "rocha_altura": [
    6.0,
-   13.4
+   13.9
   ],
   "degraus": 7,
   "degrau_alto": 0.4
@@ -36,41 +37,41 @@
   },
   "saibro": {
    "area_m2": 1840.1,
-   "triangulos": 4945
+   "triangulos": 4985
   },
   "terra": {
    "area_m2": 701.7,
-   "triangulos": 2961
+   "triangulos": 2945
   },
   "rocha": {
    "area_m2": 1523.1,
-   "triangulos": 3319
+   "triangulos": 3530
   },
   "relva": {
    "area_m2": 4577.0,
-   "triangulos": 11184
+   "triangulos": 11194
   },
   "erva": {
    "area_m2": 24259.1,
-   "triangulos": 59377
+   "triangulos": 59357
   },
   "mato": {
    "area_m2": 28605.5,
-   "triangulos": 63503
+   "triangulos": 63535
   }
  },
  "pano_norte": {
   "topo": [
    291.5,
-   297.7
+   304.4
   ],
   "altura_exterior": [
    7.0,
-   10.5
+   10.7
   ],
   "acima_do_chao_interior": [
    1.2,
-   2.8
+   3.4
   ]
  },
  "pano_noroeste": {
@@ -129,6 +130,15 @@
    9.0
   ]
  },
+ "rocha_poente": {
+  "pano_poente_e_sul": {
+   "altura": [
+    2.9,
+    7.8
+   ],
+   "comprimento": 35.9
+  }
+ },
  "castelejo": {
   "topo": [
    304.1,
@@ -136,7 +146,7 @@
   ],
   "chao_interior": 300.4,
   "altura_exterior": [
-   2.9,
+   2.7,
    4.5
   ],
   "acima_do_chao_interior": [
@@ -256,11 +266,11 @@
  },
  "ciprestes": 3,
  "vegetacao": {
-  "arvores": 557,
+  "arvores": 558,
   "encolhidas": 18,
-  "retiradas": 82
+  "retiradas": 81
  },
- "sujidade_faces": 69804,
+ "sujidade_faces": 71555,
  "texturas_foto": {
   "cliff_side": {
    "titulo": "Cliff Side",

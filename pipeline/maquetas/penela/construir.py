@@ -263,6 +263,23 @@ def construir_terreno():
     xs = np.linspace(-RAIO, RAIO, n)
     X, Y = np.meshgrid(xs, xs)
     Z = cota(X, Y)
+    # faixa da rocha do pano poente (volta 2, G05): o chão baixa até à cota da rua, a rocha é malha à parte
+    for tr in ROCHA_POENTE:
+        ln_ = shapely.LineString(tr["e"])
+        sl_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(tr["e"], axis=0), axis=1))])
+        x0, y0, x1, y1 = ln_.buffer(9.0).bounds
+        jj = (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1)
+        px, py = X[jj], Y[jj]
+        pts_ = shapely.points(px, py)
+        d_ = shapely.distance(ln_, pts_)
+        sp = shapely.line_locate_point(ln_, pts_)
+        fora_q = ~shapely.contains_xy(PERIM_POLY, px, py) & (sp > 0.2) & (sp < sl_[-1] - 0.2) & (d_ < 9.0)
+        zr_ = np.interp(sp, sl_, tr["zrua"])
+        cap = np.where(d_ < 1.6, zr_ - 0.4, zr_ + 0.05 * (d_ - 1.6)) + 4.0 * np.clip(d_ - 7.0, 0, None)
+        torre_ = shapely.union_all([shapely.Polygon(b_) for b_ in torres.values()])
+        w_ = np.clip((shapely.distance(torre_, pts_) - 0.8) / 1.5, 0, 1) * np.clip(np.minimum(sp, sl_[-1] - sp) / 1.0, 0, 1)
+        zq = Z[jj]
+        Z[jj] = np.where(fora_q, zq - w_ * np.clip(zq - cap, 0, None), zq)
     # o chão da Porta da Vila fica por cima do terreno em toda a passagem (o MDT sobe para a direita)
     S_, D_ = pv_sd(X, Y)
     tun = (np.abs(S_) < PV["vao"] / 2 + 1.0) & (D_ > PV["d0"] - 1.2) & (D_ < PV["d1"] + 1.2)
@@ -526,7 +543,7 @@ def ajustar(linha, fechada=False, maximo=4.5):
     return linha + nrm * d[:, None], d
 
 
-def muralha(m, linha, esp, topo, fora, dentro_, fechada=False, ameias=True, mat=0, mat_capa=None):
+def muralha(m, linha, esp, topo, fora, dentro_, fechada=False, ameias=True, mat=0, mat_capa=None, margem_fim=None):
     """Pano de muralha ao longo da linha central (o exterior fica à direita), com o topo
     medido vértice a vértice. Os panos descem 1,5 m abaixo do terreno para não ficarem no ar."""
     adarve = topo - (PARAPEITO + MERLAO["altura"] if ameias else PARAPEITO)
@@ -554,13 +571,16 @@ def muralha(m, linha, esp, topo, fora, dentro_, fechada=False, ameias=True, mat=
         q = [ext[i], ext[j], par_int[j], par_int[i]]
         m.prisma(q, [a[i], a[j], a[j], a[i]], [a[i] + PARAPEITO, a[j] + PARAPEITO, a[j] + PARAPEITO, a[i] + PARAPEITO], mat)
     if ameias:
-        ameias_ao_longo(m, desvio(linha, -esp / 2 + 0.3, fechada), a + PARAPEITO, fechada, mat, mat_capa=mat_capa)
+        ameias_ao_longo(m, desvio(linha, -esp / 2 + 0.3, fechada), a + PARAPEITO, fechada, mat, mat_capa=mat_capa,
+                        margem_fim=margem_fim)
     return adarve
 
 
-def ameias_ao_longo(m, linha, z, fechada=False, mat=0, prof=0.6, mat_capa=None):
+def ameias_ao_longo(m, linha, z, fechada=False, mat=0, prof=0.6, mat_capa=None, margem_fim=None):
     """Merlões ao longo de uma polilinha; z é a cota do parapeito (escalar ou por vértice).
-    O ritmo segue o pano todo, não cada segmento, para a linha densificada não mudar o desenho."""
+    O ritmo segue o pano todo, não cada segmento, para a linha densificada não mudar o desenho.
+    margem_fim: o ritmo fica preso ao fim da linha (o último merlão acaba a margem_fim dele), para um pano cujo
+    começo muda (aparado no rochedo) não mexer nas ameias já aprovadas."""
     pts = np.vstack([linha, linha[:1]]) if fechada else linha
     zs = np.full(len(pts), z) if np.ndim(z) == 0 else (np.append(z, z[:1]) if fechada else np.asarray(z))
     passo = MERLAO["largura"] + MERLAO["intervalo"]
@@ -569,8 +589,11 @@ def ameias_ao_longo(m, linha, z, fechada=False, mat=0, prof=0.6, mat_capa=None):
     L = acum[-1]
     k = max(1, int((L + MERLAO["intervalo"]) // passo))
     sobra = L - (k * passo - MERLAO["intervalo"])
-    for i in range(k):
-        s = sobra / 2 + i * passo + MERLAO["largura"] / 2
+    centros = [sobra / 2 + i * passo + MERLAO["largura"] / 2 for i in range(k)]
+    if margem_fim is not None:
+        k = int((L - margem_fim + MERLAO["intervalo"]) // passo)
+        centros = [L - margem_fim - MERLAO["largura"] / 2 - i * passo for i in range(k)][::-1]
+    for s in centros:
         j = min(int(np.searchsorted(acum, s)) - 1, len(seg) - 1)
         j = max(j, 0)
         t = (s - acum[j]) / max(seg[j], 1e-9)
@@ -1118,7 +1141,10 @@ def rochedo_castelejo():
     sl_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fl, axis=0), axis=1))])
     L_ = sl_[-1]
     s_bico = sl_[int(np.argmin(lin[:, 1]))]
-    s_pen = (s_bico - 4.0) % L_
+    # volta 2 (nota do coordenador, V05/H15): a fenda vertical fica a 1,4 m do bico para poente; à esquerda dela
+    # (poente) a face é vertical em bancadas, à direita (nascente) é o penedo único, centrado 3 m para lá da fenda
+    s_fenda = (s_bico - 1.4) % L_
+    s_pen = (s_fenda + 3.0) % L_
 
     def junto_penedo(s_, larg=3.5):
         dd = np.abs(s_ - s_pen)
@@ -1141,40 +1167,44 @@ def rochedo_castelejo():
     # chão por fora: o mais baixo do MDT entre 1,2 e 4 m da linha
     g = np.min([cota(*(lf + nr * r).T) for r in np.arange(1.2, 4.01, 0.4)], axis=0)
     H = np.clip(ztop_f - g, 0, None)
-    # a rocha sai 1 a 2,4 m para fora da linha do muro (ponto de controlo: a massa avança sobre o pé)
-    B = np.clip(0.8 + 0.15 * H, 1.0, 2.4)
+    # volta 2 (revisão 1, item 1; nota do coordenador): a massa segue a pegada do muro. A face exterior do muro está a
+    # 0,9 m da linha; a rocha sai só 0,1 a 0,4 m dela, com bancadas horizontais de 0,6 a 1,2 m que se debruçam (balanços)
+    # e poucas fendas, e só o penedo sul-poente (H15) sai 1,3 m mais, redondo, com uma fenda vertical a separá-lo
     pen = junto_penedo(ss)
-    # fendas verticais fundas (acabamento da volta 1: a cada 2,5-5 m, 0,8-1,5 m de fundo, estreitas), entre panos
-    # de rocha quase verticais e planos (fotos H15, H38)
     r_ = np.random.default_rng(1087)
-    fenda = np.zeros(nf)
+    # fendas: a cada 4-8 m, 0,25-0,5 m de fundo, estreitas, só num troço da altura (não fazem colunas)
+    fendas_ = []
     s_k = 0.0
-    while s_k < sl[-1]:
-        s_k += r_.uniform(2.5, 5.0)
-        dd = np.minimum(np.abs(ss - s_k), sl[-1] - np.abs(ss - s_k))
-        fenda = np.maximum(fenda, r_.uniform(0.8, 1.5) * np.exp(-(dd / 0.22) ** 2))
-    # a fenda vertical do penedo do bico (H15), entre ele e o resto do rochedo
-    dd = np.abs(ss - (s_pen + 2.6) % sl[-1])
-    dd = np.minimum(dd, sl[-1] - dd)
-    fenda = np.maximum(fenda, 1.4 * np.exp(-(dd / 0.4) ** 2))
+    while s_k < sl[-1] - 2.0:
+        s_k += r_.uniform(4.0, 8.0)
+        fendas_.append((s_k, r_.uniform(0.25, 0.5), r_.uniform(0.0, 0.3), r_.uniform(0.6, 1.0)))
     K = 44
     t = np.linspace(0, 1, K)
+    fenda2 = np.zeros((nf, K))
+    for s_k, dp, ta, tb in fendas_:
+        dd = np.minimum(np.abs(ss - s_k), sl[-1] - np.abs(ss - s_k))
+        janela = np.clip((t - ta) / 0.08, 0, 1) * np.clip((tb - t) / 0.08, 0, 1)
+        fenda2 = np.maximum(fenda2, dp * np.exp(-(dd / 0.15) ** 2)[:, None] * janela[None, :])
+    # a fenda vertical do penedo do bico (H15), entre ele e o resto do rochedo, de cima a baixo
+    dd = np.abs(ss - s_fenda)
+    dd = np.minimum(dd, sl[-1] - dd)
+    fenda2 = np.maximum(fenda2, 1.0 * np.exp(-(dd / 0.3) ** 2)[:, None] * np.clip(t / 0.06, 0, 1)[None, :])
+    fenda = fenda2.max(axis=1)
     R = np.zeros((nf, K))
     Zr = np.zeros((nf, K))
     for it in range(2):  # o pé do rochedo procura o MDT onde a rocha acaba
         gz = g if it == 0 else cota(*(lf + nr * R[:, -1:]).T)
         Zr = ztop_f[:, None] - t[None, :] * np.clip(ztop_f - gz, 0, None)[:, None]
         S2 = ss[:, None] + 0 * t
-        # acabamento da volta 1 (notas do coordenador): a face já não incha em lóbulos redondos. A rocha sai da linha
-        # do muro nos primeiros 35 % da altura e depois desce quase a prumo, plana, com a mesma saliência máxima da
-        # forma aprovada (c. 1,15 B); a variação vai sobretudo ao longo da face (painéis de 7 m), não em altura
-        lobo = 0.92 + 0.22 * fbm(S2, Zr * 0.4, 7.0, 41)
-        prof = np.clip(t / 0.16, 0, 1) ** 0.7
-        banc = 0.035 * (0.5 + 0.5 * np.cos(2 * math.pi * Zr / 0.6 + 3.0 * fbm(S2, Zr, 3.0, 43))) ** 4 * (fbm(S2, Zr, 2.0, 47) > 0.45)
-        R = (1.05 + B[:, None] * lobo * 1.12 * prof[None, :] - banc
-             - fenda[:, None] * np.clip(t / 0.06, 0, 1)[None, :] + 0.06 * fbm(ss[:, None] + 0 * t, Zr, 1.2, 44)
-             + 1.6 * pen[:, None] * np.sin(math.pi * np.clip(t / 0.95, 0, 1))[None, :] ** 0.6)
-        R[:, 0] = 1.05
+        prof = np.clip(t / 0.12, 0, 1) ** 0.7
+        sal = 0.12 + 0.18 * np.clip(fbm(S2, 0 * S2, 9.0, 41), 0, 1)  # 0,1 a 0,3 m além da face do muro
+        # bancadas com balanço: cada camada sai mais em cima e recolhe em baixo (dente de serra), 0,6-1,2 m de alto
+        fase = Zr / 0.9 + 0.15 * fbm(S2, Zr * 0.3, 6.0, 43)
+        dente = (fase - np.floor(fase)) ** 1.5
+        banc = 0.22 * dente * (fbm(S2, Zr, 4.0, 47) > 0.3)
+        R = (0.92 + sal * prof[None, :] + banc * prof[None, :] - fenda2 + 0.04 * fbm(S2, Zr, 1.2, 44)
+             + 1.4 * pen[:, None] * np.sin(math.pi * np.clip((t - 0.03) / 0.92, 0, 1))[None, :] ** 0.45)
+        R[:, 0] = 0.92
     # anéis: rebordo debaixo do muro (0,5 m: fica dentro da alvenaria), rocha e saia 0,7 m abaixo do chão
     r_saia = R[:, -1] + 0.5
     z_saia = cota(*(lf + nr * r_saia[:, None]).T) - 0.7
@@ -1249,24 +1279,25 @@ def rochedo_castelejo():
         q = np.array(pts) + rr.normal(0, 0.03, (len(pts), 2))
         return q if area(q) > 0 else q[::-1]
 
+    # volta 2 (revisão 1, item 2): 7 lanços contíguos e largos (9 m a sul, H15), cada um uma laje que entra por baixo
+    # do de cima até à plataforma (sem frestas entre eles), com o espelho gasto e o contorno torto
+    pisos = [r_.uniform(0.95, 1.45) for _ in range(7)]
+    altos = [r_.uniform(0.28, 0.40) for _ in range(7)]
+    s_fim = sum(pisos) + 2.8
     s_ = 0.0
     zk = z0
     for k in range(7):
-        piso = r_.uniform(0.95, 1.55)
-        alto = r_.uniform(0.28, 0.44)
-        larg = 6.6 - 0.3 * k + r_.uniform(-0.6, 0.6)
-        ang = r_.uniform(-0.12, 0.12)
+        larg = 9.0 - 0.25 * k + r_.uniform(-0.3, 0.3)
+        ang = r_.uniform(-0.04, 0.04)
         u_ = np.array([math.cos(ang) * ld[0] - math.sin(ang) * ld[1], math.sin(ang) * ld[0] + math.cos(ang) * ld[1]])
-        c_ = pe0 + eixo * (s_ + piso / 2) + ld * r_.uniform(-0.4, 0.4)
-        zk += alto
-        q = contorno(c_, u_, larg, piso + 0.5, r_)
+        prof_k = s_fim - s_
+        c_ = pe0 + eixo * (s_ + prof_k / 2) + ld * r_.uniform(-0.2, 0.2)
+        zk += altos[k]
+        q = contorno(c_, u_, larg, prof_k, r_)
         bancada(q, float(np.min(cota(*q.T))) - 0.6, zk)
-        s_ += piso
-    # plataforma de cima, entre o último degrau e o pé do rochedo
+        s_ += pisos[k]
+    # plataforma de cima, entre o último degrau e o pé do rochedo (a última laje já chega lá)
     zp = zk
-    c_ = pe0 + eixo * (s_ + 1.4)
-    q = contorno(c_, ld, 6.2, 3.0, r_)
-    bancada(q, float(np.min(cota(*q.T))) - 0.6, zp, chanfro=0.18)
 
     def penedo(c, rx, ry, rz, zb, semente, rot=0.0):
         """Penedo arredondado: esfera deformada pelo ruído, assente (e 0,5 m metida) no chão em zb."""
@@ -1317,7 +1348,6 @@ def rochedo_castelejo():
     bm.to_mesh(me)
     bm.free()
     liso = np.ones(len(fs), bool)
-    liso[:n_saia] = False  # faces da rocha sem alisar: panos planos e arestas vivas, não lóbulos redondos (nota a)
     # degraus gastos (nota b): tudo liso, como a rocha
     me.polygons.foreach_set("use_smooth", liso)
     ca_ = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
@@ -1359,19 +1389,21 @@ def porta_traicao_geo():
     zf = min(sol.values())
     cam = desvio(q, 0.85, True)  # câmara (paredes de 0,85 m)
     return {"q": q, "lados": lados, "nrm": nrm, "i_ext": i_ext, "i_int": i_int, "sol": sol, "zf": zf, "camara": cam,
-            "vao": 1.4, "arranque": 1.7, "esp": 0.85}
+            "vao": 1.35, "arranque": 1.55, "esp": 0.85}
 
 
-def extrudir(m, P, origem, t, n_in, esp, mat=0, mat_lado=None):
+def extrudir(m, P, origem, t, n_in, esp, mat=0, mat_lado=None, mat_dentro=None):
     """Prisma de contorno P (pontos (s, z)) no plano da face (origem + t·s, z), com espessura esp para n_in.
-    mat_lado: material das faces de lado (o intradorso de um arco), se for outro."""
+    mat_lado: material das faces de lado (o intradorso de um arco), se for outro, ou {índice da aresta: material}
+    para só algumas; mat_dentro: o da face de trás."""
     A = [(*(origem + t * s_), z) for s_, z in P]
     B = [(*(origem + t * s_ + n_in * esp), z) for s_, z in P]
     m.face(A, mat)
-    m.face(B[::-1], mat)
+    m.face(B[::-1], mat if mat_dentro is None else mat_dentro)
     for i in range(len(P)):
         j = (i + 1) % len(P)
-        m.face([A[i], A[j], B[j], B[i]], mat if mat_lado is None else mat_lado)
+        ml_ = mat_lado.get(i, mat) if isinstance(mat_lado, dict) else mat_lado
+        m.face([A[i], A[j], B[j], B[i]], mat if ml_ is None else ml_)
 
 
 def torre_porta_traicao(m, pe, topo):
@@ -1380,24 +1412,51 @@ def torre_porta_traicao(m, pe, topo):
     zf = g["zf"]
     terraco = topo - PARAPEITO - MERLAO["altura"]
     za_max = max(g["sol"].values())
-    zv = za_max + g["arranque"] + 0.8 * g["vao"] + 0.9  # tecto da câmara, acima do fecho mais alto
+    zv = za_max + g["arranque"] + g["vao"] + 0.6  # tecto da câmara, acima do fecho mais alto
     zb = pe - 1.5
     m.prisma(q, zv, terraco, 0, topo=True, fundo=True)  # corpo maciço por cima da câmara
-    m.prisma(g["camara"], zf - 0.4, zf, 0)  # chão da câmara (lajeado)
+    m.prisma(g["camara"], zf - 0.4, zf, 1)  # chão da câmara, escuro (volta 2, G06: abertura escura e funda)
+    m.prisma(desvio(g["camara"], 0.01, True), zv - 0.03, zv - 0.01, 1)  # tecto escuro da câmara
     for i, (a, b_) in enumerate(g["lados"]):
         L = float(np.linalg.norm(b_ - a))
         t = unit(b_ - a)
         n_in = -g["nrm"][i]
         if i not in g["sol"]:
-            extrudir(m, [(0, zb), (L, zb), (L, zv), (0, zv)], a, t, n_in, esp)
+            extrudir(m, [(0, zb), (L, zb), (L, zv), (0, zv)], a, t, n_in, esp, mat_dentro=1)
             continue
         sc, zs = L / 2, g["sol"][i]
-        arco_ = ogiva(sc, g["vao"], zs, g["arranque"], k=8)
-        extrudir(m, [(0, zb), (sc - hv, zb), (sc - hv, zv), (0, zv)], a, t, n_in, esp)
-        extrudir(m, [(sc + hv, zb), (L, zb), (L, zv), (sc + hv, zv)], a, t, n_in, esp)
-        extrudir(m, [(sc - hv, zb), (sc + hv, zb), (sc + hv, zs), (sc - hv, zs)], a, t, n_in, esp)  # soleira
-        # pano por cima do vão, com o intradorso em arco quebrado (aduelas em sombra, material 1)
-        extrudir(m, list(arco_[2:]) + [(sc - hv, zv), (sc + hv, zv)], a, t, n_in, esp, 0, 1)
+        # volta 2 (revisão 1, item 4): arco quebrado de terço (raio = vão), alto (fecho a 2,7 m da soleira)
+        arco_ = ogiva(sc, g["vao"], zs, g["arranque"], k=6, raio=1.0)
+        extrudir(m, [(0, zb), (sc - hv, zb), (sc - hv, zv), (0, zv)], a, t, n_in, esp, mat_dentro=1)
+        extrudir(m, [(sc + hv, zb), (L, zb), (L, zv), (sc + hv, zv)], a, t, n_in, esp, mat_dentro=1)
+        extrudir(m, [(sc - hv, zb), (sc + hv, zb), (sc + hv, zs), (sc - hv, zs)], a, t, n_in, esp, mat_dentro=1)  # soleira
+        # pano por cima do vão, com o intradorso em arco quebrado (em sombra, material 1)
+        # (em colunas convexas: o polígono côncavo de uma peça era triangulado por cima do vão e tapava o arco)
+        ac_ = list(arco_[2:])
+        for k_ in range(len(ac_) - 1):
+            (s0_, z0_), (s1_, z1_) = ac_[k_], ac_[k_ + 1]
+            if abs(s1_ - s0_) < 1e-4:
+                continue
+            # só a aresta de baixo (intradorso) em sombra; as juntas entre colunas em pedra (riscas escuras na face)
+            extrudir(m, [(s0_, z0_), (s0_, zv), (s1_, zv), (s1_, z1_)], a, t, n_in, esp, 0, {3: 1}, mat_dentro=1)
+        # aduelas de cantaria clara (silharia, material 4) à volta do arco, salientes 6 cm na face
+        fol = 0.32
+        ar_out = ogiva(sc, g["vao"] + 2 * fol, zs, g["arranque"], k=6, raio=(g["vao"] + fol) / (g["vao"] + 2 * fol))
+        ai, ae = list(arco_[2:]), list(ar_out[2:])
+        ai = [ai[0]] + [p_ for k_, p_ in enumerate(ai[1:], 1) if np.hypot(p_[0] - ai[k_ - 1][0], p_[1] - ai[k_ - 1][1]) > 1e-4]
+        ae = [ae[0]] + [p_ for k_, p_ in enumerate(ae[1:], 1) if np.hypot(p_[0] - ae[k_ - 1][0], p_[1] - ae[k_ - 1][1]) > 1e-4]
+        nrm_out = -n_in
+        for k_ in range(min(len(ai), len(ae)) - 1):
+            quad = np.array([ai[k_], ai[k_ + 1], ae[k_ + 1], ae[k_]])
+            cq_ = quad.mean(0)
+            quad = cq_ + (quad - cq_) * np.array([0.94, 0.97])
+            extrudir(m, [tuple(p_) for p_ in quad], a + nrm_out * 0.06, t, n_in, 0.07, 4)
+        for lado in (-1, 1):  # ombreiras em três pedras
+            for k_ in range(3):
+                za_ = zs + g["arranque"] * k_ / 3
+                zb2 = zs + g["arranque"] * (k_ + 1) / 3 - 0.02
+                x0_, x1_ = sorted((sc + lado * hv, sc + lado * (hv + (fol if k_ != 1 else 0.22))))
+                extrudir(m, [(x0_, za_), (x1_, za_), (x1_, zb2), (x0_, zb2)], a + nrm_out * 0.06, t, n_in, 0.07, 4)
         if zs > zf + 0.15:  # degrau para o chão da câmara
             c_ = a + t * sc + n_in * (esp + 0.35)
             m.caixa(c_, t, g["vao"], 0.7, zf - 0.2, zs - 0.18 if zs - zf > 0.4 else zs, 0)
@@ -1424,6 +1483,64 @@ def torre_porta_traicao(m, pe, topo):
 
 
 assentar_na_rocha()
+
+
+def sem_picos_castelejo():
+    """Volta 2 (revisão 1, item 1, Y17): à volta do rochedo, por fora da cerca, o MDT tinha picos de 2 a 4 m (as células
+    do LiDAR que tocam o castelejo, que ele dá como edifício). Uma abertura morfológica de 5 m tira os picos estreitos
+    (só desce, nunca sobe), até 10 m do castelejo e longe dos panos (3 m), antes de se fazer o rochedo."""
+    zona_ = CAST_POLY.buffer(10.0).difference(PERIM_POLY).difference(shapely.LineString(perimetro).buffer(3.0))
+    x0, y0, x1, y1 = zona_.bounds
+    c0, c1 = np.searchsorted(LXS, [x0 - 3, x1 + 3])
+    r0, r1 = np.searchsorted(LXS, [y0 - 3, y1 + 3])
+    sx, sy = _LX[r0:r1 + 1, c0:c1 + 1], _LY[r0:r1 + 1, c0:c1 + 1]
+    global MDT_ARV
+    MDT_ARV = MDT.copy()  # as árvores escolhem-se com o MDT de antes (mesmas árvores e mesma sequência do rng)
+    blk = MDT[r0:r1 + 1, c0:c1 + 1]
+    k = shapely.contains_xy(zona_, sx, sy)
+    n_pix = int(round(5.0 / LPASSO))
+    aberto = ndi.grey_opening(blk, size=(n_pix, n_pix))
+    n = int((k & (aberto < blk - 0.3)).sum())
+    blk[k] = np.minimum(blk[k], aberto[k])
+    MEDIDAS["picos_castelejo_tirados"] = n
+
+
+sem_picos_castelejo()
+
+
+def preparar_rocha_poente():
+    """Volta 2 (revisão 1, item 3; G05, foto V03): por baixo do pano poente, depois das duas torres da Porta da Vila,
+    e no começo do pano sul, a muralha assenta num penedo estratificado de 5 a 8 m a prumo, com a Rua do Castelo ao
+    pé. O MDT (interpolado debaixo da muralha) dava uma rampa lisa de 10 m. Aqui marca-se esse troço: a linha da face
+    de fora do pano (a mesma do perfil), a cota do pé da alvenaria (fora) e a da rua (percentil 30 do MDT de 2,5 a
+    7 m da face). O terreno baixa até à rua nessa faixa (construir_terreno) e a rocha é uma malha à parte."""
+    partes = []
+    for nome, filtro in (("pano_poente", lambda p_: p_[:, 1] < -22.5), ("pano_sul", None)):
+        lin_, topo_, fora_, _ = perfil(SECTORES[nome], MUR["espessura"])
+        ext_ = desvio(lin_, -MUR["espessura"] / 2)
+        sl_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ext_, axis=0), axis=1))])
+        ss_ = np.arange(0, sl_[-1], 0.4)
+        e2 = np.stack([np.interp(ss_, sl_, ext_[:, 0]), np.interp(ss_, sl_, ext_[:, 1])], 1)
+        f2 = np.interp(ss_, sl_, fora_)
+        k_ = filtro(e2) if filtro is not None else ss_ < 12.0
+        partes.append((e2[k_], f2[k_]))
+    # um só troço (sem frincha na esquina sudoeste): o pano poente acaba onde começa o sul
+    e2 = np.vstack([p_[0] for p_ in partes])
+    f2 = np.concatenate([p_[1] for p_ in partes])
+    keep = np.concatenate([[True], np.linalg.norm(np.diff(e2, axis=0), axis=1) > 0.05])
+    e2, f2 = e2[keep], f2[keep]
+    n2 = e2 - desvio(e2, 1.0)  # para fora (a direita da linha é o exterior)
+    n2 = n2 / np.linalg.norm(n2, axis=1)[:, None]
+    ker = np.ones(5) / 5
+    n2 = np.stack([np.convolve(np.pad(n2[:, k], 2, mode="edge"), ker, mode="valid") for k in range(2)], 1)
+    n2 = n2 / np.linalg.norm(n2, axis=1)[:, None]
+    zr = np.percentile([cota(*(e2 + n2 * d_).T) for d_ in np.arange(2.5, 9.01, 0.5)], 15, axis=0)
+    zr = mediana_movel(zr, 9)
+    trocos = [{"e": e2, "n": n2, "ztop": f2, "zrua": np.minimum(zr, f2 - 0.5), "nome": "pano_poente_e_sul"}]
+    return trocos
+
+
+ROCHA_POENTE = preparar_rocha_poente()
 ROCHEDO = rochedo_castelejo()
 # cisterna escavada na rocha do castelejo (L07): o chão por classes leva um buraco de 1,94 m onde ela fica
 CEN_CISTERNA = ROCHEDO["lin"].mean(0) + np.array([0.5, -0.2])
@@ -1514,13 +1631,57 @@ for s_, linha in SECTORES.items():
         for troco in cortar_na_porta(lin, topo, fora, dentro_):
             muralha(m, *troco[:1], MUR["espessura"], *troco[1:], mat_capa=2)
     else:
-        muralha(m, lin, MUR["espessura"], topo, fora, dentro_, mat_capa=2)
+        # pano norte: aparado no rochedo do lado do castelejo, que a volta 2 estreitou (G01), o pano cresce para lá e o
+        # ritmo centrado mudava os merlões todos; preso à Porta da Traição com a margem da volta 1 (0,76 m, medida no
+        # GLB aprovado: os merlões ficam onde estavam e os novos só na ponta nova)
+        muralha(m, lin, MUR["espessura"], topo, fora, dentro_, mat_capa=2,
+                margem_fim=0.76 if s_ == "pano_norte" else None)
     PERFIS[s_] = np.stack([lin[:, 0], lin[:, 1], topo, fora, dentro_], 1)
     m.objeto(s_, s_, ["pedra", "sombra", "capa"], GRUPOS["Muralhas"])
     alt = topo - fora
     MEDIDAS[s_] = {"topo": [float(topo.min() + ZREF), float(topo.max() + ZREF)],
                    "altura_exterior": [float(np.percentile(alt, 10)), float(np.percentile(alt, 90))],
                    "acima_do_chao_interior": [float(np.percentile(topo - dentro_, 10)), float(np.percentile(topo - dentro_, 90))]}
+
+# penedo estratificado por baixo do pano poente e do começo do pano sul (volta 2, G05; foto V03): do pé da
+# alvenaria até à rua, quase a prumo, em bancadas de 0,4 a 1 m que se debruçam umas sobre as outras
+m_rp = Malha()
+cor_rp = []
+for tr in ROCHA_POENTE:
+    e2, n2, zt, zb_ = tr["e"], tr["n"], tr["ztop"], tr["zrua"]
+    n_ = len(e2)
+    s2 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(e2, axis=0), axis=1))])
+    Kp = 32
+    tq = np.linspace(0, 1, Kp)
+    Zq = zt[:, None] - tq[None, :] * (zt - zb_)[:, None]
+    S2 = s2[:, None] + 0 * tq
+    fase = Zq / 0.7 + 0.4 * fbm(S2, Zq * 0.3, 5.0, 61)
+    dente = (fase - np.floor(fase)) ** 1.6
+    Rq = 0.05 + 0.45 * tq[None, :] ** 1.3 + 0.28 * dente * (fbm(S2, Zq, 3.0, 62) > 0.25) + 0.05 * fbm(S2, Zq, 1.0, 63)
+    Rq[:, 0] = -0.25  # metida na alvenaria
+    Rq = np.hstack([Rq, Rq[:, -1:] + 0.3])
+    Zq = np.hstack([Zq, zb_[:, None] - 0.8])
+    Kt_ = Rq.shape[1]
+    Vq = np.concatenate([e2[:, None, :] + n2[:, None, :] * Rq[..., None], Zq[..., None]], 2)
+    for i in range(n_ - 1):
+        for k in range(Kt_ - 1):
+            m_rp.face([Vq[i, k], Vq[i, k + 1], Vq[i + 1, k + 1], Vq[i + 1, k]], 0)
+    # pontas fechadas contra o chão
+    for i in (0, n_ - 1):
+        m_rp.face([Vq[i, k] for k in range(Kt_)] + [(*e2[i], zb_[i] - 0.8)], 0)
+    MEDIDAS.setdefault("rocha_poente", {})[tr["nome"]] = {"altura": [round(float(np.percentile(zt - zb_, 10)), 1),
+                                                                   round(float(np.percentile(zt - zb_, 90)), 1)],
+                                                         "comprimento": round(float(s2[-1]), 1)}
+if m_rp.f:
+    ob_rp = m_rp.objeto("Rocha_Pano_Poente", "pano_poente", ["rocha"], GRUPOS["Muralhas"], uv=M_ROCHA, liso=True)
+    me_ = ob_rp.data
+    co_ = np.array([v.co[:] for v in me_.vertices])
+    estr = 0.86 + 0.10 * np.sin(2 * math.pi * co_[:, 2] / 0.7 + 2.0 * fbm(co_[:, 0], co_[:, 1], 6.0, 64)) \
+        + 0.08 * fbm(co_[:, 0] + co_[:, 2], co_[:, 1], 2.0, 65)
+    cr_ = np.array([0.98, 0.88, 0.76])[None, :] * estr[:, None]
+    ca2 = me_.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    ca2.data.foreach_set("color", np.hstack([np.clip(cr_, 0, 1) ** 2.2, np.ones((len(cr_), 1))]).astype(np.float32).ravel())
+    me_.color_attributes.active_color = ca2
 
 print("castelejo…")
 m = Malha()
@@ -1623,10 +1784,12 @@ ks_g = sorted(set(list(range(0, n_esc + 1, 2)) + [n_esc]))  # prumo a cada 2 deg
 gq = [em_s(desvio(lin, 0.9 + 0.95, True), s_a - 0.31 * k) for k in ks_g]
 gz = [z_ch + esp_c * k for k in ks_g]
 for q_, z_ in zip(gq, gz):
-    m.caixa(q_, tang_s(s_a), 0.05, 0.05, min(z_, float(cota(*q_))) - 0.1, z_ + 1.0, 3)
+    # pé fundo (o chão do castelejo fica abaixo do MDT) e topo 4 cm acima do eixo do tubo, que assim entra no prumo
+    m.caixa(q_, tang_s(s_a), 0.06, 0.06, min(z_, float(cota(*q_))) - 0.9, z_ + 1.04, 3)
+    m.caixa(q_, tang_s(s_a), 0.09, 0.09, z_ + 0.44, z_ + 0.475, 3)  # abraçadeira do cabo
 for (q0, z0_), (q1, z1_) in zip(zip(gq, gz), list(zip(gq, gz))[1:]):
     barra(m, np.array([*q0, z0_ + 1.0]), np.array([*q1, z1_ + 1.0]), 0.025, 3)
-    barra(m, np.array([*q0, z0_ + 0.5]), np.array([*q1, z1_ + 0.5]), 0.008, 3)
+    # (na escada só o tubo: o cabo baixo, colinear, saía como peça solta no técnico)
 
 # guardas na borda de dentro do adarve: prumos a cada 2 m, tubo a 1,0 m e cabo a 0,5 m (sv04 a sv07)
 borda = desvio(lin, 0.9 - 0.07, True)
@@ -1634,6 +1797,7 @@ ns_g = max(8, int(L_c / 2.0))
 pg = [(em_s(borda, L_c * k / ns_g), em_s(adarve_c, L_c * k / ns_g)) for k in range(ns_g)]
 for q_, z_ in pg:
     m.caixa(q_, np.array([1.0, 0.0]), 0.05, 0.05, z_ - 0.05, z_ + 1.0, 3)
+    m.caixa(q_, np.array([1.0, 0.0]), 0.09, 0.09, z_ + 0.44, z_ + 0.475, 3)  # abraçadeira do cabo
 for k in range(ns_g):
     (q0, z0_), (q1, z1_) = pg[k], pg[(k + 1) % ns_g]
     barra(m, np.array([*q0, z0_ + 1.0]), np.array([*q1, z1_ + 1.0]), 0.022, 3)
@@ -1658,8 +1822,10 @@ pm = desvio(lin, 1.4, True)[i_ne]
 zm = float(adarve_c[i_ne])
 m.caixa(pm, np.array([1.0, 0.0]), 0.07, 0.07, zm - 0.3, zm + 6.0, 3)
 ub = unit(np.array([0.3, -1.0]))
-for c0, c1, mat_ in ((0.0, 0.48, 4), (0.48, 1.2, 5)):
-    m.caixa(pm + ub * (0.04 + (c0 + c1) / 2), ub, c1 - c0, 0.02, zm + 5.1, zm + 5.9, mat_)
+# o verde vai de ponta a ponta (fino) e o vermelho veste-o nos 3/5 de fora, 2 cm mais grosso e mais alto: as faces
+# não ficam no mesmo plano (z-fighting no técnico) e o vermelho assenta no verde (sem peça solta)
+for c0, c1, mat_, e_, d_ in ((0.0, 1.18, 4, 0.02, 0.0), (0.48, 1.2, 5, 0.056, 0.02)):
+    m.caixa(pm + ub * (0.04 + (c0 + c1) / 2), ub, c1 - c0, e_, zm + 5.1 - d_, zm + 5.9 + d_, mat_)
 m.objeto("Castelejo_Interior", "castelejo", ["pedra", "sombra", "cantaria", "metal_guarda", "bandeira_verde",
                                              "bandeira_vermelho", "agua"], GRUPOS["Castelejo"])
 MEDIDAS["castelejo_interior"] = {"escada_degraus": n_esc, "escada_espelho": round(float(esp_c), 2),
@@ -2173,7 +2339,7 @@ for x, y, topo, _, r in ARV:
     if np.hypot(x, y) > RAIO - 2:
         continue
     z = float(cota(x, y))
-    h = float(topo) - ZREF - z
+    h = float(topo) - ZREF - float(amostra(MDT_ARV, x, y))  # altura medida no MDT original (ver sem_picos_castelejo)
     if h < 2.0:
         continue
     r = float(np.clip(r, 1.0, 6.0))
