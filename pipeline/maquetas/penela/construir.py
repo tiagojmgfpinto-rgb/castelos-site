@@ -257,6 +257,21 @@ def fbm(x, y, escala, semente, oit=4):
     return s / tot
 
 
+def liquen_escuro(s, z, semente=48):
+    """Fator de escurecimento das manchas de líquen escuro da rocha do castelejo (0,5 a 2 m, c. 20 % da área)."""
+    mancha = np.clip((fbm(np.asarray(s, float), np.asarray(z, float) * 1.3, 1.6, semente) - 0.56) / 0.08, 0, 1)
+    return 1 - 0.5 * mancha
+
+
+def largo_porta_vila(S_, D_, Z):
+    """Diante da Porta da Vila (volta 2, G13; V02): o chão não sobe acima da soleira (279,0 m) e desce devagar para o
+    largo, para a base do arco se ver inteira (antes o MDT fazia um monte de saibro a tapá-la)."""
+    dd = D_ - PV["d1"]
+    cap = PV_CHAO[1] - 0.04 - 0.05 * np.clip(dd - 1.0, 0, None)
+    w = np.clip((9.0 - np.abs(S_)) / 3.0, 0, 1) * np.clip((14.0 - dd) / 4.0, 0, 1) * (dd > -0.2)
+    return Z - w * np.clip(Z - cap, 0, None)
+
+
 def construir_terreno():
     passo = 1.0
     n = int(2 * RAIO / passo) + 1
@@ -284,6 +299,7 @@ def construir_terreno():
     S_, D_ = pv_sd(X, Y)
     tun = (np.abs(S_) < PV["vao"] / 2 + 1.0) & (D_ > PV["d0"] - 1.2) & (D_ < PV["d1"] + 1.2)
     Z = np.where(tun, np.minimum(Z, pv_chao(D_) - 0.05), Z)
+    Z = largo_porta_vila(S_, D_, Z)
     # a câmara da Porta da Traição fica aberta: o terreno desce abaixo do chão dela (e das soleiras das portas)
     cam_pt = shapely.Polygon(PT["camara"]).buffer(0.5)
     Z = np.where(shapely.contains_xy(cam_pt, X, Y), np.minimum(Z, PT["zf"] - 0.45), Z)
@@ -350,6 +366,18 @@ def construir_terreno():
     falesia = shapely.union_all(shapely.box(X[I[ingreme_cel], J[ingreme_cel]], Y[I[ingreme_cel], J[ingreme_cel]],
                                             X[I[ingreme_cel], J[ingreme_cel]] + passo, Y[I[ingreme_cel], J[ingreme_cel]] + passo))
     classes = chao.ler(AQUI / "dados" / "chao.json")
+    # largo da Porta da Vila e Rua do Castelo em calçada de cubos (volta 2, G13; fotos V02 e V03): o saibro do traçado
+    # que passa diante da porta, por fora da muralha, e uma faixa de 6 m até à soleira
+    _sb = classes.get("saibro", shapely.Polygon())
+    _pt = shapely.Point(*pv_xy(0.0, PV["d1"] + 2.0)).buffer(8.0)
+    _lg = shapely.union_all([g for g in getattr(_sb, "geoms", [_sb]) if g.intersects(_pt)] or [shapely.Polygon()])
+    _lg = _lg.union(shapely.Polygon([pv_xy(-3.0, PV["d1"] - 0.3), pv_xy(3.0, PV["d1"] - 0.3), pv_xy(3.5, PV["d1"] + 8.0),
+                                     pv_xy(-3.5, PV["d1"] + 8.0)])).difference(PERIM_POLY)
+    classes["calcada"] = classes.get("calcada", shapely.Polygon()).union(_lg)
+    for _n in list(classes):
+        if _n != "calcada":
+            classes[_n] = classes[_n].difference(_lg)
+    MEDIDAS["calcada_largo_porta_vila_m2"] = round(float(_lg.area), 1)
     # crista de rocha nua ao longo do pano nascente, do lado do terreiro (G13; V06 e V11): faixa de 1 a 3,5 m
     # junto ao muro, de borda irregular, por cima da erva (não entra nos caminhos calcetados nem no saibro)
     _ln = shapely.LineString(SECTORES["pano_nascente"])
@@ -373,6 +401,7 @@ def construir_terreno():
     classes["rocha"] = classes.get("rocha", shapely.Polygon()).union(_cr)
     # ruas, calçadas e lajes não ondulam com o ruído do MDT (pedras, carros, muretes): alisa-se o Z debaixo delas
     Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("asfalto", "calcada", "lajeado", "saibro")], sigma=1.2)
+    Z = largo_porta_vila(S_, D_, Z)  # o alisamento não volta a subir o chão diante da porta
     # o chão da Brecha das Desaparecidas é calçada como a rampa, mas fica num objeto próprio (placa "brecha")
     a_, b_ = SECTORES["pano_sul"][-1], sueste[0]
     u_ = unit(b_ - a_)
@@ -389,6 +418,15 @@ def construir_terreno():
     for n in ("asfalto", "calcada", "lajeado", "saibro", "escadas"):
         if n in obs:
             obs[n]["elemento"] = "caminhos"
+    # chão do castelejo e crista de rocha (volta 2, G14): a mesma rocha do rochedo (textura e líquen), não a cor lisa
+    if "rocha" in obs:
+        ob_r = obs["rocha"]
+        ob_r.data.materials[0] = MATS["rocha"]
+        uv_mundo(ob_r, M_ROCHA)
+        co_r = np.array([v.co[:] for v in ob_r.data.vertices])
+        f_r = 0.92 * (0.92 + 0.16 * fbm(co_r[:, 0], co_r[:, 1], 2.5, 49)) * liquen_escuro(co_r[:, 0], co_r[:, 1])
+        ob_r.data.color_attributes["Col"].data.foreach_set(
+            "color", np.column_stack([np.repeat(f_r[:, None] ** 2.2, 3, 1), np.ones(len(f_r))]).astype(np.float32).ravel())
     MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(chao.disco(RAIO)).area), 1),
                            "triangulos": int(len(f))} for n, (_v, f) in pecas.items()}
     anel_d = chao.borda_disco(xs, Z, RAIO)
@@ -442,6 +480,29 @@ def uv_mundo(ob, escala):
                 uv[li].uv = (co.y / escala, co.z / escala)
             else:
                 uv[li].uv = (co.x / escala, co.z / escala)
+
+
+def uv_cilindro(ob, i0, i1, centro, raio, escala, costura=(0.0, 1.0)):
+    """UV contínua nas faces de lado dos vértices i0..i1-1: comprimento de arco à volta de `centro` (no raio `raio`)
+    e altura. Numa forma redonda a projeção por caixa (uv_mundo) muda de x/z para y/z de face para face e a foto lia-se
+    em células claras e escuras (G14); assim só há uma costura, virada para `costura`."""
+    me = ob.data
+    uv = me.uv_layers.active.data
+    ref = -np.asarray(costura, float) / np.linalg.norm(costura)
+    for poly in me.polygons:
+        if abs(poly.normal.z) > 0.7:
+            continue
+        vs = [me.loops[li].vertex_index for li in poly.loop_indices]
+        if min(vs) < i0 or max(vs) >= i1:
+            continue
+        th = []
+        for v_ in vs:
+            d_ = np.array(me.vertices[v_].co[:2]) - centro
+            th.append(math.atan2(ref[0] * d_[1] - ref[1] * d_[0], ref @ d_))
+        if max(th) - min(th) > math.pi:
+            th = [t_ + 2 * math.pi if t_ < 0 else t_ for t_ in th]
+        for li, t_, v_ in zip(poly.loop_indices, th, vs):
+            uv[li].uv = (t_ * raio / escala, me.vertices[v_].co.z / escala)
 
 
 class Malha:
@@ -872,6 +933,25 @@ def igreja():
     m.caixa(ct, ft, 0.08, 0.08, vertice, vertice + 1.5, 3)
     m.caixa(ct, ft, 0.6, 0.08, vertice + 1.0, vertice + 1.1, 3)
     m.objeto("Igreja_Sao_Miguel", "igreja", ["cal", "telha", "sombra", "cantaria", "madeira"], GRUPOS["Igreja_Sao_Miguel"], uv=2.0)
+    # adro (volta 2, L08; V07): mosaico xadrez preto e branco de 3 x 2 m diante da porta e duas tiras de lajes na
+    # calçada, da fachada para o muro do adro; cada peça assenta no chão medido (sem tampos no ar)
+    ma = Malha()
+    muro_ = shapely.LineString(MURO_TERREIRO)
+
+    def peca(c, larg_, prof_, mat_):
+        q_ = [c + v * a_ * larg_ / 2 + nf * b_ * prof_ / 2 for a_, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        zq = cota(*np.array(q_).T)
+        ma.caixa(c, v, larg_, prof_, float(zq.min()) - 0.15, float(zq.max()) + 0.03, mat_)
+
+    for i_ in range(6):
+        for j_ in range(4):
+            peca(pc + v * (-1.25 + 0.5 * i_) + nf * (0.55 + 0.5 * j_), 0.5, 0.5, 1 + (i_ + j_) % 2)
+    for lado_ in (-1, 1):
+        for k_ in range(9):
+            c_ = pc + v * (lado_ * 2.4) + nf * (2.8 + 0.7 * k_)
+            if muro_.distance(shapely.Point(*c_)) > 1.4:
+                peca(c_, 0.6, 0.68, 0)
+    ma.objeto("Adro_Igreja", "igreja", ["laje", "xadrez_preto", "xadrez_branco"], GRUPOS["Igreja_Sao_Miguel"])
     MEDIDAS["igreja"] = {"adro": adro + ZREF, "cumeeira": cume + ZREF, "beirado_sul": beiral_s + ZREF,
                          "beirado_norte": beiral_n + ZREF, "anexo_norte": [an_out + ZREF, an_in + ZREF],
                          "cabeceira": cab_topo + ZREF, "torre_cornija": cornija + ZREF, "torre_vertice": vertice + ZREF,
@@ -979,7 +1059,13 @@ _TEX_A, _ALT_A = textura_foto("old_stone_wall", n=1024, metros=M_PEDRA, cor=(0.7
 MATS["pedra_adro"] = material_kit("pedra_adro", (1, 1, 1), 0.92, imagem("pedra_adro", _TEX_A),
                                   normal=imagem("pedra_adro_n", normais(_ALT_A, M_PEDRA)), forca=0.8, vcor=True)
 material("sombra", (0.13, 0.11, 0.09), 1.0)
-material("cal", (0.96, 0.97, 0.99), 0.85)  # M04 #e8e7e7 medido na vitrina (a luz do visor é quente)
+# M04 #e8e7e7 medido na vitrina (a luz do visor é quente); volta 2 (G09): albedo 1,0 e menos rugoso, sem mexer na luz
+material("cal", (1.0, 1.0, 1.0), 0.4)
+material("laje", (0.80, 0.78, 0.73), 0.9)  # lajes de granito/calcário claro (adro, terreiro, remate do muro do adro)
+material("xadrez_preto", (0.14, 0.14, 0.15), 0.8)
+material("xadrez_branco", (0.90, 0.89, 0.86), 0.8)
+material("tronco_palmeira", (0.48, 0.40, 0.31), 0.95)
+material("folha_palmeira", (0.33, 0.42, 0.20), 0.85)
 material("moldura_ocre", (0.79, 0.66, 0.42), 0.8)  # molduras das janelas da casa paroquial (#c9a86a)
 material("vidro_casa", (0.16, 0.19, 0.22), 0.2)
 material("caixilho_casa", (0.90, 0.90, 0.88), 0.6)
@@ -1008,9 +1094,15 @@ material("terreno", (1, 1, 1), 0.97, grao, vcor=True)
 # falésias de arenito e calcário: foto de arriba em estratos (CC0), clara e neutra; a cor vem dos vértices
 # Volta 1 da 1.0: 8 m por imagem em mosaico de recortes de 2 m e contraste baixo (os estratos da foto liam-se como
 # riscas castanhas a 4 m; o arenito de Penela é liso, com manchas de líquen e fendas fundas)
-M_ROCHA = 8.0
-_TEX_R, _ALT_R = textura_foto("cliff_side", n=1024, metros=M_ROCHA, cor=(1.0, 0.97, 0.93), contraste=0.32, saturacao=0.1,
-                              semente=73, metros_foto=4.0, mosaico=2.0, mosaico_borda=0.6)
+# Volta 2 (revisão 1, G14 e nota do coordenador): o arenito do castelejo é cinzento-acastanhado (M03), de grão grosso,
+# com manchas de líquen escuro; a foto de arriba em mosaico dava creme-rosado liso e células à vista nos degraus e
+# nos penedos. Passa a foto de rocha granulosa (rock_01, CC0) sem mosaico (sem costuras), 6 m por imagem, contraste
+# alto e líquen escuro em pintas; as manchas grandes de líquen vêm da cor dos vértices.
+M_ROCHA = 6.0
+_TEX_R, _ALT_R = textura_foto("rock_01", n=1024, metros=M_ROCHA, cor=(0.90, 0.81, 0.70), contraste=1.5, saturacao=0.35,
+                              semente=73, variacao=0.05, liquen=0.16, liquen_cor=(0.20, 0.20, 0.22))
+# (variação larga quase nula: nas faces chanfradas dos degraus a projeção muda de face para face e as manchas de 2 m
+# da textura liam-se como células claras e escuras; o tom largo vem da cor dos vértices, que é contínua)
 MATS["rocha"] = material_kit("rocha", (1, 1, 1), 0.93, imagem("rocha", _TEX_R), vcor=True,
                              normal=imagem("rocha_n", normais(_ALT_R, M_ROCHA)), forca=1.0)
 # casas da vila: um só cinzento claro, paredes e telhados, para o destaque ficar no castelo e na igreja
@@ -1223,9 +1315,10 @@ def rochedo_castelejo():
     sv = np.repeat(ss, Kt)
     # (acabamento: sem faixas; só as fendas escurecem, e o pé um pouco)
     escuro = (1 - 0.55 * np.clip(np.repeat(fenda / 1.2, Kt), 0, 1) * (tt > 0.04)) * (0.98 - 0.10 * tt)
-    liq = 0.88 + 0.20 * fbm(sv, V[:, 2], 2.5, 45)
-    COR_ROCHA = np.array([0.98, 0.88, 0.76])
-    cor = COR_ROCHA[None, :] * (escuro * liq)[:, None]
+    liq = 0.90 + 0.16 * fbm(sv, V[:, 2], 2.5, 45)
+    # cinzento-acastanhado neutro (a cor vem da textura) e manchas de líquen escuro de 0,5 a 2 m (foto H15)
+    COR_ROCHA = np.array([0.96, 0.95, 0.93])
+    cor = COR_ROCHA[None, :] * (escuro * liq * liquen_escuro(sv, V[:, 2]))[:, None]
     # degraus talhados a sul (H15: 6 a 7 degraus largos, 0,3-0,4 m de alto e 1-1,5 m de piso), da plataforma ao pé
     # do rochedo, e o penedo enorme encostado ao bico sul
     m = Malha()
@@ -1281,6 +1374,22 @@ def rochedo_castelejo():
 
     # volta 2 (revisão 1, item 2): 7 lanços contíguos e largos (9 m a sul, H15), cada um uma laje que entra por baixo
     # do de cima até à plataforma (sem frestas entre eles), com o espelho gasto e o contorno torto
+    # a ponta do pano nascente chega aos degraus (foto H15: a escada fica ao lado do pano): os degraus de cima
+    # passavam por cima do adarve uns 8 cm e, com as normais certas (G14), o técnico dava a ponta do pano como
+    # enterrada; cada degrau acaba agora na face do pano em vez de o cobrir
+    pano_ne = shapely.LineString(ajustar(SECTORES["pano_nascente"])[0]).buffer(MUR["espessura"] / 2 + 0.03, cap_style=2,
+                                                                               join_style=2)
+
+    def sem_pano(q):
+        P = shapely.Polygon(q)
+        if not P.intersects(pano_ne):
+            return q
+        D = P.difference(pano_ne)
+        if D.geom_type != "Polygon":
+            D = max(D.geoms, key=lambda g_: g_.area)
+        r = np.array(D.simplify(0.02).exterior.coords)[:-1]
+        return r if area(r) > 0 else r[::-1]
+
     pisos = [r_.uniform(0.95, 1.45) for _ in range(7)]
     altos = [r_.uniform(0.28, 0.40) for _ in range(7)]
     s_fim = sum(pisos) + 2.8
@@ -1294,6 +1403,7 @@ def rochedo_castelejo():
         c_ = pe0 + eixo * (s_ + prof_k / 2) + ld * r_.uniform(-0.2, 0.2)
         zk += altos[k]
         q = contorno(c_, u_, larg, prof_k, r_)
+        q = sem_pano(q)
         bancada(q, float(np.min(cota(*q.T))) - 0.6, zk)
         s_ += pisos[k]
     # plataforma de cima, entre o último degrau e o pé do rochedo (a última laje já chega lá)
@@ -1331,13 +1441,33 @@ def rochedo_castelejo():
         if shapely.Polygon(lin).buffer(-2.4).contains(shapely.Point(p_)):
             penedo(p_, rx, ry, rz, float(cota(*p_)), 52 + k, rot=0.5 * k)
     v2 = np.array(m.v)
+    # vértices partilhados nos degraus e nos penedos (volta 2, G14): a Malha faz vértices novos em cada face, o
+    # sombreado saía face a face e as faces dos chanfros liam-se como células claras e escuras
+    lab = np.r_[np.zeros(nv_degraus, int), np.ones(len(v2) - nv_degraus, int)]
+    _, first, inv = np.unique(np.column_stack([np.round(v2, 3), lab]), axis=0, return_index=True, return_inverse=True)
+    inv = np.asarray(inv).ravel()
+    ordem = np.argsort(lab[first], kind="stable")  # degraus primeiro, como antes
+    first = first[ordem]
+    rank = np.empty(len(ordem), int)
+    rank[ordem] = np.arange(len(ordem))
+    inv = rank[inv]
+    fs2 = []
+    for f in m.f:
+        gg = [int(inv[i]) for i in f]
+        gg = [gg[k] for k in range(len(gg)) if gg[k] != gg[k - 1]]
+        if len(set(gg)) >= 3:
+            fs2.append(gg)
+    nv_degraus = int((lab[first] == 0).sum())
+    v2 = v2[first]
     n_saia = len(fs)
     base_i = len(V)
     V = np.vstack([V, v2])
-    fs += [[base_i + i for i in f] for f in m.f]
+    fs += [[base_i + i for i in f] for f in fs2]
     zrel = (v2[:, 2] - v2[:, 2].min()) / max(np.ptp(v2[:, 2]), 1)
-    cor2 = COR_ROCHA[None, :] * (0.86 + 0.2 * fbm(v2[:, 0], v2[:, 1] + v2[:, 2], 2.0, 46))[:, None] * (0.9 + 0.1 * zrel)[:, None]
-    cor2[:nv_degraus] = np.array([1.0, 0.93, 0.83]) * (0.9 + 0.1 * zrel[:nv_degraus, None])
+    cor2 = COR_ROCHA[None, :] * (0.88 + 0.16 * fbm(v2[:, 0], v2[:, 1] + v2[:, 2], 2.0, 46))[:, None] * (0.9 + 0.1 * zrel)[:, None]
+    cor2 *= liquen_escuro(v2[:, 0] + v2[:, 1], v2[:, 2])[:, None]
+    # degraus gastos: a mesma rocha, um pouco mais clara onde se pisa
+    cor2[:nv_degraus] *= 1.06
     cor = np.vstack([cor, cor2])
     me = bpy.data.meshes.new("rochedo_castelejo")
     me.from_pydata(V.tolist(), [], fs)
@@ -1355,6 +1485,12 @@ def rochedo_castelejo():
     me.color_attributes.active_color = ca_
     ob = novo_objeto("Rochedos_Castelejo", me, "castelejo", mat="rocha", pai=GRUPOS["Castelejo"])
     uv_mundo(ob, M_ROCHA)
+    # faces de lado do rochedo e dos degraus em UV cilíndrica (sem células; costura para norte, contra o pano)
+    c_r = lin.mean(0)
+    uv_cilindro(ob, 0, base_i, c_r, float(np.mean(np.linalg.norm(lf - c_r, axis=1))), M_ROCHA, (0.0, 1.0))
+    c_d = v2[:nv_degraus, :2].mean(0)
+    uv_cilindro(ob, base_i, base_i + nv_degraus, c_d, float(np.mean(np.linalg.norm(v2[:nv_degraus, :2] - c_d, axis=1))),
+                M_ROCHA, (0.0, 1.0))
     # pegada a tirar ao chão: o anel do pé do rochedo, sem o miolo (o chão de dentro fica), e os degraus
     pe_anel = shapely.Polygon(lf + nr * R[:, -2:-1]).buffer(0)
     pegada = pe_anel.difference(shapely.Polygon(desvio(lin, 0.5, True)).buffer(0)).union(shapely.union_all(degraus))
@@ -2056,6 +2192,62 @@ for a, b in arestas:
         q = a + (b - a) * 0.42
         m.caixa(q + n_ * 0.3, u, 0.72 * L, 0.6, zpala, zpala + 0.12, 5)  # pala
 m.objeto("Casa_Paroquial", "casa_paroquial", ["cal", "telha", "moldura_ocre", "vidro_casa", "caixilho_casa", "pala_metal", "portao_casa"], GRUPOS["Recinto"], uv=None)
+
+# palmeira ao lado da casa paroquial (volta 2, L05; V11): a c. 3 m da empena poente, tronco de 7 m e copa de 12 folhas
+m = Malha()
+i_w = int(np.argmin(pq[:, 0]))
+pp_ = np.array([pq[i_w, 0] - 3.0, pq[i_w, 1]])
+z_p = float(cota(*pp_))
+h_p = 7.0
+for k_ in range(8):
+    a0_, a1_ = 2 * math.pi * k_ / 8, 2 * math.pi * (k_ + 1) / 8
+    r0_, r1_ = 0.24, 0.17
+    m.face([(pp_[0] + r0_ * math.cos(a0_), pp_[1] + r0_ * math.sin(a0_), z_p - 0.3),
+            (pp_[0] + r0_ * math.cos(a1_), pp_[1] + r0_ * math.sin(a1_), z_p - 0.3),
+            (pp_[0] + r1_ * math.cos(a1_), pp_[1] + r1_ * math.sin(a1_), z_p + h_p),
+            (pp_[0] + r1_ * math.cos(a0_), pp_[1] + r1_ * math.sin(a0_), z_p + h_p)], 0)
+m.face([(pp_[0] + 0.17 * math.cos(2 * math.pi * k_ / 8), pp_[1] + 0.17 * math.sin(2 * math.pi * k_ / 8), z_p + h_p)
+        for k_ in range(8)], 0)
+for k_ in range(12):
+    a_ = 2 * math.pi * k_ / 12 + 0.2 * math.sin(k_)
+    d_ = np.array([math.cos(a_), math.sin(a_)])
+    w_ = np.array([-d_[1], d_[0]])
+    topo_ = np.array([*pp_, z_p + h_p])
+    # folha arqueada: sobe 0,4 m e cai 1,6 m em 2,8 m, larga ao meio
+    pts_ = [topo_ + np.array([*(d_ * r_), dz_]) for r_, dz_ in ((0.0, 0.0), (1.2, 0.35), (2.2, -0.3), (2.9, -1.3))]
+    lg_ = [0.05, 0.38, 0.30, 0.02]
+    for j_ in range(3):
+        qa = [pts_[j_] + np.array([*(-w_ * lg_[j_]), 0]), pts_[j_ + 1] + np.array([*(-w_ * lg_[j_ + 1]), 0]),
+              pts_[j_ + 1] + np.array([*(w_ * lg_[j_ + 1]), 0]), pts_[j_] + np.array([*(w_ * lg_[j_]), 0])]
+        qb = [q - np.array([0, 0, 0.03]) for q in qa]  # lâmina fechada de 3 cm (vê-se dos dois lados)
+        m.face(qa, 1)
+        m.face(qb[::-1], 1)
+        for i2 in range(4):
+            j2 = (i2 + 1) % 4
+            m.face([qa[j2], qa[i2], qb[i2], qb[j2]], 1)
+m.objeto("Vegetacao_Palmeira", "vegetacao", ["tronco_palmeira", "folha_palmeira"], GRUPOS["Recinto"])
+MEDIDAS["palmeira"] = {"x": round(float(pp_[0]), 1), "y": round(float(pp_[1]), 1), "altura": h_p}
+
+# caminho de lajes de granito claro no terreiro (volta 2, L10; V06 e V11): faixa de c. 0,95 m de lajes soltas, entre a
+# vedação do passadiço e a crista de rocha do pano nascente, da torre quinária para os trabucos
+m = Malha()
+_ln_n = shapely.LineString(SECTORES["pano_nascente"])
+ys_c = np.arange(-50.0, -23.0, 0.68)
+for y_ in ys_c:
+    # x do pano nascente a esta cota y (linha do OSM)
+    cut_ = _ln_n.intersection(shapely.LineString([(-50, y_), (80, y_)]))
+    if cut_.is_empty:
+        continue
+    x_w = float(np.min([g.x for g in getattr(cut_, "geoms", [cut_])]))
+    x_c = max(18.7, (17.0 + x_w - 2.6) / 2) + 0.4 * math.sin(y_ / 4.0)
+    c_ = np.array([x_c, y_])
+    if not PERIM_POLY.buffer(-2.0).contains(shapely.Point(*c_)):
+        continue
+    u_c = unit(np.array([0.08 * math.cos(y_ / 4.0), 1.0]))
+    q_ = [c_ + u_c * a_ * 0.3 + np.array([u_c[1], -u_c[0]]) * b_ * 0.47 for a_, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    zq = cota(*np.array(q_).T)
+    m.caixa(c_, u_c, 0.6, 0.95, float(zq.min()) - 0.15, float(zq.max()) + 0.03, 0)
+m.objeto("Caminhos_Terreiro", "caminhos", ["laje"], GRUPOS["Recinto"])
 MEDIDAS.setdefault("casa_paroquial_vaos", {})["janelas"] = n_jan
 MEDIDAS["casa_paroquial"] = {"cornija": z1 + ZREF, "cume": medir(desvio(pc_ if area(pc_) > 0 else pc_[::-1], 0.4, True)) + ZREF,
                              "chao": float(np.median(cota(*pc_.T))) + ZREF, "medido": med}
@@ -2083,15 +2275,37 @@ for i in range(1, len(degrau) - 2):  # fecha falhas de um ou dois vértices
     if not degrau[i] and degrau[i - 1] and (degrau[i + 1] or degrau[i + 2]):
         degrau[i] = True
 ini = None
+escada_mt = False
 for i, k in enumerate(list(degrau) + [False]):
     if k and ini is None:
         ini = i
     if not k and ini is not None:
         if i - ini >= 2:
             sl = slice(ini, i)
-            muralha(m, lin[sl], 0.9, dentro_[sl] + 0.9, fora[sl], dentro_[sl], ameias=False)
+            a_mt = muralha(m, lin[sl], 0.9, dentro_[sl] + 0.9, fora[sl], dentro_[sl], ameias=False)
+            # remate em laje do parapeito (volta 2, L11; V07): 7 cm, a sair 4 cm de cada lado
+            e_mt, p_mt = desvio(lin[sl], -0.45 - 0.04), desvio(lin[sl], -0.45 + 0.6 + 0.04)
+            for k_ in range(len(e_mt) - 1):
+                m.prisma([e_mt[k_], e_mt[k_ + 1], p_mt[k_ + 1], p_mt[k_]],
+                         [a_mt[k_] + PARAPEITO, a_mt[k_ + 1] + PARAPEITO, a_mt[k_ + 1] + PARAPEITO, a_mt[k_] + PARAPEITO],
+                         [a_mt[k_] + PARAPEITO + 0.07, a_mt[k_ + 1] + PARAPEITO + 0.07,
+                          a_mt[k_ + 1] + PARAPEITO + 0.07, a_mt[k_] + PARAPEITO + 0.07], 1, fundo=True)
+            if not escada_mt:
+                # escadas à esquerda (ponta norte, V07): lanço de 1,2 m de largo encostado à face de fora, a subir
+                # para a ponta do muro, do chão do pátio ao adro
+                escada_mt = True
+                i0 = sl.start
+                dirb = unit(lin[i0 + 1] - lin[i0])
+                nout = desvio(lin[i0:i0 + 2], -1.0)[0] - lin[i0]
+                h_ = float(dentro_[i0] - fora[i0])
+                n_d = max(3, int(math.ceil(h_ / 0.18)))
+                for k_ in range(n_d):
+                    c_ = lin[i0] + dirb * (0.16 + 0.3 * k_) + nout * (0.45 + 0.62)
+                    zt_ = float(dentro_[i0]) - h_ / n_d * k_
+                    m.caixa(c_, dirb, 0.32, 1.2, min(float(cota(*c_)), zt_ - 0.2) - 0.3, zt_, 0)
+                MEDIDAS["escada_adro"] = {"degraus": n_d, "desnivel": round(h_, 2)}
         ini = None
-m.objeto("Muro_Terreiro", "muro_terreiro", ["pedra_adro"], GRUPOS["Recinto"])
+m.objeto("Muro_Terreiro", "muro_terreiro", ["pedra_adro", "laje"], GRUPOS["Recinto"])
 PERFIS["muro_terreiro"] = np.stack([lin[:, 0], lin[:, 1], dentro_ - fora], 1)
 MEDIDAS["muro_terreiro"] = {"desnivel_max": float((dentro_ - fora).max()), "comprimento": float(degrau.sum() * 2.0)}
 

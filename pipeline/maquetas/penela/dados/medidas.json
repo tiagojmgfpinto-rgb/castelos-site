@@ -22,22 +22,23 @@
   "degraus": 7,
   "degrau_alto": 0.4
  },
+ "calcada_largo_porta_vila_m2": 492.4,
  "chao": {
   "asfalto": {
    "area_m2": 6511.7,
    "triangulos": 16636
   },
   "calcada": {
-   "area_m2": 2326.8,
-   "triangulos": 5176
+   "area_m2": 2819.2,
+   "triangulos": 6323
   },
   "lajeado": {
    "area_m2": 337.5,
    "triangulos": 760
   },
   "saibro": {
-   "area_m2": 1840.1,
-   "triangulos": 4985
+   "area_m2": 1351.7,
+   "triangulos": 3885
   },
   "terra": {
    "area_m2": 701.7,
@@ -45,19 +46,19 @@
   },
   "rocha": {
    "area_m2": 1523.1,
-   "triangulos": 3530
+   "triangulos": 3566
   },
   "relva": {
    "area_m2": 4577.0,
-   "triangulos": 11194
+   "triangulos": 11197
   },
   "erva": {
-   "area_m2": 24259.1,
-   "triangulos": 59357
+   "area_m2": 24255.2,
+   "triangulos": 59396
   },
   "mato": {
    "area_m2": 28605.5,
-   "triangulos": 63535
+   "triangulos": 63541
   }
  },
  "pano_norte": {
@@ -225,6 +226,11 @@
   "cumeeira_acima_adro": 10.3,
   "torre_acima_adro": 20.0
  },
+ "palmeira": {
+  "x": -27.3,
+  "y": 32.4,
+  "altura": 7.0
+ },
  "casa_paroquial_vaos": {
   "janelas": 22
  },
@@ -233,6 +239,10 @@
   "cume": 294.4,
   "chao": 285.4,
   "medido": true
+ },
+ "escada_adro": {
+  "degraus": 4,
+  "desnivel": 0.6
  },
  "muro_terreiro": {
   "desnivel_max": 5.6,
@@ -270,23 +280,8 @@
   "encolhidas": 18,
   "retiradas": 81
  },
- "sujidade_faces": 71555,
+ "sujidade_faces": 71916,
  "texturas_foto": {
-  "cliff_side": {
-   "titulo": "Cliff Side",
-   "autores": [
-    "Dario Barresi",
-    "James Ray Cock",
-    "Jenelle van Heerden"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/cliff_side",
-   "metros": [
-    1.8,
-    1.8
-   ],
-   "uso": "calcário de arriba em camadas partidas (arribas de Peniche)"
-  },
   "old_stone_wall": {
    "titulo": "Old Stone Wall",
    "autores": [
@@ -299,6 +294,19 @@
     2.0
    ],
    "uso": "alvenaria de pedra irregular (muralhas, cercas, muros)"
+  },
+  "rock_01": {
+   "titulo": "Rock 01",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rock_01",
+   "metros": [
+    1.5,
+    1.5
+   ],
+   "uso": "granito em afloramento (penedos e rocha à vista)"
   },
   "stone_brick_wall_001": {
    "titulo": "Stone Brick Wall 001",
