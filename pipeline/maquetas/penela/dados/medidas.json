@@ -2,45 +2,67 @@
  "rocha": {
   "alvenaria_max": 8.0,
   "alvenaria_max_torres": 9.0,
-  "celulas_subidas": 3418,
-  "chao_castelejo": 301.2
+  "celulas_subidas": 2084,
+  "chao_castelejo": 300.8
  },
+ "picos_castelejo_tirados": 59,
+ "rocha_pano_poente": {
+  "comprimento_m": 41.1,
+  "pe_torreao_3": 278.5
+ },
+ "rochedo_castelejo": {
+  "alvenaria_sobre_a_rocha": [
+   2.2,
+   4.5
+  ],
+  "rocha_topo": [
+   299.6,
+   302.8
+  ],
+  "rocha_altura": [
+   6.0,
+   13.9
+  ],
+  "degraus": 7,
+  "degrau_alto": 0.4
+ },
+ "calcada_largo_porta_vila_m2": 492.4,
  "chao": {
   "asfalto": {
    "area_m2": 6511.7,
    "triangulos": 16636
   },
   "calcada": {
-   "area_m2": 2188.2,
-   "triangulos": 4886
+   "area_m2": 2819.2,
+   "triangulos": 6323
   },
   "lajeado": {
    "area_m2": 337.5,
    "triangulos": 760
   },
   "saibro": {
-   "area_m2": 1840.1,
-   "triangulos": 4937
+   "area_m2": 1351.7,
+   "triangulos": 3885
   },
   "terra": {
    "area_m2": 701.7,
-   "triangulos": 2955
+   "triangulos": 2945
   },
   "rocha": {
-   "area_m2": 1183.8,
-   "triangulos": 2477
+   "area_m2": 1523.1,
+   "triangulos": 3569
   },
   "relva": {
-   "area_m2": 4867.2,
-   "triangulos": 11492
+   "area_m2": 4577.0,
+   "triangulos": 11248
   },
   "erva": {
-   "area_m2": 24418.2,
-   "triangulos": 59429
+   "area_m2": 24255.2,
+   "triangulos": 59394
   },
   "mato": {
-   "area_m2": 28634.2,
-   "triangulos": 63497
+   "area_m2": 28605.5,
+   "triangulos": 63541
   }
  },
  "pano_norte": {
@@ -54,7 +76,7 @@
   ],
   "acima_do_chao_interior": [
    1.2,
-   3.2
+   3.4
   ]
  },
  "pano_noroeste": {
@@ -78,7 +100,7 @@
   ],
   "altura_exterior": [
    7.3,
-   12.2
+   13.9
   ],
   "acima_do_chao_interior": [
    3.8,
@@ -102,31 +124,46 @@
  "pano_nascente": {
   "topo": [
    295.2,
-   302.6
+   299.7
   ],
   "altura_exterior": [
-   7.1,
-   10.7
+   6.8,
+   10.6
   ],
   "acima_do_chao_interior": [
-   1.6,
-   9.1
+   1.2,
+   9.0
   ]
+ },
+ "rocha_poente": {
+  "pano_poente_e_sul": {
+   "altura": [
+    0.7,
+    7.8
+   ],
+   "comprimento": 40.7
+  }
  },
  "castelejo": {
   "topo": [
    304.1,
    305.0
   ],
-  "chao_interior": 301.3,
+  "chao_interior": 300.4,
   "altura_exterior": [
-   9.7,
-   15.4
+   2.7,
+   4.5
   ],
   "acima_do_chao_interior": [
-   1.4,
-   12.1
+   1.9,
+   4.9
   ]
+ },
+ "castelejo_interior": {
+  "escada_degraus": 8,
+  "escada_espelho": 0.2,
+  "portal_soleira": 300.7,
+  "guardas_prumos": 29
  },
  "escada_castelejo": {
   "degraus": 17,
@@ -140,13 +177,13 @@
  },
  "torreao_poente_2": {
   "topo": 291.2,
-  "pe": 279.8,
-  "altura_exterior": 11.3
+  "pe": 277.5,
+  "altura_exterior": 13.6
  },
  "torreao_poente_3": {
   "topo": 291.0,
-  "pe": 281.6,
-  "altura_exterior": 9.4
+  "pe": 278.5,
+  "altura_exterior": 12.5
  },
  "porta_traicao": {
   "topo": 292.2,
@@ -172,7 +209,7 @@
   "topo_torre": 292.6,
   "topo_corpo_direito": 291.1,
   "topo_muro_suporte": 287.1,
-  "cruzeiro": 278.1
+  "cruzeiro": 278.0
  },
  "brecha": {
   "chao": 287.2,
@@ -193,6 +230,11 @@
   "cumeeira_acima_adro": 10.3,
   "torre_acima_adro": 20.0
  },
+ "palmeira": {
+  "x": -27.3,
+  "y": 32.4,
+  "altura": 7.0
+ },
  "casa_paroquial_vaos": {
   "janelas": 22
  },
@@ -202,9 +244,13 @@
   "chao": 285.4,
   "medido": true
  },
+ "escada_adro": {
+  "degraus": 4,
+  "desnivel": 0.6
+ },
  "muro_terreiro": {
   "desnivel_max": 5.6,
-  "comprimento": 38.0
+  "comprimento": 40.0
  },
  "muro_patio": {
   "topo": [
@@ -221,34 +267,25 @@
   ],
   "comprimento": 26.0
  },
+ "terreiro": {
+  "trabucos": 3,
+  "passadico_m": 17.9,
+  "vedacao_postes": 17
+ },
  "vila": {
-  "edificios": 62,
+  "edificios": 60,
   "do_osm": 28,
-  "do_lidar": 34,
-  "medidos": 60
+  "do_lidar": 32,
+  "medidos": 58
  },
  "ciprestes": 3,
  "vegetacao": {
-  "arvores": 560,
-  "encolhidas": 31,
-  "retiradas": 76
+  "arvores": 558,
+  "encolhidas": 18,
+  "retiradas": 81
  },
+ "sujidade_faces": 71896,
  "texturas_foto": {
-  "cliff_side": {
-   "titulo": "Cliff Side",
-   "autores": [
-    "Dario Barresi",
-    "James Ray Cock",
-    "Jenelle van Heerden"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/cliff_side",
-   "metros": [
-    1.8,
-    1.8
-   ],
-   "uso": "calcário de arriba em camadas partidas (arribas de Peniche)"
-  },
   "old_stone_wall": {
    "titulo": "Old Stone Wall",
    "autores": [
@@ -261,6 +298,19 @@
     2.0
    ],
    "uso": "alvenaria de pedra irregular (muralhas, cercas, muros)"
+  },
+  "rock_01": {
+   "titulo": "Rock 01",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rock_01",
+   "metros": [
+    1.5,
+    1.5
+   ],
+   "uso": "granito em afloramento (penedos e rocha à vista)"
   },
   "stone_brick_wall_001": {
    "titulo": "Stone Brick Wall 001",
