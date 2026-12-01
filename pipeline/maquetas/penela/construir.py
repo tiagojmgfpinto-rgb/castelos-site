@@ -27,7 +27,7 @@ import shapely.geometry.polygon  # noqa: E402
 from scipy import ndimage as ndi
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # pipeline/, para o kit comum
-from kit.geometria import unit, area, densificar, dentro, distancia, desvio, mediana_movel, arco, _retangulo, _arred, normais, ogiva  # noqa: E402
+from kit.geometria import unit, area, densificar, dentro, distancia, desvio, mediana_movel, _retangulo, _arred, normais, ogiva  # noqa: E402
 from kit.texturas import imagem  # noqa: E402
 from kit.cena import limpar, arvore_modelo  # noqa: E402
 from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
@@ -648,7 +648,7 @@ def muralha(m, linha, esp, topo, fora, dentro_, fechada=False, ameias=True, mat=
     return adarve
 
 
-def ameias_ao_longo(m, linha, z, fechada=False, mat=0, prof=0.6, mat_capa=None, margem_fim=None):
+def ameias_ao_longo(m, linha, z, fechada=False, mat=0, prof=0.6, mat_capa=None, margem_fim=None, bico=False):
     """Merlões ao longo de uma polilinha; z é a cota do parapeito (escalar ou por vértice).
     O ritmo segue o pano todo, não cada segmento, para a linha densificada não mudar o desenho.
     margem_fim: o ritmo fica preso ao fim da linha (o último merlão acaba a margem_fim dele), para um pano cujo
@@ -672,12 +672,101 @@ def ameias_ao_longo(m, linha, z, fechada=False, mat=0, prof=0.6, mat_capa=None, 
         c = pts[j] + (pts[j + 1] - pts[j]) * t
         zc = zs[j] + (zs[j + 1] - zs[j]) * t
         u = unit(pts[j + 1] - pts[j])
+        if bico:  # remate em bico (L09)
+            merlao_bico(m, c, u, MERLAO["largura"], prof, zc, zc + MERLAO["altura"], mat)
+            continue
         m.caixa(c, u, MERLAO["largura"], prof, zc, zc + MERLAO["altura"], mat)
         if mat_capa is not None:  # capa clara do merlão (G15), 5 cm, a sair 3 cm para cada lado
             m.caixa(c, u, MERLAO["largura"] + 0.06, prof + 0.06, zc + MERLAO["altura"], zc + MERLAO["altura"] + 0.05, mat_capa)
 
 
-def torre(m, base, pe, topo, mat=0, mat_capa=None, mat_cunhal=None):
+def vao_fundo(m, c, u, n, pts, fundo, mat_fundo, mat_aro, aro=0.15):
+    """Vão com profundidade (guia de fidelidade às fotos, 1 dez. 2026: nada de janelas pintadas). A parede não se
+    recorta: o aro (ombreiras, peitoril e verga ou arco) sai fundo metros da face, com o intradorso à volta, e o
+    fundo escuro (vidro, madeira ou sombra) fica colado à face, fundo metros atrás da boca do vão.
+    c: ponto na face da parede; u: direção ao longo da face; n: normal para fora; pts: contorno (s, z) do vão.
+    As faces vão nos dois sentidos, para o visor as pintar de qualquer lado."""
+    pts = [tuple(p_) for p_ in pts]
+    if sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts))) < 0:
+        pts = pts[::-1]
+    k = len(pts)
+    P_ = lambda s_, z_, d_: (*(c + u * s_ + n * d_), z_)
+    nrm = []
+    for i in range(k):
+        (s0_, z0_), (s1_, z1_) = pts[i], pts[(i + 1) % k]
+        L_ = math.hypot(s1_ - s0_, z1_ - z0_) or 1e-9
+        nrm.append(((z1_ - z0_) / L_, -(s1_ - s0_) / L_))
+    ofs = []
+    for i in range(k):
+        a_, b_ = nrm[i - 1], nrm[i]
+        f_ = 1.0 + a_[0] * b_[0] + a_[1] * b_[1]
+        f_ = aro / max(f_, 0.3)
+        ofs.append((pts[i][0] + (a_[0] + b_[0]) * f_, pts[i][1] + (a_[1] + b_[1]) * f_))
+
+    def duas(q):
+        m.face(q, mat_q[0])
+        m.face(q[::-1], mat_q[0])
+
+    mat_q = [mat_fundo]
+    duas([P_(s_, z_, 0.01) for s_, z_ in pts])
+    mat_q[0] = mat_aro
+    for i in range(k):
+        j = (i + 1) % k
+        (si, zi), (sj, zj), (oi, wi), (oj, wj) = pts[i], pts[j], ofs[i], ofs[j]
+        duas([P_(si, zi, 0.01), P_(sj, zj, 0.01), P_(sj, zj, fundo), P_(si, zi, fundo)])  # intradorso
+        duas([P_(si, zi, fundo), P_(sj, zj, fundo), P_(oj, wj, fundo), P_(oi, wi, fundo)])  # boca do aro
+        duas([P_(oi, wi, -0.02), P_(oj, wj, -0.02), P_(oj, wj, fundo), P_(oi, wi, fundo)])  # face de fora do aro
+
+
+def contorno_ret(larg, z0, z1):
+    return [(-larg / 2, z0), (larg / 2, z0), (larg / 2, z1), (-larg / 2, z1)]
+
+
+def contorno_arco(larg, soleira, nascenca, k=12):
+    r = larg / 2
+    return [(-r, soleira), (r, soleira), (r, soleira + nascenca)] + \
+        [(r * math.cos(math.pi * i / k), soleira + nascenca + r * math.sin(math.pi * i / k)) for i in range(1, k)] + \
+        [(-r, soleira + nascenca)]
+
+
+def merlao_bico(m, c, u, larg, prof, z0, z1, mat, bico=0.35):
+    """Merlão de remate em bico (pirâmide de 4 águas por cima do corpo), como no cubelo e na Porta da Traição
+    (L09; cp(38), CR20, Porta da Traição 06)."""
+    m.caixa(c, u, larg, prof, z0, z1, mat)
+    w = np.array([-u[1], u[0]])
+    q = [c - u * larg / 2 - w * prof / 2, c + u * larg / 2 - w * prof / 2, c + u * larg / 2 + w * prof / 2,
+         c - u * larg / 2 + w * prof / 2]
+    p = (*c, z1 + bico)
+    for i in range(4):
+        a, b = q[i], q[(i + 1) % 4]
+        m.face([(*a, z1), (*b, z1), p], mat)
+
+
+def ameias_por_face(m, base, z, contagens=None, mat=0, mat_capa=None, largura=None, prof=0.6, bico=False):
+    """Merlões face a face numa planta poligonal (guia de fidelidade às fotos, 1 dez. 2026): um merlão em cada canto
+    e os outros repartidos por igual entre os cantos. contagens[i] = merlões da face i (base[i] a base[i+1]),
+    contando os dois dos cantos; sem contagem, o número sai do ritmo medido (largura + intervalo do MERLAO).
+    O merlão do canto é o primeiro de cada face e cobre o canto todo (sai 0,3 m para trás)."""
+    larg = MERLAO["largura"] if largura is None else largura
+    linha = desvio(base, 0.3, True)
+    n = len(linha)
+    for i in range(n):
+        a, b = linha[i], linha[(i + 1) % n]
+        t = unit(b - a)
+        L = float(np.linalg.norm(b - a))
+        s0, s1 = larg / 2 - 0.3, L - larg / 2 + 0.3  # centros dos merlões dos dois cantos
+        k = contagens[i] if contagens is not None else max(2, round((s1 - s0) / (MERLAO["largura"] + MERLAO["intervalo"])) + 1)
+        for j in range(k - 1):  # o último é o do canto seguinte, posto pela face seguinte
+            c = a + t * (s0 + (s1 - s0) * j / (k - 1))
+            if bico:
+                merlao_bico(m, c, t, larg, prof, z, z + MERLAO["altura"], mat)
+            else:
+                m.caixa(c, t, larg, prof, z, z + MERLAO["altura"], mat)
+                if mat_capa is not None:
+                    m.caixa(c, t, larg + 0.06, prof + 0.06, z + MERLAO["altura"], z + MERLAO["altura"] + 0.05, mat_capa)
+
+
+def torre(m, base, pe, topo, mat=0, mat_capa=None, mat_cunhal=None, bico=False):
     """Torre maciça com parapeito e ameias no topo; com mat_cunhal, cunhais de silharia clara (G15): em cada
     esquina, duas faixas de 0,5 m, 3 cm salientes, do pé ao terraço."""
     if area(base) < 0:
@@ -688,7 +777,12 @@ def torre(m, base, pe, topo, mat=0, mat_capa=None, mat_cunhal=None):
     for i in range(len(base)):
         j = (i + 1) % len(base)
         m.prisma([base[i], base[j], interior[j], interior[i]], terraco, terraco + PARAPEITO, mat)
-    ameias_ao_longo(m, desvio(base, 0.3, True), terraco + PARAPEITO, True, mat, mat_capa=mat_capa)
+    quina = np.array(shapely.Polygon(base).simplify(0.3).exterior.coords)[:-1]
+    if len(quina) == 4:  # torre quadrada: merlão em cada canto (guia de fidelidade às fotos)
+        quina = quina if area(quina) > 0 else quina[::-1]
+        ameias_por_face(m, quina, terraco + PARAPEITO, None, mat, mat_capa=mat_capa, bico=bico)
+    else:
+        ameias_ao_longo(m, desvio(base, 0.3, True), terraco + PARAPEITO, True, mat, mat_capa=mat_capa, bico=bico)
     if mat_cunhal is not None:
         n_ = len(base)
         for i in range(n_):
@@ -866,14 +960,9 @@ def igreja():
     nf = -u
     pc = fa + v * v_cume
 
-    def ret(c, larg_, z0_, z1_, mat, sai=0.03):
-        q = c + nf * sai
-        m.face([(*(q - v * larg_ / 2), z0_), (*(q + v * larg_ / 2), z0_), (*(q + v * larg_ / 2), z1_), (*(q - v * larg_ / 2), z1_)], mat)
-
-    ret(pc, 2.0, adro, adro + 3.4, 3, 0.04)  # aro
-    ret(pc, 1.5, adro, adro + 3.0, 4, 0.06)  # porta
-    ret(pc + v * 0.0, 1.5, adro + 4.1, adro + 5.9, 3, 0.04)
-    ret(pc, 1.0, adro + 4.4, adro + 5.6, 2, 0.06)  # janela
+    # porta e janela com fundo (guia de fidelidade às fotos): aro de cantaria de 0,25 m, a sair 0,25 m da face
+    vao_fundo(m, pc, v, nf, contorno_ret(1.5, adro, adro + 3.0), 0.25, 4, 3, aro=0.25)  # porta de madeira
+    vao_fundo(m, pc, v, nf, contorno_ret(1.0, adro + 4.4, adro + 5.6), 0.25, 2, 3, aro=0.25)  # janela
     m.caixa(fa + v * larg / 2 + nf * 0.12, v, larg + 0.3, 0.3, adro + 6.0, adro + 6.35, 3)  # friso
     for vv, zz in ((0.0, beiral_s), (larg, beiral_n)):
         cc_ = fa + v * vv + nf * 0.1 + v * (0.3 if vv == 0 else -0.3)
@@ -922,14 +1011,14 @@ def igreja():
     mid = (a + b) / 2
     alt_t = cornija - adro
     for dx in (-0.8, 0.8):  # duas sineiras lado a lado, cada uma com o seu sino (G08)
-        arco(m, mid + ft * dx, ft, out, 0.9, adro + 0.48 * alt_t, 0.9, 0.1, 2)
+        vao_fundo(m, mid + ft * dx, ft, out, contorno_arco(0.9, adro + 0.48 * alt_t, 0.9), 0.3, 2, 3, aro=0.12)  # sineira
         zs_ = adro + 0.48 * alt_t + 0.35
         cs_ = mid + ft * dx + out * 0.05
         for k_ in range(6):
             r0_, r1_ = 0.32 - 0.025 * k_, 0.32 - 0.025 * (k_ + 1)
             m.prisma([cs_ + ft * r0_ * math.cos(a_) + out * 0.1 * math.sin(a_) for a_ in np.linspace(0, math.pi, 7)],
                      zs_ + 0.09 * k_, zs_ + 0.09 * (k_ + 1), 4)
-    arco(m, mid, ft, out, 0.5, adro + 0.66 * alt_t, 0.6, 0.1, 2)  # janela pequena
+    vao_fundo(m, mid, ft, out, contorno_arco(0.5, adro + 0.66 * alt_t, 0.6), 0.25, 2, 3, aro=0.1)  # janela pequena
     cc = mid + out * 0.04
     zr = cornija - 0.06 * alt_t - 0.1
     m.face([(*(cc + ft * 0.62 * math.cos(k * math.pi / 8)), zr + 0.62 * math.sin(k * math.pi / 8)) for k in range(16)], 3)  # relógio
@@ -1626,7 +1715,8 @@ def torre_porta_traicao(m, pe, topo):
         L = float(np.linalg.norm(b_ - a))
         for k in range(4):
             c_ = a + t * (0.05 + (L - 0.1) * k / 4)
-            m.caixa(c_, t, 0.55, 0.6, terraco + PARAPEITO, terraco + PARAPEITO + MERLAO["altura"], 0)
+            # remate em bico (L09; Porta da Traição 06)
+            merlao_bico(m, c_, t, 0.55, 0.6, terraco + PARAPEITO, terraco + PARAPEITO + MERLAO["altura"], 0)
 
 
 assentar_na_rocha()
@@ -2070,7 +2160,7 @@ m = Malha()
 circ = np.array([CUBELO + 2.8 * np.array([math.cos(a), math.sin(a)]) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)])
 topo = medir(centro=CUBELO, raio=2.4)
 pe = float(np.min(cota(*desvio(circ, -1.0, True).T)))
-torre(m, circ, pe, topo, mat_capa=1)
+torre(m, circ, pe, topo, mat_capa=1, bico=True)  # merlões do cubelo em bico (L09; cp(38), CR20)
 MEDIDAS["cubelo_noroeste"] = {"topo": topo + ZREF, "pe": pe + ZREF, "altura_exterior": topo - pe}
 m.objeto("Cubelo_Noroeste", "cubelo_noroeste", ["pedra", "capa"], GRUPOS["Torreoes"])
 
@@ -2132,7 +2222,11 @@ interior = desvio(base_pv, 0.6, True)
 for i in range(4):
     j = (i + 1) % 4
     m.prisma([base_pv[i], base_pv[j], interior[j], interior[i]], terraco, terraco + PARAPEITO, 0)
-ameias_ao_longo(m, desvio(base_pv, 0.3, True), terraco + PARAPEITO, True, 0, mat_capa=1)
+# merlões contados na foto (L03; PV02 e EN): 7 na face da porta (8 m) e 4 na face poente (4,2 m), um em cada
+# canto; mais estreitos do que os dos panos (0,7 m), como na silharia da foto
+ameias_por_face(m, base_pv, terraco + PARAPEITO,
+                [7 if np.linalg.norm(base_pv[(i + 1) % 4] - base_pv[i]) > 6 else 4 for i in range(4)], 0, mat_capa=1,
+                largura=0.7)
 # corpo da direita, mais saliente (ressalto vertical na frontaria)
 ra, rb, rc, rd = PV["direita"]
 base_d = np.array([pv_xy(ra, rc), pv_xy(rb, rc), pv_xy(rb, rd), pv_xy(ra, rd)])
@@ -2220,16 +2314,16 @@ for a, b in arestas:
             continue
         for f in np.linspace(0, 1, k + 2)[1:-1]:
             q = a + (b - a) * f
-            m.caixa(q + n_ * 0.02, u, 1.2, 0.04, zz - 0.15, zz + 1.35, 2)
-            m.caixa(q + n_ * 0.03, u, 0.9, 0.04, zz, zz + 1.2, 3)
-            m.caixa(q + n_ * 0.055, u, 0.05, 0.02, zz, zz + 1.2, 4)  # junta das folhas
+            # janela com fundo: moldura ocre de 0,15 m a sair 0,22 m, vidro escuro 0,21 m atrás da boca
+            vao_fundo(m, q, u, n_, contorno_ret(0.9, zz, zz + 1.2), 0.22, 3, 2, aro=0.15)
+            m.caixa(q + n_ * 0.035, u, 0.05, 0.03, zz, zz + 1.2, 4)  # junta das folhas
             n_jan += 1
     if e_princ:
         for f, w, h, mat in ((0.24, 3.0, 2.3, 6), (0.58, 5.0, 2.4, 3)):  # portão e montra
             q = a + (b - a) * f
             h = min(h, zpala - zg - 0.05)
-            m.caixa(q + n_ * 0.03, u, w, 0.04, zg - 0.3, zg + h, mat)
-            m.caixa(q + n_ * 0.05, u, 0.06, 0.02, zg - 0.3, zg + h, 4)
+            vao_fundo(m, q, u, n_, contorno_ret(w, zg - 0.3, zg + h), 0.18, mat, 0, aro=0.12)
+            m.caixa(q + n_ * 0.035, u, 0.06, 0.03, zg - 0.3, zg + h, 4)
         q = a + (b - a) * 0.42
         m.caixa(q + n_ * 0.3, u, 0.72 * L, 0.6, zpala, zpala + 0.12, 5)  # pala
 m.objeto("Casa_Paroquial", "casa_paroquial", ["cal", "telha", "moldura_ocre", "vidro_casa", "caixilho_casa", "pala_metal", "portao_casa"], GRUPOS["Recinto"], uv=None)
