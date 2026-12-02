@@ -2,10 +2,10 @@
  "rocha": {
   "alvenaria_max": 8.0,
   "alvenaria_max_torres": 9.0,
-  "celulas_subidas": 2084,
+  "celulas_subidas": 2097,
   "chao_castelejo": 300.8
  },
- "picos_castelejo_tirados": 59,
+ "picos_castelejo_tirados": 58,
  "rocha_pano_poente": {
   "comprimento_m": 41.1,
   "pe_torreao_3": 278.5
@@ -21,20 +21,21 @@
   ],
   "rocha_altura": [
    6.0,
-   13.9
+   14.0
   ],
   "degraus": 7,
   "degrau_alto": 0.4
  },
+ "terreno_picos_tirados": 139,
  "calcada_largo_porta_vila_m2": 492.4,
  "chao": {
   "asfalto": {
    "area_m2": 6511.7,
-   "triangulos": 16636
+   "triangulos": 16442
   },
   "calcada": {
    "area_m2": 2819.2,
-   "triangulos": 6323
+   "triangulos": 6246
   },
   "lajeado": {
    "area_m2": 337.5,
@@ -42,27 +43,27 @@
   },
   "saibro": {
    "area_m2": 1351.7,
-   "triangulos": 3885
+   "triangulos": 3869
   },
   "terra": {
    "area_m2": 701.7,
-   "triangulos": 2945
+   "triangulos": 2626
   },
   "rocha": {
-   "area_m2": 1523.1,
-   "triangulos": 3569
+   "area_m2": 1608.8,
+   "triangulos": 3612
   },
   "relva": {
-   "area_m2": 4577.0,
-   "triangulos": 11248
+   "area_m2": 4550.5,
+   "triangulos": 11050
   },
   "erva": {
-   "area_m2": 24255.2,
-   "triangulos": 59394
+   "area_m2": 24204.0,
+   "triangulos": 58271
   },
   "mato": {
-   "area_m2": 28605.5,
-   "triangulos": 63541
+   "area_m2": 28597.4,
+   "triangulos": 62306
   }
  },
  "pano_norte": {
@@ -72,7 +73,7 @@
   ],
   "altura_exterior": [
    7.0,
-   10.7
+   11.0
   ],
   "acima_do_chao_interior": [
    1.2,
@@ -127,8 +128,8 @@
    299.7
   ],
   "altura_exterior": [
-   6.8,
-   10.6
+   7.0,
+   9.1
   ],
   "acima_do_chao_interior": [
    1.2,
@@ -144,6 +145,8 @@
    "comprimento": 40.7
   }
  },
+ "castelejo_merloes": 50,
+ "castelejo_seteiras": 4,
  "castelejo": {
   "topo": [
    304.1,
@@ -192,8 +195,8 @@
  },
  "torre_quinaria": {
   "topo": 300.7,
-  "pe": 287.8,
-  "altura_exterior": 12.9
+  "pe": 288.1,
+  "altura_exterior": 12.6
  },
  "cubelo_noroeste": {
   "topo": 287.6,
@@ -280,11 +283,11 @@
  },
  "ciprestes": 3,
  "vegetacao": {
-  "arvores": 558,
-  "encolhidas": 18,
-  "retiradas": 81
+  "arvores": 555,
+  "encolhidas": 19,
+  "retiradas": 84
  },
- "sujidade_faces": 71896,
+ "sujidade_faces": 72125,
  "texturas_foto": {
   "old_stone_wall": {
    "titulo": "Old Stone Wall",

@@ -314,6 +314,20 @@ def construir_terreno():
     # a câmara da Porta da Traição fica aberta: o terreno desce abaixo do chão dela (e das soleiras das portas)
     cam_pt = shapely.Polygon(PT["camara"]).buffer(0.5)
     Z = np.where(shapely.contains_xy(cam_pt, X, Y), np.minimum(Z, PT["zf"] - 0.45), Z)
+    # Volta 4 (observações das revisões 2 e 3: picos de terreno em Y03, Y04, Y07): picos isolados de mais de 1,5 m
+    # acima da mediana de 7 × 7 m, em manchas de até 12 células e a mais de 1,5 m da obra, descem à mediana (são
+    # restos do LiDAR, de casas e muros tirados ou das bordas das zonas que sobem ou descem; a rocha ao pé das muralhas
+    # fica de fora). Medido no GLB da volta 3 com scratchpad/picos.py: 42 manchas, até 4,6 m.
+    obra_t = shapely.LineString(perimetro).buffer(MUR["espessura"] / 2 + 1.5).union(CAST_POLY.buffer(1.5)).union(
+        shapely.union_all([shapely.Polygon(b_).buffer(1.5) for b_ in torres.values()])).union(ROCHEDO["pegada"])
+    med_ = ndi.median_filter(Z, 7)
+    pico_ = (Z - med_ > 1.5) & ~shapely.contains_xy(obra_t, X, Y)
+    lab_, n_ = ndi.label(pico_)
+    if n_:
+        tam_ = ndi.sum(pico_, lab_, np.arange(1, n_ + 1))
+        pico_ &= np.isin(lab_, np.nonzero(tam_ <= 12)[0] + 1)
+    Z = np.where(pico_, med_, Z)
+    MEDIDAS["terreno_picos_tirados"] = int(pico_.sum())
     gy, gx = np.gradient(Z, passo)
     decl = np.degrees(np.arctan(np.hypot(gx, gy)))
 
@@ -349,6 +363,20 @@ def construir_terreno():
     mapa_i = np.zeros(X.shape, bool)
     mapa_i[I, J] = ingreme & perto
     mapa_i = ndi.binary_opening(ndi.binary_closing(mapa_i, np.ones((3, 3), bool)), np.ones((2, 2), bool))
+    # Volta 4 (observações das revisões 2 e 3: dentes e cunhas ao pé das torres e dos panos, Y03, Y04, Y07, Y17): a
+    # borda da falésia passava a meio da encosta (a 50°), e as células de 35° a 50° ao lado ficavam como chão, em
+    # dentes de serra entre a rocha e a erva. A falésia cresce até 3 células para as células vizinhas com mais de 30°,
+    # para a borda ficar onde a encosta já é suave.
+    decl_c = np.zeros(X.shape)
+    decl_c[I, J] = np.hypot(gxf, gyf)
+    perto_c = np.zeros(X.shape, bool)
+    perto_c[I, J] = perto
+    # (não no largo da Porta da Vila: aí as bordas íngremes são as da calçada e da rua, e a falésia crescida via-se
+    # como uma cunha castanha sobre a calçada na V02, revisão 4)
+    longe_pv = np.hypot(X - PORTA_VILA[0], Y - PORTA_VILA[1]) > 20.0
+    for _ in range(3):
+        mapa_i |= ndi.binary_dilation(mapa_i) & (decl_c > math.tan(math.radians(30))) & perto_c & longe_pv
+    mapa_i = ndi.binary_closing(mapa_i, np.ones((3, 3), bool)) & perto_c
     ingreme = mapa_i[I, J]
     # debaixo do rochedo do castelejo não há falésia do MDT (a célula que toca a pegada passa a chão, recortado)
     toca = shapely.intersects(ROCHEDO["pegada"], shapely.box(X[I, J], Y[I, J], X[I, J] + passo, Y[I, J] + passo))
@@ -395,7 +423,9 @@ def construir_terreno():
     _cr = _ln.buffer(3.5).intersection(PERIM_POLY).difference(_ln.buffer(1.0)).difference(CAST_POLY.buffer(0.5))
     _cr = _cr.buffer(-0.8).buffer(0.8 + 0.0)
     # chão do castelejo: rocha nua inclinada (G03, sv04 a sv07)
-    _cr = _cr.union(CAST_POLY.buffer(-0.3))
+    # (volta 4: até 1 m para fora da linha do OSM; a linha do muro ajustada ao MDS fica até 1 m fora dela e sobrava
+    # uma faixa de relva amarela por dentro do muro, que nas fotosferas sv04 a sv07 não existe)
+    _cr = _cr.union(CAST_POLY.buffer(1.0))
     # rampa calcetada larga a poente do muro do pátio, até ao murete do lado do jardim (V09, sv11)
     _rp = shapely.LineString(lin_mp_pre).buffer(-11.5, single_sided=True).difference(shapely.LineString(lin_mp_pre).buffer(0.9))
     _rp = _rp.intersection(shapely.box(-200, -200, 200, -24.0))  # longe do adro da igreja
@@ -436,6 +466,9 @@ def construir_terreno():
         uv_mundo(ob_r, M_ROCHA)
         co_r = np.array([v.co[:] for v in ob_r.data.vertices])
         f_r = 0.92 * (0.92 + 0.16 * fbm(co_r[:, 0], co_r[:, 1], 2.5, 49)) * liquen_escuro(co_r[:, 0], co_r[:, 1])
+        # Volta 4 (observação das revisões 2 e 3, V10): o chão de dentro do castelejo saía bege-claro e liso; nas
+        # fotosferas sv04 a sv07 é rocha cinzento-acastanhada com líquen, mais escura do que a crista ao sol
+        f_r = np.where(shapely.contains_xy(CAST_POLY.buffer(0.5), co_r[:, 0], co_r[:, 1]), f_r * 0.66, f_r)
         ob_r.data.color_attributes["Col"].data.foreach_set(
             "color", np.column_stack([np.repeat(f_r[:, None] ** 2.2, 3, 1), np.ones(len(f_r))]).astype(np.float32).ravel())
     MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(chao.disco(RAIO)).area), 1),
@@ -615,7 +648,8 @@ def ajustar(linha, fechada=False, maximo=4.5):
     return linha + nrm * d[:, None], d
 
 
-def muralha(m, linha, esp, topo, fora, dentro_, fechada=False, ameias=True, mat=0, mat_capa=None, margem_fim=None):
+def muralha(m, linha, esp, topo, fora, dentro_, fechada=False, ameias=True, mat=0, mat_capa=None, margem_fim=None,
+            desenhar_ameias=True):
     """Pano de muralha ao longo da linha central (o exterior fica à direita), com o topo
     medido vértice a vértice. Os panos descem 1,5 m abaixo do terreno para não ficarem no ar."""
     adarve = topo - (PARAPEITO + MERLAO["altura"] if ameias else PARAPEITO)
@@ -642,7 +676,7 @@ def muralha(m, linha, esp, topo, fora, dentro_, fechada=False, ameias=True, mat=
         j = (i + 1) % n
         q = [ext[i], ext[j], par_int[j], par_int[i]]
         m.prisma(q, [a[i], a[j], a[j], a[i]], [a[i] + PARAPEITO, a[j] + PARAPEITO, a[j] + PARAPEITO, a[i] + PARAPEITO], mat)
-    if ameias:
+    if ameias and desenhar_ameias:
         ameias_ao_longo(m, desvio(linha, -esp / 2 + 0.3, fechada), a + PARAPEITO, fechada, mat, mat_capa=mat_capa,
                         margem_fim=margem_fim)
     return adarve
@@ -1296,7 +1330,10 @@ def assentar_na_rocha():
     chao_cast = float(np.median(blk[k]))
     # à frente dos panos (o exterior é fora do perímetro). Ao pé da Porta da Vila e do pano a cada lado não há rocha
     # (Commons Porta da vila 02 e Vistas 08: calçada e saibro até à silharia; a rocha só começa depois do 2.º torreão)
-    for linha, esp, fech, fora_de in [(l_, MUR["espessura"], False, PERIM_POLY) for l_ in SECTORES.values()]:
+    # (volta 4, Y17: junto ao castelejo os panos nascente e norte chegam aos 305 m da coroa, e a rocha subida até 8 m
+    # abaixo deles fazia cunhas fora do rochedo, que já é malha própria; ali fica o MDT do LiDAR)
+    for linha, esp, fech, fora_de in [(l_, MUR["espessura"], False, PERIM_POLY.union(CAST_POLY.buffer(6.0)))
+                                      for l_ in SECTORES.values()]:
         lin, topo, _, _ = perfil(linha, esp, fechada=fech)
         if fech:
             lin, topo = np.vstack([lin, lin[:1]]), np.append(topo, topo[0])
@@ -1307,7 +1344,10 @@ def assentar_na_rocha():
     for b in bases:
         tp = medir(desvio(b, 0.3, True) if abs(area(b)) > 6 else b, q=95)
         anel = np.vstack([b, b[:1]])
-        sub += subir_ao_pe(anel, np.full(len(anel), tp - ALV_MAX_T), shapely.Polygon(b).union(PERIM_POLY), alcance=10.0, patamar=0.5)
+        # (volta 4, Y07: sem tirar a planta da torre; tirá-la deixava, ao longo das faces oblíquas à grelha, uma
+        # escada de células baixas e altas que se via como dentes ao pé da torre; debaixo da torre não se vê)
+        sub += subir_ao_pe(anel, np.full(len(anel), tp - ALV_MAX_T), PERIM_POLY.difference(shapely.Polygon(b).buffer(1.0)),
+                           alcance=10.0, patamar=0.5)
     MEDIDAS["rocha"] = {"alvenaria_max": ALV_MAX, "alvenaria_max_torres": ALV_MAX_T, "celulas_subidas": sub,
                         "chao_castelejo": round(chao_cast + ZREF, 1)}
 
@@ -1569,6 +1609,10 @@ def rochedo_castelejo():
     # degraus gastos: a mesma rocha, um pouco mais clara onde se pisa
     cor2[:nv_degraus] *= 1.06
     cor = np.vstack([cor, cor2])
+    # volta 4 (V10; revisões 2 e 3): por dentro do muro, o chão de rocha e os penedos saíam bege-claros; nas
+    # fotosferas sv04 a sv07 são rocha cinzento-acastanhada com líquen, à sombra do muro: mais escuros
+    dentro_c = shapely.contains_xy(CAST_POLY.buffer(-1.0), V[:, 0], V[:, 1])
+    cor[dentro_c] *= np.array([0.62, 0.62, 0.64])
     me = bpy.data.meshes.new("rochedo_castelejo")
     me.from_pydata(V.tolist(), [], fs)
     me.update()
@@ -1814,7 +1858,22 @@ CEN_CISTERNA = ROCHEDO["lin"].mean(0) + np.array([0.5, -0.2])
 CISTERNA = shapely.box(*(CEN_CISTERNA - 0.97), *(CEN_CISTERNA + 0.97))
 PT = porta_traicao_geo()
 print("terreno…")
-construir_terreno()
+Z_TER = construir_terreno()
+_XS_TER = np.linspace(-RAIO, RAIO, Z_TER.shape[1])
+
+
+def cota_final(x, y):
+    """Cota do chão tal como ficou na malha (depois de baixar ruas, alisar calçadas e subir a rocha), bilinear na
+    grelha de 1 m do construir_terreno; as árvores assentam nela (tecnico.py da volta 3: 27 árvores a flutuar onde o
+    chão desceu abaixo do MDT)."""
+    c = np.clip(np.interp(x, _XS_TER, np.arange(len(_XS_TER))), 0, len(_XS_TER) - 1.001)
+    r = np.clip(np.interp(y, _XS_TER, np.arange(len(_XS_TER))), 0, len(_XS_TER) - 1.001)
+    c0, r0 = int(c), int(r)
+    fc, fr = c - c0, r - r0
+    return float(Z_TER[r0, c0] * (1 - fc) * (1 - fr) + Z_TER[r0, c0 + 1] * fc * (1 - fr)
+                 + Z_TER[r0 + 1, c0] * (1 - fc) * fr + Z_TER[r0 + 1, c0 + 1] * fc * fr)
+
+
 for ob in bpy.data.objects:
     if ob.name in ("Terreno", "Base") or ob.name.startswith("Chao_"):
         ob.parent = GRUPOS["Terreno"]
@@ -1955,7 +2014,97 @@ m = Malha()
 lin, topo, fora, dentro_ = perfil(castelejo, 1.8, fechada=True)
 # a alvenaria por fora acaba na rocha (rochedo_castelejo): só a coroa é muro
 fora = ROCHEDO["z_rocha"]
-adarve_c = muralha(m, lin, 1.8, topo, fora, dentro_, fechada=True, mat_capa=2)
+adarve_c = muralha(m, lin, 1.8, topo, fora, dentro_, fechada=True, mat_capa=2, desenhar_ameias=False)
+
+
+def merloes_castelejo(m, lin, z, mat=0, mat_capa=2):
+    """Merlões do castelejo contados nas fotos (volta 4, L01 e L02; investigacao-volta4.md): face sul (as duas faces
+    do bico sul, H15 e Vistas 01) 8 merlões com os dois cantos; face poente (do canto sudoeste ao noroeste, CT01, H21
+    e Castelejo_002) 16; merlões de 0,7 m com capa plana clara. As faces norte e nascente não têm foto de fora que
+    dê para contar: ficam no ritmo das de dentro (sv05), 0,7 m de merlão e 0,45 m de vão. Os cantos são os vértices da
+    planta simplificada a 1 m mais perto de (28,7; 14,3) [noroeste], (28,2; −0,5) [sudoeste] e (36,5; −8,7) [sudeste]."""
+    larg = 0.7
+    linha = desvio(lin, -1.8 / 2 + 0.3, True)
+    pts = np.vstack([linha, linha[:1]])
+    zs = np.append(z, z[:1])
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    acum = np.concatenate([[0], np.cumsum(seg)])
+    L = acum[-1]
+    ln = shapely.LineString(pts)
+    simp = np.array(shapely.Polygon(lin).simplify(1.0).exterior.coords)[:-1]
+    s_c = {}
+    for nome, alvo in (("NO", (28.7, 14.3)), ("SO", (28.2, -0.5)), ("SE", (36.5, -8.7))):
+        v = simp[int(np.argmin(np.hypot(*(simp - np.array(alvo)).T)))]
+        s_c[nome] = float(ln.line_locate_point(shapely.Point(v)))
+
+    def arco(a, b):  # comprimento de a até b no sentido da linha (anti-horário)
+        return (b - a) % L
+
+    centros = []
+    for a, b, k in (("NO", "SO", 16), ("SO", "SE", 8)):
+        sa, comp = s_c[a] + larg / 2 - 0.3, arco(s_c[a], s_c[b]) - larg + 0.6
+        centros += [sa + comp * i / (k - 1) for i in range(k - 1)]  # o último é o primeiro do grupo seguinte
+    sa, comp = s_c["SE"] + larg / 2 - 0.3, arco(s_c["SE"], s_c["NO"]) - larg + 0.6
+    k = max(2, round(comp / (larg + 0.45)) + 1)
+    centros += [sa + comp * i / (k - 1) for i in range(k - 1)]
+    for s_ in centros:
+        s_ %= L
+        j = int(np.clip(np.searchsorted(acum, s_) - 1, 0, len(seg) - 1))
+        t = (s_ - acum[j]) / max(seg[j], 1e-9)
+        c = pts[j] + (pts[j + 1] - pts[j]) * t
+        zc = zs[j] + (zs[j + 1] - zs[j]) * t
+        u = unit(pts[j + 1] - pts[j])
+        m.caixa(c, u, larg, 0.6, zc, zc + MERLAO["altura"], mat)
+        m.caixa(c, u, larg + 0.06, 0.66, zc + MERLAO["altura"], zc + MERLAO["altura"] + 0.05, mat_capa)
+    return len(centros)
+
+
+MEDIDAS["castelejo_merloes"] = merloes_castelejo(m, lin, adarve_c + PARAPEITO)
+
+
+def seteiras_castelejo(m, lin, fora, dentro_):
+    """Seteiras e troneiras do castelejo (volta 4, L09; investigacao-volta4.md). Por dentro, câmaras abobadadas de
+    c. 1,3 × 1,7 m com soleira (CT24 a CT26, cp(69), cp(75), sv04, sv06, sv07), cada uma com uma seteira em fenda
+    (0,1 × 0,5 m) por cima de uma troneira redonda (ø 0,3 m), 0,45 m abaixo. Por fora, as aberturas que se veem:
+    uma na face sul (H15), duas na face poente (CT01) e o par no pé do bloco alto, junto ao canto sudoeste (H21, CT01,
+    Castelejo_002). Cada abertura de fora é a de uma câmara de dentro (quatro câmaras, como nas fotos)."""
+    pts = np.vstack([lin, lin[:1]])
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    acum = np.concatenate([[0], np.cumsum(seg)])
+    L = acum[-1]
+    ln = shapely.LineString(pts)
+    simp = np.array(shapely.Polygon(lin).simplify(1.0).exterior.coords)[:-1]
+    s_c = {}
+    for nome, alvo in (("NO", (28.7, 14.3)), ("SO", (28.2, -0.5)), ("SE", (36.5, -8.7))):
+        v = simp[int(np.argmin(np.hypot(*(simp - np.array(alvo)).T)))]
+        s_c[nome] = float(ln.line_locate_point(shapely.Point(v)))
+    poente = (s_c["SO"] - s_c["NO"]) % L
+    sul = (s_c["SE"] - s_c["SO"]) % L
+    posicoes = [s_c["NO"] + poente / 3, s_c["NO"] + 2 * poente / 3, s_c["SO"] - 1.6, s_c["SO"] + sul / 2]
+    fo = np.append(fora, fora[:1]) if np.ndim(fora) else np.full(len(pts), fora)
+    de = np.append(dentro_, dentro_[:1])
+    circ = [(0.15 * math.cos(2 * math.pi * k / 12), 0.15 * math.sin(2 * math.pi * k / 12)) for k in range(12)]
+    n_ = 0
+    for s_ in posicoes:
+        s_ %= L
+        j = int(np.clip(np.searchsorted(acum, s_) - 1, 0, len(seg) - 1))
+        t = (s_ - acum[j]) / max(seg[j], 1e-9)
+        c = pts[j] + (pts[j + 1] - pts[j]) * t
+        u = unit(pts[j + 1] - pts[j])
+        fora_n = np.array([u[1], -u[0]])  # o exterior fica à direita da linha
+        z_f = fo[j] + (fo[j + 1] - fo[j]) * t
+        z_d = de[j] + (de[j + 1] - de[j]) * t
+        zc = max(z_d, z_f + 0.2)  # soleira da câmara; a troneira nunca fica dentro da rocha de fora
+        # câmara abobadada na face de dentro: aro de pedra e fundo em sombra
+        vao_fundo(m, c - fora_n * 0.9, u, -fora_n, contorno_arco(1.3, zc, 1.05), 0.35, 1, 0, aro=0.25)
+        # por fora: seteira em fenda e troneira redonda por baixo
+        vao_fundo(m, c + fora_n * 0.9, u, fora_n, contorno_ret(0.1, zc + 0.95, zc + 1.45), 0.15, 1, 0, aro=0.06)
+        vao_fundo(m, c + fora_n * 0.9, u, fora_n, [(x_, zc + 0.5 + z_) for x_, z_ in circ], 0.15, 1, 0, aro=0.06)
+        n_ += 1
+    return n_
+
+
+MEDIDAS["castelejo_seteiras"] = seteiras_castelejo(m, lin, fora, dentro_)
 PERFIS["castelejo"] = np.stack([lin[:, 0], lin[:, 1], topo, fora, dentro_], 1)
 m.objeto("Castelejo", "castelejo", ["pedra", "sombra", "capa"], GRUPOS["Castelejo"])
 MEDIDAS["castelejo"] = {"topo": [float(topo.min() + ZREF), float(topo.max() + ZREF)],
@@ -2687,7 +2836,7 @@ n_afastadas = {"encolhidas": 0, "retiradas": 0}
 for x, y, topo, _, r in ARV:
     if np.hypot(x, y) > RAIO - 2:
         continue
-    z = float(cota(x, y))
+    z = min(float(cota(x, y)), cota_final(x, y))
     h = float(topo) - ZREF - float(amostra(MDT_ARV, x, y))  # altura medida no MDT original (ver sem_picos_castelejo)
     if h < 2.0:
         continue
