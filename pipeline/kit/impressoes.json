@@ -1,7 +1,7 @@
 {
  "maquetas": {
   "braga": {
-   "glb": "42ce4deae1f71da1dc9a6f74cea33cd04fdd33e6",
+   "glb": "33a32f7341a9ad79f4c40bc6aea2439e5a3768b8",
    "medidas": "f27a3ca83c9018291082f7f35599daacb51e9fe4"
   },
   "castro-laboreiro": {
@@ -13,28 +13,28 @@
    "medidas": "e446b3e800142d5382ff762440f7b95a404444d7"
   },
   "lanhoso": {
-   "glb": "0d04c6a2a5e8536b2d521aaf34e2eea3e8de0a40",
+   "glb": "f65d2cbc22ab7501882731e6f9857135496e83e8",
    "medidas": "e0e59aa6239900b63a82b523b900072a384427c7"
   },
   "lindoso": {
-   "glb": "10cf00fb85890e50780361db206f3eb80a273b26",
+   "glb": "7aecea0341ee3e30bd81fe0125a7b324d2bc93b6",
    "medidas": "abdd067f8f76e33fa5a1dddf6071d1e62888dc35"
   },
   "melgaco": {
-   "glb": "5a0429112c6ede7afa5ff7dec76927723c2751a2",
-   "medidas": "c626b1a2e54d66d8481e9c272d003329ca5218b0"
+   "glb": "98018c1387440222a4ebc1be0972365afc34df50",
+   "medidas": "660f8cb9b775fc72e8dc28a9074ae79fd0ce1dfe"
   },
   "moncao": {
-   "glb": "b6cc71e3b6a498d09378d0e976fca04ad1e023ca",
+   "glb": "a38e060e65485c89d362ba617bf93f80668ff1cd",
    "medidas": "e2814cbb8266be0ae36f5403b387a32a14c08fa4"
   },
   "montalegre": {
-   "glb": "e6b921e893f98513036ad8e3e9593a9e30c3e3a7",
+   "glb": "2fc8ff8aadd88f47c1d905369df3b8d53a479e52",
    "medidas": "57b0041a54029417d5b07b890a07ef2c75cbd0b0"
   },
   "penela": {
-   "glb": "f664abd88944b44e1a96a9a72b96a7f3e7ae04d7",
-   "medidas": "cec87f485e4a9c802ce9e8121045d55afe013260"
+   "glb": "a979ce4ad4c28231c4c518f0ccd10434f3a77682",
+   "medidas": "4d6cd763c61179bc7bcec9fec0eea332c19dd442"
   },
   "peniche": {
    "glb": "a4402f10b0304a2baab4c5abbeb41df42cf1cc68",
@@ -45,27 +45,27 @@
    "medidas": "6d758417e96812f3dabd80b03b82fdc000151e1a"
   },
   "almeida": {
-   "glb": "c5e3145b3c0b6be2f58de949f9ac436fe3df2ad7",
-   "medidas": "76e2af3b31159cb8b15e5f28c46770c2854eba4f"
+   "glb": "10dc705649ece7d814c94de6773a6c748f1fde63",
+   "medidas": "8cb589da0febd62ff20ab9277b2918ea52d024cf"
+  },
+  "almourol": {
+   "glb": "e0545341d1322f8ddb5ac0ab4d770b951c85c14f",
+   "medidas": "723b3ca03651a8bf8a8d61b64d3af5c418cdefca"
+  },
+  "sao-sebastiao-angra": {
+   "glb": "20e5d8e4b1b90cd36b609436ec993afd80f1f51a",
+   "medidas": "1f119023bbaecceae1c3a802d4e149eb27a4b3c9"
   }
  },
  "ambiente": {
   "python": "3.13.18",
   "bpy": "5.2.3 LTS",
-  "numpy": "2.5.4",
+  "numpy": "2.5.3",
   "scipy": "1.18.1",
   "shapely": "2.2.0",
   "rasterio": "1.5.2",
   "pyproj": "3.8.0",
   "matplotlib": "3.11.2",
   "PIL": "13.0.0"
- },
- "almeida": {
-  "glb": "23bc382fb55899207fafc38563238ebc44410596",
-  "medidas": "8cb589da0febd62ff20ab9277b2918ea52d024cf"
- },
- "melgaco": {
-  "glb": "98018c1387440222a4ebc1be0972365afc34df50",
-  "medidas": "660f8cb9b775fc72e8dc28a9074ae79fd0ce1dfe"
  }
 }
