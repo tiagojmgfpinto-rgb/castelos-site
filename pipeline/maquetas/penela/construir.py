@@ -355,10 +355,12 @@ def construir_terreno():
     gxf = ((zf[:, 1] - zf[:, 0]) + (zf[:, 2] - zf[:, 3])) / (2 * passo)
     gyf = ((zf[:, 3] - zf[:, 0]) + (zf[:, 2] - zf[:, 1])) / (2 * passo)
     ingreme = np.hypot(gxf, gyf) > math.tan(math.radians(50))
-    # só as falésias por fora das muralhas (até 25 m delas) e à volta do castelejo; dentro do recinto os
-    # degraus do terreno são muros de suporte e taludes, não rocha
+    # só as falésias por fora das muralhas (até 12 m delas) e à volta do castelejo; dentro do recinto os
+    # degraus do terreno são muros de suporte e taludes, não rocha. Volta 5 (fotografias do Tiago, 2 dez. 2026,
+    # vista nascente do vale e aérea): a rocha à vista é só a faixa de calcário logo por baixo dos panos; mais abaixo a
+    # encosta é mato e árvores. Com 25 m a falésia crescida cobria a encosta toda de ocre.
     cxf, cyf = X[I, J] + passo / 2, Y[I, J] + passo / 2
-    perto = shapely.contains_xy(shapely.LineString(perimetro).buffer(25.0).difference(PERIM_POLY)
+    perto = shapely.contains_xy(shapely.LineString(perimetro).buffer(12.0).difference(PERIM_POLY)
                                 .union(CAST_POLY.buffer(8.0).difference(CAST_POLY)), cxf, cyf)
     mapa_i = np.zeros(X.shape, bool)
     mapa_i[I, J] = ingreme & perto
@@ -384,6 +386,12 @@ def construir_terreno():
     ocre = np.array([0.80, 0.70, 0.50]) * (0.9 + 0.2 * fbm(xv, yv, 4.0, 9)[:, None])
     cinza = np.array([0.62, 0.61, 0.56]) * (0.9 + 0.2 * fbm(xv, yv, 4.0, 9)[:, None])
     g_ = np.clip((np.hypot(xv - castelejo[:, 0].mean(), yv - castelejo[:, 1].mean()) - 14.0) / 6.0, 0, 1)[:, None]
+    # Volta 5 (fotografia do Tiago do vale a nascente, 2 dez. 2026): por baixo dos panos o calcário é claro, creme a
+    # cinzento, com patamares de mato verde agarrados; só o rochedo do castelejo é ocre-dourado
+    calc = np.array([0.78, 0.75, 0.66]) * (0.88 + 0.24 * fbm(xv, V[:, 2] * 2.0, 3.0, 11)[:, None])
+    ocre = ocre * 0.35 + calc * 0.65
+    mato_f = np.clip((fbm(xv, yv + V[:, 2] * 1.5, 5.0, 23) - 0.52) / 0.06, 0, 1)[:, None]
+    ocre = ocre * (1 - mato_f) + np.array([0.33, 0.37, 0.22]) * mato_f
     cor_roc = cinza * (1 - g_) + ocre * g_
     ingreme_cel = ingreme.copy()
     fr = faces[ingreme]
@@ -440,6 +448,16 @@ def construir_terreno():
         if _n != "rocha":
             classes[_n] = classes[_n].difference(_cr)
     classes["rocha"] = classes.get("rocha", shapely.Polygon()).union(_cr)
+    # Volta 5 (fotografias do Tiago de 2 dez. 2026, do vale a nascente e aérea de norte): as encostas por fora da
+    # muralha, a nascente e a norte, são mato denso e verde até à estrada; a palha clara da ortofoto de verão saía
+    # como uma encosta bege. A erva dessa coroa (3 a 60 m da muralha, fora do lado da vila) passa a mato.
+    _enc = (shapely.LineString(perimetro).buffer(60.0).difference(PERIM_POLY.buffer(3.0))
+            .difference(shapely.box(-400, -400, -15, 400)))
+    if "erva" in classes:
+        _em = classes["erva"].intersection(_enc)
+        MEDIDAS["erva_para_mato_m2"] = round(float(_em.area), 1)
+        classes["erva"] = classes["erva"].difference(_enc)
+        classes["mato"] = classes.get("mato", shapely.Polygon()).union(_em)
     # ruas, calçadas e lajes não ondulam com o ruído do MDT (pedras, carros, muretes): alisa-se o Z debaixo delas
     Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("asfalto", "calcada", "lajeado", "saibro")], sigma=1.2)
     Z = largo_porta_vila(S_, D_, Z)  # o alisamento não volta a subir o chão diante da porta
