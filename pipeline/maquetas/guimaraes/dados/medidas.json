@@ -13,20 +13,20 @@
    "triangulos": 2287
   },
   "saibro": {
-   "area_m2": 6219.0,
-   "triangulos": 18595
+   "area_m2": 6124.9,
+   "triangulos": 18738
   },
   "rocha": {
-   "area_m2": 196.1,
-   "triangulos": 609
+   "area_m2": 433.3,
+   "triangulos": 2454
   },
   "relva": {
-   "area_m2": 43649.5,
-   "triangulos": 99532
+   "area_m2": 43609.5,
+   "triangulos": 99990
   },
   "erva": {
-   "area_m2": 12288.1,
-   "triangulos": 32761
+   "area_m2": 12185.0,
+   "triangulos": 32916
   }
  },
  "muralha_nascente": {
@@ -67,24 +67,43 @@
   ],
   "adarve_mediano": 248.7
  },
+ "alcacova_topo_foto": {
+  "x": [
+   27.2,
+   42.8
+  ],
+  "cota": [
+   254.9,
+   256.6
+  ]
+ },
+ "alcacova_vaos": {
+  "grandes": 2,
+  "geminados": 3,
+  "simples": 2,
+  "recuo_m": 0.4
+ },
+ "alcacova_chamine": {
+  "topo": 258.1
+ },
  "alcacova": {
   "topo": [
-   255.2,
+   254.9,
    257.9
   ],
   "altura_exterior": [
-   16.6,
-   20.3
+   16.0,
+   19.0
   ],
   "acima_do_chao_interior": [
-   13.4,
-   16.2
+   12.9,
+   14.9
   ],
   "adarve": [
-   254.5,
+   254.2,
    257.1
   ],
-  "adarve_mediano": 254.9
+  "adarve_mediano": 254.7
  },
  "muralha_noroeste": {
   "topo": [
@@ -186,6 +205,23 @@
   "altura_exterior": 13.9
  },
  "portas_torres_adarve": 8,
+ "menagem_talude": {
+  "degraus": 3,
+  "altura_m": 0.3,
+  "avanco_m": 0.4
+ },
+ "menagem_seteiras_parapeito": 4,
+ "menagem_frestas": {
+  "por_face": 3,
+  "recuo_m": 0.4,
+  "largura_m": 0.1,
+  "altura_m": 1.2,
+  "centro_acima_do_pe_m": [
+   20.6,
+   14.8,
+   6.3
+  ]
+ },
  "torre_menagem": {
   "topo_ameias": 268.3,
   "cume": 268.4,
@@ -232,6 +268,17 @@
   "soleira_arco": 233.7,
   "arco_a_m_da_torre": 14.7
  },
+ "arco_entaipado_torre_sul": {
+  "centro": [
+   57.1,
+   60.6
+  ],
+  "soleira": 238.3
+ },
+ "penedos": {
+  "n": 16,
+  "escada_torre_sul_degraus": 9
+ },
  "paco": {
   "fachadas": {
    "topo": [
@@ -245,20 +292,22 @@
   },
   "corpos_telhado": 10,
   "cumes": {
-   "cunhal_sudoeste": 246.1,
-   "ala_sul": 244.8,
-   "cunhal_sueste": 246.4,
-   "ala_poente": 245.0,
-   "cunhal_noroeste": 246.0,
-   "ala_norte": 244.2,
-   "cunhal_nordeste": 246.2,
-   "nascente_sul": 245.4,
-   "capela": 248.8,
-   "nascente_norte": 245.1
+   "cunhal_sudoeste": 246.3,
+   "ala_sul": 245.1,
+   "cunhal_sueste": 246.6,
+   "ala_poente": 245.5,
+   "cunhal_noroeste": 246.3,
+   "ala_norte": 244.8,
+   "cunhal_nordeste": 246.5,
+   "nascente_sul": 245.8,
+   "capela": 249.0,
+   "nascente_norte": 245.8
   },
   "chamines": 38,
+  "chamines_sem_apoio": [],
+  "chamines_no_caminho_de_ronda": 7,
   "guaritas": 4,
-  "cumeeiras": 248.8,
+  "cumeeiras": 249.0,
   "galeria": {
    "beirado": 231.9,
    "encontro": 236.2,
@@ -275,7 +324,8 @@
    "gradeadas": 2,
    "porta_soleira": 222.3
   },
-  "porta_principal_soleira": 222.8
+  "porta_principal_soleira": 222.8,
+  "fachada_principal_vaos_baixos": 10
  },
  "igreja": {
   "nave": {
@@ -290,6 +340,7 @@
    "comprimento": 6.1,
    "largura": 6.9
   },
+  "portal_soleira": 232.2,
   "chao": 231.8
  },
  "estatua": {
@@ -309,13 +360,15 @@
   "edificios": 12,
   "do_osm": 8,
   "do_lidar": 4,
-  "medidos": 12
+  "medidos": 12,
+  "cobertura_plana_concavas": 7
  },
  "vegetacao": {
-  "arvores": 581,
-  "encolhidas": 8,
-  "retiradas": 11,
-  "tiradas_da_estrada": 16
+  "arvores": 577,
+  "encolhidas": 18,
+  "retiradas": 13,
+  "tiradas_da_estrada": 16,
+  "a_atravessar_obra": 0
  },
  "texturas_foto": {
   "rock_01": {
