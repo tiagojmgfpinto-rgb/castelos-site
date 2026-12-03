@@ -1790,7 +1790,7 @@ def estatua():
                           (0.9, zp - 0.42, zp - 0.3), (0.98, zp - 0.3, zp - 0.16), (0.88, zp - 0.16, zp)):
         m.prisma(anel_ccw(np.array(roda(r))), z0_, z1_, 0)
     m.caixa(c + frente * 0.84, lado, 0.7, 0.04, chao + 1.5, chao + 1.9, 0)  # lápide de granito da inscrição
-    m.objeto("Estatua_Pedestal", "estatua", ["pedestal", "bronze"], GRUPOS["Estatua"], uv=2.0)
+    m.objeto("Estatua_Pedestal", "estatua", ["pedestal", "bronze"], GRUPOS["Estatua"], uv=3.0)
     # L13 (volta 2): a inscrição em letras de bronze sobre a lápide (foto 136): "A D. AFFONSO / HENRIQUES / A CIDADE DE /
     # GUIMARÃES / MDCCCLXXXVII"; uma face 2 cm à frente da lápide com a imagem do texto, mapeada de canto a canto
     mi = Malha()
@@ -2026,7 +2026,13 @@ _TEX_CU, _ALT_CU = textura_silhares(n=512, metros=3.0, fiadas_fixas=[0.45], comp
                                     paleta=PAL_GUIMARAES, junta_m=0.008, junta_cor=(0.50, 0.48, 0.44), liquen=0.03,
                                     liquen_cor=(0.30, 0.30, 0.28), oxido=0.03, escorrencias=0.2, semente=65)
 MATS["cunhal"] = material_kit("cunhal", (1, 1, 1), 0.9, imagem("cunhal", _TEX_CU), normal=imagem("cunhal_n", normais(_ALT_CU, 3.0)), forca=0.6)
-material("pedestal", (0.72, 0.70, 0.65), 0.85)  # granito aparelhado e mais claro do pedestal da estátua
+# pedestal da estátua: silharia de granito (revisão 2: liso era regressão em relação à 0.10), fiadas de 0,38 a 0,50 m,
+# junta de 8 mm, média alvo #9a9488
+_TEX_PE, _ALT_PE = textura_silhares(n=512, metros=3.0, fiada=(0.38, 0.50), comp=(0.5, 1.0), cor=(0.64, 0.62, 0.56), desvio=0.07,
+                                    paleta=PAL_GUIMARAES, junta_m=0.008, junta_cor=(0.42, 0.40, 0.37), liquen=0.03,
+                                    liquen_cor=(0.30, 0.30, 0.28), oxido=0.02, escorrencias=0.2, semente=66)
+MATS["pedestal"] = material_kit("pedestal", (1, 1, 1), 0.88, imagem("pedestal", _TEX_PE),
+                                normal=imagem("pedestal_n", normais(_ALT_PE, 3.0)), forca=0.6)
 material("inscricao", (1, 1, 1), 0.8, imagem("inscricao", textura_inscricao()))  # lápide com letras de bronze (L13)
 material("penedo", (1, 1, 1), 0.95, imagem("penedo", textura_penedo()))  # granito com musgo; a média fica em #78756b (volta 2, G11)
 material("cal", (0.94, 0.93, 0.89), 0.85)
