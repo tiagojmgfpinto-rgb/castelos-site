@@ -917,7 +917,10 @@ def retangulo(centro, larg, prof, ang):
 SEM_AJUSTE = {"muralha_sudoeste"}
 # Volta 3 (L18, L19; decisão do coordenador): o adarve do pano SO desce 0,5 m (fotogrametria: lajeado a c. 249,0, pontas
 # dos merlões a 250,8 a 251,2), e o terraço da Traição com ele
-BAIXAR_ADARVE = {"muralha_sudoeste": -0.5}
+BAIXAR_ADARVE = {"muralha_sudoeste": -0.5}  # (o terraço da Traição desce isto; o adarve do pano SO segue ADARVE_REF)
+# L18 (volta 3): adarve do pano SO de 248,4 (junto da Traição) a 248,8 m (junto da torre SO, a 13,6 m), quase plano como
+# na fotogrametria; o MDS dava 248,4 a 249,7 m (inclinado), e baixar tudo 0,5 m deixava as pontas a 250,2–251,5
+ADARVE_REF = {"muralha_sudoeste": (248.4, 248.8, 13.6)}
 # Volta 3 (L19, L20; autorizado pelo Tiago a 3 dez.): passo dos merlões contado na fotogrametria
 PASSO_MERLOES = {"muralha_sudoeste": 1.45, "muralha_sul": 1.45, "muralha_nascente": 1.49}
 TORRES_LIDAR = {
@@ -1349,7 +1352,7 @@ def paco():
             if b_ == 3 and i == 2:  # volta 2 (L15): uma só porta de madeira, no 4.º arco da face da V09 (097)
                 m.caixa(qm + n_ * 0.03, t, 1.1, 0.05, zc, zc + 2.3, 4)
             # janelas da galeria de cima. Volta 3 (L22): na penumbra da galeria (fundo de pedra clara em sombra), não pretas
-            m.caixa(qm + n_ * 0.03, t, 1.0, 0.05, z2 + 1.0, z2 + 2.6, 10)
+            m.caixa(qm + n_ * 0.03, t, 1.0, 0.05, z2 + 1.0, z2 + 2.6, 11)
         m.caixa((a + c) / 2, t, L + 0.8, 0.9, z1, z2, 3)  # cornija entre os dois pisos
         # galeria de cima: peitoril, colunas com base e capitel, e trave de madeira no beirado
         m.caixa((a + c) / 2 + n_ * 0.2, t, L, 0.35, z2, z2 + 0.9, 0)
@@ -1640,7 +1643,7 @@ def paco():
         for b_ in (-0.12, 0.0, 0.12):  # grade de ferro
             m.caixa(q + n_ * 0.07 + PACO_V * b_, PACO_V, 0.03, 0.03, zz, zz + 0.75, 7)
     med["fachada_principal_vaos_baixos"] = 10
-    m.objeto("Paco_Corpo", "paco", ["pedra_paco", "telha_paco", "sombra", "cantaria", "madeira_escura", "telha_galeria", "vidro_paco", "ferro_grade", "madeira_dourada", "vidro_losangos", "sombra_claustro"], GRUPOS["Paco"], uv=3.0)
+    m.objeto("Paco_Corpo", "paco", ["pedra_paco", "telha_paco", "sombra", "cantaria", "madeira_escura", "telha_galeria", "vidro_paco", "ferro_grade", "madeira_dourada", "vidro_losangos", "sombra_claustro", "fundo_galeria"], GRUPOS["Paco"], uv=3.0)
     MEDIDAS["paco"] = med
     return ext, pat
 
@@ -2063,6 +2066,7 @@ grao = imagem("grao", textura_grao())
 MATS["pedra"] = material_kit("pedra", (1, 1, 1), 0.92, pedra, normal=imagem("pedra_n", normais(_ALT_P, 3.0)), forca=0.8)
 material("sombra", (0.12, 0.11, 0.10), 1.0)
 material("sombra_claustro", (0.165, 0.15, 0.135), 1.0)  # penumbra da quadra térrea do claustro (#2a2622, 097)
+material("fundo_galeria", (0.52, 0.48, 0.43), 1.0)  # L22 (volta 3): vãos ao fundo da galeria do Paço, pedra clara em penumbra (luminância ≥ 30 na CH1)
 # G21 (volta 2, revisão 1): materiais próprios para as capas e as pontas dos merlões, os cunhais e o pedestal
 material("capa_merlao", (0.78, 0.76, 0.70), 0.9)  # a fiada de capa, de granito mais limpo
 material("ponta_merlao", (0.70, 0.68, 0.63), 0.92)  # a pirâmide de remate, mais gasta e escura
@@ -2113,7 +2117,7 @@ material("lajes_adarve", (0.74, 0.72, 0.67), 0.9)  # lajeado de granito claro do
 material("junta_laje", (0.42, 0.40, 0.37), 0.95)  # juntas do lajeado
 material("ferro_guarda", (0.64, 0.65, 0.66), 0.45)  # aço galvanizado das guardas (#a3a6a8)
 material("tijolo", (0.62, 0.34, 0.24), 0.85)
-material("tijolo_chamine", (0.90, 0.74, 0.66), 0.85)  # tijolo rosado das chaminés do Paço (M07 #ac866f)
+material("tijolo_chamine", (0.93, 0.73, 0.60), 0.85)  # tijolo rosado das chaminés do Paço (M07 #ac866f)
 material("hera", (0.30, 0.37, 0.20), 0.95)  # L01 (volta 3): hera verde-escura num cunhal da menagem (fotos 052, 056)
 material("bronze", (0.42, 0.50, 0.48), 0.55)  # bronze com pátina verde-acinzentada (M08 #546060)
 material("bronze_escamas", (1, 1, 1), 0.5, imagem("escamas", textura_escamas()))
@@ -2277,6 +2281,12 @@ for s_, (pts, esp) in PANOS.items():
     else:
         ad_ = adarve_lidar(lin, topo) + BAIXAR_ADARVE.get(s_, 0.0)
         topo = topo + BAIXAR_ADARVE.get(s_, 0.0)
+        if s_ in ADARVE_REF:  # L18: adarve quase plano, como na fotogrametria (pontas a 250,8–251,2)
+            a0_, a1_, l1_ = ADARVE_REF[s_]
+            _ds = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+            _novo = a0_ - ZREF + (a1_ - a0_) * np.clip(_ds / l1_, 0, 1)
+            topo = topo + (_novo - ad_)
+            ad_ = _novo
         adarve = muralha(m, lin, esp, topo, fora, dentro_, adarve=ad_, mat_lajes=5, dims_ameias=dims_)
     if s_ != "alcacova":
         # Guarda metálica do lado do pátio (revisão do perito, 16 nov.; foto "Castelo de Guimarães 2024"): tubo

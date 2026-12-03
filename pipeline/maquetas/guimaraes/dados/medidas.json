@@ -153,22 +153,22 @@
  },
  "muralha_sudoeste": {
   "topo": [
-   249.9,
-   251.2
+   250.1,
+   250.8
   ],
   "altura_exterior": [
-   9.7,
-   11.2
+   9.2,
+   11.7
   ],
   "acima_do_chao_interior": [
-   7.1,
-   10.2
+   7.7,
+   9.2
   ],
   "adarve": [
-   247.9,
-   249.9
+   248.4,
+   248.8
   ],
-  "adarve_mediano": 248.5,
+  "adarve_mediano": 248.7,
   "merloes_a_vista": 10,
   "passo_merloes": 1.4,
   "merloes_por_troco": [
