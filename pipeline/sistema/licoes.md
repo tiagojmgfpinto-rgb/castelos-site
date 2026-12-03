@@ -36,3 +36,14 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 ## Lições por castelo
 
 (O coordenador acrescenta aqui depois de cada castelo feito com o sistema.)
+
+### Guimarães 0.11 (2–3 dez. 2026, PR #138, nota 9,5)
+
+- As câmaras que o revisor escreve são indicativas: antes de congelar, o modelador afina-as sobre a maqueta publicada (pontos-chave reprojetados, erro de 3 a 12 px) e o coordenador recongela só câmaras, recortes e caixas de amostra. Poupa uma volta inteira de láminas desalinhadas.
+- Sem browser ligado, o Google Maps em modo headless dá ecrã preto: o Street View só se faz com o Chrome do Tiago. Pedir-lho logo no início, com as faces que faltam.
+- As "fotos do Tiago" antigas de uma maqueta podem ser renders da própria maqueta: conferir uma a uma antes de as contar como cobertura.
+- `recalc_face_normals` em paredes com vãos vira tiras soltas para dentro (faixas e manchas na textura): deixar as faces dos vãos fora do recálculo.
+- Um material novo que substitui um texturado tem de manter a textura (o pedestal liso foi a única regressão da revisão 2).
+- No ponto de controlo, olhar os recortes de perto (`*_perto*.jpg`) e não só a lámina inteira: as frestas a mais da menagem e os penedos facetados já se viam ali.
+- O modelador deve passar cada palavra da condição grave para o autoexame: o talude da menagem, a escadaria da igreja e os materiais enumerados na G21 ficaram esquecidos na volta 1.
+- A conta esgotou o limite de 5 h duas vezes e o contentor reiniciou duas vezes: o coordenador faz commit e push do trabalho do modelador em cada paragem, para não se perder.
