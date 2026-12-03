@@ -13,20 +13,20 @@
    "triangulos": 2287
   },
   "saibro": {
-   "area_m2": 6138.1,
-   "triangulos": 18970
+   "area_m2": 6124.9,
+   "triangulos": 18738
   },
   "rocha": {
-   "area_m2": 404.8,
-   "triangulos": 2728
+   "area_m2": 433.3,
+   "triangulos": 2454
   },
   "relva": {
-   "area_m2": 43611.2,
-   "triangulos": 99975
+   "area_m2": 43609.5,
+   "triangulos": 99990
   },
   "erva": {
-   "area_m2": 12198.6,
-   "triangulos": 33119
+   "area_m2": 12185.0,
+   "triangulos": 32916
   }
  },
  "muralha_nascente": {
@@ -210,6 +210,7 @@
   "altura_m": 0.3,
   "avanco_m": 0.4
  },
+ "menagem_seteiras_parapeito": 4,
  "menagem_frestas": {
   "por_face": 3,
   "recuo_m": 0.4,
@@ -275,7 +276,7 @@
   "soleira": 238.3
  },
  "penedos": {
-  "n": 18,
+  "n": 16,
   "escada_torre_sul_degraus": 9
  },
  "paco": {
@@ -363,9 +364,9 @@
   "cobertura_plana_concavas": 7
  },
  "vegetacao": {
-  "arvores": 576,
-  "encolhidas": 20,
-  "retiradas": 14,
+  "arvores": 577,
+  "encolhidas": 18,
+  "retiradas": 13,
   "tiradas_da_estrada": 16,
   "a_atravessar_obra": 0
  },
