@@ -199,6 +199,15 @@ def construir_terreno():
     # calçada, lajeado, saibro, relva, erva, mato) é um objeto com material nítido, a partir dos polígonos de
     # dados/chao.json (chao.py: cor do LiDAR + classes + correções vistas no Street View).
     classes = chao.ler(AQUI / "dados" / "chao.json")
+    # Acabamento da volta 1 (ponto de controlo, item 3): os penedos assentam em rocha, sem relva a subir por cima deles
+    import shapely
+    from shapely import affinity
+    roc = shapely.unary_union([affinity.rotate(affinity.scale(shapely.Point(*c_).buffer(1.0, 24), rx_ + 0.7, ry_ + 0.7),
+                                               rot_, use_radians=True) for c_, rx_, ry_, _rz, rot_ in lista_penedos()])
+    for n_c in list(classes):
+        if n_c != "rocha":
+            classes[n_c] = classes[n_c].difference(roc)
+    classes["rocha"] = classes["rocha"].union(roc) if "rocha" in classes else roc
     # ruas, calçadas e lajes não ondulam com o ruído do MDT (carros, muretes): alisa-se o Z debaixo delas
     Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("asfalto", "calcada", "lajeado", "saibro")], sigma=1.2)
     pecas = chao.malhas(classes, xs, Z, raio=RAIO)
@@ -1360,6 +1369,7 @@ def paco():
         med["fachada_sso"] = {"comprimento": round(float(L), 1), "corpos": [round(e_, 2), round(d_, 2)], "janelas": n_jan,
                               "frestas": len(fr), "gradeadas": 2, "porta_soleira": round(sole + ZREF, 2)}
 
+    pm_ = puv(PACO_CORPOS["ala_poente"][0], (PACO_CORPOS["ala_poente"][2] + PACO_CORPOS["ala_poente"][3]) / 2)
     sso_dir = np.array([-0.383, -0.924])
     cand = [i for i in range(len(ext)) if np.linalg.norm(ext[(i + 1) % len(ext)] - ext[i]) > 30]
     i_sso = max(cand, key=lambda i: np.array([unit(ext[(i + 1) % len(ext)] - ext[i])[1], -unit(ext[(i + 1) % len(ext)] - ext[i])[0]]) @ sso_dir)
@@ -1374,13 +1384,15 @@ def paco():
             fachada_sso(a, c, t, n_, L, janela_cruz, tira)
             continue
         k = int((L - 3) // 4.6)
+        # fachada principal (ONO): a fiada de baixo vai nas posições da foto 094 (abaixo), não a espaçamento igual
+        principal = abs(float(((a + c) / 2 - pm_) @ PACO_U)) < 3.0
         zcc = float(np.median(chao[[int(np.argmin(np.hypot(*(lin - q).T))) for q in (a, c)]]))
         zt = float(np.median(topo[[int(np.argmin(np.hypot(*(lin - q).T))) for q in (a, (a + c) / 2, c)]]))
         h = zt - zcc
         for s in (np.linspace(0, 1, k + 2)[1:-1] if k > 0 else []):
             q = a + (c - a) * s
             for zz, lj, hj in ((zcc + h * 0.6, 1.3, 2.0), (zcc + h * 0.33, 1.1, 1.6), (zcc + h * 0.12, 0.45, 0.65)):
-                if zz + hj > zt - 1.5:
+                if zz + hj > zt - 1.5 or (principal and lj < 1.0):
                     continue
                 m.face([(*(q - t * (lj / 2 + 0.18) + n_ * 0.03), zz - 0.18), (*(q + t * (lj / 2 + 0.18) + n_ * 0.03), zz - 0.18),
                         (*(q + t * (lj / 2 + 0.18) + n_ * 0.03), zz + hj + 0.18), (*(q - t * (lj / 2 + 0.18) + n_ * 0.03), zz + hj + 0.18)], 3)
@@ -1398,6 +1410,19 @@ def paco():
     arco_quebrado(m, pm + n_ * 0.03, PACO_V, n_, 3.0, sole, 1.7, 3)
     arco_quebrado(m, pm + n_ * 0.06, PACO_V, n_, 2.3, sole, 1.7, 2)
     med["porta_principal_soleira"] = sole + ZREF
+    # Fiada de baixo da fachada principal (acabamento da volta 1, ponto de controlo, item 2): só os dez vãos pequenos
+    # gradeados que a foto 094 mostra, retroprojetados na câmara congelada da V08 sobre o plano da fachada (distância à
+    # porta ao longo da fachada; o topo do vão à altura do fecho da porta), com moldura e grade.
+    for s_ in (15.1, 11.2, 7.8, 3.9, -2.35, -5.1, -9.7, -13.2, -15.6, -18.9):
+        q0 = pm + PACO_V * s_
+        _, qx_, qy_ = distancia(np.array([q0[0]]), np.array([q0[1]]), ext, True)
+        q = np.array([qx_[0], qy_[0]])
+        zz = sole + 3.5  # o topo do vão à altura do fecho da porta, como em 094
+        tira(q, -PACO_V, n_, -0.25 - 0.16, 0.25 + 0.16, zz - 0.16, zz + 0.75 + 0.16, 0.03, 3)  # moldura
+        tira(q, -PACO_V, n_, -0.25, 0.25, zz, zz + 0.75, 0.05, 2)  # vão escuro
+        for b_ in (-0.12, 0.0, 0.12):  # grade de ferro
+            m.caixa(q + n_ * 0.07 + PACO_V * b_, PACO_V, 0.03, 0.03, zz, zz + 0.75, 7)
+    med["fachada_principal_vaos_baixos"] = 10
     m.objeto("Paco_Corpo", "paco", ["pedra_paco", "telha_paco", "sombra", "cantaria", "madeira_escura", "telha_galeria", "vidro_paco", "ferro_grade", "madeira_dourada"], GRUPOS["Paco"], uv=3.0)
     MEDIDAS["paco"] = med
     return ext, pat
@@ -1818,6 +1843,25 @@ PERFIS = {}  # perfis das muralhas (saida/perfis.npz), para conferência
 PONTAS_ADARVE = []  # (pano, ponta, sentido para a torre, cota do adarve)
 ADARVES = {}  # cota do adarve por vértice de cada pano (alinhada com PERFIS)
 
+def lista_penedos():
+    """Penedos de granito à vista (G11): (x, y) da cena, rx, ry, rz, rumo. Também servem ao chão (classe rocha à volta)."""
+    PENEDOS = [  # (x, y) da cena, rx, ry, rz, rumo
+        # volta 1: maiores, como os blocos de 4 a 5 m ao pé da torre S na V05
+        ((55.9, 54.7), 3.2, 1.9, 3.6, 1.1), ((44.9, 59.3), 2.3, 1.6, 2.2, 0.4), ((63.2, 51.1), 3.0, 2.2, 1.0, 0.6),
+        ((67.6, 69.9), 1.5, 1.0, 1.1, 0.2), ((54.9, 40.4), 3.6, 2.6, 2.6, 0.9),  # torre S e pano sul (V05, V03)
+        ((54.6, 80.8), 1.6, 1.4, 1.9, 0.3),  # o penedo grande do pátio (005, 033)
+    ]
+    _alc = np.array([P(*q) for q in PANOS["alcacova"][0]])
+    for k, f_ in enumerate((0.1, 0.28, 0.47, 0.66, 0.85)):  # ao pé da alcáçova, do lado de fora (041)
+        s_ = f_ * (len(_alc) - 1)
+        i_ = min(int(s_), len(_alc) - 2)
+        q = _alc[i_] + (_alc[i_ + 1] - _alc[i_]) * (s_ - i_)
+        d_ = unit(_alc[i_ + 1] - _alc[i_])
+        n_ = np.array([d_[1], -d_[0]])  # o exterior fica à direita do traçado (anti-horário)
+        PENEDOS.append(((q + n_ * (2.2 + 0.4 * (k % 2))).tolist(), 2.0 + 0.4 * (k % 3), 1.4, 1.4 + 0.4 * ((k + 1) % 2), math.atan2(d_[1], d_[0])))
+    return PENEDOS
+
+
 print("terreno…")
 aplanar_terreiro()
 construir_terreno()
@@ -1837,11 +1881,17 @@ for s_, (pts, esp) in PANOS.items():
     if s_ == "alcacova":
         # G08 (volta 1): no troço a nascente da chaminé o MDS dá o topo 1,5 a 2,6 m acima do que a foto 041 mostra
         # (retroprojeção na câmara congelada da V04, que acerta o resto do pano a ±0,3 m); fica a cota da foto.
-        xs_ = np.array([35.9, 37.3, 38.3, 39.5, 41.5, 42.8])
-        zs_ = np.array([255.7, 255.4, 255.0, 255.3, 256.1, 256.6]) - ZREF
-        sel_ = lin[:, 0] > 35.9
-        topo = np.where(sel_, np.minimum(topo, np.interp(lin[:, 0], xs_, zs_)), topo)
-        MEDIDAS["alcacova_topo_foto"] = {"x": [35.9, 42.8], "cota": [255.0, 256.6]}
+        # Acabamento da volta 1 (ponto de controlo, item 1): o topo de todo o pano segue a foto 041, medido na câmara
+        # congelada da V04 coluna a coluna (borda céu/parede na foto contra a silhueta da maqueta, com a escala vertical
+        # local tirada de dois pontos da maqueta na mesma coluna). Na ponta junto à torre a foto dá 254,4 a 254,8 m: fica
+        # 254,9 m, o mínimo que a G02 aceita (255,2 ± 0,5).
+        xs_ = np.array([27.2, 27.8, 28.5, 29.1, 29.7, 30.4, 31.1, 31.6, 32.2, 32.9, 33.5, 34.1, 34.7, 35.3, 35.9, 37.3, 38.3,
+                        39.4, 40.2, 41.1, 42.8])
+        zs_ = np.maximum(np.array([254.4, 254.64, 254.83, 255.03, 255.26, 255.24, 255.77, 255.71, 255.73, 255.72, 255.65, 255.61,
+                                   255.54, 255.40, 255.41, 255.4, 255.0, 254.97, 254.81, 255.25, 256.6]), 254.9) - ZREF
+        no_pano = (lin[:, 0] >= 25.0) & (lin[:, 0] <= 44.5)
+        topo = np.where(no_pano, np.interp(lin[:, 0], xs_, zs_), topo)
+        MEDIDAS["alcacova_topo_foto"] = {"x": [27.2, 42.8], "cota": [float(zs_.min() + ZREF), float(zs_.max() + ZREF)]}
         adarve = muralha(m, lin, esp, topo, fora, dentro_, ameias=False)
     else:
         adarve = muralha(m, lin, esp, topo, fora, dentro_, adarve=adarve_lidar(lin, topo), mat_lajes=5)
@@ -1891,7 +1941,7 @@ for s_, (pts, esp) in PANOS.items():
                     m.caixa(ext[i] + n_ * 0.09, t, 0.2, 0.06, zz, zz + h, 2)
         # Chaminé de granito com remate de tijolo sobre o topo, perto da ponta nascente (G08, foto 041; posição
         # tirada da foto com a câmara de V04 sobre o plano da face: c. 6 m da torre NE, 3 m acima do topo)
-        pc_ = P(-2.4, 20.9)
+        pc_ = P(-1.34, 21.18)  # acabamento da volta 1: 1,1 m para nascente, ao sítio da foto 041 na V04
         i = int(np.argmin(np.hypot(*(lin - pc_).T)))
         t = unit(lin[min(i + 1, len(lin) - 1)] - lin[max(i - 1, 0)])
         zt_ = float(topo[i])
@@ -2229,20 +2279,7 @@ def penedo(m, c, rx, ry, rz, semente, rot=0.0, mat=0):
 
 
 m = Malha()
-PENEDOS = [  # (x, y) da cena, rx, ry, rz, rumo
-    # volta 1: maiores, como os blocos de 4 a 5 m ao pé da torre S na V05
-    ((55.9, 54.7), 3.2, 1.9, 3.6, 1.1), ((44.9, 59.3), 2.3, 1.6, 2.2, 0.4), ((63.2, 51.1), 3.0, 2.2, 1.0, 0.6),
-    ((67.6, 69.9), 1.5, 1.0, 1.1, 0.2), ((54.9, 40.4), 3.6, 2.6, 2.6, 0.9),  # torre S e pano sul (V05, V03)
-    ((54.6, 80.8), 1.6, 1.4, 1.9, 0.3),  # o penedo grande do pátio (005, 033)
-]
-_alc = np.array([P(*q) for q in PANOS["alcacova"][0]])
-for k, f_ in enumerate((0.1, 0.28, 0.47, 0.66, 0.85)):  # ao pé da alcáçova, do lado de fora (041)
-    s_ = f_ * (len(_alc) - 1)
-    i_ = min(int(s_), len(_alc) - 2)
-    q = _alc[i_] + (_alc[i_ + 1] - _alc[i_]) * (s_ - i_)
-    d_ = unit(_alc[i_ + 1] - _alc[i_])
-    n_ = np.array([d_[1], -d_[0]])  # o exterior fica à direita do traçado (anti-horário)
-    PENEDOS.append(((q + n_ * (2.2 + 0.4 * (k % 2))).tolist(), 2.0 + 0.4 * (k % 3), 1.4, 1.4 + 0.4 * ((k + 1) % 2), math.atan2(d_[1], d_[0])))
+PENEDOS = lista_penedos()
 for k, (c_, rx_, ry_, rz_, rot_) in enumerate(PENEDOS):
     penedo(m, np.array(c_, float), rx_, ry_, rz_, 70 + k, rot_)
 # Escada exterior de pedra ao pé da torre S (005, 026): bloco de alvenaria em degraus que desce do pé da torre para

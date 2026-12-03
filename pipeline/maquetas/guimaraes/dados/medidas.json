@@ -13,20 +13,20 @@
    "triangulos": 2287
   },
   "saibro": {
-   "area_m2": 6219.0,
-   "triangulos": 18595
+   "area_m2": 6144.5,
+   "triangulos": 18715
   },
   "rocha": {
-   "area_m2": 196.1,
-   "triangulos": 609
+   "area_m2": 425.9,
+   "triangulos": 2053
   },
   "relva": {
-   "area_m2": 43649.5,
-   "triangulos": 99532
+   "area_m2": 43607.5,
+   "triangulos": 99757
   },
   "erva": {
-   "area_m2": 12288.1,
-   "triangulos": 32761
+   "area_m2": 12174.8,
+   "triangulos": 32800
   }
  },
  "muralha_nascente": {
@@ -69,35 +69,35 @@
  },
  "alcacova_topo_foto": {
   "x": [
-   35.9,
+   27.2,
    42.8
   ],
   "cota": [
-   255.0,
+   254.9,
    256.6
   ]
  },
  "alcacova_chamine": {
-  "topo": 258.3
+  "topo": 258.1
  },
  "alcacova": {
   "topo": [
-   255.2,
-   256.6
+   254.9,
+   257.9
   ],
   "altura_exterior": [
-   16.4,
+   16.0,
    19.0
   ],
   "acima_do_chao_interior": [
-   13.1,
+   12.9,
    14.9
   ],
   "adarve": [
-   254.5,
-   255.9
+   254.2,
+   257.1
   ],
-  "adarve_mediano": 254.9
+  "adarve_mediano": 254.7
  },
  "muralha_noroeste": {
   "topo": [
@@ -294,7 +294,8 @@
    "gradeadas": 2,
    "porta_soleira": 222.3
   },
-  "porta_principal_soleira": 222.8
+  "porta_principal_soleira": 222.8,
+  "fachada_principal_vaos_baixos": 10
  },
  "igreja": {
   "nave": {
@@ -333,7 +334,7 @@
  },
  "vegetacao": {
   "arvores": 576,
-  "encolhidas": 19,
+  "encolhidas": 18,
   "retiradas": 14,
   "tiradas_da_estrada": 16,
   "a_atravessar_obra": 0
