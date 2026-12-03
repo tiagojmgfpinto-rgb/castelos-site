@@ -77,6 +77,11 @@
    256.6
   ]
  },
+ "alcacova_vaos": {
+  "grandes": 2,
+  "geminados": 3,
+  "recuo_m": 0.4
+ },
  "alcacova_chamine": {
   "topo": 258.1
  },
@@ -199,6 +204,12 @@
   "altura_exterior": 13.9
  },
  "portas_torres_adarve": 8,
+ "menagem_frestas": {
+  "por_face": 3,
+  "recuo_m": 0.4,
+  "largura_m": 0.2,
+  "altura_m": 1.5
+ },
  "torre_menagem": {
   "topo_ameias": 268.3,
   "cume": 268.4,
