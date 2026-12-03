@@ -48,8 +48,9 @@ def congelar(cpath: Path) -> str:
 def validar(cond: dict) -> list[str]:
     erros = []
     ids_v = [v["id"] for v in cond.get("vistas", [])]
-    if not 8 <= len(ids_v) <= 12:
-        erros.append(f"são precisas 8 a 12 vistas de controlo (há {len(ids_v)})")
+    # 8 a 12 na volta 1; uma volta seguinte que acrescenta faces novas pode juntar até 6 vistas (Guimarães, volta 3)
+    if not 8 <= len(ids_v) <= 18:
+        erros.append(f"são precisas 8 a 12 vistas de controlo, até 18 com as de uma volta que acrescenta faces (há {len(ids_v)})")
     for v in cond.get("vistas", []):
         if not v.get("foto"):
             erros.append(f"vista {v['id']} sem foto de comparação")
@@ -79,8 +80,10 @@ def validar(cond: dict) -> list[str]:
 
 def calcular(cond: dict, rev: dict) -> dict:
     """Nota de uma revisão. rev = {condicoes: [{id, cumpre}], vistas_falhadas: [id], regressoes: [...], tecnico_aprovado}."""
-    porid = {c["id"]: c for c in cond["condicoes"]}
-    estranhas = [r["id"] for r in rev.get("condicoes", []) if r["id"] not in porid]
+    # uma condição substituída por outras numa volta seguinte (campo "substituida") já não conta
+    porid = {c["id"]: c for c in cond["condicoes"] if not c.get("substituida")}
+    todas = {c["id"] for c in cond["condicoes"]}
+    estranhas = [r["id"] for r in rev.get("condicoes", []) if r["id"] not in todas]
     if estranhas:
         raise ValueError(f"a revisão cita condições que não estão nas condições congeladas: {estranhas}")
     cumpre = {r["id"]: bool(r["cumpre"]) for r in rev.get("condicoes", [])}
@@ -88,8 +91,8 @@ def calcular(cond: dict, rev: dict) -> dict:
     if faltam:
         raise ValueError(f"a revisão não avalia todas as condições: faltam {faltam}")
     vf = set(rev.get("vistas_falhadas", []))
-    graves = [c for c in cond["condicoes"] if c["tipo"] == "G"]
-    leves = [c for c in cond["condicoes"] if c["tipo"] == "L"]
+    graves = [c for c in porid.values() if c["tipo"] == "G"]
+    leves = [c for c in porid.values() if c["tipo"] == "L"]
     g_falhadas = [c["id"] for c in graves if not cumpre[c["id"]]]
     # graves cobertas por uma vista falhada inteira (todas as vistas da condição falharam) não tiram outra vez
     g_contadas = [i for i in g_falhadas if not (porid[i].get("vistas") and set(porid[i]["vistas"]) <= vf)]
