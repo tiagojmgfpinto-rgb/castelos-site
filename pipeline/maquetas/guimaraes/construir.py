@@ -2114,6 +2114,7 @@ material("junta_laje", (0.42, 0.40, 0.37), 0.95)  # juntas do lajeado
 material("ferro_guarda", (0.64, 0.65, 0.66), 0.45)  # aço galvanizado das guardas (#a3a6a8)
 material("tijolo", (0.62, 0.34, 0.24), 0.85)
 material("tijolo_chamine", (0.90, 0.74, 0.66), 0.85)  # tijolo rosado das chaminés do Paço (M07 #ac866f)
+material("hera", (0.30, 0.37, 0.20), 0.95)  # L01 (volta 3): hera verde-escura num cunhal da menagem (fotos 052, 056)
 material("bronze", (0.42, 0.50, 0.48), 0.55)  # bronze com pátina verde-acinzentada (M08 #546060)
 material("bronze_escamas", (1, 1, 1), 0.5, imagem("escamas", textura_escamas()))
 for _b in ("bronze", "bronze_escamas"):  # metal menos espelhado: sem mapa de ambiente, o 0,6 dava quase preto (M08)
@@ -2325,6 +2326,20 @@ for s_, (pts, esp) in PANOS.items():
         _obst = list(torres.values()) + [MENAGEM]
         MEDIDAS[s_]["merloes_a_vista"] = int(sum(not any(dentro(c_[0], c_[1], b_) for b_ in _obst) for c_ in MERLOES_PANO))
         MEDIDAS[s_]["passo_merloes"] = PASSO_MERLOES.get(s_, MERLAO_M["largura"] + MERLAO_M["intervalo"])
+        # contagem por troço, entre obras (L20: pano S entre a torre SO e a torre S, pano E-sul até à torre S)
+        _nomes = list(torres.keys()) + ["menagem"]
+        _trocos, _run, _antes = [], 0, None
+        for c_ in MERLOES_PANO:
+            _em = next((nm_ for nm_, b_ in zip(_nomes, _obst) if dentro(c_[0], c_[1], b_)), None)
+            if _em is None:
+                _run += 1
+            else:
+                if _run:
+                    _trocos.append([_antes, _em, _run])
+                _run, _antes = 0, _em
+        if _run:
+            _trocos.append([_antes, None, _run])
+        MEDIDAS[s_]["merloes_por_troco"] = _trocos
 
 print("torres…")
 
@@ -2461,7 +2476,29 @@ _ad = (np.abs(np.hypot(*(np.stack(np.meshgrid(LXS, LXS)) - P(-12.5, -4.5)[:, Non
 z_terraco = float(np.median(MDS[_ad & (MDS > 47.5) & (MDS < 50.5)]))  # chão do terraço, a 249,3 m
 porta_z = z_terraco - 0.1
 m.caixa(pm + fp[3] * 0.03, fp[2], 1.1, 0.05, porta_z, porta_z + 2.1, 1)
-m.objeto("Torre_Menagem", "torre_menagem", ["pedra", "sombra", "telha", "capa_merlao", "ponta_merlao", "cunhal"], GRUPOS["Torre_Menagem"])
+# L01 (volta 3): a hera das fotos 052 e 056 sobe em faixa estreita pelo cunhal esquerdo da face que a V07 vê (a face
+# sudeste, cunhal sul), desde perto do topo até c. um terço da altura, em tufos que viram as duas faces do cunhal
+_cam7 = np.array([58.0, 70.0])  # câmara da V07 em coordenadas da cena
+_cb = np.mean(b, axis=0)
+fh = max(fs, key=lambda f: f[3] @ unit(_cam7 - _cb))
+_dv = unit(_cb - _cam7)
+_esq = np.array([-_dv[1], _dv[0]])
+_k = fh[0] if fh[0] @ _esq > fh[1] @ _esq else fh[1]
+_rng = np.random.default_rng(52)
+_n_hera = 0
+for (_a, _c, _t, _n) in fs:
+    if not (np.allclose(_a, _k) or np.allclose(_c, _k)):
+        continue
+    _ao = unit(_c - _a) if np.allclose(_a, _k) else unit(_a - _c)  # do cunhal para dentro da face
+    z_ = pe + 0.36 * (topo - pe)
+    while z_ < topo - 2.6:
+        h_ = _rng.uniform(0.5, 1.1)
+        w_ = _rng.uniform(0.35, 0.95) * (0.6 + 0.4 * (z_ - pe) / (topo - pe))
+        m.caixa(_k + _ao * (w_ / 2 - 0.05) + _n * 0.09, _ao, w_, 0.12, z_, z_ + h_, 6)
+        _n_hera += 1
+        z_ += h_ * _rng.uniform(0.75, 1.05)
+MEDIDAS["menagem_hera"] = {"tufos": _n_hera, "cunhal": [round(float(x), 2) for x in _k], "de_m": round(0.36 * (topo - pe), 1), "ate_m": round(topo - 2.6 - pe, 1)}
+m.objeto("Torre_Menagem", "torre_menagem", ["pedra", "sombra", "telha", "capa_merlao", "ponta_merlao", "cunhal", "hera"], GRUPOS["Torre_Menagem"])
 MEDIDAS["torre_menagem"] = {"topo_ameias": topo + ZREF, "cume": cume + ZREF, "pe": pe + ZREF, "chao": chao_med + ZREF,
                             "altura": cume - chao_med, "altura_ameias": topo - chao_med,
                             "planta": [float(np.linalg.norm(b[1] - b[0])), float(np.linalg.norm(b[2] - b[1]))]}
@@ -2599,11 +2636,14 @@ arco_quebrado(m, quadro_t(S_VAO_T, T_PAREDE), u_, T_W, LARG_T, sole_in, nasc_t, 
 # Escada no recuo, do chão da frente das torres à soleira, a toda a largura do vão livre. Acabamento da volta 3 (revisão
 # da forma, item 1): na fotogrametria o chão sobe de 237,1 (w -6) a 239,2 m (w -0,5) em degraus de c. 0,22 m, sem salto
 # à entrada; antes eram 5 degraus de 0,35 m a começar 0,6 a 0,9 m acima do chão.
-N_DEG_T = int(np.clip(round((SOLEIRA_T - chao_t) / 0.22), 4, 12))
+# 9 degraus iguais, de espelho entre 0,22 e 0,25 m, do chão até c. 0,15 m abaixo da soleira (que fica como peitoril da porta)
+ESPELHO_T = float(np.clip((SOLEIRA_T - 0.15 - chao_t) / 9, 0.22, 0.25))
+N_DEG_T = int(np.clip(round((SOLEIRA_T - 0.15 - chao_t) / ESPELHO_T), 4, 12))
 for k in range(N_DEG_T):
     w0 = W_FRENTE_T + (0.0 - W_FRENTE_T) * k / N_DEG_T
-    z1 = chao_t + (SOLEIRA_T - chao_t) * (k + 1) / N_DEG_T
+    z1 = min(chao_t + ESPELHO_T * (k + 1), SOLEIRA_T)
     m.prisma(retangulo_t(-1.2, 1.7, w0, 0.05), chao_t - 0.8, z1, 0)
+TOPO_ESCADA_T = min(chao_t + ESPELHO_T * N_DEG_T, SOLEIRA_T)
 # L17 (volta 3): lápide retangular clara na frente da torre S (3,3 x 1,5 m, base a 239,7 m) e nicho em arco de 1,4 x 1,8 m
 # na base da frente da torre N, ao meio (fotogrametria, V12). O merlão sobre a parede da porta não existe (topo liso).
 W_FS, W_FN = -5.1, -4.6
@@ -2615,7 +2655,7 @@ aduelas(m, c_ni, u_, fora_t, 1.4, sole_ni, 1.1, 2, esp=0.3)
 m.objeto("Porta_Traicao", "porta_traicao", ["pedra", "sombra", "cantaria", "lapide"], GRUPOS["Portas"])
 MEDIDAS["porta_traicao"] = {"soleira": SOLEIRA_T + ZREF, "topo_arco": SOLEIRA_T + ALT_T + ZREF, "largura_vao": LARG_T,
                             "topo_parede": TOPO_PAREDE_T + ZREF, "chao_frente": chao_t + ZREF, "degraus": N_DEG_T,
-                            "espelho_degrau": (SOLEIRA_T - chao_t) / N_DEG_T, "lapide": [3.3, 1.5, 239.7], "nicho": [1.4, 1.8, sole_ni + ZREF],
+                            "espelho_degrau": round(ESPELHO_T, 3), "topo_escada": round(TOPO_ESCADA_T + ZREF, 2), "degrau_soleira": round(SOLEIRA_T - TOPO_ESCADA_T, 2), "lapide": [3.3, 1.5, 239.7], "nicho": [1.4, 1.8, sole_ni + ZREF],
                             "recuo_s": 5.1, "recuo_n": 4.6, "vao_entre_torres": 2.9, "chao_dentro": dentro_t + ZREF}
 # Muro com arco a noroeste (fotografia do Street View no Caminho do Castelo; LiDAR): troço de muro de
 # granito que sai da face norte da torre noroeste, sobe para norte c. 16 m e vira para poente. A nuvem
