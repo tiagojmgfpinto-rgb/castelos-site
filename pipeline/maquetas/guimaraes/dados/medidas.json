@@ -268,7 +268,7 @@
   ]
  },
  "menagem_hera": {
-  "tufos": 43,
+  "tufos": 111,
   "cunhal": [
    39.4,
    80.1
@@ -309,6 +309,16 @@
    "comprimento": 6.8,
    "chega_ao_adarve": true
   }
+ },
+ "traicao_merlao": {
+  "centro": [
+   23.0,
+   90.7
+  ],
+  "z": [
+   249.8,
+   251.5
+  ]
  },
  "porta_traicao": {
   "soleira": 239.5,
