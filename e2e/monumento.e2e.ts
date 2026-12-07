@@ -81,7 +81,9 @@ test("visor 3D: teclado, enquadramento centrado e ecrã grande com a altura toda
   const antes = await camara();
 
   // + aproxima, setas deslocam, Q roda
-  await page.locator(".maqueta-palco canvas").click({ position: { x: 20, y: 300 } });
+  // dar o foco ao visor sem clicar na cena: um clique pode cair numa casa e selecioná-la, e a câmara voa até ela
+  // (Braga 0.7, com a base de 40 m a encher o visor)
+  await page.locator(".maqueta").focus();
   await page.keyboard.down("Equal");
   await page.waitForTimeout(2000); // o swiftshader do CI desenha poucos fotogramas por segundo
   await page.keyboard.up("Equal");

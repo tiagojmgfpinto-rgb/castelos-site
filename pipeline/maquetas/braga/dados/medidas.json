@@ -1,4 +1,26 @@
 {
+ "chao": {
+  "musgo": {
+   "area_m2": 345.4
+  },
+  "calcada": {
+   "area_m2": 483.9
+  },
+  "lajeado": {
+   "area_m2": 4197.0
+  }
+ },
+ "casas": 11,
+ "arvore_copa": {
+  "centro_uv": [
+   -3.9,
+   13.9
+  ],
+  "diametro_m": 11.6,
+  "topo": 207.46,
+  "folga_torre_m": 2.2
+ },
+ "arvores": 2,
  "ponto_mais_alto": 217.0,
  "praca": 191.37,
  "altura_ate_ameias": 24.3,
@@ -23,9 +45,9 @@
    6.8
   ],
   "janela_geminada": [
-   1.4,
+   2.0,
    213.6,
-   5.1
+   4.9
   ],
   "porta": [
    5.9,
@@ -38,9 +60,9 @@
    4.5
   ],
   "padrao": [
-   -7.8,
+   -8.3,
    194.2,
-   -4.2
+   -15.5
   ]
  },
  "olhar": {
