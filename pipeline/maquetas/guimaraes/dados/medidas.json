@@ -13,20 +13,20 @@
    "triangulos": 2287
   },
   "saibro": {
-   "area_m2": 6124.9,
-   "triangulos": 18738
+   "area_m2": 6119.6,
+   "triangulos": 18758
   },
   "rocha": {
-   "area_m2": 433.3,
-   "triangulos": 2454
+   "area_m2": 500.1,
+   "triangulos": 3020
   },
   "relva": {
    "area_m2": 43609.5,
    "triangulos": 99990
   },
   "erva": {
-   "area_m2": 12185.0,
-   "triangulos": 32916
+   "area_m2": 12123.6,
+   "triangulos": 33154
   }
  },
  "muralha_nascente": {
@@ -46,7 +46,16 @@
    248.0,
    249.2
   ],
-  "adarve_mediano": 248.3
+  "adarve_mediano": 248.3,
+  "merloes_a_vista": 15,
+  "passo_merloes": 1.5,
+  "merloes_por_troco": [
+   [
+    "torre_sul",
+    "porta_principal_s",
+    15
+   ]
+  ]
  },
  "muralha_nascente_norte": {
   "topo": [
@@ -65,7 +74,16 @@
    248.5,
    249.0
   ],
-  "adarve_mediano": 248.7
+  "adarve_mediano": 248.7,
+  "merloes_a_vista": 6,
+  "passo_merloes": 1.8,
+  "merloes_por_troco": [
+   [
+    "porta_principal_n",
+    null,
+    6
+   ]
+  ]
  },
  "alcacova_topo_foto": {
   "x": [
@@ -122,26 +140,44 @@
    249.1,
    249.1
   ],
-  "adarve_mediano": 249.1
+  "adarve_mediano": 249.1,
+  "merloes_a_vista": 6,
+  "passo_merloes": 1.8,
+  "merloes_por_troco": [
+   [
+    "torre_noroeste",
+    null,
+    6
+   ]
+  ]
  },
  "muralha_sudoeste": {
   "topo": [
-   250.8,
-   251.4
+   250.1,
+   250.8
   ],
   "altura_exterior": [
-   11.1,
-   12.3
+   9.2,
+   11.7
   ],
   "acima_do_chao_interior": [
-   7.9,
-   9.5
+   7.7,
+   9.2
   ],
   "adarve": [
-   249.2,
-   250.1
+   248.4,
+   248.8
   ],
-  "adarve_mediano": 249.4
+  "adarve_mediano": 248.7,
+  "merloes_a_vista": 10,
+  "passo_merloes": 1.4,
+  "merloes_por_troco": [
+   [
+    "porta_traicao_s",
+    "torre_sudoeste",
+    10
+   ]
+  ]
  },
  "muralha_sul": {
   "topo": [
@@ -160,7 +196,16 @@
    248.5,
    250.9
   ],
-  "adarve_mediano": 248.8
+  "adarve_mediano": 248.8,
+  "merloes_a_vista": 14,
+  "passo_merloes": 1.4,
+  "merloes_por_troco": [
+   [
+    "torre_sudoeste",
+    "torre_sul",
+    14
+   ]
+  ]
  },
  "torre_nordeste": {
   "topo": 256.2,
@@ -176,8 +221,8 @@
  },
  "torre_sudoeste": {
   "topo": 257.6,
-  "pe": 238.0,
-  "altura_exterior": 19.6
+  "pe": 238.1,
+  "altura_exterior": 19.5
  },
  "torre_noroeste": {
   "topo": 255.7,
@@ -195,14 +240,14 @@
   "altura_exterior": 13.2
  },
  "porta_traicao_n": {
-  "topo": 250.9,
-  "pe": 235.9,
-  "altura_exterior": 15.0
+  "topo": 251.5,
+  "pe": 236.0,
+  "altura_exterior": 15.5
  },
  "porta_traicao_s": {
-  "topo": 251.1,
-  "pe": 237.1,
-  "altura_exterior": 13.9
+  "topo": 251.7,
+  "pe": 236.9,
+  "altura_exterior": 14.7
  },
  "portas_torres_adarve": 8,
  "menagem_talude": {
@@ -222,6 +267,15 @@
    6.3
   ]
  },
+ "menagem_hera": {
+  "tufos": 43,
+  "cunhal": [
+   39.4,
+   80.1
+  ],
+  "de_m": 9.8,
+  "ate_m": 24.5
+ },
  "torre_menagem": {
   "topo_ameias": 268.3,
   "cume": 268.4,
@@ -237,7 +291,7 @@
  "passadico": {
   "comprimento": 6.8,
   "cota": 249.1,
-  "terraco": 249.2
+  "terraco": 248.7
  },
  "porta_principal": {
   "soleira": 241.5,
@@ -257,16 +311,42 @@
   }
  },
  "porta_traicao": {
-  "soleira": 238.5
+  "soleira": 239.5,
+  "topo_arco": 242.0,
+  "largura_vao": 2.2,
+  "topo_parede": 249.8,
+  "chao_frente": 237.1,
+  "degraus": 9,
+  "espelho_degrau": 0.2,
+  "topo_escada": 239.3,
+  "degrau_soleira": 0.1,
+  "lapide": [
+   3.3,
+   1.5,
+   239.7
+  ],
+  "nicho": [
+   1.4,
+   1.8,
+   236.5
+  ],
+  "recuo_s": 5.1,
+  "recuo_n": 4.6,
+  "vao_entre_torres": 2.9,
+  "chao_dentro": 240.6
  },
  "muro_arco": {
-  "comprimento": 28.9,
+  "comprimento": 26.8,
   "altura": [
-   3.8,
+   4.0,
    6.5
   ],
-  "soleira_arco": 233.7,
-  "arco_a_m_da_torre": 14.7
+  "soleira_arco": 233.6,
+  "arco_a_m_da_torre": 14.1,
+  "vao_arco": 1.8,
+  "altura_livre_arco": 2.0,
+  "espessura_troco_norte": 2.6,
+  "crista_troco_norte": 239.5
  },
  "arco_entaipado_torre_sul": {
   "centro": [
@@ -276,7 +356,7 @@
   "soleira": 238.3
  },
  "penedos": {
-  "n": 16,
+  "n": 21,
   "escada_torre_sul_degraus": 9
  },
  "paco": {
@@ -364,9 +444,9 @@
   "cobertura_plana_concavas": 7
  },
  "vegetacao": {
-  "arvores": 577,
-  "encolhidas": 18,
-  "retiradas": 13,
+  "arvores": 578,
+  "encolhidas": 20,
+  "retiradas": 12,
   "tiradas_da_estrada": 16,
   "a_atravessar_obra": 0
  },

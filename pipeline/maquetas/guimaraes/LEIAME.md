@@ -1,6 +1,6 @@
 # Maqueta 3D do Castelo de Guimarães (estado atual)
 
-Versão 0.11 (3 dez. 2026), refeita com o sistema de maquetas (`pipeline/sistema/`): condições, láminas e revisões em `/mnt/project-files/refs/guimaraes/`. Gerada por código, à escala 1:1 e georreferenciada (origem no centro da torre de menagem, 41.447926, −8.290429; x para este, y para norte; no visor, −z é o norte). Inclui o castelo, a Igreja de São Miguel do Castelo, o Paço dos Duques de Bragança e a estátua de D. Afonso Henriques. O relevo, as plantas das torres, as cotas e as alturas são medidos no LiDAR da DGT de 2025.
+Versão 0.12 (7 dez. 2026; 0.11 a 3 dez.), refeita com o sistema de maquetas; face poente, pano sudoeste e muro com arco sobre a fotogrametria de VirtualPhoto3D (Sketchfab, CC BY 4.0) (`pipeline/sistema/`): condições, láminas e revisões em `/mnt/project-files/refs/guimaraes/`. Gerada por código, à escala 1:1 e georreferenciada (origem no centro da torre de menagem, 41.447926, −8.290429; x para este, y para norte; no visor, −z é o norte). Inclui o castelo, a Igreja de São Miguel do Castelo, o Paço dos Duques de Bragança e a estátua de D. Afonso Henriques. O relevo, as plantas das torres, as cotas e as alturas são medidos no LiDAR da DGT de 2025.
 
 ## Como reconstruir
 
