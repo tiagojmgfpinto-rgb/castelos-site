@@ -77,24 +77,147 @@ ADRO = chao.poligono([(-94, -36), (-92, -18), (-80, -12), (-62, -12), (-48, -18)
 IGREJA = edificio_lidar((-6.0, 19.0), 14.0)
 PACO_PATIO = chao.poligono(osm_aneis("f4db2746")[1])
 
-# corredores de 4 m para cada lado dos carreiros do OSM no parque (o traçado chega a estar 3 m fora): dentro deles, o
-# carreiro é o que a cor diz (claro, sem verde, fora das copas)
-CARREIROS = shapely.union_all([shapely.LineString(osm_linha(i)).buffer(4.0) for i, f in enumerate(F["caminhos"])
-                               if f["classe"] in ("footway", "path", "steps")
-                               and f["geometria"]["type"] == "LineString"]).intersection(PARQUE).difference(ADRO)
+# Volta 5 (7 dez. 2026, pedido do Tiago: «falta fazer o desenho e a textura dos caminhos e das estradas»). Antes os
+# carreiros eram a mancha clara da ortofoto num corredor de 4 m (saíam manchas soltas, cortadas pelas copas) e as ruas
+# eram todo o chão sem verde da vila, de parede a parede. Agora desenham-se como faixas contínuas:
+# - carreiros do parque: cada traçado do OSM assenta na faixa clara da ortofoto (alinhar_osm, até 5 m) e leva a
+#   largura medida nessa faixa (perfil de ±3,5 m), de 1,8 a 5 m, com juntas e pontas redondas;
+# - ruas de automóveis: o eixo do OSM assenta no asfalto da ortofoto e a faixa de rodagem tem a largura medida (5 a
+#   10 m); ao lado, passeios de 2 m em lajes de granito (Street View, 25 nov.), até às casas; o resto do chão sem verde
+#   da vila (largos, parques de estacionamento) fica asfalto;
+# - manchas claras soltas no parque (menos de 60 m², fora dos carreiros) voltam a relva: eram sombras e falhas da cor.
+LID = np.load(AQUI / "dados" / "lidar.npz")
+XS, YS, PASSO = chao.grelha(LID)
+_O = chao._orto(AQUI, len(XS), len(YS))
+_COPA = (LID["classe"] >= 3) & (LID["classe"] <= 5) & (LID["mds"] - LID["mdt"] > 120)
+_LUM, _SAT = _O.mean(2), _O.max(2) - _O.min(2)
+_VERDE = _O[..., 1] - (_O[..., 0] + _O[..., 2]) / 2
+MASC_CLARA = ((_LUM > 0.56) & (_SAT < 0.20) & (_VERDE < 0.03) & ~_COPA, XS, YS, PASSO)
+MASC_ASFALTO = chao.mascara_asfalto(AQUI, sat_max=0.10, verde_max=0.015, lum_min=0.30)
+
+
+def largura_medida(linha, mascara, minimo, maximo, omissao, meia=3.5, limiar=0.45):
+    """Largura da faixa da máscara ao longo de uma linha: perfil perpendicular de ±meia m (passo de 0,5 m), contado
+    a partir do eixo para os dois lados até a fração de píxeis bons cair abaixo de `limiar`."""
+    m, xs, ys, passo = mascara
+    co = shapely.get_coordinates(shapely.segmentize(linha, 1.0))
+    if len(co) < 3:
+        return omissao
+    tg = np.gradient(co, axis=0)
+    tg /= np.maximum(np.hypot(tg[:, 0], tg[:, 1]), 1e-9)[:, None]
+    nr = np.stack([-tg[:, 1], tg[:, 0]], 1)
+    perfil = []
+    for k in np.arange(-meia, meia + 0.01, 0.5):
+        q = co + nr * k
+        c = np.round((q[:, 0] - xs[0]) / passo).astype(int)
+        r = np.round((q[:, 1] - ys[0]) / passo).astype(int)
+        ok = (c >= 0) & (c < len(xs)) & (r >= 0) & (r < len(ys))
+        perfil.append(m[r[ok], c[ok]].mean() if ok.any() else 0.0)
+    perfil = np.array(perfil)
+    meio = len(perfil) // 2
+    if perfil[meio - 1:meio + 2].max() < limiar:
+        return omissao  # faixa tapada (copas, sombras): fica a largura típica
+    a = meio
+    while a > 0 and perfil[a - 1] >= limiar:
+        a -= 1
+    b = meio
+    while b < len(perfil) - 1 and perfil[b + 1] >= limiar:
+        b += 1
+    return float(np.clip((b - a + 1) * 0.5, minimo, maximo))
+
+
+def chaikin(linha, n=3):
+    """Alisa um traçado (cantos de Chaikin, pontas fixas): os carreiros do OSM são polilinhas de poucos vértices e no
+    chão os caminhos fazem curvas."""
+    co = shapely.get_coordinates(linha)
+    for _ in range(n):
+        if len(co) < 3:
+            break
+        q = [co[0]]
+        for a, b in zip(co[:-1], co[1:]):
+            q += [0.75 * a + 0.25 * b, 0.25 * a + 0.75 * b]
+        q.append(co[-1])
+        co = np.array(q)
+    return shapely.LineString(co)
+
+
+def carreiros():
+    out, med = [], []
+    for i, f in enumerate(F["caminhos"]):
+        if f["classe"] not in ("footway", "path", "steps", "pedestrian") or f["geometria"]["type"] != "LineString":
+            continue
+        L = shapely.LineString(osm_linha(i))
+        if L.length < 3 or not L.intersects(PARQUE) or L.within(ADRO):
+            continue
+        La = chaikin(chao.alinhar_osm(L, MASC_CLARA, procura=5.0, troco=20.0, meia=1.0, minimo=0.30))
+        w = largura_medida(La, MASC_CLARA, 1.8, 5.0, 2.6)
+        med.append((i, round(L.length), w))
+        out.append(La.buffer(w / 2, cap_style="round", join_style="round", quad_segs=6))
+    g = shapely.union_all(out).buffer(0.8, quad_segs=6).buffer(-0.8, quad_segs=6).simplify(0.1)
+    return g.intersection(PARQUE).difference(ADRO), med
+
+
+LARG_RUA = {"primary": (7.0, 10.0, 8.0), "tertiary": (6.0, 9.0, 7.0), "residential": (5.0, 8.0, 6.0),
+            "service": (3.5, 6.0, 4.0), "unknown": (4.0, 7.0, 5.0)}
+CALCADA_RUAS = (83, 91)  # Rua Conde Dom Henrique e Largo Martins Sarmento: cubos de parede a parede (correções abaixo)
+
+
+def ruas():
+    faixas, eixos = [], []
+    for i, f in enumerate(F["caminhos"]):
+        if f["classe"] not in LARG_RUA or f["geometria"]["type"] != "LineString" or i in CALCADA_RUAS:
+            continue
+        L = shapely.LineString(osm_linha(i))
+        if not L.intersects(VILA.buffer(5)):
+            continue
+        La = chaikin(chao.alinhar_osm(L, MASC_ASFALTO, procura=6.0, troco=30.0, meia=2.0, minimo=0.35), 2)
+        mn, mx, om = LARG_RUA[f["classe"]]
+        w = largura_medida(La, MASC_ASFALTO, mn, mx, om, meia=6.0, limiar=0.5)
+        faixas.append(La.buffer(w / 2, cap_style="flat", join_style="round", quad_segs=6))
+        eixos.append({"osm": i, "classe": f["classe"], "nome": f["nome"], "largura": w,
+                      "eixo": [[round(x, 2), round(y, 2)] for x, y in shapely.get_coordinates(La.simplify(0.2))]})
+    g = shapely.union_all(faixas).buffer(1.0, quad_segs=6).buffer(-1.0, quad_segs=6).simplify(0.1) if faixas else shapely.Polygon()
+    return g, eixos
+
+
+CARREIROS, MEDIDAS_CARREIROS = carreiros()
+FAIXA_RODAGEM, EIXOS_RUAS = ruas()
 SEM_RELVA = ("asfalto", "erva", "saibro", "mato", "rocha", "terra")  # as copas das árvores de arruamento pendem sobre a rua
 
+
+def limpar_parque(cl):
+    """Manchas de saibro e terra no parque com menos de 60 m² longe dos carreiros, e de erva com menos de 400 m²: são
+    sombras das copas e falhas da cor da ortofoto, não chão à vista (Street View: relva aparada)."""
+    perto = CARREIROS.buffer(1.0)
+    sol = [p for n in ("saibro", "erva", "terra") if n in cl
+           for p in shapely.get_parts(cl[n].intersection(PARQUE).difference(ADRO))
+           if (p.area < 60 and not p.intersects(perto)) or (n == "erva" and p.area < 400)]
+    return shapely.union_all(sol) if sol else shapely.Polygon()
+
+
+def passeios(cl):
+    """Passeios: faixa de 2 m de cada lado da faixa de rodagem, sobre o chão sem verde da vila (até às casas)."""
+    banda = FAIXA_RODAGEM.buffer(2.0, join_style="round").difference(FAIXA_RODAGEM)
+    return banda.intersection(VILA).intersection(cl.get("asfalto", shapely.Polygon()))
+
+
 CORRECOES = [
-    ("saibro", chao.pela_cor(AQUI, CARREIROS, lum_min=0.60, sat_max=0.16, verde_max=0.03),
-     "carreiros do parque: saibro claro e compactado (Street View junto à igreja); a forma é a da faixa clara da "
-     "ortofoto num corredor de 4 m à volta do traçado do OSM, porque o filtro de maioria apagava os de 2–3 m"),
+    ("relva", limpar_parque,
+     "manchas claras soltas no parque (saibro e terra < 60 m² fora dos carreiros, erva < 400 m²): sombras e falhas da cor; relva aparada"),
+    ("saibro", CARREIROS,
+     "carreiros do parque: saibro claro e compactado (Street View junto à igreja), desenhados como faixas contínuas: "
+     "eixo do OSM assente na faixa clara da ortofoto e largura medida nela (1,8 a 5 m)"),
     ("asfalto", chao.pela_classe(VILA, "erva", "saibro", "rocha", "terra"),
      "vila: o chão sem verde nem copas fora do parque são ruas, passeios e parques de estacionamento (asfalto na "
      "ortofoto e no Street View); a fronteira é a da cor"),
-    ("calcada", chao.pela_classe(chao.faixa(osm_linha(83, (-3.0, 0.0)), 15.0, "round"), *SEM_RELVA),
+    ("lajeado", passeios,
+     "passeios de lajes de granito, 2 m de cada lado da faixa de rodagem, até às casas (Street View)"),
+    ("asfalto", FAIXA_RODAGEM.intersection(VILA.buffer(3.0)),
+     "faixa de rodagem: eixo do OSM assente no asfalto da ortofoto, largura medida (5 a 10 m), bordos direitos"),
+    ("calcada", chao.pela_classe(chao.faixa(osm_linha(83, (-3.0, 0.0)), 15.0, "round"), *SEM_RELVA, "lajeado"),
      "Rua Conde Dom Henrique (OSM 83, 3 m a nascente do meio da rua na ortofoto): cubos de granito de parede a "
      "parede, com os carros e o passeio largo (Street View), c. 15 m; os canteiros de relva ficam"),
-    ("calcada", chao.pela_classe(chao.faixa(osm_linha(91, (-3.75, 3.3)), 12.0, "round"), *SEM_RELVA),
+    ("calcada", chao.pela_classe(chao.faixa(osm_linha(91, (-3.75, 3.3)), 12.0, "round"), *SEM_RELVA, "lajeado"),
      "Largo Martins Sarmento (OSM 91, que corre pela berma sueste da rua na ortofoto: eixo 5 m para noroeste): "
      "cubos de granito como a Rua Conde Dom Henrique, c. 12 m"),
     ("calcada", chao.pela_classe(ADRO, "erva", "saibro", "asfalto"),
@@ -110,7 +233,8 @@ def main():
                              copa=None)
     cl = chao.aplicar(cl, CORRECOES, meio)
     chao.gravar(AQUI / "dados" / "chao.json", cl, {"fonte": "cor do LiDAR DGT 2025 + classes e MDT + correções à mão",
-                                                    "correcoes": [c[2] for c in CORRECOES]})
+                                                    "correcoes": [c[2] for c in CORRECOES],
+                                                    "eixos_ruas": EIXOS_RUAS, "carreiros": MEDIDAS_CARREIROS})
     for n, g in cl.items():
         print(f"{n:8s} {g.area:9.0f} m²  {len(shapely.get_parts(g)):4d} polígonos")
 

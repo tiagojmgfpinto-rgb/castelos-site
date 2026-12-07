@@ -1,32 +1,83 @@
 {
+ "ruas": {
+  "lancis_m": 1231,
+  "tracos_eixo": 38,
+  "passadeiras": 1,
+  "eixos": [
+   [
+    "Rua Dona Urraca",
+    8.0
+   ],
+   [
+    "Rua Dona Mafalda",
+    6.0
+   ],
+   [
+    "Rua Dona Teresa",
+    6.0
+   ],
+   [
+    "Rua Duques de Bragança",
+    5.0
+   ],
+   [
+    "Rua Dona Constança de Noronha",
+    7.0
+   ],
+   [
+    "Viela do Verdelho",
+    6.0
+   ],
+   [
+    "Rua Dona Teresa",
+    8.5
+   ],
+   [
+    null,
+    4.0
+   ],
+   [
+    "Largo Martins Sarmento",
+    5.0
+   ],
+   [
+    "Rua Doutor Joaquim Meira",
+    9.0
+   ],
+   [
+    "Largo Martins Sarmento",
+    5.0
+   ]
+  ]
+ },
  "chao": {
   "asfalto": {
-   "area_m2": 19214.9,
-   "triangulos": 42627
+   "area_m2": 18532.4,
+   "triangulos": 43024
   },
   "calcada": {
-   "area_m2": 3149.8,
-   "triangulos": 7190
+   "area_m2": 3114.7,
+   "triangulos": 7172
   },
   "lajeado": {
-   "area_m2": 807.9,
-   "triangulos": 2287
+   "area_m2": 2117.4,
+   "triangulos": 7229
   },
   "saibro": {
-   "area_m2": 6119.6,
-   "triangulos": 18758
+   "area_m2": 8616.1,
+   "triangulos": 25521
   },
   "rocha": {
-   "area_m2": 500.1,
-   "triangulos": 3020
+   "area_m2": 497.3,
+   "triangulos": 3005
   },
   "relva": {
-   "area_m2": 43609.5,
-   "triangulos": 99990
+   "area_m2": 46055.2,
+   "triangulos": 104197
   },
   "erva": {
-   "area_m2": 12123.6,
-   "triangulos": 33154
+   "area_m2": 6592.2,
+   "triangulos": 17161
   }
  },
  "muralha_nascente": {
@@ -454,9 +505,9 @@
   "cobertura_plana_concavas": 7
  },
  "vegetacao": {
-  "arvores": 578,
-  "encolhidas": 20,
-  "retiradas": 12,
+  "arvores": 573,
+  "encolhidas": 30,
+  "retiradas": 17,
   "tiradas_da_estrada": 16,
   "a_atravessar_obra": 0
  },

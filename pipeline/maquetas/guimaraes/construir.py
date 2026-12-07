@@ -189,6 +189,187 @@ def fbm(x, y, escala, semente, oit=4):
     return s / tot
 
 
+# Volta 5 (7 dez. 2026, pedido do Tiago: «falta fazer o desenho e a textura dos caminhos e das estradas»): texturas
+# próprias de Guimarães para o asfalto, o saibro dos carreiros e os cubos de granito, com mapa de normais. Criam-se antes
+# do chão, com os nomes do kit ("chao_<classe>"), e o kit usa-as em vez das suas (nenhuma outra maqueta muda).
+def _pf(n, celulas, semente, oit=4):
+    return chao_blender.pfbm(n, celulas, semente, oit)
+
+
+def textura_asfalto(n=1024, metros=4.0, semente=81):
+    """Asfalto gasto: brita de 2 a 8 mm clara e escura no betume, manchas largas e suaves de desgaste, fissuras
+    finas. Média 1 (a cor vem da paleta). Devolve (cor, altura)."""
+    from scipy import ndimage as ndi
+    rr = np.random.default_rng(semente)
+    g1 = _pf(n, 3, semente, 5)
+    g2 = _pf(n, int(metros * 6), semente + 1, 3)
+    br = rr.random((n, n))
+    brita = ndi.grey_dilation(br, size=(2, 2))
+    claro = brita > 0.985
+    escuro = brita < 0.02
+    t = 0.92 + 0.10 * g1 + 0.08 * (g2 - 0.5)
+    t = np.where(claro, t * 1.35, np.where(escuro, t * 0.70, t))
+    # sem remendos retangulares: com a textura repetida a cada 4 m faziam um xadrez de quadrados escuros na rua
+    # fissuras: cristas finas de um ruído largo
+    f = _pf(n, 5, semente + 2, 4)
+    fis = np.clip(1 - np.abs(f - 0.5) / 0.006, 0, 1) * (_pf(n, 8, semente + 3, 2) > 0.55)
+    t = t * (1 - 0.35 * fis)
+    alt = 0.6 * claro + 0.3 * g2 - 0.8 * fis - 0.2 * escuro + 0.15 * br
+    t = t / t.mean()
+    return np.repeat(t[..., None], 3, 2) * np.array([1.0, 1.0, 1.02])[None, None], alt
+
+
+def textura_saibro(n=1024, metros=4.0, semente=91):
+    """Saibro compactado dos carreiros: areia granítica fina, seixos de 5 a 25 mm soltos (claros, com sombra do lado
+    oposto ao sol), manchas mais escuras de terra húmida e marcas de passos. Média 1. Devolve (cor, altura)."""
+    rr = np.random.default_rng(semente)
+    px = n / metros
+    g1 = _pf(n, 4, semente, 5)
+    g2 = _pf(n, int(metros * 20), semente + 1, 2)
+    t = np.ones((n, n, 3)) * (0.88 + 0.22 * g1 + 0.12 * (g2 - 0.5))[..., None]
+    alt = 0.3 * g2
+    yy, xx = np.mgrid[0:n, 0:n]
+    for _ in range(int(metros * metros * 55)):
+        cx, cy = rr.uniform(0, n, 2)
+        r = rr.uniform(0.0025, 0.012) * px
+        x0, x1, y0, y1 = int(cx - r - 2), int(cx + r + 3), int(cy - r - 2), int(cy + r + 3)
+        ys_, xs_ = np.mgrid[y0:y1, x0:x1]
+        d = np.hypot(xs_ - cx, ys_ - cy) / r
+        dsom = np.hypot(xs_ - cx + 0.5 * r, ys_ - cy + 0.5 * r) / r
+        m = d < 1
+        ms = (dsom < 1) & ~m
+        tom = rr.uniform(0.85, 1.25)
+        cor = np.array([1.0, 0.98, 0.94]) * tom if rr.random() > 0.3 else np.array([0.80, 0.76, 0.70]) * tom
+        Y_, X_ = ys_ % n, xs_ % n
+        t[Y_[ms], X_[ms]] *= 0.78
+        t[Y_[m], X_[m]] = cor
+        alt[Y_[m], X_[m]] += np.sqrt(np.clip(1 - d[m] ** 2, 0, 1))
+    hum = np.clip((_pf(n, 2, semente + 2, 3) - 0.62) / 0.12, 0, 1)
+    t = t * (1 - 0.18 * hum)[..., None] * np.array([1.0, 0.98, 0.95])[None, None]
+    return t / t.reshape(-1, 3).mean(0), alt
+
+
+def textura_cubos(n=1024, metros=3.0, lado=0.105, semente=101):
+    """Cubos de granito de c. 10,5 cm em fiadas direitas e desencontradas (Rua Conde Dom Henrique, adro do Paço): cada
+    cubo com o seu tom e o topo abaulado, juntas de areia escura de 1,5 cm. Média 1. Devolve (cor, altura)."""
+    rr = np.random.default_rng(semente)
+    px = n / metros
+    k = int(round(metros / lado))
+    yy, xx = np.mgrid[0:n, 0:n] / n * k
+    fila = np.floor(yy).astype(int) % k
+    desl = rr.uniform(0, 1, k)[fila]
+    xs_ = xx + desl
+    col = np.floor(xs_).astype(int) % k
+    # cubos irregulares: cada um com largura própria (0,8 a 1,2 do lado)
+    fx, fy = xs_ - np.floor(xs_), yy - np.floor(yy)
+    jx = rr.uniform(-0.08, 0.08, (k, k))[fila, col]
+    jy = rr.uniform(-0.06, 0.06, (k, k))[fila, col]
+    dx = np.minimum(fx - jx * 0, 1 - fx) + jx
+    dy = np.minimum(fy, 1 - fy) + jy
+    d = np.minimum(dx, dy) * lado * px  # distância à junta em píxeis
+    junta = d < 0.008 * px
+    tom = rr.lognormal(0, 0.09, (k, k))[fila, col]
+    quente = rr.normal(0, 0.03, (k, k, 3))[fila, col]
+    g = _pf(n, 12, semente, 3)
+    t = (tom * (0.92 + 0.16 * g))[..., None] * (1 + quente)
+    t = np.where(junta[..., None], t * 0.55, t)
+    cimo = np.clip(d / (0.03 * px), 0, 1)
+    alt = np.sqrt(cimo) * (0.8 + 0.4 * tom) - 0.3 * junta
+    return t / t.reshape(-1, 3).mean(0), alt
+
+
+def materiais_chao_guimaraes():
+    from kit.materiais import MATS as MATS_KIT
+    for nome, fn, metros, forca in (("asfalto", textura_asfalto, 4.0, 3.0), ("saibro", textura_saibro, 4.0, 2.5),
+                                    ("calcada", textura_cubos, 3.0, 4.0)):
+        t, a = fn(n=1024, metros=metros)
+        t = np.clip(t * np.array(PALETA_CHAO[nome]["cor"]), 0, 1)
+        mt = material_kit(f"chao_{nome}", (1, 1, 1), 0.95, imagem(f"chao_{nome}", t), vcor=True,
+                          normal=imagem(f"chao_{nome}_n", normais(a, forca)), forca=0.8)
+        mt["metros"] = metros
+        MATS_KIT[f"chao_{nome}"] = mt
+        PALETA_CHAO[nome]["metros"] = metros
+
+
+def estrada_marcas_lancis(classes, xs, Z):
+    """Volta 5: lancis de granito entre a faixa de rodagem e os passeios (0,18 m de largura, 0,10 m acima do chão),
+    linha descontínua no eixo das ruas com mais de 6 m (3 m de traço, 4 m de intervalo, 0,12 m de largura) e passadeiras
+    onde os passeios do OSM atravessam uma rua (barras de 0,5 m com intervalos de 0,5 m), como na ortofoto."""
+    import shapely
+    meta = json.loads((AQUI / "dados" / "chao.json").read_text())["meta"]
+    zc = lambda x, y: float(chao._bilinear(xs, Z, np.array([x]), np.array([y]))[0])  # noqa: E731
+    asf = classes.get("asfalto", shapely.Polygon()).intersection(chao.disco(RAIO - 1.0))
+    # nada de lancis nem marcas dentro das casas (as classes do chão continuam por baixo delas, onde não se veem)
+    pl_ = [shapely.Polygon(geom(f)) for f in F["edificios"] if f["geometria"]["type"] == "Polygon"]
+    pl_ += [shapely.Polygon(c_["planta"]) for c_ in json.loads((AQUI / "dados" / "casas.json").read_text())]
+    casas_ = shapely.unary_union([q.buffer(0) for q in pl_]).buffer(0.3)
+    asf = asf.difference(casas_)
+    asf_dentro = asf.buffer(-0.4)
+    ml, mm = Malha(), Malha()
+
+    def fita(m, a, b, larg, alt, mat, z_fn=zc):
+        d = unit(b - a)
+        nrm = np.array([-d[1], d[0]]) * larg / 2
+        q = [a - nrm, b - nrm, b + nrm, a + nrm]
+        z = [z_fn(*p_) for p_ in q]
+        m.face([(*q[0], z[0] + alt), (*q[1], z[1] + alt), (*q[2], z[2] + alt), (*q[3], z[3] + alt)], mat, fixa=True)
+        return q, z
+
+    n_lancil = 0.0
+    for li in chao.lancis(classes, "asfalto", "lajeado"):
+        co = shapely.get_coordinates(shapely.segmentize(li, 1.0))
+        for a, b in zip(co[:-1], co[1:]):
+            if np.hypot(*((a + b) / 2)) > RAIO - 1.0 or casas_.contains(shapely.Point(*((a + b) / 2))):
+                continue
+            q, z = fita(ml, a, b, 0.18, 0.10, 0)
+            for i in range(4):  # faces de lado do lancil
+                p0, p1 = q[i], q[(i + 1) % 4]
+                ml.face([(*p0, z[i]), (*p1, z[(i + 1) % 4]), (*p1, z[(i + 1) % 4] + 0.10), (*p0, z[i] + 0.10)], 0)
+            n_lancil += float(np.linalg.norm(b - a))
+    n_tracos = 0
+    for e in meta.get("eixos_ruas", []):
+        if e["largura"] < 6.0:
+            continue
+        L = shapely.LineString(e["eixo"])
+        s_ = 0.0
+        while s_ + 3.0 < L.length:
+            a = np.array(L.interpolate(s_).coords[0])
+            b = np.array(L.interpolate(s_ + 3.0).coords[0])
+            if asf_dentro.contains(shapely.LineString([a, b])):
+                fita(mm, a, b, 0.12, 0.025, 0)
+                n_tracos += 1
+            s_ += 7.0
+    n_pass = 0
+    passeios = [shapely.LineString(geom(f)) for f in F["caminhos"]
+                if f["classe"] in ("footway", "pedestrian") and f["geometria"]["type"] == "LineString"]
+    for e in meta.get("eixos_ruas", []):
+        L = shapely.LineString(e["eixo"])
+        feitos = []
+        for P in passeios:
+            x_ = L.intersection(P)
+            for pt in shapely.get_parts(x_):
+                if pt.geom_type != "Point" or not asf.contains(pt) or any(pt.distance(f_) < 8 for f_ in feitos):
+                    continue
+                feitos.append(pt)
+                s0 = L.project(pt)
+                a = np.array(L.interpolate(max(s0 - 1.5, 0)).coords[0])
+                b = np.array(L.interpolate(min(s0 + 1.5, L.length)).coords[0])
+                d = unit(b - a)
+                c = np.array(pt.coords[0])
+                nrm = np.array([-d[1], d[0]])
+                meia = e["largura"] / 2 - 0.3
+                for k in range(-2, 3):  # 5 barras de 0,5 m ao longo da rua, cada uma de lado a lado da faixa
+                    m0 = c + d * k * 1.0
+                    fita(mm, m0 - nrm * meia, m0 + nrm * meia, 0.5, 0.025, 0)
+                n_pass += 1
+    if ml.f:
+        ml.objeto("Lancis", "caminhos", ["lancil"], GRUPOS["Terreno"], uv=1.0)
+    if mm.f:
+        mm.objeto("Estrada_Marcas", "caminhos", ["tinta_estrada"], GRUPOS["Terreno"], uv=1.0)
+    MEDIDAS["ruas"] = {"lancis_m": round(n_lancil), "tracos_eixo": n_tracos, "passadeiras": n_pass,
+                       "eixos": [(e["nome"], e["largura"]) for e in meta.get("eixos_ruas", [])]}
+
+
 def construir_terreno():
     passo = 1.0
     n = int(2 * RAIO / passo) + 1
@@ -222,6 +403,7 @@ def construir_terreno():
     for n in ("asfalto", "calcada", "lajeado", "saibro", "escadas"):
         if n in obs:
             obs[n]["elemento"] = "caminhos"
+    estrada_marcas_lancis(classes, xs, Z)
     MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(chao.disco(RAIO)).area), 1),
                            "triangulos": int(len(f))} for n, (_v, f) in pecas.items()}
     anel_d = chao.borda_disco(xs, Z, RAIO)
@@ -2283,6 +2465,7 @@ material("caminho", (0.80, 0.76, 0.67), 0.95)
 material("asfalto", (0.33, 0.33, 0.34), 0.9)
 material("lajeado", (0.70, 0.69, 0.66), 0.92)  # lajeado de granito, cinzento claro
 material("lancil", (0.78, 0.77, 0.74), 0.9)
+material("tinta_estrada", (0.90, 0.90, 0.87), 0.6)  # volta 5: marcas brancas das ruas (eixo e passadeiras)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)
 material("madeira", (0.42, 0.27, 0.15), 0.8)
 material("madeira_verde", (0.20, 0.45, 0.35), 0.7)
@@ -2380,6 +2563,7 @@ def aplanar_traicao():
 
 
 print("terreno…")
+materiais_chao_guimaraes()
 aplanar_terreiro()
 aplanar_traicao()
 construir_terreno()
