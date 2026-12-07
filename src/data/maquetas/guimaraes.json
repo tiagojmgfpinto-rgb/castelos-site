@@ -2,7 +2,7 @@
   "monumento": "guimaraes",
   "titulo": "Castelo de Guimarães",
   "variante": "estado-atual",
-  "versao": "0.14.1",
+  "versao": "0.14.2",
   "data": "2026-12-07",
   "sol": [0.5, 0.7, 0.5],
   "origem": {
@@ -65,7 +65,8 @@
     "Versão 0.12 (7 dez. 2026): a face poente por fora, o pano sudoeste e o muro com arco foram refeitos sobre o modelo de fotogrametria de VirtualPhoto3D (Sketchfab, CC BY 4.0), alinhado ao LiDAR com erro de 0,7 m: Porta da Traição recuada c. 5 m entre as duas torres, com escada de nove degraus, lápide e nicho; penedos de granito ao pé do pano sudoeste; pano sudoeste recuado, com o adarve mais baixo e sete merlões por 10 m; muro com arco direito, com a crista medida. Os merlões dos panos sul e este foram recontados no mesmo modelo. A forma dos penedos é aproximada.",
     "Versão 0.13 (7 dez. 2026): as telhas do castelo, do Paço e da igreja passaram de cor lisa a telha de canudo com relevo, alinhada à pendente de cada água, com o tom de cada telha, líquen e sujidade, e fiadas de cumeeira nos cumes e tacaniças; a cor média de cada telhado continua a medida nas fotografias. Os penedos têm textura de granito com relevo, a hera da torre de menagem são tufos soltos nas juntas do cunhal, como nas fotografias 052 e 056, e a parede da Porta da Traição tem o merlão de ponta que se vê na fotogrametria. A textura das telhas é desenhada por código, não é fotográfica.",
     "Versão 0.14 (7 dez. 2026): os caminhos e as ruas foram redesenhados. Os carreiros do parque seguem o traçado do OpenStreetMap, acertado na ortofoto, com a largura medida (1,8 a 5 m), curvas suaves e saibro com seixos. As ruas têm a largura medida na ortofoto, asfalto com brita e fissuras, passeios de lajeado separados por lancis de granito, traço no eixo das ruas com 6 m ou mais e uma passadeira; a Rua Conde Dom Henrique e o Largo Martins Sarmento ficam em calçada de cubos. As texturas do chão são desenhadas por código, não são fotográficas, e a posição das marcas da estrada é aproximada.",
-    "Versão 0.14.1 (7 dez. 2026): afinação das ruas. Os lancis seguem só o bordo da faixa de rodagem, contínuos, e o traço do eixo tem 15 cm, com 3 m de traço e 5 m de intervalo. Os passeios têm lajes de granito de 0,60 × 0,40 m alinhadas com a rua. O asfalto tem fissuras finas, rodados mais escuros, poeira junto aos lancis e manchas largas que não se repetem. A calçada da Rua Conde Dom Henrique acaba a direito, e os largos de saibro do parque têm bordo liso."
+    "Versão 0.14.1 (7 dez. 2026): afinação das ruas. Os lancis seguem só o bordo da faixa de rodagem, contínuos, e o traço do eixo tem 15 cm, com 3 m de traço e 5 m de intervalo. Os passeios têm lajes de granito de 0,60 × 0,40 m alinhadas com a rua. O asfalto tem fissuras finas, rodados mais escuros, poeira junto aos lancis e manchas largas que não se repetem. A calçada da Rua Conde Dom Henrique acaba a direito, e os largos de saibro do parque têm bordo liso.",
+    "Versão 0.14.2 (7 dez. 2026): ruas de empedrado. A Rua Conde Dom Henrique, o Largo Martins Sarmento e o adro do Paço têm cubos de granito de c. 11 cm assentes em leque, em arcos de c. 1,6 m alinhados com a rua, como nas fotografias. O granito é mais claro e quente, e há lancil de granito entre o empedrado e os taludes de relva. O eixo e a largura do Largo Martins Sarmento foram medidos na ortofoto. O aparelho é desenhado por código: o raio dos arcos e o tom de cada cubo são aproximados."
   ],
   "muralha": {
     "espessura": 2.6,
