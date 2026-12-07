@@ -1,6 +1,6 @@
 {
  "ruas": {
-  "lancis_m": 666,
+  "lancis_m": 806,
   "tracos_eixo": 37,
   "passadeiras": 1,
   "eixos": [
@@ -37,16 +37,8 @@
     4.0
    ],
    [
-    "Largo Martins Sarmento",
-    5.0
-   ],
-   [
     "Rua Doutor Joaquim Meira",
     9.0
-   ],
-   [
-    "Largo Martins Sarmento",
-    5.0
    ]
   ]
  },
@@ -56,28 +48,28 @@
  },
  "chao": {
   "asfalto": {
-   "area_m2": 18604.9,
-   "triangulos": 43669
+   "area_m2": 18691.3,
+   "triangulos": 44312
   },
   "calcada": {
-   "area_m2": 2998.6,
-   "triangulos": 6973
+   "area_m2": 2975.9,
+   "triangulos": 7421
   },
   "lajeado": {
    "area_m2": 2128.6,
    "triangulos": 7868
   },
   "saibro": {
-   "area_m2": 7785.2,
-   "triangulos": 24546
+   "area_m2": 7757.5,
+   "triangulos": 24713
   },
   "rocha": {
    "area_m2": 477.2,
    "triangulos": 2955
   },
   "relva": {
-   "area_m2": 46931.3,
-   "triangulos": 108216
+   "area_m2": 46895.5,
+   "triangulos": 108151
   },
   "erva": {
    "area_m2": 6599.2,

@@ -40,7 +40,7 @@ from kit import chao, chao_blender  # noqa: E402
 # dos carreiros do parque é claro e amarelado; a relva do parque é rasa, verde-amarelada no verão.
 PALETA_CHAO = {
     "asfalto": {"cor": (0.43, 0.43, 0.44)},
-    "calcada": {"cor": (0.62, 0.61, 0.58)},
+    "calcada": {"cor": (0.57, 0.555, 0.52)},  # revisão 7: granito cinzento, abaixo da pedra do Paço (fotos 108 e 150)
     "lajeado": {"cor": (0.70, 0.69, 0.65), "metros": 6.0},
     "saibro": {"cor": (0.82, 0.77, 0.66)},
     "terra": {"cor": (0.64, 0.56, 0.43)},
@@ -279,6 +279,61 @@ def textura_cubos(n=1024, metros=3.0, lado=0.105, semente=101):
     return t / t.reshape(-1, 3).mean(0), alt
 
 
+def textura_leque(n=1024, metros=3.2, lado=0.11, semente=121):
+    """Volta 7 (Tiago: «as estradas de empedrado ainda não estão bem»): cubos de granito de c. 11 cm assentes em leque,
+    escamas de arcos com 1,6 m de corda (fotos 108 e 150: Largo Martins Sarmento e ruas da colina), cada cubo com o seu
+    tom e o topo abaulado, os cubos cortados em cunha onde dois arcos se encontram, juntas de areia escura de 1,2 cm.
+    A textura repete a cada 3,2 m (2 arcos × 4 fiadas de arcos). Média 1. Devolve (cor, altura)."""
+    rr = np.random.default_rng(semente)
+    W, H = metros / 2, metros / 4
+    R = 1.25 * np.hypot(W / 2, H)
+    jw = 0.006
+    yy, xx = (np.mgrid[0:n, 0:n] + 0.5) / n * metros
+    dono = np.full((n, n), -1, int)
+    fila_d = np.full((n, n), -99, int)
+    r_d, a_d = np.zeros((n, n)), np.zeros((n, n))
+    ids, centros = {}, []
+    for j in range(-3, 9):  # os arcos de baixo para cima: cada fiada tapa a de trás
+        for i in range(-2, 4):
+            cx, cy = i * W + (j % 2) * W / 2, j * H
+            centros.append((j, cx, cy))
+            dx, dy = xx - cx, yy - cy
+            d = np.hypot(dx, dy)
+            m = d < R
+            k_ = ids.setdefault((i % 2, j % 4), len(ids))
+            dono = np.where(m, k_, dono)
+            fila_d = np.where(m, j, fila_d)
+            r_d = np.where(m, d, r_d)
+            a_d = np.where(m, np.arctan2(dx, -dy), a_d)
+    borda = (R - r_d) < jw
+    for j, cx, cy in centros:
+        d = np.hypot(xx - cx, yy - cy)
+        borda |= (d >= R) & (d - R < jw) & (fila_d < j)
+    k = np.floor(r_d / lado).astype(int)
+    nk = int(R / lado) + 2
+    kk = np.clip(k, 0, nk - 1)
+    fr = r_d / lado - k
+    desl = rr.uniform(0, 1, (len(ids), nk))
+    larg = rr.uniform(0.85, 1.2, (len(ids), nk))
+    al = a_d * np.maximum(r_d, lado * 0.5) / (lado * larg[dono, kk]) + desl[dono, kk]
+    c = np.floor(al).astype(int)
+    fa = al - c
+    dist = np.minimum(np.minimum(fr, 1 - fr), np.minimum(fa, 1 - fa)) * lado
+    dist = np.where(borda, 0.0, dist)
+    h = (dono * 7919 + kk * 104729 + c * 1299709) % 4096
+    tom = rr.lognormal(0, 0.13, 4096)[h]  # revisão 7: mais variação de cubo para cubo
+    q = rr.normal(0, 0.010, (4096, 3))[h]
+    g = _pf(n, 8, semente, 4)
+    t = (tom * (0.92 + 0.16 * g))[..., None] * (1 + q)
+    t = t * (1 - 0.08 * np.exp(-dist / 0.012))[..., None]  # sujidade nas arestas
+    junta = dist < 0.006
+    # revisão 7: juntas de areia (foto 108), mais claras e quentes do que fendas pretas, para os arcos lerem discretos
+    areia = np.array([0.80, 0.77, 0.70]) * float(np.mean(tom))
+    t = np.where(junta[..., None], areia, t)
+    alt = np.sqrt(np.clip(dist / 0.025, 0, 1)) * (0.85 + 0.3 * tom) - 0.3 * junta
+    return t / t.reshape(-1, 3).mean(0), alt
+
+
 def textura_lajes(n=1024, metros=4.8, comp=0.60, larg=0.40, semente=111):
     """Volta 6: lajes de granito dos passeios (0,60 × 0,40 m, fiadas ao longo da rua, juntas desencontradas a meio):
     cada laje com o seu tom, grão do granito (mica preta e feldspato claro), bordos gastos e sujos junto às juntas de
@@ -312,7 +367,7 @@ def textura_lajes(n=1024, metros=4.8, comp=0.60, larg=0.40, semente=111):
 def materiais_chao_guimaraes():
     from kit.materiais import MATS as MATS_KIT
     for nome, fn, metros, forca in (("asfalto", textura_asfalto, 6.0, 3.0), ("saibro", textura_saibro, 4.0, 2.5),
-                                    ("calcada", textura_cubos, 3.0, 4.0), ("lajeado", textura_lajes, 4.8, 4.0)):
+                                    ("calcada", textura_leque, 3.2, 4.0), ("lajeado", textura_lajes, 4.8, 4.0)):
         t, a = fn(n=1024, metros=metros)
         t = np.clip(t * np.array(PALETA_CHAO[nome]["cor"]), 0, 1)
         mt = material_kit(f"chao_{nome}", (1, 1, 1), 0.95, imagem(f"chao_{nome}", t), vcor=True,
@@ -387,6 +442,13 @@ def estrada_marcas_lancis(classes, xs, Z):
     for li in chao.lancis(classes, "asfalto", "lajeado"):
         g = li.intersection(bordo).difference(casas_).intersection(chao.disco(RAIO - 1.0))
         lin += [p_ for p_ in shapely.get_parts(g) if p_.geom_type == "LineString"]
+    # volta 7: o empedrado da Conde Dom Henrique e do Largo Martins Sarmento remata com lancil de granito contra a
+    # relva e a erva dos taludes (até 9 m do eixo; o adro do Paço fica sem lancil)
+    perto_emp = shapely.union_all([shapely.LineString(e).buffer(9.0) for e in meta.get("eixos_calcada", [])] or [shapely.Polygon()])
+    for verde in ("relva", "erva"):
+        for li in chao.lancis(classes, "calcada", verde):
+            g = li.intersection(perto_emp).difference(casas_).intersection(chao.disco(RAIO - 1.0))
+            lin += [p_ for p_ in shapely.get_parts(g) if p_.geom_type == "LineString"]
     lin = shapely.get_parts(shapely.line_merge(shapely.union_all(lin))) if lin else []
     n_lancil = 0.0
     for li in lin:
@@ -459,35 +521,44 @@ def chao_ao_longo_das_ruas(obs):
         i_ = arv.query_nearest(pts, return_distance=False, all_matches=False)[1]
         return i_
 
-    if "lajeado" in obs:
-        me = obs["lajeado"].data
-        m = PALETA_CHAO["lajeado"]["metros"]
+    def uv_ao_longo(ob, linhas, m, alcance):
+        """UV rodado por face: u ao longo da linha mais perto (até `alcance` m), v de través; mais longe, o do mundo."""
+        if not linhas:
+            return
+        arv_ = shapely.STRtree(linhas)
+        me = ob.data
         V = np.empty(len(me.vertices) * 3, np.float32)
         me.vertices.foreach_get("co", V)
         V = V.reshape(-1, 3)
         lv = np.empty(len(me.loops), np.int32)
         me.loops.foreach_get("vertex_index", lv)
         nf = len(me.polygons)
-        ls = np.empty(nf, np.int32)
-        me.polygons.foreach_get("loop_start", ls)
-        cen = V[lv].reshape(nf, 3, 3).mean(1)[:, :2] if len(lv) == nf * 3 else None
-        if cen is not None:
-            idx = mais_perto(cen[:, 0], cen[:, 1])
-            uv = (V[lv, :2] / m).astype(np.float64)
-            for k in range(nf):
-                L = eixos[idx[k]]
-                pt = shapely.Point(*cen[k])
-                if L.distance(pt) > 6.0:
-                    continue
-                s0 = L.project(pt)
-                a = np.array(L.interpolate(max(s0 - 1.0, 0)).coords[0])
-                b = np.array(L.interpolate(min(s0 + 1.0, L.length)).coords[0])
-                t = unit(b - a)
-                n = np.array([-t[1], t[0]])
-                for j in range(3):
-                    p_ = V[lv[k * 3 + j], :2]
-                    uv[k * 3 + j] = (np.dot(p_, t) / m, np.dot(p_, n) / m)
-            me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
+        if len(lv) != nf * 3:
+            return
+        cen = V[lv].reshape(nf, 3, 3).mean(1)[:, :2]
+        idx = arv_.query_nearest(shapely.points(cen[:, 0], cen[:, 1]), return_distance=False, all_matches=False)[1]
+        uv = (V[lv, :2] / m).astype(np.float64)
+        for k in range(nf):
+            L = linhas[idx[k]]
+            pt = shapely.Point(*cen[k])
+            if L.distance(pt) > alcance:
+                continue
+            s0 = L.project(pt)
+            a = np.array(L.interpolate(max(s0 - 1.0, 0)).coords[0])
+            b = np.array(L.interpolate(min(s0 + 1.0, L.length)).coords[0])
+            t = unit(b - a)
+            n = np.array([-t[1], t[0]])
+            for j in range(3):
+                p_ = V[lv[k * 3 + j], :2]
+                uv[k * 3 + j] = (np.dot(p_, t) / m, np.dot(p_, n) / m)
+        me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
+
+    if "lajeado" in obs:
+        uv_ao_longo(obs["lajeado"], eixos, PALETA_CHAO["lajeado"]["metros"], 6.0)
+    # volta 7: os arcos do leque viram-se ao longo das ruas de empedrado (Conde Dom Henrique, Largo Martins Sarmento)
+    if "calcada" in obs:
+        uv_ao_longo(obs["calcada"], [shapely.LineString(e) for e in meta.get("eixos_calcada", [])],
+                    PALETA_CHAO["calcada"]["metros"], 10.0)
 
     if "asfalto" in obs:
         me = obs["asfalto"].data

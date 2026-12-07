@@ -159,7 +159,34 @@ def carreiros():
 
 LARG_RUA = {"primary": (7.0, 10.0, 8.0), "tertiary": (6.0, 9.0, 7.0), "residential": (5.0, 8.0, 6.0),
             "service": (3.5, 6.0, 4.0), "unknown": (4.0, 7.0, 5.0)}
-CALCADA_RUAS = (83, 91)  # Rua Conde Dom Henrique e Largo Martins Sarmento: cubos de parede a parede (correções abaixo)
+CALCADA_RUAS = (83, 91, 114, 124)  # Rua Conde Dom Henrique e Largo Martins Sarmento: cubos de parede a parede (correções abaixo)
+# Volta 7: os troços 114 e 124 do Largo Martins Sarmento são empedrado como o 91 (ortofoto: granito claro e quente,
+# 224–230 de luminância contra 190–200 do asfalto das outras ruas; foto 150), não asfalto com passeios.
+DESLOC_CALCADA = {83: (-3.0, 0.0), 91: (-3.75, 3.3), 114: (0.0, 0.0), 124: (0.0, 0.0)}
+
+
+# largura (mín., máx., omissão) dos troços medidos na ortofoto: 91 e 114 são a rua com os carros dos dois lados
+# (c. 12 m na ortofoto ampliada), 124 é a travessa clara que desce para o edifício do pátio (c. 5 m)
+LARG_CALCADA = {91: (9.0, 15.0, 12.0), 114: (8.0, 15.0, 11.0), 124: (3.0, 7.0, 5.0)}
+MEDIDAS_CALCADA = []
+MASC_PISO = (MASC_CLARA[0] | MASC_ASFALTO[0],) + tuple(MASC_CLARA[1:])  # piso claro ou cinzento, sem verde nem copas
+
+
+def ruas_empedrado():
+    """Eixos das ruas de empedrado (para alinhar os arcos do leque) e a faixa dos troços 114 e 124, com a largura medida
+    na faixa clara da ortofoto (6 a 14 m)."""
+    eixos, faixas = [], []
+    for i in CALCADA_RUAS:
+        L = shapely.LineString(osm_linha(i, DESLOC_CALCADA[i]))
+        if i in LARG_CALCADA:
+            mn, mx, om = LARG_CALCADA[i]
+            La = chaikin(chao.alinhar_osm(L, MASC_PISO, procura=6.0, troco=30.0, meia=2.0, minimo=0.35), 2)
+            w = largura_medida(La, MASC_PISO, mn, mx, om, meia=mx / 2 + 1.0, limiar=0.5)
+            MEDIDAS_CALCADA.append((i, round(w, 1)))
+            faixas.append(La.buffer(w / 2, cap_style="flat", join_style="round", quad_segs=6))
+            L = La
+        eixos.append([[round(x, 2), round(y, 2)] for x, y in shapely.get_coordinates(L.simplify(0.2))])
+    return eixos, shapely.union_all(faixas)
 
 
 def ruas():
@@ -182,6 +209,7 @@ def ruas():
 
 CARREIROS, MEDIDAS_CARREIROS = carreiros()
 FAIXA_RODAGEM, EIXOS_RUAS = ruas()
+EIXOS_CALCADA, FAIXA_SARMENTO = ruas_empedrado()
 SEM_RELVA = ("asfalto", "erva", "saibro", "mato", "rocha", "terra")  # as copas das árvores de arruamento pendem sobre a rua
 
 
@@ -238,9 +266,10 @@ CORRECOES = [
     ("calcada", chao.pela_classe(chao.faixa(osm_linha(83, (-3.0, 0.0)), 15.0, "flat"), *SEM_RELVA, "lajeado"),
      "Rua Conde Dom Henrique (OSM 83, 3 m a nascente do meio da rua na ortofoto): cubos de granito de parede a "
      "parede, com os carros e o passeio largo (Street View), c. 15 m, pontas direitas; os canteiros de relva ficam"),
-    ("calcada", chao.pela_classe(chao.faixa(osm_linha(91, (-3.75, 3.3)), 12.0, "flat"), *SEM_RELVA, "lajeado"),
-     "Largo Martins Sarmento (OSM 91, que corre pela berma sueste da rua na ortofoto: eixo 5 m para noroeste): "
-     "cubos de granito como a Rua Conde Dom Henrique, c. 12 m"),
+    ("calcada", chao.pela_classe(FAIXA_SARMENTO, *SEM_RELVA, "relva", "lajeado"),
+     "Largo Martins Sarmento (OSM 91, 114 e 124; volta 7): empedrado de parede a parede, eixo assente no piso da "
+     "ortofoto e largura medida nele (91 e 114: a rua com os carros dos dois lados, 9 a 15 m; 124: a travessa que "
+     "desce para o edifício do pátio, 3 a 7 m)"),
     ("calcada", chao.pela_classe(ADRO, "erva", "saibro", "asfalto"),
      "adro do Paço: cubos de granito em quadros com faixas de lajes (Street View); fica a relva dos canteiros"),
     ("lajeado", IGREJA.buffer(2.2, join_style="mitre").difference(IGREJA.buffer(0.3)).union(IGREJA),
@@ -255,7 +284,8 @@ def main():
     cl = chao.aplicar(cl, CORRECOES, meio)
     chao.gravar(AQUI / "dados" / "chao.json", cl, {"fonte": "cor do LiDAR DGT 2025 + classes e MDT + correções à mão",
                                                     "correcoes": [c[2] for c in CORRECOES],
-                                                    "eixos_ruas": EIXOS_RUAS, "carreiros": MEDIDAS_CARREIROS})
+                                                    "eixos_ruas": EIXOS_RUAS, "eixos_calcada": EIXOS_CALCADA, "largura_calcada": MEDIDAS_CALCADA,
+                                                    "carreiros": MEDIDAS_CARREIROS})
     for n, g in cl.items():
         print(f"{n:8s} {g.area:9.0f} m²  {len(shapely.get_parts(g)):4d} polígonos")
 
