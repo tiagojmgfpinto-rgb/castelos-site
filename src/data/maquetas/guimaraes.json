@@ -2,7 +2,7 @@
   "monumento": "guimaraes",
   "titulo": "Castelo de Guimarães",
   "variante": "estado-atual",
-  "versao": "0.12",
+  "versao": "0.13",
   "data": "2026-12-07",
   "sol": [0.5, 0.7, 0.5],
   "origem": {
@@ -62,7 +62,8 @@
     "O muro com arco a noroeste segue a fotografia do Street View e o LiDAR, onde aparece coberto de hera (classe vegetação); o traçado e a altura foram lidos nessa faixa e a espessura é estimada; a identificação como arranque da antiga cerca da vila é provável, não confirmada.",
     "Os edifícios da envolvente são volumes simplificados (plantas do OpenStreetMap e da nuvem de pontos, cume medido). As árvores estão nas posições e com as alturas medidas na nuvem de pontos, com forma esquemática. O chão é feito por classes nítidas (asfalto, cubos de granito, lajeado, saibro, relva, erva rasa e mato), traçadas metro a metro sobre a cor do LiDAR de 2025 e confirmadas no Street View (25 nov. 2026): carreiros do parque em saibro, Rua Conde Dom Henrique, Largo Martins Sarmento e adro do Paço em cubos de granito, lajes à volta da igreja e no pátio do Paço, ruas da vila em asfalto. Os passeios das ruas de asfalto não se distinguem da faixa à escala da cor do LiDAR (2 px/m) e ficam em asfalto.",
     "Versão 0.11 (3 dez. 2026), refeita com o sistema de maquetas e comparada com 154 fotografias de licença livre em 11 vistas de controlo: merlões contados, vãos da alcáçova e frestas da torre de menagem com fundo, talude escalonado da menagem, penedos de granito, parapeito sobre matacães e guaritas do Paço, arcaria do pátio com cinco arcos por face e cores medidas com a luz do visor.",
-    "Versão 0.12 (7 dez. 2026): a face poente por fora, o pano sudoeste e o muro com arco foram refeitos sobre o modelo de fotogrametria de VirtualPhoto3D (Sketchfab, CC BY 4.0), alinhado ao LiDAR com erro de 0,7 m: Porta da Traição recuada c. 5 m entre as duas torres, com escada de nove degraus, lápide e nicho; penedos de granito ao pé do pano sudoeste; pano sudoeste recuado, com o adarve mais baixo e sete merlões por 10 m; muro com arco direito, com a crista medida. Os merlões dos panos sul e este foram recontados no mesmo modelo. A forma dos penedos e a hera da torre de menagem são aproximadas."
+    "Versão 0.12 (7 dez. 2026): a face poente por fora, o pano sudoeste e o muro com arco foram refeitos sobre o modelo de fotogrametria de VirtualPhoto3D (Sketchfab, CC BY 4.0), alinhado ao LiDAR com erro de 0,7 m: Porta da Traição recuada c. 5 m entre as duas torres, com escada de nove degraus, lápide e nicho; penedos de granito ao pé do pano sudoeste; pano sudoeste recuado, com o adarve mais baixo e sete merlões por 10 m; muro com arco direito, com a crista medida. Os merlões dos panos sul e este foram recontados no mesmo modelo. A forma dos penedos é aproximada.",
+    "Versão 0.13 (7 dez. 2026): as telhas do castelo, do Paço e da igreja passaram de cor lisa a telha de canudo com relevo, alinhada à pendente de cada água, com o tom de cada telha, líquen e sujidade, e fiadas de cumeeira nos cumes e tacaniças; a cor média de cada telhado continua a medida nas fotografias. Os penedos têm textura de granito com relevo, a hera da torre de menagem são tufos soltos nas juntas do cunhal, como nas fotografias 052 e 056, e a parede da Porta da Traição tem o merlão de ponta que se vê na fotogrametria. A textura das telhas é desenhada por código, não é fotográfica."
   ],
   "muralha": {
     "espessura": 2.6,

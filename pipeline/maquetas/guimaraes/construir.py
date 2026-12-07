@@ -22,6 +22,7 @@ from pathlib import Path
 
 import bpy  # noqa: I001 (o bpy tem de vir antes do bmesh)
 import bmesh
+import mathutils
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # pipeline/, para o kit comum
@@ -264,11 +265,22 @@ def uv_mundo(ob, escala):
     if not me.uv_layers:
         me.uv_layers.new(name="UVMap")
     uv = me.uv_layers.active.data
+    # Volta 4: nas águas de telhado (materiais «telha*») u corre ao longo do beirado e v sobe a pendente, para os
+    # canudos descerem a água como nas fotografias (050, 010); o resto fica na projeção pelo eixo dominante
+    nomes = [s_.material.name if s_.material else "" for s_ in ob.material_slots]
     for poly in me.polygons:
         n = poly.normal
+        telha = bool(nomes) and nomes[poly.material_index].startswith("telha") and 0.15 < abs(n.z) < 0.995
+        if telha:
+            tg = mathutils.Vector((-n.y, n.x, 0.0)).normalized()
+            bt = n.cross(tg)
+            if bt.z < 0:
+                bt = -bt
         for li in poly.loop_indices:
             co = ob.matrix_world @ me.vertices[me.loops[li].vertex_index].co
-            if abs(n.z) > 0.7:
+            if telha:
+                uv[li].uv = (co.dot(tg) / escala, co.dot(bt) / escala)
+            elif abs(n.z) > 0.7:
                 uv[li].uv = (co.x / escala, co.y / escala)
             elif abs(n.x) > abs(n.y):
                 uv[li].uv = (co.y / escala, co.z / escala)
@@ -655,8 +667,26 @@ def altura_telhado(poly, inclinacao=24):
     return min(2.2, 0.25 * math.sqrt(abs(area(poly))))
 
 
-def telhado_4aguas(m, base, z, inclinacao=24, mat=1):
-    """Telhado de quatro águas sobre um polígono quase retangular de 4 vértices."""
+def cumeeira(m, a, b, mat, r=0.13):
+    """Volta 4: fiada de telhas de cumeeira (meia cana de c. 0,26 m) sobre um cume ou uma tacaniça, de a até b."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = b - a
+    L = np.linalg.norm(d)
+    if L < 0.3:
+        return
+    d /= L
+    up = np.array([0.0, 0.0, 1.0]) - d * d[2]
+    up /= np.linalg.norm(up)
+    lado = np.cross(d, up)
+    ths = np.linspace(0, math.pi, 6)
+    prof = [lado * r * math.cos(t) + up * (r * 0.75 * math.sin(t) + 0.02) for t in ths]
+    for i in range(len(ths) - 1):
+        m.face([tuple(a + prof[i]), tuple(b + prof[i]), tuple(b + prof[i + 1]), tuple(a + prof[i + 1])], mat, fixa=True)
+
+
+def telhado_4aguas(m, base, z, inclinacao=24, mat=1, cumes=False):
+    """Telhado de quatro águas sobre um polígono quase retangular de 4 vértices. Com cumes (volta 4), uma fiada de
+    telhas de cumeeira sobre o cume e as quatro tacaniças, como nas fotografias (050)."""
     b, L, W = _retangulo(base)
     h = W / 2 * math.tan(math.radians(inclinacao))
     mid_a = (b[0] + b[3]) / 2
@@ -670,6 +700,10 @@ def telhado_4aguas(m, base, z, inclinacao=24, mat=1):
     m.face([B[2], B[3], R1, R2], mat)
     m.face([B[1], B[2], R2], mat)
     m.face([B[3], B[0], R1], mat)
+    if cumes:
+        cumeeira(m, R1, R2, mat)
+        for bi, ri in ((B[0], R1), (B[3], R1), (B[1], R2), (B[2], R2)):
+            cumeeira(m, bi, ri, mat)
 
 
 def telhado_generico(m, base, z, mat=1):
@@ -798,6 +832,142 @@ def textura_canudo(cor, n=512, canais=15, fiadas=8):
     f = lombo * sobre * tom
     f = f / f.mean()
     return np.clip(np.array(cor)[None, None] * f[..., None], 0, 1)
+
+
+# Volta 4 (7 dez. 2026, pedido do Tiago: «melhorar as texturas das telhas»): telha de canudo com relevo, granito dos
+# penedos com cristais e mapa de normais, folhagem da hera. Ruído periódico para as texturas repetirem sem costura.
+def ruido_ciclico(n, g, semente):
+    """Ruído de valor periódico (n px, grelha g x g, g divide n): a textura repete-se sem costura."""
+    r = np.random.default_rng(semente).random((g, g))
+    t = np.arange(n) * g / n
+    i = np.floor(t).astype(int)
+    f = t - i
+    f = f * f * (3 - 2 * f)
+    i1 = (i + 1) % g
+    a = r[i][:, i] * (1 - f)[None, :] + r[i][:, i1] * f[None, :]
+    b = r[i1][:, i] * (1 - f)[None, :] + r[i1][:, i1] * f[None, :]
+    return a * (1 - f)[:, None] + b * f[:, None]
+
+
+def fbm_ciclico(n, g0, semente, oit=4):
+    s, amp, tot, g = 0.0, 1.0, 0.0, g0
+    for o in range(oit):
+        if g > n:
+            break
+        s = s + amp * ruido_ciclico(n, g, semente + o)
+        tot += amp
+        amp *= 0.5
+        g *= 2
+    return s / tot
+
+
+def textura_telha(cor, n=1024, canais=7, fiadas=8, semente=11, liquen=0.10, sujidade=0.35, escura=0.04,
+                  liquen_cor=(0.70, 0.68, 0.58)):
+    """Telha de canudo para 3 m por imagem (uv_telha: u ao longo do beirado, v a subir a pendente). Em cada passo
+    (3/canais m) um cobertor convexo (centrado em u' = 0) e um canal côncavo (em u' = 0,5), fiadas de 3/fiadas m
+    desencontradas por coluna; cada telha com o seu tom, sombra no encontro do cobertor com o canal e debaixo do bico
+    da telha de cima, terra nos canais e líquen em manchas. Devolve (cor, altura); a média da cor fica na cor dada."""
+    rr = np.random.default_rng(semente)
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    uu = xx * canais
+    # cobertores: coluna k centrada em u = k; canais: coluna k centrada em u = k + 0,5
+    kc = np.round(uu).astype(int) % canais
+    kk = np.floor(uu).astype(int) % canais
+    xc = uu - np.round(uu)  # -0,5..0,5 em torno do eixo do cobertor
+    desl_c, desl_k = rr.uniform(0, 1, canais), rr.uniform(0, 1, canais)
+    larg = 0.29
+    em_cob = np.abs(xc) < larg
+    col = np.where(em_cob, kc, kk + canais)
+    vv = yy * fiadas + np.where(em_cob, desl_c[kc], desl_k[kk])
+    fil = np.floor(vv).astype(int) % fiadas
+    vp = vv - np.floor(vv)  # 0 no bico (em baixo), 1 debaixo da telha de cima
+    jit = rr.uniform(-0.03, 0.03, (2 * canais, fiadas))[col, fil]
+    lg = larg * (1.0 - 0.10 * vp)  # o cobertor estreita para cima
+    x = np.clip((xc + jit) / lg, -1, 1)
+    em_cob = np.abs(xc + jit) < lg
+    xk = np.clip((np.abs(xc) - larg) / (0.5 - larg), 0, 1)  # 0 na borda do cobertor, 1 no fundo do canal
+    nz = np.sqrt(np.clip(1 - x * x, 0, 1))
+    alt = np.where(em_cob, 0.35 + 0.55 * nz, 0.30 - 0.20 * np.sin(np.pi / 2 * xk)) + 0.12 * vp
+    luz_cob = 0.80 + 0.30 * nz - 0.16 * x - 0.35 * np.clip((np.abs(x) - 0.82) / 0.18, 0, 1)
+    luz_can = 0.68 + 0.10 * xk - 0.25 * np.clip(1 - xk / 0.25, 0, 1)
+    luz = np.where(em_cob, luz_cob, luz_can)
+    sombra = 1 - np.where(em_cob, 0.35, 0.25) * np.clip((vp - 0.84) / 0.16, 0, 1) ** 1.4
+    bico = 1 + 0.12 * np.clip(1 - vp / 0.06, 0, 1) * em_cob
+    # tom de cada telha: sobretudo claro/escuro, pouca mudança de matiz; algumas mais escuras (trocadas)
+    val = np.exp(rr.normal(0, 0.10, (2 * canais, fiadas)))
+    mat = 1 + rr.normal(0, 0.025, (2 * canais, fiadas, 3))
+    val[rr.random((2 * canais, fiadas)) < escura] *= 0.72
+    f = (val[col, fil] * luz * sombra * bico)[..., None] * mat[col, fil]
+    g1 = fbm_ciclico(n, 8, semente + 1)
+    g2 = fbm_ciclico(n, 32, semente + 2)
+    suj = np.clip((g1 - 0.42) / 0.25, 0, 1) * sujidade * np.where(em_cob, 0.5, 1.0)
+    f = f * (1 - suj[..., None] * np.array([0.42, 0.40, 0.38]))
+    g3 = fbm_ciclico(n, 64, semente + 3)
+    lq = np.clip((g3 * (0.7 + 0.6 * g2) - (1 - liquen) * 0.95) / 0.06, 0, 1) * np.where(em_cob, 1.0, 0.5)
+    tex = np.array(cor)[None, None] * f
+    tex = tex * (1 - 0.55 * lq[..., None]) + np.array(liquen_cor)[None, None] * 0.55 * lq[..., None]
+    grao = fbm_ciclico(n, 256, semente + 4, oit=2)
+    tex = tex * (0.95 + 0.10 * grao)[..., None]
+    tex = tex * (np.array(cor) / tex.reshape(-1, 3).mean(0))[None, None]
+    return np.clip(tex, 0, 1), alt + 0.02 * grao
+
+
+def textura_granito(cor=(0.47, 0.46, 0.42), n=1024, musgo_=True, semente=71):
+    """Granito dos penedos (3 m por imagem): cristais (feldspato claro, biotite escura), manchas de meteorização,
+    escorrências escuras a descer, líquen claro em manchas e musgo; altura para o mapa de normais (grão, alvéolos e
+    diaclases finas). A média fica na cor dada."""
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    rr = np.random.default_rng(semente)
+    cr = rr.random((n, n))
+    cristal = np.where(cr > 0.93, 1.25, np.where(cr < 0.08, 0.62, 1.0))
+    grao = fbm_ciclico(n, 256, semente, oit=2)
+    m1 = fbm_ciclico(n, 4, semente + 1)
+    m2 = fbm_ciclico(n, 16, semente + 2)
+    m3 = fbm_ciclico(n, 48, semente + 3)
+    f = (0.80 + 0.40 * m1) * (0.88 + 0.24 * m2) * (0.88 + 0.24 * grao)
+    tex = np.array(cor)[None, None] * f[..., None] * cristal[..., None]
+    # escorrências escuras verticais (v sobe)
+    esc = fbm_ciclico(n, 64, semente + 4)
+    faixa = np.clip((ruido_ciclico(n, 32, semente + 5).T - 0.62) / 0.15, 0, 1)
+    escor = np.clip(faixa * (0.4 + 0.6 * esc), 0, 1) * 0.15
+    tex = tex * (1 - escor[..., None])
+    lq = np.clip((m3 * (0.6 + 0.6 * m2) - 0.70) / 0.06, 0, 1) * 0.55
+    tex = tex * (1 - lq[..., None]) + np.array([0.74, 0.74, 0.68])[None, None] * lq[..., None]
+    if musgo_:
+        mg = np.clip((m2 * (0.5 + m1) - 0.72) / 0.08, 0, 1) * 0.7
+        tex = tex * (1 - mg[..., None]) + np.array([0.33, 0.37, 0.24])[None, None] * mg[..., None]
+    alt = 0.6 * m2 + 0.35 * grao + 0.25 * (cr > 0.93) - 0.25 * (cr < 0.08) - 0.8 * np.clip((0.04 - np.abs(m3 - 0.5)) / 0.04, 0, 1)
+    tex = tex * (np.array(cor) / tex.reshape(-1, 3).mean(0))[None, None]
+    return np.clip(tex, 0, 1), alt
+
+
+def textura_hera(n=512, semente=52):
+    """Folhagem da hera (1 m por imagem): folhas de 4 a 8 cm em três verdes, mais claras ao sol, buracos escuros entre
+    elas; altura para o mapa de normais."""
+    rr = np.random.default_rng(semente)
+    tex = np.zeros((n, n, 3)) + np.array([0.12, 0.15, 0.08])
+    alt = np.zeros((n, n))
+    yy, xx = np.mgrid[0:n, 0:n]
+    verdes = np.array([[0.28, 0.36, 0.17], [0.36, 0.45, 0.21], [0.22, 0.30, 0.14], [0.42, 0.48, 0.25]])
+    for _ in range(int(n * n / 260)):
+        cx, cy = rr.uniform(0, n, 2)
+        r = rr.uniform(0.02, 0.04) * n
+        a = rr.uniform(0, np.pi)
+        dx = (xx - cx + n / 2) % n - n / 2
+        dy = (yy - cy + n / 2) % n - n / 2
+        x1, y1 = dx * np.cos(a) + dy * np.sin(a), -dx * np.sin(a) + dy * np.cos(a)
+        rr_ = np.hypot(x1, y1)
+        th = np.arctan2(y1, x1)
+        lim = r * (0.75 + 0.25 * np.abs(np.cos(1.5 * th)))  # folha de três lóbulos
+        dentro = rr_ < lim
+        if not dentro.any():
+            continue
+        c = verdes[rr.integers(len(verdes))] * rr.uniform(0.85, 1.15)
+        h = rr.uniform(0.5, 1.0)
+        sh = 1 - 0.25 * (rr_ / lim)
+        tex[dentro] = c * sh[dentro, None]
+        alt[dentro] = h * (1 - 0.4 * (rr_ / lim)[dentro])
+    return np.clip(tex, 0, 1), alt
 
 
 def textura_grao(n=256):
@@ -1047,11 +1217,11 @@ def fresta(m, a, c, n, s, z, alt=1.4, larg=0.22, mat=1):
     m.face([(*(p - t * larg / 2), z), (*(p + t * larg / 2), z), (*(p + t * larg / 2), z + alt), (*(p - t * larg / 2), z + alt)], mat)
 
 
-def telhado_ate(m, base, z, cume, mat=1):
+def telhado_ate(m, base, z, cume, mat=1, cumes=False):
     """Telhado de quatro águas com o cume à cota dada (medida no MDS)."""
     b, L, W = _retangulo(base)
     h = max(cume - z, 0.6)
-    telhado_4aguas(m, b, z, math.degrees(math.atan(h / (W / 2))), mat)
+    telhado_4aguas(m, b, z, math.degrees(math.atan(h / (W / 2))), mat, cumes=cumes)
 
 
 def aduelas(m, centro, u, normal, largura, soleira, nascenca, mat, quebrado=False, esp=0.5, saliencia=0.06):
@@ -1220,7 +1390,7 @@ def paco():
         beiral = min(z_ronda + 1.6, cume - 1.0)
         ins = 1.0
         r4 = np.array([puv(u0 + ins, v0 + ins), puv(u1 - ins, v0 + ins), puv(u1 - ins, v1 - ins), puv(u0 + ins, v1 - ins)])
-        telhado_ate(m, r4, beiral, cume, mat=1)
+        telhado_ate(m, r4, beiral, cume, mat=1, cumes=True)
         m.prisma(r4, z0, beiral, 0, topo=False)  # corpo cheio até ao chão (técnico: telhados soltos)
         Wc = min(u1 - u0, v1 - v0) - 2 * ins
         hc = max(cume - beiral, 0.6)
@@ -1503,7 +1673,7 @@ def paco():
         mc.face([(*q_, zg - 2.2) for q_ in base_][::-1], 1)
         for i in range(12):
             mc.face([(*circ[i], zg + 1.6), (*circ[(i + 1) % 12], zg + 1.6), (*cc, zg + 4.0)], 3)
-    mc.objeto("Paco_Chamines", "paco", ["tijolo_chamine", "cantaria", "pedra_paco", "telha"], GRUPOS["Paco"], uv=None)  # cones de telha nova, alaranjada (foto aérea)
+    mc.objeto("Paco_Chamines", "paco", ["tijolo_chamine", "cantaria", "pedra_paco", "telha_cone"], GRUPOS["Paco"], uv=None)  # cones de telha nova, alaranjada (foto aérea)
     med["chamines"] = len(chamines)
     med["chamines_sem_apoio"] = CHAMINES_SEM_APOIO
     med["chamines_no_caminho_de_ronda"] = len(CHAMINES_RECUADAS)
@@ -2082,15 +2252,26 @@ _TEX_PE, _ALT_PE = textura_silhares(n=512, metros=3.0, fiada=(0.38, 0.50), comp=
 MATS["pedestal"] = material_kit("pedestal", (1, 1, 1), 0.88, imagem("pedestal", _TEX_PE),
                                 normal=imagem("pedestal_n", normais(_ALT_PE, 3.0)), forca=0.6)
 material("inscricao", (1, 1, 1), 0.8, imagem("inscricao", textura_inscricao()))  # lápide com letras de bronze (L13)
-material("penedo", (1, 1, 1), 0.95, imagem("penedo", textura_penedo()))
-# volta 3 (revisão da forma, item 2): granito sem musgo para a parte de cima dos penedos da face poente
-material("penedo_limpo", (1, 1, 1), 0.95, imagem("penedo_limpo", textura_penedo(musgo_=False)))  # granito com musgo; a média fica em #78756b (volta 2, G11)
+# Volta 4 (revisão 3, lista item 3): granito com cristais, meteorização, líquen e mapa de normais; a média de cada um
+# fica na de antes (#78756b, G11). «penedo_limpo», sem musgo, é a parte de cima dos penedos da face poente.
+for _nm, _mg in (("penedo", True), ("penedo_limpo", False)):
+    _tp = textura_penedo(musgo_=_mg)
+    _tg, _ag = textura_granito(tuple(_tp.reshape(-1, 3).mean(0)), n=512, musgo_=_mg)
+    MATS[_nm] = material_kit(_nm, (1, 1, 1), 0.95, imagem(_nm, _tg), normal=imagem(_nm + "_n", normais(_ag, 12.0)), forca=1.0)
 material("cal", (0.94, 0.93, 0.89), 0.85)
-material("telha", (0.66, 0.36, 0.25), 0.8)
+# Volta 4: as telhas passam de cor lisa a telha de canudo com relevo (mapa de normais), com a média de cada uma na cor
+# de antes (M05 e M06 medidos na vitrina); u ao longo do beirado e v a subir a pendente (uv_mundo).
+def material_telha(nome, cor, semente, rug=0.8, **kw):
+    t_, a_ = textura_telha(cor, n=512, semente=semente, **kw)
+    MATS[nome] = material_kit(nome, (1, 1, 1), rug, imagem(nome, t_), normal=imagem(nome + "_n", normais(a_, 14.0)), forca=0.9)
+
+
+material_telha("telha", (0.66, 0.36, 0.25), 11)  # menagem e torres: canudo laranja com líquen (050, 001)
+material("telha_cone", (0.66, 0.36, 0.25), 0.8)  # cones das chaminés do Paço (sem UV): cor lisa, como antes
 material("telha_viva", (0.80, 0.42, 0.24), 0.8)
-material("telha_paco", (0.34, 0.27, 0.24), 0.85)  # telha velha, escura, do Paço (fotografia aérea)
-material("telha_galeria", (1, 1, 1), 0.85, imagem("telha_canudo", textura_canudo((0.66, 0.42, 0.31))))  # canudo terracota (097, L09, L15)
-material("telha_velha", (0.50, 0.38, 0.32), 0.85)  # telhado da igreja, escurecido (fotografia aérea)  # telhados da galeria do pátio, mais vivos
+material_telha("telha_paco", (0.34, 0.27, 0.24), 12, rug=0.85, liquen=0.05, sujidade=0.25)  # telha velha, escura, do Paço (094, 126, 010)
+material_telha("telha_galeria", (0.66, 0.42, 0.31), 13, rug=0.85)  # canudo terracota das galerias do pátio (097, L09, L15)
+material_telha("telha_velha", (0.50, 0.38, 0.32), 14, rug=0.85, liquen=0.14)  # telhado da igreja, escurecido (fotografia aérea)
 material("madeira_escura", (0.23, 0.16, 0.12), 0.75)  # armação do alpendre da capela: madeira escura (097, L15)
 material("cantaria", (0.80, 0.78, 0.73), 0.9)
 material("lapide", (0.90, 0.89, 0.86), 0.8)  # volta 3 (L17): lápide clara da torre S da Traição (V12)
@@ -2118,7 +2299,8 @@ material("junta_laje", (0.42, 0.40, 0.37), 0.95)  # juntas do lajeado
 material("ferro_guarda", (0.64, 0.65, 0.66), 0.45)  # aço galvanizado das guardas (#a3a6a8)
 material("tijolo", (0.62, 0.34, 0.24), 0.85)
 material("tijolo_chamine", (0.93, 0.73, 0.60), 0.85)  # tijolo rosado das chaminés do Paço (M07 #ac866f)
-material("hera", (0.30, 0.37, 0.20), 0.95)  # L01 (volta 3): hera verde-escura num cunhal da menagem (fotos 052, 056)
+_th, _ah = textura_hera(n=256)  # L01 (volta 4): folhagem da hera em três verdes, com relevo (fotos 052, 056)
+MATS["hera"] = material_kit("hera", (1, 1, 1), 0.95, imagem("hera", _th), normal=imagem("hera_n", normais(_ah, 4.0)), forca=0.8)
 material("bronze", (0.42, 0.50, 0.48), 0.55)  # bronze com pátina verde-acinzentada (M08 #546060)
 material("bronze_escamas", (1, 1, 1), 0.5, imagem("escamas", textura_escamas()))
 for _b in ("bronze", "bronze_escamas"):  # metal menos espelhado: sem mapa de ambiente, o 0,6 dava quase preto (M08)
@@ -2388,7 +2570,7 @@ for tid, b in torres.items():
         cume = float(np.max(celulas(desvio(b, 1.2, True))))
         if cume < terraco + 0.6:
             cume = terraco + 1.6
-        telhado_ate(m, desvio(b, 0.6, True), terraco, cume, mat=2)
+        telhado_ate(m, desvio(b, 0.6, True), terraco, cume, mat=2, cumes=True)
         med["cume_telhado"] = cume + ZREF
     for a, c, t, n_ in faces_retangulo(b):
         if np.linalg.norm(c - a) > 3.5:
@@ -2468,7 +2650,7 @@ for i_ in range(len(_bb)):
 MEDIDAS["menagem_seteiras_parapeito"] = 4
 terraco = topo - PARAPEITO - ALT_MERLAO
 cume = float(np.percentile(celulas(desvio(b, 2.0, True), sem_veg=False), 99))  # sem o mastro da bandeira
-telhado_ate(m, desvio(b, 0.6, True), terraco, cume, mat=2)
+telhado_ate(m, desvio(b, 0.6, True), terraco, cume, mat=2, cumes=True)
 # três registos de frestas (SIPA), uma por registo perto do eixo (revisão do perito: 2–3 por face), e a porta no
 # segundo registo, na face virada ao adarve poente
 fs = faces_retangulo(b)
@@ -2500,13 +2682,18 @@ for (_a, _c, _t, _n) in fs:
     if not (np.allclose(_a, _k) or np.allclose(_c, _k)):
         continue
     _ao = unit(_c - _a) if np.allclose(_a, _k) else unit(_a - _c)  # do cunhal para dentro da face
+    # Volta 4 (revisão 3, lista item 2): nas fotos não é uma faixa contínua mas tufos pequenos e soltos nas juntas do
+    # cunhal, com vazios entre eles; cada tufo são 2 a 4 molhos de folhas, de 0,15 a 0,5 m, a 0 a 0,6 m do cunhal
     z_ = pe + 0.36 * (topo - pe)
     while z_ < topo - 2.6:
-        h_ = _rng.uniform(0.5, 1.1)
-        w_ = _rng.uniform(0.35, 0.95) * (0.6 + 0.4 * (z_ - pe) / (topo - pe))
-        m.caixa(_k + _ao * (w_ / 2 - 0.05) + _n * 0.09, _ao, w_, 0.12, z_, z_ + h_, 6)
-        _n_hera += 1
-        z_ += h_ * _rng.uniform(0.75, 1.05)
+        for _j in range(int(_rng.integers(2, 5))):
+            h_ = _rng.uniform(0.15, 0.45)
+            w_ = _rng.uniform(0.15, 0.5)
+            d_ = _rng.uniform(0.0, 0.6) * _rng.uniform(0.3, 1.0)
+            zj = z_ + _rng.uniform(-0.15, 0.25)
+            m.caixa(_k + _ao * (d_ + w_ / 2 - 0.03) + _n * 0.07, _ao, w_, _rng.uniform(0.08, 0.2), zj, zj + h_, 6)
+            _n_hera += 1
+        z_ += _rng.uniform(0.35, 1.3)
 MEDIDAS["menagem_hera"] = {"tufos": _n_hera, "cunhal": [round(float(x), 2) for x in _k], "de_m": round(0.36 * (topo - pe), 1), "ate_m": round(topo - 2.6 - pe, 1)}
 m.objeto("Torre_Menagem", "torre_menagem", ["pedra", "sombra", "telha", "capa_merlao", "ponta_merlao", "cunhal", "hera"], GRUPOS["Torre_Menagem"])
 MEDIDAS["torre_menagem"] = {"topo_ameias": topo + ZREF, "cume": cume + ZREF, "pe": pe + ZREF, "chao": chao_med + ZREF,
@@ -2655,7 +2842,15 @@ for k in range(N_DEG_T):
     m.prisma(retangulo_t(-1.2, 1.7, w0, 0.05), chao_t - 0.8, z1, 0)
 TOPO_ESCADA_T = min(chao_t + ESPELHO_T * N_DEG_T, SOLEIRA_T)
 # L17 (volta 3): lápide retangular clara na frente da torre S (3,3 x 1,5 m, base a 239,7 m) e nicho em arco de 1,4 x 1,8 m
-# na base da frente da torre N, ao meio (fotogrametria, V12). O merlão sobre a parede da porta não existe (topo liso).
+# na base da frente da torre N, ao meio (fotogrametria, V12). Volta 4 (revisão 3, L17): um merlão de ponta sobre a parede
+# da porta, à face de fora, do topo (249,8) a 251,5 m, como na referência (V12: a ponta vê-se entre as torres).
+_cm = quadro_t(0.25, 0.30)
+merlao_corpo(m, _cm, T_S, MERLAO_M["largura"], 0.6, TOPO_PAREDE_T, TOPO_PAREDE_T + 1.15, 0)
+_wm = np.array([-T_S[1], T_S[0]])
+_q = [_cm + s1 * T_S * MERLAO_M["largura"] / 2 + s2 * _wm * 0.3 for s1, s2 in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+for _i in range(4):
+    m.face([(*_q[_i], TOPO_PAREDE_T + 1.15), (*_q[(_i + 1) % 4], TOPO_PAREDE_T + 1.15), (*_cm, TOPO_PAREDE_T + 1.7)], 0)
+MEDIDAS["traicao_merlao"] = {"centro": [round(float(v), 2) for v in _cm], "z": [round(TOPO_PAREDE_T + ZREF, 2), round(TOPO_PAREDE_T + 1.7 + ZREF, 2)]}
 W_FS, W_FN = -5.1, -4.6
 m.prisma(retangulo_t(-3.78 - 1.65, -3.78 + 1.65, W_FS - 0.07, W_FS + 0.05), 239.7 - ZREF, 241.2 - ZREF, 3)
 c_ni = quadro_t(4.25, W_FN)
