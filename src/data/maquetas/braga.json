@@ -31,18 +31,23 @@
       "url": "https://en.wikipedia.org/wiki/Castle_of_Braga"
     },
     "fotos": {
-      "titulo": "Fotografias da torre (face sul de perto e de frente, da praça a sudeste, face norte em 2006 e a escada) enviadas pelo autor do projeto, novembro de 2026; só como referência"
+      "titulo": "Fotografias da torre na Wikimedia Commons (2008–2023, vários autores, licenças livres; ver créditos) e as enviadas pelo autor do projeto em novembro de 2026; só como referência da forma, das faces, da cor e do chão",
+      "url": "https://commons.wikimedia.org/wiki/Category:Castle_of_Braga"
+    },
+    "ref3d": {
+      "titulo": "Modelo 3D «Antigo Castelo de Braga e Torre de Menagem», de santanna620 (Sketchfab, CC BY-SA 4.0): só referência das faces nascente e poente e do desenho do chão; nenhuma geometria nem textura entra na maqueta",
+      "url": "https://sketchfab.com/3d-models/antigo-castelo-de-braga-e-torre-de-menagem-c34aa85a827740688bdcf2cc0454975d"
     }
   },
   "limitacoes": [
     "Não foi usada planta cotada. A planta (10,4 × 10,0 m entre faces, rodada c. 18° em relação ao norte) e as cotas vêm da nuvem de pontos do LiDAR de 2025: a praça a 191,2–191,6 m, a soleira das ameias a 215,65 m, as pontas dos merlões a 216,6–217,0 m (c. 25,6 m acima da praça) e o telhado de quatro águas entre 214,6 e 216,15 m. O LiDAR quase não tem pontos nas paredes; o erro esperado em planta é de 0,2 a 0,3 m. A Wikipédia dá c. 30 m de altura; o LiDAR mede 25,6 m até à ponta dos merlões.",
     "Os balcões dos cunhais, os merlões, as mísulas, a janela geminada e as seteiras seguem as fotografias, medidos à escala da largura da face (horizontal) e da altura do LiDAR (vertical). A fotografia de frente da face sul foi endireitada (escala vertical diferente da horizontal) e foi lida com as duas escalas à parte.",
     "Orientação das faces: a janela geminada, as duas seteiras e a gárgula estão na face sul (SSE), com a escada a subir para a direita; a janela em arco simples na face norte (NNO); a porta alta no topo da escada, uma segunda janela geminada e o escudo na face nascente (ENE); uma janela em arco e duas consolas na face poente (OSO). Confirmadas nas fotografias da Wikimedia Commons (2008–2023), na escada e na árvore do LiDAR e no ortofotomapa. O Google Street View não estava acessível a partir desta sessão.",
-    "As faces nascente (ENE) e poente (OSO) não têm fotografia de frente. A posição dos vãos, do escudo e das consolas segue o alçado fotogramétrico da Universidade do Minho (2017, só a ENE), as fotografias oblíquas e um modelo 3D de terceiros do quarteirão (Sketchfab), usado só como referência da forma e do desenho do chão: nenhuma geometria nem textura dele entra na maqueta. O escudo existe só na face nascente; a sua forma é esquemática. As duas consolas da face poente e os vãos escuros por cima delas são uma leitura dessas fontes, a confirmar com uma fotografia de frente.",
+    "As faces nascente (ENE) e poente (OSO) não têm fotografia de frente. A posição dos vãos, do escudo e das consolas segue o alçado fotogramétrico da Universidade do Minho (2017, só a ENE), as fotografias oblíquas e um modelo 3D de terceiros do quarteirão (Sketchfab), usado só como referência da forma e do desenho do chão: nenhuma geometria nem textura dele entra na maqueta. O escudo existe só na face nascente; a sua forma é esquemática. As duas consolas salientes da face poente seguem a fotografia oblíqua do cunhal noroeste e as sombras do modelo de referência; a forma exata fica por confirmar com uma fotografia de frente.",
     "A escada foi medida no LiDAR: 1.º lanço encostado à face sul (18 degraus, de 191,35 a 194,55 m), patamar no cunhal sudeste, 2.º lanço encostado à face nascente (10 degraus) até ao patamar da porta, a 196,6 m. O guarda-corpo de pedra sobe c. 0,9 m acima dos degraus (topo medido a 195,4 e 197,55 m). O número de degraus é estimado.",
     "A cantaria é desenhada silhar a silhar, em fiadas de 0,28 a 0,40 m (mais altas no terço de baixo) e silhares de 0,5 a 1,3 m, com o grão de uma fotografia de granito, manchas de óxido e de líquen e escorrências; a textura dá a volta à torre sem costura nos cunhais. A cor foi medida nas fotografias ao sol (granito cinzento de grão médio, quente nas manchas de óxido) e conferida na vitrina com a luz do visor; o pé da torre é mais escuro e com limos. A escada (obra de 1956) tem silhares maiores e mais claros.",
     "As casas vizinhas são volumes simples, num só cinzento, para dar a escala sem tirar destaque à torre (plantas do LiDAR partidas pelas do OSM, numa base redonda de 40 m de raio; cornija e cume medidos no MDS). O chão é desenhado por classes (lajeado de granito, calçada de cubos clara, cubos com musgo, lancis e tampas de ferro), a partir das fotografias e do modelo de referência, não da ortofoto. A tília a noroeste está na posição do LiDAR e do modelo de referência, com tronco e braços em candelabro e a copa de verão (o LiDAR é de julho) esquemática.",
-    "O padrão em coluna junto ao cunhal noroeste está na posição do LiDAR (o topo do bloco a 193,4 m, c. 2,1 m acima do chão); as proporções do pedestal, do fuste, do bloco e da cruz de ferro vêm da fotografia de 2006 da face norte, à escala dessa altura. O que diz a pedra e a data não se conhecem."
+    "O padrão em coluna está à frente da face norte, na posição em que a fotografia de 2020 do largo o mostra (linha de vista e altura), e não na do LiDAR; c. 2,5 m de altura com pedestal, fuste, capitel e cruz de ferro, nas proporções das fotografias. O que diz a pedra e a data não se conhecem."
   ],
   "distancia": 68,
   "distanciaMinima": 10,
@@ -78,7 +83,8 @@
         "orto",
         "wiki",
         "wiki_en",
-        "fotos"
+        "fotos",
+        "ref3d"
       ],
       "resumo": "Torre de D. Dinis, c. 1300, o que resta do castelo",
       "ancora": [
@@ -149,7 +155,7 @@
       "grupo": "Torre",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "A entrada da torre é alta, na face nascente, ao cimo da escada: uma porta em arco de volta perfeita, com aduelas, e por cima o escudo real de D. Dinis, que atesta a construção por sua ordem. O escudo repete-se na face poente. No modelo, o escudo é esquemático.",
+      "descricao": "A entrada da torre é alta, na face nascente, ao cimo da escada: uma porta em arco de volta perfeita, com aduelas, e por cima o escudo real de D. Dinis, que atesta a construção por sua ordem. No modelo, o escudo é esquemático.",
       "medidas": "Soleira a c. 196,6 m, 5,3 m acima da praça (LiDAR); vão de c. 1 m (estimativa).",
       "fontes": [
         "lidar",

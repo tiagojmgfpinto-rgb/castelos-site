@@ -18,7 +18,7 @@ classificacao:
 altitude: 191
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-11-02T22:50:10Z"
+adicionado: "2026-12-07T18:30:00Z"
 prioritario: false
 
 subtitulo: "Torre de menagem de D. Dinis, o que resta do castelo de Braga"
@@ -43,7 +43,7 @@ oQueVer:
   - nome: "Janela geminada e seteiras"
     texto: "Na face sul, perto do alto, duas luzes em arco de volta perfeita com vidraça de chumbo em losangos, do tempo em que a torre passou a residência. Mais abaixo, duas seteiras estreitas. Na face norte há uma janela em arco simples."
   - nome: "Porta alta e escudo de D. Dinis"
-    texto: "A porta fica a c. 5 m do chão, na face nascente, em arco de volta perfeita. Por cima tem o escudo real de D. Dinis, que atesta a construção por sua ordem; o escudo repete-se na face poente."
+    texto: "A porta fica a c. 5 m do chão, na face nascente, em arco de volta perfeita. Por cima, c. 10 m acima da porta e por baixo de uma janela geminada, tem um pequeno escudo real, que atesta a construção por ordem de D. Dinis. A face poente não tem escudo: tem uma pequena janela em arco e duas consolas."
   - nome: "Escada de pedra"
     texto: "Uma escada maciça de cantaria, encostada à torre, sobe em dois lanços até à porta: o primeiro ao longo da face sul, a partir de um portão de ferro, o segundo ao longo da face nascente, com um guarda-corpo de pedra de topo inclinado."
   - nome: "Padrão em coluna"
