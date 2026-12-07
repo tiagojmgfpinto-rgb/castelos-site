@@ -2,8 +2,8 @@
   "monumento": "guimaraes",
   "titulo": "Castelo de Guimarães",
   "variante": "estado-atual",
-  "versao": "0.11",
-  "data": "2026-12-03",
+  "versao": "0.12",
+  "data": "2026-12-07",
   "sol": [0.5, 0.7, 0.5],
   "origem": {
     "lat": 41.447926,
@@ -35,6 +35,10 @@
       "titulo": "OpenStreetMap (ODbL), via Overture Maps 2026-10-21.0: contorno do castelo, plantas do Paço, da igreja e do casario, ruas e posição da estátua",
       "url": "https://www.openstreetmap.org/#map=19/41.4479/-8.2904"
     },
+    "sketchfab": {
+      "titulo": "VirtualPhoto3D, «The Castle of Guimarães», modelo de fotogrametria no Sketchfab (CC BY 4.0): referência da face poente, da Porta da Traição, do pano sudoeste, dos penedos e do muro com arco, alinhada ao LiDAR",
+      "url": "https://sketchfab.com/3d-models/the-castle-of-guimaraes-1b5b5892eb254c5aab5618d3f65db792"
+    },
     "lidar": {
       "titulo": "DGT, LiDAR 2025: MDT e MDS de 50 cm e nuvem de pontos classificada com cor, folhas 186498 e 187498 (CC BY 4.0). Planta das torres, relevo, cotas e alturas medidas.",
       "url": "https://cdd.dgterritorio.gov.pt"
@@ -57,7 +61,8 @@
     "A estátua de D. Afonso Henriques tem a posição e a altura total medidas (4,9 m com o pedestal). A divisão entre o pedestal (tambor cilíndrico de granito sobre dois degraus) e a figura, e a figura (rochedo, cota de escamas, cinto, antebraços nus, elmo com nasal, barba, manto com pregas, escudo de amêndoa e espada longa de ponta para cima com a bainha na base), seguem as fotografias do Tiago, com proporções e pregas aproximadas.",
     "O muro com arco a noroeste segue a fotografia do Street View e o LiDAR, onde aparece coberto de hera (classe vegetação); o traçado e a altura foram lidos nessa faixa e a espessura é estimada; a identificação como arranque da antiga cerca da vila é provável, não confirmada.",
     "Os edifícios da envolvente são volumes simplificados (plantas do OpenStreetMap e da nuvem de pontos, cume medido). As árvores estão nas posições e com as alturas medidas na nuvem de pontos, com forma esquemática. O chão é feito por classes nítidas (asfalto, cubos de granito, lajeado, saibro, relva, erva rasa e mato), traçadas metro a metro sobre a cor do LiDAR de 2025 e confirmadas no Street View (25 nov. 2026): carreiros do parque em saibro, Rua Conde Dom Henrique, Largo Martins Sarmento e adro do Paço em cubos de granito, lajes à volta da igreja e no pátio do Paço, ruas da vila em asfalto. Os passeios das ruas de asfalto não se distinguem da faixa à escala da cor do LiDAR (2 px/m) e ficam em asfalto.",
-    "Versão 0.11 (3 dez. 2026), refeita com o sistema de maquetas e comparada com 154 fotografias de licença livre em 11 vistas de controlo: merlões contados, vãos da alcáçova e frestas da torre de menagem com fundo, talude escalonado da menagem, penedos de granito, parapeito sobre matacães e guaritas do Paço, arcaria do pátio com cinco arcos por face e cores medidas com a luz do visor. A face poente por fora (Porta da Traição), o pano sudoeste e o muro com arco não têm fotografia de solo: mantêm a forma da versão anterior."
+    "Versão 0.11 (3 dez. 2026), refeita com o sistema de maquetas e comparada com 154 fotografias de licença livre em 11 vistas de controlo: merlões contados, vãos da alcáçova e frestas da torre de menagem com fundo, talude escalonado da menagem, penedos de granito, parapeito sobre matacães e guaritas do Paço, arcaria do pátio com cinco arcos por face e cores medidas com a luz do visor.",
+    "Versão 0.12 (7 dez. 2026): a face poente por fora, o pano sudoeste e o muro com arco foram refeitos sobre o modelo de fotogrametria de VirtualPhoto3D (Sketchfab, CC BY 4.0), alinhado ao LiDAR com erro de 0,7 m: Porta da Traição recuada c. 5 m entre as duas torres, com escada de nove degraus, lápide e nicho; penedos de granito ao pé do pano sudoeste; pano sudoeste recuado, com o adarve mais baixo e sete merlões por 10 m; muro com arco direito, com a crista medida. Os merlões dos panos sul e este foram recontados no mesmo modelo. A forma dos penedos e a hera da torre de menagem são aproximadas."
   ],
   "muralha": {
     "espessura": 2.6,
