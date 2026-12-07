@@ -196,9 +196,27 @@ def limpar_parque(cl):
 
 
 def passeios(cl):
-    """Passeios: faixa de 2 m de cada lado da faixa de rodagem, sobre o chão sem verde da vila (até às casas)."""
+    """Passeios: faixa de 2 m de cada lado da faixa de rodagem, sobre o chão sem verde da vila (até às casas).
+    Fecham-se os entalhes de menos de 1,6 m (sombras e carros na cor da ortofoto) e caem os bocados de menos de 4 m²,
+    para os lancis não fazerem degraus."""
     banda = FAIXA_RODAGEM.buffer(2.0, join_style="round").difference(FAIXA_RODAGEM)
-    return banda.intersection(VILA).intersection(cl.get("asfalto", shapely.Polygon()))
+    p = banda.intersection(VILA).intersection(cl.get("asfalto", shapely.Polygon()))
+    p = p.buffer(0.8, quad_segs=6).buffer(-0.8, quad_segs=6).intersection(banda).intersection(VILA)
+    return shapely.union_all([q for q in shapely.get_parts(p) if q.area >= 4.0] or [shapely.Polygon()])
+
+
+SAIBRO_LISO = {}
+
+
+def saibro_solto(cl):
+    """Manchas de saibro do parque fora dos carreiros desenhados (largos e clareiras da proposta): a cor da ortofoto dá
+    bordos em escada de 1 m. Fica a forma aberta e fechada com 1 m de raio (bordo liso); o que sobra volta a relva."""
+    s = cl.get("saibro", shapely.Polygon()).intersection(PARQUE).difference(CARREIROS).difference(ADRO)
+    lisa = s.buffer(-1.0, quad_segs=6).buffer(1.8, quad_segs=6).buffer(-0.8, quad_segs=6).simplify(0.15)
+    lisa = shapely.union_all([q for q in shapely.get_parts(lisa.intersection(PARQUE).difference(ADRO)) if q.area >= 8.0]
+                             or [shapely.Polygon()])
+    SAIBRO_LISO["g"] = lisa
+    return s.difference(lisa)
 
 
 CORRECOES = [
@@ -207,6 +225,9 @@ CORRECOES = [
     ("saibro", CARREIROS,
      "carreiros do parque: saibro claro e compactado (Street View junto à igreja), desenhados como faixas contínuas: "
      "eixo do OSM assente na faixa clara da ortofoto e largura medida nela (1,8 a 5 m)"),
+    ("relva", saibro_solto,
+     "largos de saibro do parque fora dos carreiros: bordo alisado (a cor dá escadas de 1 m); o resto é relva"),
+    ("saibro", lambda cl: SAIBRO_LISO["g"].union(CARREIROS), "largos de saibro alisados, com os carreiros por cima"),
     ("asfalto", chao.pela_classe(VILA, "erva", "saibro", "rocha", "terra"),
      "vila: o chão sem verde nem copas fora do parque são ruas, passeios e parques de estacionamento (asfalto na "
      "ortofoto e no Street View); a fronteira é a da cor"),
@@ -214,10 +235,10 @@ CORRECOES = [
      "passeios de lajes de granito, 2 m de cada lado da faixa de rodagem, até às casas (Street View)"),
     ("asfalto", FAIXA_RODAGEM.intersection(VILA.buffer(3.0)),
      "faixa de rodagem: eixo do OSM assente no asfalto da ortofoto, largura medida (5 a 10 m), bordos direitos"),
-    ("calcada", chao.pela_classe(chao.faixa(osm_linha(83, (-3.0, 0.0)), 15.0, "round"), *SEM_RELVA, "lajeado"),
+    ("calcada", chao.pela_classe(chao.faixa(osm_linha(83, (-3.0, 0.0)), 15.0, "flat"), *SEM_RELVA, "lajeado"),
      "Rua Conde Dom Henrique (OSM 83, 3 m a nascente do meio da rua na ortofoto): cubos de granito de parede a "
-     "parede, com os carros e o passeio largo (Street View), c. 15 m; os canteiros de relva ficam"),
-    ("calcada", chao.pela_classe(chao.faixa(osm_linha(91, (-3.75, 3.3)), 12.0, "round"), *SEM_RELVA, "lajeado"),
+     "parede, com os carros e o passeio largo (Street View), c. 15 m, pontas direitas; os canteiros de relva ficam"),
+    ("calcada", chao.pela_classe(chao.faixa(osm_linha(91, (-3.75, 3.3)), 12.0, "flat"), *SEM_RELVA, "lajeado"),
      "Largo Martins Sarmento (OSM 91, que corre pela berma sueste da rua na ortofoto: eixo 5 m para noroeste): "
      "cubos de granito como a Rua Conde Dom Henrique, c. 12 m"),
     ("calcada", chao.pela_classe(ADRO, "erva", "saibro", "asfalto"),

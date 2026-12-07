@@ -17,7 +17,7 @@ classificacao:
   sipa: "IPA.00001060"
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-12-07T12:00:00Z"
+adicionado: "2026-12-07T12:45:00Z"
 prioritario: true
 
 subtitulo: "Castelo medieval dos séculos X a XIV"
