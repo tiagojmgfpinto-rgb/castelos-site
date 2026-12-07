@@ -205,15 +205,16 @@ def textura_asfalto(n=1024, metros=4.0, semente=81):
     g2 = _pf(n, int(metros * 6), semente + 1, 3)
     br = rr.random((n, n))
     brita = ndi.grey_dilation(br, size=(2, 2))
-    claro = brita > 0.985
+    claro = brita > 0.99  # revisão 6: menos brita clara e menos contraste (parecia granulado)
     escuro = brita < 0.02
     t = 0.92 + 0.10 * g1 + 0.08 * (g2 - 0.5)
-    t = np.where(claro, t * 1.35, np.where(escuro, t * 0.70, t))
+    t = np.where(claro, t * 1.18, np.where(escuro, t * 0.75, t))
     # sem remendos retangulares: com a textura repetida a cada 4 m faziam um xadrez de quadrados escuros na rua
     # fissuras: cristas finas de um ruído largo
     f = _pf(n, 5, semente + 2, 4)
-    fis = np.clip(1 - np.abs(f - 0.5) / 0.006, 0, 1) * (_pf(n, 8, semente + 3, 2) > 0.55)
-    t = t * (1 - 0.35 * fis)
+    # volta 6: mais finas, mais raras e menos escuras (a 0,35 pareciam minhocas pretas ao perto)
+    fis = np.clip(1 - np.abs(f - 0.5) / 0.0025, 0, 1) * (_pf(n, 8, semente + 3, 2) > 0.64)
+    t = t * (1 - 0.18 * fis)
     alt = 0.6 * claro + 0.3 * g2 - 0.8 * fis - 0.2 * escuro + 0.15 * br
     t = t / t.mean()
     return np.repeat(t[..., None], 3, 2) * np.array([1.0, 1.0, 1.02])[None, None], alt
@@ -268,8 +269,8 @@ def textura_cubos(n=1024, metros=3.0, lado=0.105, semente=101):
     dy = np.minimum(fy, 1 - fy) + jy
     d = np.minimum(dx, dy) * lado * px  # distância à junta em píxeis
     junta = d < 0.008 * px
-    tom = rr.lognormal(0, 0.09, (k, k))[fila, col]
-    quente = rr.normal(0, 0.03, (k, k, 3))[fila, col]
+    tom = rr.lognormal(0, 0.11, (k, k))[fila, col]
+    quente = rr.normal(0, 0.012, (k, k, 3))[fila, col]  # volta 6: 0,03 dava confetes de cor ao longe
     g = _pf(n, 12, semente, 3)
     t = (tom * (0.92 + 0.16 * g))[..., None] * (1 + quente)
     t = np.where(junta[..., None], t * 0.55, t)
@@ -278,10 +279,40 @@ def textura_cubos(n=1024, metros=3.0, lado=0.105, semente=101):
     return t / t.reshape(-1, 3).mean(0), alt
 
 
+def textura_lajes(n=1024, metros=4.8, comp=0.60, larg=0.40, semente=111):
+    """Volta 6: lajes de granito dos passeios (0,60 × 0,40 m, fiadas ao longo da rua, juntas desencontradas a meio):
+    cada laje com o seu tom, grão do granito (mica preta e feldspato claro), bordos gastos e sujos junto às juntas de
+    6 mm, algumas manchas. Média 1. Devolve (cor, altura)."""
+    rr = np.random.default_rng(semente)
+    px = n / metros
+    kc, kl = int(round(metros / comp)), int(round(metros / larg))
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    fila = np.floor(yy * kl).astype(int) % kl
+    xs_ = xx * kc + 0.5 * (fila % 2)
+    col = np.floor(xs_).astype(int) % kc
+    fx, fy = xs_ - np.floor(xs_), yy * kl - np.floor(yy * kl)
+    d = np.minimum(np.minimum(fx, 1 - fx) * comp, np.minimum(fy, 1 - fy) * larg) * px  # px até à junta
+    junta = d < 0.003 * px
+    tom = rr.lognormal(0, 0.05, (kl, kc))[fila, col]
+    quente = rr.normal(0, 0.008, (kl, kc, 3))[fila, col]
+    g = _pf(n, 10, semente, 4)
+    grao = rr.random((n, n))
+    mica, feld = grao < 0.06, grao > 0.95
+    t = (tom * (0.93 + 0.14 * g))[..., None] * (1 + quente)
+    t = np.where(mica[..., None], t * 0.72, np.where(feld[..., None], t * 1.12, t))
+    sujo = np.exp(-d / (0.02 * px))
+    t = t * (1 - 0.18 * sujo)[..., None]
+    t = np.where(junta[..., None], t * 0.45, t)
+    mancha = _pf(n, 4, semente + 1, 3)
+    t = t * (1 - 0.10 * np.clip((mancha - 0.62) * 6, 0, 1))[..., None]
+    alt = np.clip(d / (0.01 * px), 0, 1) ** 0.5 * (0.9 + 0.2 * tom) + 0.15 * g - 0.4 * junta
+    return t / t.reshape(-1, 3).mean(0), alt
+
+
 def materiais_chao_guimaraes():
     from kit.materiais import MATS as MATS_KIT
-    for nome, fn, metros, forca in (("asfalto", textura_asfalto, 4.0, 3.0), ("saibro", textura_saibro, 4.0, 2.5),
-                                    ("calcada", textura_cubos, 3.0, 4.0)):
+    for nome, fn, metros, forca in (("asfalto", textura_asfalto, 6.0, 3.0), ("saibro", textura_saibro, 4.0, 2.5),
+                                    ("calcada", textura_cubos, 3.0, 4.0), ("lajeado", textura_lajes, 4.8, 4.0)):
         t, a = fn(n=1024, metros=metros)
         t = np.clip(t * np.array(PALETA_CHAO[nome]["cor"]), 0, 1)
         mt = material_kit(f"chao_{nome}", (1, 1, 1), 0.95, imagem(f"chao_{nome}", t), vcor=True,
@@ -291,59 +322,99 @@ def materiais_chao_guimaraes():
         PALETA_CHAO[nome]["metros"] = metros
 
 
+def faixas_rodagem(meta):
+    """Faixas de rodagem refeitas a partir dos eixos medidos em chao.py (meta "eixos_ruas"): [(eixo, largura, faixa)] e
+    a união alisada, como FAIXA_RODAGEM em chao.py."""
+    import shapely
+    fx = []
+    for e in meta.get("eixos_ruas", []):
+        L = shapely.LineString(e["eixo"])
+        fx.append((L, e["largura"], L.buffer(e["largura"] / 2, cap_style="flat", join_style="round", quad_segs=6)))
+    uniao = shapely.union_all([f[2] for f in fx]).buffer(1.0, quad_segs=6).buffer(-1.0, quad_segs=6) if fx else shapely.Polygon()
+    return fx, uniao
+
+
 def estrada_marcas_lancis(classes, xs, Z):
     """Volta 5: lancis de granito entre a faixa de rodagem e os passeios (0,18 m de largura, 0,10 m acima do chão),
-    linha descontínua no eixo das ruas com mais de 6 m (3 m de traço, 4 m de intervalo, 0,12 m de largura) e passadeiras
-    onde os passeios do OSM atravessam uma rua (barras de 0,5 m com intervalos de 0,5 m), como na ortofoto."""
+    linha descontínua no eixo das ruas com 6 m ou mais e passadeiras onde os passeios do OSM atravessam uma rua (barras
+    de 0,5 m com intervalos de 0,5 m), como na ortofoto.
+    Volta 6 (revisão 5): os lancis só seguem o bordo da faixa de rodagem (não o lado das casas), em tiras contínuas com
+    as juntas em esquadria, sem degraus nem cantos salientes; o traço do eixo tem 0,15 m de largura e cadência certa
+    (3 m de traço, 5 m de intervalo), e para a 4 m dos cruzamentos."""
     import shapely
     meta = json.loads((AQUI / "dados" / "chao.json").read_text())["meta"]
     zc = lambda x, y: float(chao._bilinear(xs, Z, np.array([x]), np.array([y]))[0])  # noqa: E731
-    asf = classes.get("asfalto", shapely.Polygon()).intersection(chao.disco(RAIO - 1.0))
     # nada de lancis nem marcas dentro das casas (as classes do chão continuam por baixo delas, onde não se veem)
     pl_ = [shapely.Polygon(geom(f)) for f in F["edificios"] if f["geometria"]["type"] == "Polygon"]
     pl_ += [shapely.Polygon(c_["planta"]) for c_ in json.loads((AQUI / "dados" / "casas.json").read_text())]
     casas_ = shapely.unary_union([q.buffer(0) for q in pl_]).buffer(0.3)
-    asf = asf.difference(casas_)
-    asf_dentro = asf.buffer(-0.4)
+    asf = classes.get("asfalto", shapely.Polygon()).intersection(chao.disco(RAIO - 1.0)).difference(casas_)
+    fxs, faixa = faixas_rodagem(meta)
     ml, mm = Malha(), Malha()
 
-    def fita(m, a, b, larg, alt, mat, z_fn=zc):
+    def fita(m, a, b, larg, alt, mat):
         d = unit(b - a)
         nrm = np.array([-d[1], d[0]]) * larg / 2
         q = [a - nrm, b - nrm, b + nrm, a + nrm]
-        z = [z_fn(*p_) for p_ in q]
+        z = [zc(*p_) for p_ in q]
         m.face([(*q[0], z[0] + alt), (*q[1], z[1] + alt), (*q[2], z[2] + alt), (*q[3], z[3] + alt)], mat, fixa=True)
-        return q, z
 
-    n_lancil = 0.0
+    def tira(m, co, larg, alt, mat):
+        """Tira contínua ao longo de uma polilinha: normais em esquadria nos vértices (limitadas a 2×), topo e lados."""
+        co = np.asarray(co, float)
+        t = np.array([unit(co[min(i + 1, len(co) - 1)] - co[max(i - 1, 0)]) for i in range(len(co))])
+        nrm = np.stack([-t[:, 1], t[:, 0]], 1)
+        if len(co) > 2:
+            seg = np.array([unit(b_ - a_) for a_, b_ in zip(co[:-1], co[1:])])
+            ns = np.stack([-seg[:, 1], seg[:, 0]], 1)
+            for i in range(1, len(co) - 1):
+                c_ = float(np.dot(nrm[i], ns[i]))
+                nrm[i] = nrm[i] / max(c_, 0.5)
+        e = co - nrm * larg / 2
+        d = co + nrm * larg / 2
+        ze = np.array([zc(*p_) for p_ in e])
+        zd = np.array([zc(*p_) for p_ in d])
+        for i in range(len(co) - 1):
+            m.face([(*e[i], ze[i] + alt), (*e[i + 1], ze[i + 1] + alt), (*d[i + 1], zd[i + 1] + alt), (*d[i], zd[i] + alt)], mat)
+            m.face([(*e[i], ze[i] - 0.05), (*e[i + 1], ze[i + 1] - 0.05), (*e[i + 1], ze[i + 1] + alt), (*e[i], ze[i] + alt)], mat)
+            m.face([(*d[i + 1], zd[i + 1] - 0.05), (*d[i], zd[i] - 0.05), (*d[i], zd[i] + alt), (*d[i + 1], zd[i + 1] + alt)], mat)
+        for j, k in ((0, 0), (len(co) - 1, len(co) - 1)):  # topos
+            m.face([(*e[j], ze[j] - 0.05), (*d[k], zd[k] - 0.05), (*d[k], zd[k] + alt), (*e[j], ze[j] + alt)], mat)
+
+    # lancis: fronteira asfalto | lajeado que corre sobre o bordo da faixa de rodagem
+    bordo = faixa.boundary.buffer(0.35)
+    lin = []
     for li in chao.lancis(classes, "asfalto", "lajeado"):
-        co = shapely.get_coordinates(shapely.segmentize(li, 1.0))
-        for a, b in zip(co[:-1], co[1:]):
-            if np.hypot(*((a + b) / 2)) > RAIO - 1.0 or casas_.contains(shapely.Point(*((a + b) / 2))):
-                continue
-            q, z = fita(ml, a, b, 0.18, 0.10, 0)
-            for i in range(4):  # faces de lado do lancil
-                p0, p1 = q[i], q[(i + 1) % 4]
-                ml.face([(*p0, z[i]), (*p1, z[(i + 1) % 4]), (*p1, z[(i + 1) % 4] + 0.10), (*p0, z[i] + 0.10)], 0)
-            n_lancil += float(np.linalg.norm(b - a))
-    n_tracos = 0
-    for e in meta.get("eixos_ruas", []):
-        if e["largura"] < 6.0:
+        g = li.intersection(bordo).difference(casas_).intersection(chao.disco(RAIO - 1.0))
+        lin += [p_ for p_ in shapely.get_parts(g) if p_.geom_type == "LineString"]
+    lin = shapely.get_parts(shapely.line_merge(shapely.union_all(lin))) if lin else []
+    n_lancil = 0.0
+    for li in lin:
+        if li.length < 1.5:
             continue
-        L = shapely.LineString(e["eixo"])
-        s_ = 0.0
+        li = li.simplify(0.08)
+        co = shapely.get_coordinates(shapely.segmentize(li, 0.8))
+        tira(ml, co, 0.18, 0.10, 0)
+        n_lancil += li.length
+    # traço do eixo: só onde o eixo corre dentro do asfalto da sua faixa e a mais de 4 m das outras faixas
+    n_tracos = 0
+    for i, (L, w, fx) in enumerate(fxs):
+        if w < 6.0:
+            continue
+        outras = shapely.union_all([f_[2] for j, f_ in enumerate(fxs) if j != i]).buffer(4.0) if len(fxs) > 1 else shapely.Polygon()
+        ok = asf.intersection(fx.buffer(-0.5)).difference(outras).difference(casas_)
+        s_ = 2.0
         while s_ + 3.0 < L.length:
             a = np.array(L.interpolate(s_).coords[0])
             b = np.array(L.interpolate(s_ + 3.0).coords[0])
-            if asf_dentro.contains(shapely.LineString([a, b])):
-                fita(mm, a, b, 0.12, 0.025, 0)
+            if ok.contains(shapely.LineString([a, b])):
+                fita(mm, a, b, 0.15, 0.025, 0)
                 n_tracos += 1
-            s_ += 7.0
+            s_ += 8.0
     n_pass = 0
     passeios = [shapely.LineString(geom(f)) for f in F["caminhos"]
                 if f["classe"] in ("footway", "pedestrian") and f["geometria"]["type"] == "LineString"]
-    for e in meta.get("eixos_ruas", []):
-        L = shapely.LineString(e["eixo"])
+    for L, w, fx in fxs:
         feitos = []
         for P in passeios:
             x_ = L.intersection(P)
@@ -357,7 +428,7 @@ def estrada_marcas_lancis(classes, xs, Z):
                 d = unit(b - a)
                 c = np.array(pt.coords[0])
                 nrm = np.array([-d[1], d[0]])
-                meia = e["largura"] / 2 - 0.3
+                meia = w / 2 - 0.3
                 for k in range(-2, 3):  # 5 barras de 0,5 m ao longo da rua, cada uma de lado a lado da faixa
                     m0 = c + d * k * 1.0
                     fita(mm, m0 - nrm * meia, m0 + nrm * meia, 0.5, 0.025, 0)
@@ -368,6 +439,78 @@ def estrada_marcas_lancis(classes, xs, Z):
         mm.objeto("Estrada_Marcas", "caminhos", ["tinta_estrada"], GRUPOS["Terreno"], uv=1.0)
     MEDIDAS["ruas"] = {"lancis_m": round(n_lancil), "tracos_eixo": n_tracos, "passadeiras": n_pass,
                        "eixos": [(e["nome"], e["largura"]) for e in meta.get("eixos_ruas", [])]}
+
+
+def chao_ao_longo_das_ruas(obs):
+    """Volta 6 (pedido do Tiago: texturas das ruas). Lajeado dos passeios com as lajes alinhadas com a rua mais perto
+    (UV rodado por face, até 6 m do eixo; mais longe fica o UV do mundo). Asfalto com tom por vértice que não se repete:
+    rodados mais escuros e polidos em cada via (0,8 m para cada lado do meio da via), poeira mais clara junto aos
+    lancis e manchas largas de 15 a 30 m, ±6 %."""
+    import shapely
+    meta = json.loads((AQUI / "dados" / "chao.json").read_text())["meta"]
+    fxs, _u = faixas_rodagem(meta)
+    if not fxs:
+        return
+    eixos = [f_[0] for f_ in fxs]
+    arv = shapely.STRtree(eixos)
+
+    def mais_perto(px_, py_):
+        pts = shapely.points(px_, py_)
+        i_ = arv.query_nearest(pts, return_distance=False, all_matches=False)[1]
+        return i_
+
+    if "lajeado" in obs:
+        me = obs["lajeado"].data
+        m = PALETA_CHAO["lajeado"]["metros"]
+        V = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", V)
+        V = V.reshape(-1, 3)
+        lv = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get("vertex_index", lv)
+        nf = len(me.polygons)
+        ls = np.empty(nf, np.int32)
+        me.polygons.foreach_get("loop_start", ls)
+        cen = V[lv].reshape(nf, 3, 3).mean(1)[:, :2] if len(lv) == nf * 3 else None
+        if cen is not None:
+            idx = mais_perto(cen[:, 0], cen[:, 1])
+            uv = (V[lv, :2] / m).astype(np.float64)
+            for k in range(nf):
+                L = eixos[idx[k]]
+                pt = shapely.Point(*cen[k])
+                if L.distance(pt) > 6.0:
+                    continue
+                s0 = L.project(pt)
+                a = np.array(L.interpolate(max(s0 - 1.0, 0)).coords[0])
+                b = np.array(L.interpolate(min(s0 + 1.0, L.length)).coords[0])
+                t = unit(b - a)
+                n = np.array([-t[1], t[0]])
+                for j in range(3):
+                    p_ = V[lv[k * 3 + j], :2]
+                    uv[k * 3 + j] = (np.dot(p_, t) / m, np.dot(p_, n) / m)
+            me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
+
+    if "asfalto" in obs:
+        me = obs["asfalto"].data
+        V = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", V)
+        V = V.reshape(-1, 3)
+        idx = mais_perto(V[:, 0], V[:, 1])
+        tom = 0.94 + 0.12 * fbm(V[:, 0], V[:, 1], 22.0, 61)
+        for i, (L, w, fx) in enumerate(fxs):
+            sel = np.where(idx == i)[0]
+            if not len(sel):
+                continue
+            d = shapely.distance(L, shapely.points(V[sel, 0], V[sel, 1]))
+            meio_via = w / 4 if w >= 6.0 else w / 2
+            dv = np.abs(d - meio_via) if w >= 6.0 else d
+            rod = np.exp(-((dv - 0.8) / 0.45) ** 2)  # rodados
+            poeira = np.clip((d - (w / 2 - 0.7)) / 0.7, 0, 1) * (d < w / 2 + 0.3)
+            tom[sel] *= (1 - 0.08 * rod) * (1 + 0.07 * poeira)
+        ca = me.color_attributes.get("Col")
+        if ca is not None:
+            ca.data.foreach_set("color", np.column_stack([np.repeat(tom[:, None] ** 2.2, 3, 1), np.ones(len(V))])
+                                .astype(np.float32).ravel())
+    MEDIDAS["ruas_texturas"] = {"lajeado_uv_ao_longo": "lajeado" in obs, "asfalto_rodados": "asfalto" in obs}
 
 
 def construir_terreno():
@@ -404,6 +547,7 @@ def construir_terreno():
         if n in obs:
             obs[n]["elemento"] = "caminhos"
     estrada_marcas_lancis(classes, xs, Z)
+    chao_ao_longo_das_ruas(obs)
     MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(chao.disco(RAIO)).area), 1),
                            "triangulos": int(len(f))} for n, (_v, f) in pecas.items()}
     anel_d = chao.borda_disco(xs, Z, RAIO)

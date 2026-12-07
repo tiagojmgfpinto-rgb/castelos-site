@@ -1,7 +1,7 @@
 {
  "ruas": {
-  "lancis_m": 1231,
-  "tracos_eixo": 38,
+  "lancis_m": 666,
+  "tracos_eixo": 37,
   "passadeiras": 1,
   "eixos": [
    [
@@ -50,34 +50,38 @@
    ]
   ]
  },
+ "ruas_texturas": {
+  "lajeado_uv_ao_longo": true,
+  "asfalto_rodados": true
+ },
  "chao": {
   "asfalto": {
-   "area_m2": 18532.4,
-   "triangulos": 43024
+   "area_m2": 18604.9,
+   "triangulos": 43669
   },
   "calcada": {
-   "area_m2": 3114.7,
-   "triangulos": 7172
+   "area_m2": 2998.6,
+   "triangulos": 6973
   },
   "lajeado": {
-   "area_m2": 2117.4,
-   "triangulos": 7229
+   "area_m2": 2128.6,
+   "triangulos": 7868
   },
   "saibro": {
-   "area_m2": 8616.1,
-   "triangulos": 25521
+   "area_m2": 7785.2,
+   "triangulos": 24546
   },
   "rocha": {
-   "area_m2": 497.3,
-   "triangulos": 3005
+   "area_m2": 477.2,
+   "triangulos": 2955
   },
   "relva": {
-   "area_m2": 46055.2,
-   "triangulos": 104197
+   "area_m2": 46931.3,
+   "triangulos": 108216
   },
   "erva": {
-   "area_m2": 6592.2,
-   "triangulos": 17161
+   "area_m2": 6599.2,
+   "triangulos": 17230
   }
  },
  "muralha_nascente": {
@@ -505,9 +509,9 @@
   "cobertura_plana_concavas": 7
  },
  "vegetacao": {
-  "arvores": 573,
-  "encolhidas": 30,
-  "retiradas": 17,
+  "arvores": 578,
+  "encolhidas": 26,
+  "retiradas": 12,
   "tiradas_da_estrada": 16,
   "a_atravessar_obra": 0
  },
