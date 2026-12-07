@@ -323,27 +323,35 @@ for g in ["Terreno", "Torre", "Envolvente", "Vegetacao"]:
 # (G11: mais altas em baixo), silhares de 0,5–1,3 m, juntas finas e escuras de c. 1,5 cm (M01).
 # Cor medida na vitrina com a luz do visor (M01 alvo #c4b69a: granito cinzento de grão médio, quente nas manchas de óxido;
 # não castanho, não rosado). A paleta por silhar só varia o claro/escuro e um pouco de ocre de óxido (nada de rosados).
+def _meia(alt):
+    """Relevo a metade da resolução (média 2 × 2): os mapas de normais de grão fino pesam no GLB mais do que a cor."""
+    return alt.reshape(alt.shape[0] // 2, 2, alt.shape[1] // 2, 2).mean((1, 3))
+
+
 TEXM = 6.8
-COR_T = (0.78, 0.735, 0.645)      # cor média da pedra (sRGB, antes da luz do visor); afinada na vitrina (laminas/cores.json)
+# Peso do GLB (acabamento da volta 1): com tudo a 2048 px o braga.glb tinha 6,4 MB. Ficam a 2048 px só a cantaria do alto (a que se
+# vê de perto nas vistas do coroamento); a de baixo a 1536 px (4,4 mm/px), mísulas, capas dos merlões e cantaria lisa a 512 px
+# (peças pequenas, 6,6 mm/px), o chão a 1024 px por 6 m, e os relevos a metade da resolução da cor.
+COR_T = (0.83, 0.765, 0.635)      # cor média da pedra (sRGB, antes da luz do visor); afinada na vitrina (laminas/cores.json)
 COR_E = (0.75, 0.705, 0.585)      # escada: granito mais claro e limpo (M02)
 PAL_BRAGA = [((1.0, 1.0, 1.0), 0.58), ((0.91, 0.91, 0.91), 0.15), ((1.06, 1.06, 1.06), 0.15), ((1.03, 0.99, 0.91), 0.12)]
 _kw = dict(paleta=PAL_BRAGA, junta_m=0.011, junta_cor=(0.44, 0.42, 0.38), gasto_m=0.015, liquen_cor=(0.74, 0.66, 0.42))
 TEX_T, ALT_T = textura_silhares(n=2048, metros=TEXM, fiada=(0.28, 0.40), comp=(0.5, 1.3), cor=COR_T, desvio=0.075, liquen=0.05,
                                 oxido=0.07, escorrencias=0.45, semente=31, **_kw)
-material("cantaria", (1, 1, 1), 0.9, imagem("cantaria", TEX_T), normal=imagem("cantaria_normal", normais(ALT_T, 4.0)),
+material("cantaria", (1, 1, 1), 0.9, imagem("cantaria", TEX_T), normal=imagem("cantaria_normal", normais(_meia(ALT_T), 2.4)),
          forca=0.8, vcor=True)
-TEX_TB, ALT_TB = textura_silhares(n=2048, metros=TEXM, fiada=(0.34, 0.44), comp=(0.6, 1.3), cor=COR_T, desvio=0.08, liquen=0.04,
+TEX_TB, ALT_TB = textura_silhares(n=1536, metros=TEXM, fiada=(0.34, 0.44), comp=(0.6, 1.3), cor=COR_T, desvio=0.08, liquen=0.04,
                                   oxido=0.05, escorrencias=0.30, semente=41, **_kw)
-material("cantaria_baixa", (1, 1, 1), 0.9, imagem("cantaria_baixa", TEX_TB), normal=imagem("cantaria_baixa_normal", normais(ALT_TB, 4.0)),
+material("cantaria_baixa", (1, 1, 1), 0.9, imagem("cantaria_baixa", TEX_TB), normal=imagem("cantaria_baixa_normal", normais(_meia(ALT_TB), 2.4)),
          forca=0.8, vcor=True)
 # mísulas e merlões: a mesma pedra, com mais líquen amarelo e óxido (L08, fotos 19 e 02); imagem de 3,4 m (escala 2)
-TEX_M, ALT_M = textura_silhares(n=1024, metros=TEXM / 2, fiada=(0.28, 0.36), comp=(0.4, 0.8), cor=COR_T, desvio=0.09, liquen=0.12,
+TEX_M, ALT_M = textura_silhares(n=512, metros=TEXM / 2, fiada=(0.28, 0.36), comp=(0.4, 0.8), cor=COR_T, desvio=0.09, liquen=0.12,
                                 oxido=0.14, escorrencias=0.2, semente=51, **_kw)
-material("misula", (1, 1, 1), 0.9, imagem("misula", TEX_M), normal=imagem("misula_normal", normais(ALT_M, 4.0)), forca=0.8,
+material("misula", (1, 1, 1), 0.9, imagem("misula", TEX_M), normal=imagem("misula_normal", normais(ALT_M, 2.0)), forca=0.8,
          escala=2.0, vcor=True)
-TEX_C, ALT_C = textura_silhares(n=1024, metros=TEXM / 2, fiada=(0.30, 0.40), comp=(0.5, 0.9), cor=COR_T, desvio=0.10, liquen=0.16,
+TEX_C, ALT_C = textura_silhares(n=512, metros=TEXM / 2, fiada=(0.30, 0.40), comp=(0.5, 0.9), cor=COR_T, desvio=0.10, liquen=0.16,
                                 oxido=0.10, escorrencias=0.35, semente=61, **_kw)
-material("capa_merlao", (1, 1, 1), 0.9, imagem("capa_merlao", TEX_C), normal=imagem("capa_merlao_normal", normais(ALT_C, 4.0)),
+material("capa_merlao", (1, 1, 1), 0.9, imagem("capa_merlao", TEX_C), normal=imagem("capa_merlao_normal", normais(ALT_C, 2.0)),
          forca=0.8, escala=2.0, vcor=True)
 # a escada (obra de 1956): silhares maiores (fiadas de c. 0,5 m), granito mais claro, juntas claras de 1 cm (M02)
 TEX_E, ALT_E = textura_silhares(n=1024, metros=TEXM / 2, fiada=(0.45, 0.55), comp=(0.8, 1.5), cor=COR_E, desvio=0.08,
@@ -352,10 +360,10 @@ TEX_E, ALT_E = textura_silhares(n=1024, metros=TEXM / 2, fiada=(0.45, 0.55), com
 material("cantaria_escada", (1, 1, 1), 0.9, imagem("cantaria_escada", TEX_E), normal=imagem("cantaria_escada_normal", normais(ALT_E, 3.4)),
          forca=0.8, escala=2.0, vcor=True)
 # cantaria lisa (aduelas, ombreiras, peitoris, pedras das seteiras, escudo): peças maiores, mais claras
-TEX_L, ALT_L = textura_silhares(n=1024, metros=TEXM / 2, fiada=(0.30, 0.42), comp=(0.35, 0.6), cor=tuple(c * 1.04 for c in COR_T),
+TEX_L, ALT_L = textura_silhares(n=512, metros=TEXM / 2, fiada=(0.30, 0.42), comp=(0.35, 0.6), cor=tuple(c * 1.04 for c in COR_T),
                                 desvio=0.06, paleta=PAL_BRAGA, junta_m=0.008, junta_cor=(0.36, 0.34, 0.31), gasto_m=0.012,
                                 liquen=0.04, liquen_cor=(0.74, 0.66, 0.42), semente=71)
-material("cantaria_lisa", (1, 1, 1), 0.85, imagem("cantaria_lisa", TEX_L), normal=imagem("cantaria_lisa_normal", normais(ALT_L, 3.4)),
+material("cantaria_lisa", (1, 1, 1), 0.85, imagem("cantaria_lisa", TEX_L), normal=imagem("cantaria_lisa_normal", normais(ALT_L, 1.7)),
          forca=0.6, escala=2.0, vcor=True)
 material("sombra", (0.07, 0.065, 0.06), 1.0)
 material("vitral", (1, 1, 1), 0.3, imagem("vitral", textura_vitral()))
@@ -582,14 +590,19 @@ VAOS = {
     # (2012, de perto) mostra que são dois blocos de pedra salientes (c. 0,45 m, com líquen), em degrau, o de cima à altura do
     # peitoril e o outro c. 0,6 m mais baixo e mais perto da janela; as manchas do ref.glb são as sombras deles. Ficam os blocos,
     # na posição da foto (CONSOLAS_O), com a sombra do sol por baixo.
-    "OSO": [(-0.40 - 0.60, -0.40 + 0.60, 210.85, 212.55, True)],
+    # Acabamento (7 dez., pedido do coordenador): no V06 os blocos não se liam. Ficam na posição das duas manchas do ref.glb
+    # (c. 2,6 e 3,6 m a norte do eixo da janela, c. 2,5 m abaixo do peitoril), cada um como uma consola de pedra saliente com um
+    # vão triangular recuado e escuro por cima (a leitura do ref.glb e da foto 19 juntas; a forma exata fica por confirmar
+    # com uma foto de frente da OSO).
+    "OSO": [(-0.40 - 0.60, -0.40 + 0.60, 210.85, 212.55, True),
+            (2.85 - 0.28, 2.85 + 0.28, 208.05, 208.90, "tri"), (3.75 - 0.28, 3.75 + 0.28, 207.95, 208.80, "tri")],
 }
 # luzes das geminadas: (face, centro)
 GEMINADAS = {"SSE": GEM_S, "ENE": GEM_E}
 # gárgulas: só onde as fotografias as mostram (SSE na 01, 17 e 24; NNO na 19); s ao longo da face
 GARGULAS = {"SSE": -0.75, "NNO": -1.30}
 # consolas da OSO (s, z do topo): por baixo dos vãos triangulares
-CONSOLAS_O = [(2.55, 211.00), (1.55, 210.40)]
+CONSOLAS_O = [(2.85, 208.05), (3.75, 207.95)]
 
 
 def torre():
@@ -624,7 +637,7 @@ def torre():
         ameia = ((s1 - s0) - n_m * wm0) / (n_m + 1)
         for i in range(n_m):
             a = s0 + ameia * (i + 1) + wm0 * i - (wm - wm0) / 2
-            merlao(m, f, a, a + wm, 0.0, -0.55, Z_AMEIA, Z_MERLAO - 0.72, Z_MERLAO)
+            merlao(m, f, a, a + wm, 0.0, -0.55, Z_AMEIA, Z_MERLAO - 0.80, Z_MERLAO)  # ponta de 0,73 m sobre corpo de 0,5 m
         # seteiras nos merlões de fora da face norte (luz passa por elas na fotografia de 2006)
         if nome == "NNO":
             for i in (0, 2):
@@ -667,8 +680,8 @@ def torre():
             janela_geminada(mj, f, GEMINADAS[nome])
         if nome == "OSO":  # duas consolas pequenas por baixo da janela, para norte (foto 19, ref.glb V06)
             for s_c, z_c in CONSOLAS_O:
-                m.caixa_uv(*_box_face(f, s_c - 0.22, s_c + 0.22, -0.05, 0.40), z_c - 0.42, z_c, mi("misula"))
-                m.caixa_uv(*_box_face(f, s_c - 0.20, s_c + 0.20, 0.40, 0.44), z_c - 0.34, z_c - 0.04, mi("misula"))
+                m.caixa_uv(*_box_face(f, s_c - 0.25, s_c + 0.25, -0.05, 0.32), z_c - 0.30, z_c, mi("misula"))
+                m.caixa_uv(*_box_face(f, s_c - 0.18, s_c + 0.18, -0.05, 0.22), z_c - 0.52, z_c - 0.30, mi("misula"))
         if nome == "ENE":  # matacão central no pano alto, entre os balcões (poster, ref.glb V05)
             matacao_central(m, f, 0.0)
     # balcões dos cunhais
@@ -861,7 +874,7 @@ def balcao(m, su, sv):
                 m.caixa_uv(*_box_face(f, a0, fa, 0.0, PB - EB), Z_BALC_BASE - 0.12, Z_BALC_BASE + 0.01, mi("cantaria"))
             if fb > fa:  # fundo escuro do matacão, visto de baixo: uma caixa escura por cima do furo, de parede a parapeito e
                 # mais larga do que o furo, para que de lado não se veja o céu pelo furo (na fase forma viam-se frestas claras)
-                m.caixa_uv(*_box_face(f, fa - 0.12, fb + 0.12, 0.0, PB - EB), Z_BALC_BASE + 0.20, Z_BALC_BASE + 0.24, mi("sombra"))
+                m.caixa_uv(*_box_face(f, fa - 0.12, fb + 0.12, 0.0, PB - EB), Z_BALC_BASE + 0.01, Z_BALC_BASE + 0.24, mi("sombra"))  # assente no chão: na volta 1 via-se o céu pela fresta
             a0 = fb
     # merlão do cunhal: quadrado, no canto de fora
     c_u, c_v = su * (A + PB), sv * (B + PB)
@@ -1130,16 +1143,16 @@ TAMPAS = [(-6.0, 24.5, 0.90, 0.65, False), (-15.5, 27.0, 0.90, 0.65, False), (-2
           (-11.0, 33.5, 0.90, 0.65, False), (-21.0, 23.5, 0.90, 0.65, False), (-0.5, 22.6, 0.60, 0.45, False),
           (1.2, -12.0, 0.80, 0.50, True), (7.5, -8.6, 0.80, 0.50, True), (0.8, -18.0, 0.70, 0.45, True),
           (-1.6, -26.0, 0.80, 0.30, True), (6.0, -14.4, 0.60, 0.40, True)]
-TEXC = 8.0  # metros por imagem nas texturas do chão (2048 px: 3,9 mm por píxel)
+TEXC = 6.0  # metros por imagem nas texturas do chão (1024 px: 5,9 mm por píxel; com 2048 px o GLB passava dos 6 MB)
 PALETA_CHAO = {
     "lajeado": {"cor": (1, 1, 1), "metros": TEXC},   # M03 #828283 (fotos 24 e 05)
     "calcada": {"cor": (1, 1, 1), "metros": TEXC},   # cubos claros da praça a norte (foto 25)
     "musgo": {"cor": (1, 1, 1), "metros": TEXC},     # M04 #6b7061 (fotos 24 e 25)
 }
-COR_LAJE = (0.585, 0.585, 0.585)    # afinadas na vitrina (cores medidas: autoexame)
+COR_LAJE = (0.55, 0.555, 0.57)    # afinadas na vitrina (cores medidas: autoexame)
 COR_CUBO_CLARO = (0.80, 0.80, 0.78)
-COR_CUBO_MUSGO = (0.52, 0.53, 0.48)
-COR_MUSGO = (0.30, 0.38, 0.16)
+COR_CUBO_MUSGO = (0.60, 0.62, 0.58)
+COR_MUSGO = (0.30, 0.36, 0.22)
 
 
 def _fbm_p(n, semente, base=4, oit=4):
@@ -1213,7 +1226,7 @@ def _voronoi(n, metros, lado, semente):
     return cel, dist, len(pts)
 
 
-def textura_chao(tipo, n=2048, metros=TEXC):
+def textura_chao(tipo, n=1024, metros=TEXC):
     """Texturas do chão, vistas de perto (G16): 'lajeado' = lajes retangulares de granito cinzento de 0,5–0,9 × 0,35–0,6 m com
     juntas largas escuras e erva nalgumas (fotos 04, 05, 24); 'musgo' = cubos de 9–10 cm em fiadas, com musgo verde nas juntas e
     manchas de musgo (fotos 24, 25); 'calcada' = cubos claros irregulares de 6–9 cm, quase brancos ao sol, juntas escuras (foto 25).
@@ -1241,7 +1254,7 @@ def textura_chao(tipo, n=2048, metros=TEXC):
         t = base * (tom * (0.88 + 0.2 * grao) * (0.92 + 0.16 * larga))[..., None]
         musgo = _fbm_p(n, 15, base=int(metros * 2))
         cob = np.clip((musgo - 0.55) * 3.0, 0, 1)[..., None]           # manchas de musgo por cima dos cubos
-        t = t * (1 - 0.35 * cob) + np.array(COR_MUSGO) * 0.35 * cob
+        t = t * (1 - 0.25 * cob) + np.array(COR_MUSGO) * 0.25 * cob
         t = np.where(junta[..., None], np.array(COR_MUSGO) * (0.75 + 0.4 * grao)[..., None], t)
         rel = np.clip(dist / 0.015, 0, 1) * (~junta)
     else:
@@ -1263,11 +1276,11 @@ def materiais_chao():
         if chave in MATS:
             continue
         t, a_ = textura_chao(nome)
-        _material(chave, (1, 1, 1), 0.95, imagem(chave, t), vcor=True, normal=imagem(f"{chave}_n", normais(a_, TEXC)), forca=0.7)
+        _material(chave, (1, 1, 1), 0.95, imagem(chave, t), vcor=True, normal=imagem(f"{chave}_n", normais(_meia(a_), TEXC * 0.6)), forca=0.7)
         MATS[chave]["metros"] = TEXC
     if "ferro_tampa" not in MATS:
         _material("ferro_tampa", (0.30, 0.30, 0.31), 0.6)
-        _material("ferro_ferrugem", (0.34, 0.25, 0.19), 0.7)
+        _material("ferro_ferrugem", (0.22, 0.18, 0.15), 0.7)
 
 
 def classes_chao(casas):
@@ -1337,8 +1350,8 @@ def tampas(Zf, xs):
         q = [W(u - cmp_ / 2, v - lrg / 2), W(u + cmp_ / 2, v - lrg / 2), W(u + cmp_ / 2, v + lrg / 2), W(u - cmp_ / 2, v + lrg / 2)]
         if max(np.hypot(*x) for x in q) > RAIO - 0.5:
             continue
-        z = float(chao._bilinear(xs, Zf, np.array([x[0] for x in q]), np.array([x[1] for x in q])).max())
-        m.prisma(q, z - 0.06, z + 0.02, 1 if ferr else 0)
+        z = float(chao._bilinear(xs, Zf, np.array([x[0] for x in q]), np.array([x[1] for x in q])).mean())
+        m.prisma(q, z - 0.05, z + 0.012, 1 if ferr else 0)  # rente ao chão (na 1.ª volta liam-se como tábuas soltas)
     if m.v:
         m.objeto("Chao_tampas", "caminhos", ["ferro_tampa", "ferro_ferrugem"], GRUPOS["Terreno"], uv=1.0)
 
@@ -1442,7 +1455,7 @@ def construir_envolvente(casas):
 # u c. -4, v c. 12-13), até c. 206,5 m (15 m acima do chão; no ref.glb 207). A copa é uma só malha com textura de folhagem com
 # recortes (alpha MASK): de cima lê-se compacta (V09) e do largo deixa ver a torre pelos vazios, como a árvore da foto 25.
 ARV_TRONCO = (-1.0, 8.0)      # (u, v): 3 m à frente da face NNO, um pouco a poente do eixo (fotos 19 e 25; V04)
-ARV_COPA = (-3.4, 12.2)       # centro da copa (u, v), ref.glb (V09)
+ARV_COPA = (-3.9, 13.9)       # centro da copa (u, v), ref.glb (V09; acabamento: 1,8 m mais para NO, como no render de cima)
 ARV_RAIO = (4.4, 4.2, 4.3)    # semieixos da copa (u, v, z), m
 ARV_FOLGA = 1.0 + 0.1         # folga mínima da copa à torre e aos balcões (G14: 1,0 m)
 
@@ -1489,7 +1502,7 @@ def textura_folhagem(n=1024):
     g1 = fbm(xx * 2.0, yy * 1.0, n / 28, 5)
     g2 = fbm(xx * 2.0, yy * 1.0, n / 90, 9)
     folha = (0.55 * g1 + 0.45 * g2)
-    alfa = folha > 0.555
+    alfa = folha > 0.59   # mais vazios: do largo (V04) a torre lê-se através da copa
     base = np.array([0.27, 0.36, 0.16])
     t = base * (0.70 + 0.55 * g2)[..., None] * (0.85 + 0.3 * g1)[..., None]
     t = np.where((r.random(t.shape[:2]) > 0.96)[..., None], t * 1.25, t)
@@ -1539,7 +1552,7 @@ def arvore_grande(V, Fc, C, casas):
     t = W(*ARV_TRONCO)
     zt = float(cota(t[0], t[1]))
     cen = W(*ARV_COPA)
-    zc = zt + 10.4
+    zc = zt + 11.0
     tronco = (0.075, 0.090, 0.045)  # musgo verde-escuro no tronco (foto 25); cores por vértice em linear
     casca = (0.13, 0.115, 0.09)
     z_ram = zt + 4.3

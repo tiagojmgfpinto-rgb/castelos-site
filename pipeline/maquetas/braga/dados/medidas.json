@@ -13,12 +13,12 @@
  "casas": 11,
  "arvore_copa": {
   "centro_uv": [
-   -3.4,
-   12.2
+   -3.9,
+   13.9
   ],
   "diametro_m": 8.8,
-  "topo": 206.54,
-  "folga_torre_m": 2.01
+  "topo": 207.14,
+  "folga_torre_m": 3.71
  },
  "arvores": 2,
  "ponto_mais_alto": 217.0,
