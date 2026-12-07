@@ -16,9 +16,9 @@
    -3.9,
    13.9
   ],
-  "diametro_m": 8.8,
-  "topo": 207.14,
-  "folga_torre_m": 3.71
+  "diametro_m": 11.6,
+  "topo": 207.46,
+  "folga_torre_m": 2.2
  },
  "arvores": 2,
  "ponto_mais_alto": 217.0,
@@ -60,9 +60,9 @@
    4.5
   ],
   "padrao": [
-   -7.8,
+   -8.3,
    194.2,
-   -4.2
+   -15.5
   ]
  },
  "olhar": {
