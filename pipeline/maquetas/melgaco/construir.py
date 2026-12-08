@@ -386,8 +386,10 @@ VAOS = {
 MERLOES = [(c - 0.425, c + 0.425) for c in np.arange(-2, 3) * 1.408]
 ESP_MERLAO = 0.50
 L_BRACO, L_ESP = 0.95, ESP_MERLAO
-Z_MERLAO, Z_PONTA = 208.85, 210.05          # intermédios: corpo de 0,3 m e pirâmide de 1,2 m (pontas: condição G01)
-Z_MERLAO_C, Z_PONTA_C = 208.80, 210.30      # cunhais (LiDAR: pontas até 210,3)
+# pontas: na V04 e na V05 (câmaras afinadas) as de 210,05/210,30 passavam c. 0,4 m acima da foto; ficam no
+# limite de baixo da tolerância da condição G01 (210,05 ± 0,4), com corpo de 0,4 m e pirâmide de 0,75 m
+Z_MERLAO, Z_PONTA = 208.95, 209.70          # intermédios
+Z_MERLAO_C, Z_PONTA_C = 208.95, 209.95      # cunhais, mais altos
 # mísulas: dez por face entre os cunhais, a c. 0,8 m de entre-eixo, mais a do cunhal (mesmas fotos)
 MISULAS = np.linspace(-3.60, 3.60, 10)
 
