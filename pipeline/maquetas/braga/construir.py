@@ -467,22 +467,26 @@ MEDIDAS = {}
 # Torre da Lapa (volta 3): um material por parte, com a cor medida nas fotos (M05 a M07) e afinada na vitrina. Imagens de
 # LTEX = 4 m (a torre tem 4,6 m de lado: no máximo uma repetição por face).
 LTEX = 4.0
-COR_LG = (0.80, 0.755, 0.655)     # granito do andar dos sinos, cornijas e balaustrada (M06 #b8ad96)
-COR_LB = (0.64, 0.565, 0.455)     # embasamento medieval (M07 #8f7f66: mais escuro e quente)
+# volta 3, acabamento: cores afinadas na vitrina (medidas na V16/V14 com a luz do visor); o granito fica c. 20 de L* abaixo do
+# reboco, que está no teto da vitrina (G24)
+COR_LG = (0.615, 0.56, 0.445)      # granito do andar dos sinos, cornijas e balaustrada (M06 #b8ad96)
+COR_LB = (0.545, 0.465, 0.345)      # embasamento medieval (M07 #8f7f66: mais escuro e quente)
 _kwl = dict(paleta=PAL_BRAGA, gasto_m=0.012, liquen_cor=(0.72, 0.70, 0.50))
-TEX_LG, ALT_LG = textura_silhares(n=1024, metros=LTEX, fiada=(0.28, 0.34), comp=(0.45, 0.75), cor=COR_LG, desvio=0.06,
+TEX_LG, ALT_LG = textura_silhares(n=512, metros=LTEX, fiada=(0.28, 0.34), comp=(0.45, 0.75), cor=COR_LG, desvio=0.06,
                                   junta_m=0.008, junta_cor=(0.36, 0.35, 0.32), liquen=0.10, oxido=0.04, escorrencias=0.35,
                                   semente=81, **_kwl)
 material("lapa_granito", (1, 1, 1), 0.9, imagem("lapa_granito", TEX_LG), normal=imagem("lapa_granito_normal", normais(_meia(ALT_LG), 2.0)),
          forca=0.7)
-TEX_LB, ALT_LB = textura_silhares(n=1024, metros=LTEX, fiada=(0.30, 0.55), comp=(0.45, 1.10), cor=COR_LB, desvio=0.12,
-                                  junta_m=0.025, junta_cor=(0.27, 0.25, 0.22), liquen=0.22, oxido=0.06, escorrencias=0.30,
-                                  irregular=0.6, semente=83, **_kwl)
+# volta 3 (ponto de controlo): fiadas quase direitas como nas fotos 01, 05 e 10 (alvenaria de silhares médios e grandes, não
+# "opus incertum"); juntas largas mas de argamassa clara, sem o contorno preto que desenhava pedras soltas
+TEX_LB, ALT_LB = textura_silhares(n=512, metros=LTEX, fiada=(0.32, 0.55), comp=(0.55, 1.20), cor=COR_LB, desvio=0.12,
+                                  junta_m=0.020, junta_cor=(0.42, 0.39, 0.34), liquen=0.22, oxido=0.06, escorrencias=0.30,
+                                  irregular=0.15, semente=83, **_kwl)
 material("lapa_base", (1, 1, 1), 0.92, imagem("lapa_base", TEX_LB), normal=imagem("lapa_base_normal", normais(_meia(ALT_LB), 3.0)),
          forca=0.9)
 
 
-def textura_reboco(n=512, metros=LTEX, cor=(0.97, 0.965, 0.935), semente=85):
+def textura_reboco(n=512, metros=LTEX, cor=(1.0, 1.0, 0.985), semente=85):
     """Reboco branco liso, meio sujo: manchas largas muito suaves e escorrências verticais cinzentas (M05, L14)."""
     rr = np.random.default_rng(semente)
     yy, xx = np.mgrid[0:n, 0:n] / n
@@ -490,7 +494,7 @@ def textura_reboco(n=512, metros=LTEX, cor=(0.97, 0.965, 0.935), semente=85):
     g2 = fbm_ciclico(n, 32, semente + 1)
     faixa = np.clip((ruido_ciclico(n, 24, semente + 2).T - 0.66) / 0.14, 0, 1)   # colunas de escorrência (v sobe)
     esc = faixa * (0.4 + 0.6 * fbm_ciclico(n, 16, semente + 3)) * 0.10
-    f = (0.97 + 0.04 * g1) * (0.985 + 0.03 * g2) - esc
+    f = (0.985 + 0.03 * g1) * (0.99 + 0.02 * g2) - 0.7 * esc   # o mais branco que a vitrina dá (teto c. #cac9c8)
     f = f * (0.99 + 0.02 * rr.random((n, n)))
     tex = np.array(cor)[None, None] * f[..., None]
     return np.clip(tex, 0, 1)
@@ -498,7 +502,7 @@ def textura_reboco(n=512, metros=LTEX, cor=(0.97, 0.965, 0.935), semente=85):
 
 material("lapa_reboco", (1, 1, 1), 0.85, imagem("lapa_reboco", textura_reboco()))
 material("lapa_sino", (0.20, 0.17, 0.12), 0.45)
-material("lapa_vermelho", (0.50, 0.11, 0.09), 0.8)
+material("lapa_vermelho", (0.36, 0.10, 0.08), 0.85)   # vermelho escuro e baço do fundo da sineira (fotos 01, 07)
 
 
 # Telhas do telhado de quatro águas (volta 3, G25, G26, L15): a forma do telhado não muda (beiral 214,6, cume 216,15); por cima
@@ -508,9 +512,9 @@ material("lapa_vermelho", (0.50, 0.11, 0.09), 0.8)
 # cume e espigões com telhas de cumeeira em meia cana (cumeeira() de Guimarães), de outro tom.
 TEL_P = 0.20            # passo dos canudos (M08: 0,18-0,22 m)
 TEL_H = (0.012, 0.060)  # altura da casca acima da água: canal e cobertor (G25: relevo até 0,06 m)
-COR_TELHA = (0.80, 0.585, 0.53)
+COR_TELHA = (0.96, 0.635, 0.56)   # volta 3: medido #aa8b80 na V17 com (0.80, 0.585, 0.53); alvo #bd9285
 COR_CUME = (0.72, 0.50, 0.44)
-TEX_TEL, ALT_TEL = textura_telha(COR_TELHA, n=1024, canais=15, fiadas=7, semente=17, liquen=0.10, sujidade=0.30)
+TEX_TEL, ALT_TEL = textura_telha(COR_TELHA, n=1024, canais=15, fiadas=7, semente=17, liquen=0.04, sujidade=0.30)  # líquen 0,04: menos telhas brancas (L15)
 material("telha_canudo", (1, 1, 1), 0.85, imagem("telha_canudo", TEX_TEL), normal=imagem("telha_canudo_normal", normais(_meia(ALT_TEL), 2.0)),
          forca=0.6)
 TEX_TCU, _ = textura_telha(COR_CUME, n=256, canais=3, fiadas=7, semente=19, liquen=0.12, sujidade=0.35)
@@ -2398,12 +2402,12 @@ def lapa():
     zs0, zs1 = L_SINOS
     l_anel(m, 2.34, zs0, zs0 + 0.50, g)
     l_anel(m, 2.36, 212.55, zs1, g)
-    zv0, zarr, wv = 209.25, 211.30, 1.10           # sineira: 1,1 m de vão, 209,25 a 211,85 (2,6 m), arco de volta perfeita
+    zv0, zarr, wv = 209.20, 211.30, 1.10           # sineira: 1,1 m de vão, 209,20 a 211,85 (2,65 m), arco de volta perfeita
     for k in range(4):
-        l_vao_arco(m, k, 2.2, 0.0, wv, zv0, zarr, zs0 + 0.5, 212.55, -2.2, 2.2, 0.55, rb, sb, g)
-        l_moldura_arco(m, k, 2.2, 0.0, wv, zv0, zarr, 0.20, 0.06, g)
+        l_vao_arco(m, k, 2.2, 0.0, wv, zv0, zarr, zs0 + 0.5, 212.55, -2.2, 2.2, 0.40, rb, sb, g)   # recuado 0,4 m (G20)
+        l_moldura_arco(m, k, 2.2, 0.0, wv, zv0, zarr, 0.27, 0.09, g)   # arquivolta larga e saliente (fotos 07, 10, 12)
         l_caixa_face(m, k, 2.2, -0.80, 0.80, 0.0, 0.11, zv0 - 0.20, zv0, g)            # peitoril
-        l_caixa_face(m, k, 2.2, -0.48, 0.48, 0.0, 0.07, zarr + 0.73, zarr + 0.93, g)   # fecho/friso sobre a arquivolta
+        l_caixa_face(m, k, 2.2, -0.30, 0.30, 0.0, 0.10, zarr + 0.86, zarr + 1.04, g)   # fecho sobre a arquivolta (mais larga)
     for sp in (-1, 1):
         for sq in (-1, 1):
             pa, pb = sorted((sp * 1.62, sp * 2.32))
@@ -2423,25 +2427,27 @@ def lapa():
         l_caixa_face(m, k, 2.2, -0.56, 0.56, -0.36, -0.24, 210.70, 210.84, li("madeira"))
         if k == 1:
             P = lambda s, z, d: _lp3(o, n, t, s, d, z)
-            m.face([P(-0.55, zv0, -0.50), P(0.55, zv0, -0.50), P(0.55, 209.90, -0.50), P(-0.55, 209.90, -0.50)], li("lapa_vermelho"))
+            m.face([P(-0.54, zv0, -0.385), P(0.54, zv0, -0.385), P(0.54, 209.90, -0.385), P(-0.54, 209.90, -0.385)], li("lapa_vermelho"))
     # cornija 2 (projecta 0,45 m; 5,5 m de lado) e volutas em S nos cunhais (G21, L11)
     for h, za, zb in ((2.40, 213.10, 213.32), (2.50, 213.32, 213.60), (2.62, 213.60, 213.95), (2.75, 213.95, 214.30)):
         l_anel(m, h, za, zb, g)
     for sp in (-1, 1):
         for sq in (-1, 1):
             d = unit(E1 * sp + E2 * sq)
-            r0 = 2.62 * math.sqrt(2) - 0.15
+            # ponto de controlo da volta 3: cachorro curto em S (fotos 07 e 10), saliente c. 0,4 m do cunhal da cornija, que
+            # desce e enrola para cima na ponta (antes um braço de 0,7 m quase horizontal)
+            r0 = 2.75 * math.sqrt(2) - 0.25
             pts = []
-            for i in range(9):
-                tt = i / 8
-                rr = r0 + 0.72 * tt
-                zz = 213.78 - 0.10 * math.sin(math.pi * tt) + 0.20 * max(0.0, tt - 0.6) / 0.4
+            for i in range(7):
+                tt = i / 6
+                rr = r0 + 0.36 * tt
+                zz = 213.95 - 0.16 * tt + 0.06 * math.sin(math.pi * tt)
                 pts.append((*(LC + d * rr), zz))
             fim = np.array(pts[-1])
-            for i in range(1, 5):  # enrolamento da ponta
-                a_ = math.pi * i / 4
-                pts.append(tuple(fim + np.array([*(d * 0.10 * math.sin(a_)), 0.10 * (1 - math.cos(a_))])))
-            tubo(m, pts, 0.09, g)
+            for i in range(1, 7):  # enrolamento da ponta (voluta)
+                a_ = math.pi * 1.25 * i / 6
+                pts.append(tuple(fim + np.array([*(d * 0.11 * math.sin(a_)), 0.11 * (1 - math.cos(a_))])))
+            tubo(m, pts, 0.10, g)
     # balaustrada (214,3-215,5): plintos nos cunhais e a meio de cada face, 2 vãos de 5 balaústres por face (L12)
     hb = 2.50
     for k in range(4):
