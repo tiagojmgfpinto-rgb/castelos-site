@@ -14,7 +14,7 @@
   },
   "adarve": 393.8,
   "peitoril": 394.73,
-  "merlao": 395.59,
+  "merlao": 395.53,
   "pontas": 396.54,
   "pontas_lidar": 396.29,
   "cume": 395.56,
@@ -67,12 +67,39 @@
   "adro": 377.95,
   "azimute_eixo": 352.25
  },
- "terreno": {
-  "m2": {
-   "granito": 8483,
-   "terreiro": 1190,
-   "patio": 189
+ "chao": {
+  "asfalto": {
+   "area_m2": 2.8,
+   "triangulos": 0
+  },
+  "saibro": {
+   "area_m2": 0.6,
+   "triangulos": 6
+  },
+  "terra": {
+   "area_m2": 188.1,
+   "triangulos": 1144
+  },
+  "rocha": {
+   "area_m2": 8457.8,
+   "triangulos": 25147
+  },
+  "relva": {
+   "area_m2": 188.4,
+   "triangulos": 265
+  },
+  "erva": {
+   "area_m2": 1780.2,
+   "triangulos": 4078
+  },
+  "mato": {
+   "area_m2": 4995.9,
+   "triangulos": 17597
   }
+ },
+ "terreno": {
+  "vertices": 27920,
+  "triangulos": 48237
  },
  "casas": {
   "total": 1,
