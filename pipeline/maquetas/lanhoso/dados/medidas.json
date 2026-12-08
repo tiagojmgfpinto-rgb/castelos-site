@@ -14,7 +14,7 @@
   },
   "adarve": 393.8,
   "peitoril": 394.73,
-  "merlao": 395.77,
+  "merlao": 395.59,
   "pontas": 396.29,
   "cume": 395.56,
   "porta": 387.73,
@@ -30,7 +30,7 @@
  },
  "cerca": {
   "area_m2": 173.6,
-  "merloes": 29,
+  "merloes": 28,
   "adarves": {
    "torreoes": 387.58,
    "poente": 386.95,
@@ -44,8 +44,8 @@
  "porta": {
   "soleira": 383.1,
   "vao_fora": [
-   1.55,
-   2.62
+   1.7,
+   2.35
   ],
   "vao_dentro": 2.15
  },
@@ -68,8 +68,8 @@
  },
  "terreno": {
   "m2": {
-   "granito": 7500,
-   "terreiro": 1166,
+   "granito": 8483,
+   "terreiro": 1190,
    "patio": 189
   }
  },
@@ -77,7 +77,7 @@
   "total": 1,
   "osm": 1
  },
- "arvores": 97,
+ "arvores": 71,
  "ancoras": {
   "torre": [
    0.0,
