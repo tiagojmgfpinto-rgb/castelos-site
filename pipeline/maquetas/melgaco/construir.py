@@ -519,7 +519,9 @@ def escada_metalica():
     # vigas laterais inclinadas
     for d_ in (d0, d1):
         for dd in (0.0, 0.012):
-            m.face([f.p(s_pe + 0.1, d_ + dd, z_pe - 0.3), f.p(s_top, d_ + dd, z_top - 0.3), f.p(s_top, d_ + dd, z_top + 0.02),
+            # o pé da viga assenta no chão (a viga acabava 0,4-0,7 m acima dele e ficava a flutuar)
+            z_ch = cota(*f.xy(s_pe + 0.1, d_)) - 0.05
+            m.face([f.p(s_pe + 0.1, d_ + dd, z_ch), f.p(s_top, d_ + dd, z_top - 0.3), f.p(s_top, d_ + dd, z_top + 0.02),
                     f.p(s_pe + 0.1, d_ + dd, z_pe + 0.02)], 0)
     # patamar
     m.caixa_face(f, s_fim, s_top, 0.0, d1, z_top - 0.06, z_top, 0)
@@ -709,7 +711,11 @@ def postigos():
         zb = min(chao_d, chao_f) - 0.4
         ap = float(np.interp(az, np.append(AZ_C, 360), np.append(PARAP_C, PARAP_C[0])))
         w_v, h_v, n_ad, recuo, abre = POSTIGO_VAO[nome]
-        passagem(m, f, -max(wb, wbi), max(wb, wbi), prof, zb, z_top, w_v, h_v, chao_f, chao_d)
+        # o bloco da passagem começa no chão de fora; por baixo, um alicerce único de lado a lado (que sobe 5 cm
+        # acima do chão de fora, como soleira): o pedaço solto de pano por baixo da soleira ficava todo enterrado
+        zp = min(chao_d, chao_f) - 0.005
+        passagem(m, f, -max(wb, wbi), max(wb, wbi), prof, zp, z_top, w_v, h_v, chao_f, chao_d)
+        m.caixa_face(f, -max(wb, wbi), max(wb, wbi), -prof, 0.0, zb, zp + 0.05, "muro", topo=False)
         if ap > 0:
             m.caixa_face(f, -wb, wb, -0.6, 0.0, z_top, z_top + ap, "muro")
         # aduelas compridas da face de dentro, da mesma pedra do pano, com ligeira moldura (fotografias)
@@ -1212,6 +1218,9 @@ def _casa(m, p):
     return True
 
 
+CASAS = []  # plantas das casas (para as copas das árvores não lhes entrarem)
+
+
 def construir_envolvente(mon):
     """Casas à volta em volumes simples: plantas do OSM e, onde o OSM não as tem, do LiDAR; recortadas pela maqueta
     e pelo monumento; cornija e cume medidos no MDS, telhado de águas por recuo da planta. Um só cinzento."""
@@ -1235,6 +1244,7 @@ def construir_envolvente(mon):
     n_osm = len(plantas)
     plantas += casas_lidar(mon, osm)
     n = sum(_casa(m, p) for p in plantas)
+    CASAS.extend(plantas)
     print("casas", n, "(OSM", n_osm, ")")
     MEDIDAS["casas"] = {"total": n, "osm": n_osm}
     m.objeto("envolvente", "envolvente", GRUPOS["Envolvente"], uv=2.0, recalc=False)  # faces já orientadas para fora
@@ -1256,6 +1266,7 @@ def construir_arvores(mon):
     f0 = [[x.index for x in fa.verts] for fa in bm.faces]
     bm.free()
     mon_l = mon.buffer(1.0)
+    obst = shapely.union_all([mon] + CASAS)
     n = 0
     for (r, c) in ndi.center_of_mass(topo, lab, range(1, k + 1)):
         r, c = int(round(r)), int(round(c))
@@ -1267,6 +1278,11 @@ def construir_arvores(mon):
         zt, zc = MDT[r, c], MDS[r, c]
         alt = zc - zt
         rad = float(np.clip(np.sqrt(veg[max(r - 10, 0):r + 11, max(c - 10, 0):c + 11].sum() * 0.25 / math.pi), 1.3, 5.5))
+        # a copa (até 1,1 raios do centro) não entra no monumento nem nas casas
+        dist = obst.distance(shapely.Point(x, y))
+        rad = min(rad, (dist - 0.3) / 1.1)
+        if rad < 1.0:
+            continue
         for (dx, dy, dz, s) in ((0, 0, -0.35, 1.0), (0.4, 0.2, -0.5, 0.7), (-0.35, -0.3, -0.55, 0.7), (0.1, -0.4, -0.3, 0.6)):
             b = len(V)
             pts = (v0 + rng.normal(0, 0.06, v0.shape)) * np.array([rad * s, rad * s, alt * 0.30 * s]) + np.array([x + dx * rad, y + dy * rad, zc + dz * alt * 0.45])
