@@ -509,6 +509,10 @@ LM = 0.70                # largura dos merlões
 LC = 0.95                # merlões dos cunhais, maiores (G02; fotos 01, 17)
 # volta 1 de 2026 (G02): remate em pirâmide alta e fina, c. 0,70 m, sobre um corpo de c. 0,85 m (fotos 01, 17, 21)
 Z_MERLAO = round(Z_PONTA - 0.70, 2)
+# ponto de controlo (G02, recorte V03_perto1 contra a foto 01, à mesma escala): os merlões da foto são c. 1,2 vezes
+# mais altos que os da maqueta, com o peitoril no sítio; o percentil 98,5 do LiDAR fica abaixo do bico (poucos
+# pontos no vértice), por isso os bicos sobem 0,25 m (dentro dos ±0,4 m da G01) e a pirâmide fica com 0,95 m
+Z_BICO = round(Z_PONTA + 0.25, 2)
 Z_SOL_PORTA = 383.1      # soleira da porta do castelo (LiDAR)
 Z_PORTA = 387.73         # soleira da porta da face NNO = patamar da escada (LiDAR)
 print("torre: adarve", Z_ADARVE, "peitoril", Z_SILL, "merlões", Z_MERLAO, Z_PONTA, "cume", Z_CUME, "chão", CHAO_T)
@@ -605,10 +609,10 @@ def torre():
                 continue  # o do cunhal da direita é o da esquerda da face seguinte
             s0 = -meia + LC / 2 + k * passo - LM / 2
             base = [f.xy(s0, 0.0), f.xy(s0 + LM, 0.0), f.xy(s0 + LM, -ESP_PAR), f.xy(s0, -ESP_PAR)]
-            zp = Z_PONTA
+            zp = Z_BICO
             if k == 0:  # cunhal: merlão quadrado maior e mais alto
                 base = [f.xy(-meia, 0.0), f.xy(-meia + LC, 0.0), f.xy(-meia + LC, -LC), f.xy(-meia, -LC)]
-                zp = Z_PONTA + 0.15
+                zp = Z_BICO + 0.1
             merlao(m, base, Z_SILL, Z_MERLAO, zp, 0)
             nm += 1  # sem seteiras: as fotos da torre não as mostram (revisão do perito)
     # telhado de quatro águas de telha por dentro do adarve, com o rufo de cumeeira
@@ -620,7 +624,7 @@ def torre():
     m.cilindro((W(1.4, -1.2)[0], W(1.4, -1.2)[1]), 0.18, zb + 0.6, zb + 0.95, 2, k=10)  # chaminé de ventilação
     ob = m.objeto("torre_menagem", "torre", GRUPOS["Torre"], uv=3.0, vcor=patine_torre)
     MEDIDAS["torre"] = {"lado_u": round(2 * AU, 2), "lado_v": round(2 * AV, 2), "azimute_faces": [C.ROT_TORRE, (C.ROT_TORRE + 270) % 360],
-                        "chao": CHAO_T, "adarve": Z_ADARVE, "peitoril": Z_SILL, "merlao": Z_MERLAO, "pontas": Z_PONTA,
+                        "chao": CHAO_T, "adarve": Z_ADARVE, "peitoril": Z_SILL, "merlao": Z_MERLAO, "pontas": Z_BICO, "pontas_lidar": Z_PONTA,
                         "cume": Z_CUME, "porta": Z_PORTA, "merloes_por_face": N_MERL, "merloes": nm,
                         "altura_nno": round(Z_PONTA - CHAO_T["NNO"], 2)}
     return ob
@@ -716,16 +720,19 @@ def cerca():
     n_m += parapeito(m, WL([(-5.22, 2.55), (-11.75, 2.55), (-11.75, 6.1), (-7.3, 6.1)]), POL["torreao_sul"], C.Z_TORREOES, Z_PEIT_TORREOES, 0.62, 0, 1, dict(amei_torreoes, n={1: 2}))
     n_m += parapeito(m, WL([(-7.3, 8.3), (-11.35, 8.45), (-11.35, 11.2), (-10.6, 12.05), (-6.85, 12.0)]), POL["torreao_norte"], C.Z_TORREOES, Z_PEIT_TORREOES, 0.62, 0, 1, dict(amei_torreoes, larg=0.62, canto=0.75))  # frente curta (2,75 m): merlões mais estreitos para as ameias terem c. 0,33 m (foto 30)
     # muro da porta: um merlão a meio, por cima do arco, e o parapeito. Revisão do perito (fotos 09, 10 e 12): prisma
-    # de 0,7 m com remate piramidal de 4 faces (c. 1,5 m ao todo) e uma seteira pequena em cruzeta
-    # volta 1 de 2026 (G04; fotos 30 e 32): nas duas fotos o fecho do arco de fora fica a 0,59 da altura do
-    # peitoril acima da soleira; peitoril a 387,95 m e merlão de c. 1,3 m com a ponta a 389,25 m (na 0.8 o peitoril
-    # estava a 388,55 m e a ponta a 390,05 m)
+    # de 0,7 m com remate piramidal de 4 faces (c. 1,5 m ao todo)
+    # volta 1 de 2026 (G04; fotos 30, 32 e 19): nas duas fotos de fora o fecho do arco fica a 0,59 da altura do
+    # peitoril acima da soleira; peitoril a 387,95 m (na 0.8, 388,55 m) e merlão de c. 1,65 m (corpo de 0,9 m e
+    # remate de 0,75 m) com a ponta a 389,6 m, como na câmara V08 e na foto 19 de dentro
     n_m += parapeito(m, WL([(-7.3, 6.1), (-7.3, 8.3)]), POL["muro_porta"], C.Z_TORREOES, 387.95, 0.62, 0, 1, None)
     fpm = Plano(W(-7.3, 7.2), EV, n=-EU)
-    merlao(m, [fpm.xy(-0.35, 0), fpm.xy(0.35, 0), fpm.xy(0.35, -0.62), fpm.xy(-0.35, -0.62)], 387.95, 388.65, 389.25, 0)
+    merlao(m, [fpm.xy(-0.35, 0), fpm.xy(0.35, 0), fpm.xy(0.35, -0.62), fpm.xy(-0.35, -0.62)], 387.95, 388.85, 389.6, 0)
+    # seteira na base do merlão: quadrada por fora (fotos 30, 32) e em arco por dentro (foto 19), escura e recuada
     nf = np.array([-EU[0], -EU[1], 0])
-    for s0_, s1_, z0_, z1_ in ((-0.06, 0.06, 388.1, 388.42), (-0.125, 0.125, 388.26, 388.32)):
-        m.face(orientar([fpm.p(s0_, 0.012, z0_), fpm.p(s1_, 0.012, z0_), fpm.p(s1_, 0.012, z1_), fpm.p(s0_, 0.012, z1_)], nf), 3)
+    z_s = 387.95
+    m.face(orientar([fpm.p(-0.07, 0.012, z_s + 0.02), fpm.p(0.07, 0.012, z_s + 0.02), fpm.p(0.07, 0.012, z_s + 0.2), fpm.p(-0.07, 0.012, z_s + 0.2)], nf), 3)
+    arco_s = [(-0.16, z_s + 0.02), (0.16, z_s + 0.02)] + [(0.16 * math.cos(a_), z_s + 0.26 + 0.16 * math.sin(a_)) for a_ in np.linspace(0, math.pi, 9)]
+    m.face(orientar([fpm.p(s_, -0.62 - 0.012, z_) for s_, z_ in arco_s], -nf), 3)
     n_m += 1
     # ---- cerca (muralhas poente, norte, nascente e baluarte), em troços com o adarve de cada um
     cer = POL["cerca"]
