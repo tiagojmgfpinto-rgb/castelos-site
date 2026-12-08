@@ -380,15 +380,14 @@ VAOS = {
 # merlões: sete por face, contando os dos cunhais (revisão do perito, contados nas fotos c29, m09, m02, m03 e c42):
 # os dos cunhais com 0,95 m por face, em L, e c. 0,3 m mais altos; cinco intermédios de 0,75 m com seis ameias
 # de c. 0,66 m (9,6 m de parapeito).
-MERLOES = [(c - 0.375, c + 0.375) for c in np.arange(-2, 3) * 1.408]
-# merlões de cunhal em L (condição G02; fotos 23, 25): dois braços de 0,95 m ao longo de cada face, 0,60 m de
-# espessura, com o canto mais alto
-# 1.0: merlões de 0,50 m de espessura sobre a metade de fora do parapeito (fotos 24 e 25, por dentro); com os
-# 0,80 m da 0.5 a capa piramidal não se via de baixo (foto 23: ponta alta bem à vista)
+# 1.0 (volta 1, forma): na foto 23 (V05, a 112 px/m no parapeito) os intermédios têm c. 0,85 m de largo, um corpo
+# baixo (c. 0,3 m, uma fiada) e o remate em pirâmide alto e em bico; os de cunhal são uma peça só em L, sem corpo
+# à vista, com a pirâmide mais alta a nascer quase do parapeito e o bico perto do canto.
+MERLOES = [(c - 0.425, c + 0.425) for c in np.arange(-2, 3) * 1.408]
 ESP_MERLAO = 0.50
 L_BRACO, L_ESP = 0.95, ESP_MERLAO
-Z_MERLAO, Z_PONTA = 209.30, 210.05          # intermédios (remate de c. 0,75 m: a foto 'Castle of Melgaco 06' mostra-o tão alto como largo)
-Z_MERLAO_C, Z_PONTA_C = 209.45, 210.30      # cunhais (LiDAR: pontas até 210,3)
+Z_MERLAO, Z_PONTA = 208.85, 210.05          # intermédios: corpo de 0,3 m e pirâmide de 1,2 m (pontas: condição G01)
+Z_MERLAO_C, Z_PONTA_C = 208.80, 210.30      # cunhais (LiDAR: pontas até 210,3)
 # mísulas: dez por face entre os cunhais, a c. 0,8 m de entre-eixo, mais a do cunhal (mesmas fotos)
 MISULAS = np.linspace(-3.60, 3.60, 10)
 
@@ -418,13 +417,24 @@ def torre():
         quad(mc, f, R - ESP_PAR, -(R - ESP_PAR), Z_ADARVE_T, Z_AMEIA, d=SAL - ESP_PAR, mat="cantaria_torre")
         mc.face([f.p(-R, SAL, Z_AMEIA), f.p(R, SAL, Z_AMEIA), f.p(R - ESP_PAR, SAL - ESP_PAR, Z_AMEIA),
                  f.p(-(R - ESP_PAR), SAL - ESP_PAR, Z_AMEIA)], "cantaria_torre")
-        # fundo do parapeito entre a face e a saliência: matacães (aberturas escuras) entre as mísulas
+        # fundo do parapeito entre a face e a saliência: laje de pedra por baixo, com os matacães como fendas
+        # junto ao pano (0,18 m) entre as mísulas, recuadas para cima com o fundo escuro; a face de fora do
+        # parapeito é contínua por cima (fotos 23 e 02: de baixo só se vê a fenda, nunca um buraco na fachada)
         ms = list(MISULAS)
         bordas = [-A] + [x for s_ in ms for x in (s_ - 0.18, s_ + 0.18)] + [A]
+        FENDA, FUNDO = 0.18, 0.30
         for i in range(0, len(bordas) - 1):
             a_, b_ = bordas[i], bordas[i + 1]
-            mt = "sombra" if i % 2 == 0 else "cantaria_torre"
-            mc.face([f.p(a_, 0.0, Z_PAR), f.p(b_, 0.0, Z_PAR), f.p(b_, SAL, Z_PAR), f.p(a_, SAL, Z_PAR)], mt)
+            if i % 2 == 0:
+                mc.face([f.p(a_, FENDA, Z_PAR), f.p(b_, FENDA, Z_PAR), f.p(b_, SAL, Z_PAR), f.p(a_, SAL, Z_PAR)], "cantaria_torre")
+                zf = Z_PAR + FUNDO
+                # paredes da fenda (pedra) e o fundo (sombra), viradas para baixo/para dentro da fenda
+                mc.face([f.p(a_, FENDA, Z_PAR), f.p(a_, FENDA, zf), f.p(b_, FENDA, zf), f.p(b_, FENDA, Z_PAR)], "cantaria_torre")
+                mc.face([f.p(a_, 0.0, Z_PAR), f.p(a_, 0.0, zf), f.p(a_, FENDA, zf), f.p(a_, FENDA, Z_PAR)], "cantaria_torre")
+                mc.face([f.p(b_, FENDA, Z_PAR), f.p(b_, FENDA, zf), f.p(b_, 0.0, zf), f.p(b_, 0.0, Z_PAR)], "cantaria_torre")
+                mc.face([f.p(a_, 0.0, zf), f.p(b_, 0.0, zf), f.p(b_, FENDA, zf), f.p(a_, FENDA, zf)], "sombra")
+            else:
+                mc.face([f.p(a_, 0.0, Z_PAR), f.p(b_, 0.0, Z_PAR), f.p(b_, SAL, Z_PAR), f.p(a_, SAL, Z_PAR)], "cantaria_torre")
         # um friso de pedra (a laje do parapeito) à frente dos matacães
         mc.caixa_face(f, -R, R, SAL - 0.02, SAL + 0.03, Z_PAR - 0.02, Z_PAR + 0.16, "cantaria_lisa")
         # mísulas: três fiadas, cada uma mais saliente, de frente arredondada
@@ -455,21 +465,19 @@ def torre():
 
 
 def merlao_cunhal(m, su, sv, R):
-    """Merlão de cunhal em L: o quadrado do canto (mais alto, com a ponta a Z_PONTA_C) e um braço ao longo de cada
-    face (com a altura e a ponta dos intermédios), cada peça com o seu remate piramidal."""
+    """Merlão de cunhal em L, de uma peça: corpo baixo em L (dois braços de L_BRACO ao longo das faces, L_ESP de
+    espessura) e um remate piramidal único sobre o L, com o bico sobre o quadrado do canto, mais alto que os
+    intermédios (foto 23: o bico fica perto do canto)."""
     e, b = L_ESP, L_BRACO
-    def caixa(u0, u1, v0, v1, zt, zp):
-        q = [W(u0, v0), W(u1, v0), W(u1, v1), W(u0, v1)]
-        if (u1 - u0) * (v1 - v0) < 0:
-            q = q[::-1]
-        m.prisma(q, Z_AMEIA, zt, "cantaria_torre", topo=False)
-        m.piramide(q, zt, zp, "cantaria_torre")
-    # canto
-    caixa(su * R, su * (R - e), sv * R, sv * (R - e), Z_MERLAO_C, Z_PONTA_C)
-    # braço ao longo da face u = su·R (de v = sv·(R - e) a sv·(R - b))
-    caixa(su * R, su * (R - e), sv * (R - e), sv * (R - b), Z_MERLAO, Z_PONTA)
-    # braço ao longo da face v = sv·R
-    caixa(su * (R - e), su * (R - b), sv * R, sv * (R - e), Z_MERLAO, Z_PONTA)
+    uv = [(R, R), (R - b, R), (R - b, R - e), (R - e, R - e), (R - e, R - b), (R, R - b)]
+    q = [W(su * u, sv * v) for u, v in uv]
+    if su * sv < 0:
+        q = q[::-1]
+    m.prisma(q, Z_AMEIA, Z_MERLAO_C, "cantaria_torre", topo=False)
+    c = W(su * (R - e / 2), sv * (R - e / 2))
+    for i in range(len(q)):
+        a, bb = q[i], q[(i + 1) % len(q)]
+        m.face([(a[0], a[1], Z_MERLAO_C), (bb[0], bb[1], Z_MERLAO_C), (c[0], c[1], Z_PONTA_C)], "cantaria_torre")
 
 
 def misula(m, f, s, larg=0.36):
@@ -535,6 +543,12 @@ def escada_metalica():
     m.barra(f.p(s_fim, d1, z_top + 1.0), f.p(s_fim, 0.05, z_top + 1.0), 0.022, 0, k=5)
     m.barra(f.p(s_fim, 0.05, z_top), f.p(s_fim, 0.05, z_top + 1.0), 0.02, 0, k=5)
     m.barra(f.p(s_pe, 0.08, z_pe + 0.95), f.p(s_top, 0.08, z_top + 0.95), 0.02, 0, k=5)
+    # o corrimão da parede preso ao pano por braçadeiras e assente num prumo ao pé (não fica a flutuar)
+    for j in range(5):
+        s_ = s_pe + (s_top - s_pe) * (j + 0.5) / 5
+        z_ = z_pe + (z_top - z_pe) * (j + 0.5) / 5 + 0.95
+        m.barra(f.p(s_, -0.03, z_), f.p(s_, 0.08, z_), 0.015, 0, k=4)
+    m.barra(f.p(s_pe, 0.08, z_pe - 0.3), f.p(s_pe, 0.08, z_pe + 0.95), 0.02, 0, k=5)
     m.objeto("escada_metalica", "porta_torre", GRUPOS["Torre"], uv=None)
 
 
