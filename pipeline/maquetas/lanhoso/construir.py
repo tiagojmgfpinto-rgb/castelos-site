@@ -337,7 +337,11 @@ def parapeito(m, linha, pol, z0, z_sill, esp, mat, mat_topo, ameias=None, fechad
     for i, (a, b, t, nn) in enumerate(segs):
         L = float(np.linalg.norm(b - a))
         k = ameias.get("n", {}).get(i) or max(1, int(round((L - w) / passo)))
-        ss = np.linspace(w / 2, L - w / 2, k + 1)
+        # com merlões de cunhal maiores, os centros dos dos cantos ficam a wc/2 do canto (senão as ameias junto aos
+        # cunhais fechavam numa frincha)
+        c0 = wc / 2 if (wc and (i > 0 or fechado)) else w / 2
+        c1 = L - (wc / 2 if (wc and (i < len(segs) - 1 or fechado)) else w / 2)
+        ss = np.linspace(c0, c1, k + 1)
         if i > 0 or fechado:
             ss = ss[1:]  # o do canto já vem do troço anterior
         for j, s in enumerate(ss):
@@ -677,6 +681,9 @@ def prisma_pol(m, pol, z0, z1, mat, mat_topo):
     m.prisma(list(np.array(pol.exterior.coords)[:-1]), z0, z1, mat, mat_topo=mat_topo)
 
 
+Z_PEIT_TORREOES = 388.25   # peitoril das ameias dos torreões da porta
+
+
 def cerca():
     """A cerca como prismas das plantas do LiDAR até ao adarve, e os parapeitos e merlões por cima:
     - torreões da porta e muro da porta: topo a 387,58 m, merlões nos três lados de fora (fotografias da porta);
@@ -687,7 +694,10 @@ def cerca():
     # merlões da cerca e dos torreões (revisão do perito, fotos 13, 14 e 20): 0,65 m de largura, corpo de c. 1,1 m
     # (2–3 silhares) e pirâmide aguda de 0,6 m; ameias de 0,45 m (passo de c. 1,1 m); nos torreões sem seteiras, no
     # pano poente uma abertura em arco na base em 1 de cada 4 merlões (c. 0,45 × 0,55 m)
-    amei_torreoes = {"larg": 0.65, "passo": 1.10, "z1": 389.45, "zp": 390.20, "canto": 0.85}
+    # volta 1 de 2026 (G06; fotos 30 e 32): merlões dos torreões de c. 1,1 m de alto por 0,8 m de largo (altura
+    # = 1,3–1,35 × a largura nas duas fotos), corpo de 0,55 m e pirâmide de 0,55 m, ameias estreitas (c. 0,4 m),
+    # sobre um peitoril a 388,25 m, c. 0,3 m acima do do muro da porta (comparados à mesma distância na foto 30)
+    amei_torreoes = {"larg": 0.80, "passo": 1.20, "z1": 388.80, "zp": 389.35, "canto": 0.95}
     amei_poente = {"larg": 0.65, "passo": 1.10, "z1": 388.85, "zp": 389.75, "seteiras": 4}
     zb = {}
     for k in POL:
@@ -703,15 +713,18 @@ def cerca():
     n_m = 0
     # torreão sul: merlões a poente, a sul e a norte (para a passagem)
     ts = C.TORREAO_SUL
-    n_m += parapeito(m, WL([(-5.22, 2.55), (-11.75, 2.55), (-11.75, 6.1), (-7.3, 6.1)]), POL["torreao_sul"], C.Z_TORREOES, 388.55, 0.62, 0, 1, dict(amei_torreoes, n={1: 2}))
-    n_m += parapeito(m, WL([(-7.3, 8.3), (-11.35, 8.45), (-11.35, 11.2), (-10.6, 12.05), (-6.85, 12.0)]), POL["torreao_norte"], C.Z_TORREOES, 388.55, 0.62, 0, 1, amei_torreoes)
+    n_m += parapeito(m, WL([(-5.22, 2.55), (-11.75, 2.55), (-11.75, 6.1), (-7.3, 6.1)]), POL["torreao_sul"], C.Z_TORREOES, Z_PEIT_TORREOES, 0.62, 0, 1, dict(amei_torreoes, n={1: 2}))
+    n_m += parapeito(m, WL([(-7.3, 8.3), (-11.35, 8.45), (-11.35, 11.2), (-10.6, 12.05), (-6.85, 12.0)]), POL["torreao_norte"], C.Z_TORREOES, Z_PEIT_TORREOES, 0.62, 0, 1, dict(amei_torreoes, larg=0.62, canto=0.75))  # frente curta (2,75 m): merlões mais estreitos para as ameias terem c. 0,33 m (foto 30)
     # muro da porta: um merlão a meio, por cima do arco, e o parapeito. Revisão do perito (fotos 09, 10 e 12): prisma
     # de 0,7 m com remate piramidal de 4 faces (c. 1,5 m ao todo) e uma seteira pequena em cruzeta
-    n_m += parapeito(m, WL([(-7.3, 6.1), (-7.3, 8.3)]), POL["muro_porta"], C.Z_TORREOES, 388.55, 0.62, 0, 1, None)
+    # volta 1 de 2026 (G04; fotos 30 e 32): nas duas fotos o fecho do arco de fora fica a 0,59 da altura do
+    # peitoril acima da soleira; peitoril a 387,95 m e merlão de c. 1,3 m com a ponta a 389,25 m (na 0.8 o peitoril
+    # estava a 388,55 m e a ponta a 390,05 m)
+    n_m += parapeito(m, WL([(-7.3, 6.1), (-7.3, 8.3)]), POL["muro_porta"], C.Z_TORREOES, 387.95, 0.62, 0, 1, None)
     fpm = Plano(W(-7.3, 7.2), EV, n=-EU)
-    merlao(m, [fpm.xy(-0.35, 0), fpm.xy(0.35, 0), fpm.xy(0.35, -0.62), fpm.xy(-0.35, -0.62)], 388.55, 389.55, 390.05, 0)
+    merlao(m, [fpm.xy(-0.35, 0), fpm.xy(0.35, 0), fpm.xy(0.35, -0.62), fpm.xy(-0.35, -0.62)], 387.95, 388.65, 389.25, 0)
     nf = np.array([-EU[0], -EU[1], 0])
-    for s0_, s1_, z0_, z1_ in ((-0.06, 0.06, 388.75, 389.10), (-0.125, 0.125, 388.92, 388.98)):
+    for s0_, s1_, z0_, z1_ in ((-0.06, 0.06, 388.1, 388.42), (-0.125, 0.125, 388.26, 388.32)):
         m.face(orientar([fpm.p(s0_, 0.012, z0_), fpm.p(s1_, 0.012, z0_), fpm.p(s1_, 0.012, z1_), fpm.p(s0_, 0.012, z1_)], nf), 3)
     n_m += 1
     # ---- cerca (muralhas poente, norte, nascente e baluarte), em troços com o adarve de cada um
@@ -805,7 +818,9 @@ def porta():
     # volta 1 de 2026 (G03, G04; fotos 30, 32, 19, 20): vão de fora de 1,70 × 2,64 m (o arco enche quase toda a
     # largura da passagem, com o anel de aduelas estreito); por dentro um arco de 2,15 m, alto e de volta mais
     # aberta (quase de volta perfeita), com o fecho a c. 386,8 m
-    w_o, h_o, r_o = 1.70, 1.50, 0.70               # vão de fora: largura, arranque do arco e raio (× largura)
+    # (ponto de controlo: fecho a 2,8 m da soleira, 0,59 da altura do peitoril nas fotos 30 e 32; arco quebrado
+    # bem marcado, arranque a 1,6 m)
+    w_o, h_o, r_o = 1.70, 1.60, 0.75               # vão de fora: largura, arranque do arco e raio (× largura)
     w_i, h_i, r_i = 2.15, 2.50, 0.55               # arco de dentro
     c_o = ogiva(0.0, w_o, z_sol, h_o, k=8, raio=r_o)
     c_i = ogiva(0.0, w_i, z_sol, h_i, k=8, raio=r_i)
@@ -859,10 +874,10 @@ def porta():
         tunel(m, fl, cont, 0.0, -esp, 3)
         # ferragens: duas barras, a fechadura junto ao bordo livre, a junta das tábuas
         for z_ in (z_sol + 0.45, z_sol + 1.45):
-            m.caixa_face(fl, 0.03, lw - 0.03, 0.0, 0.022, z_, z_ + 0.07, 4)
+            m.caixa_face(fl, 0.03, lw - 0.03, 0.003, 0.025, z_, z_ + 0.07, 4)
         for sv in (0.2, 0.4, 0.6):
             if sv < lw - 0.05:
-                m.caixa_face(fl, sv - 0.01, sv + 0.01, 0.0, 0.01, z_sol + 0.05, float(np.interp(sv, sp, topo)) - 0.06, 5)
+                m.caixa_face(fl, sv - 0.01, sv + 0.01, 0.003, 0.013, z_sol + 0.05, float(np.interp(sv, sp, topo)) - 0.06, 5)
         # travejamento: três cruzes de Santo André por folha, em travessas de 12 cm salientes nas duas faces
         # (revisão do perito, 16 nov.; image 12)
         za_, zt_ = z_sol + 0.1, float(np.min(topo)) - 0.08
@@ -871,10 +886,10 @@ def porta():
             for (s0_, q0_), (s1_, q1_) in (((0.06, z0_), (lw - 0.06, z1_)), ((0.06, z1_), (lw - 0.06, z0_))):
                 barra(m, (*fl.xy(s0_, -esp / 2), q0_), (*fl.xy(s1_, -esp / 2), q1_), 0.05, 3)
         if lado > 0:
-            m.caixa_face(fl, lw - 0.2, lw - 0.04, 0.0, 0.035, z_sol + 1.0, z_sol + 1.3, 4)
+            m.caixa_face(fl, lw - 0.2, lw - 0.04, 0.003, 0.038, z_sol + 1.0, z_sol + 1.3, 4)
         # gonzos na parede
         for z_ in (z_sol + 0.4, z_sol + 1.5):
-            m.caixa_face(fl, -0.02, 0.06, -esp - folga + 0.005, 0.0, z_, z_ + 0.08, 4)
+            m.caixa_face(fl, -0.02, 0.06, -esp - folga + 0.005, -0.003, z_, z_ + 0.08, 4)  # (volta 1: 3 mm fora da face da folha, que piscava)
     m.objeto("porta", "porta", GRUPOS["Muralhas"], uv=2.5, vcor=patine_muro)
     MEDIDAS["porta"] = {"soleira": z_sol, "vao_fora": [w_o, round(c_o[len(c_o) // 2 + 4][1] - z_sol, 2)], "vao_dentro": w_i}
     return fo, z_sol
