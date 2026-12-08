@@ -304,6 +304,83 @@ def textura_cubos(n=1024, metros=8.0, semente=91):
     return np.clip(tex, 0, 1), (~junta).astype(float)
 
 
+def ruido_ciclico(n, g, semente):
+    """Ruído de valor periódico (n px, grelha g x g, g divide n): a textura repete-se sem costura (de Guimarães)."""
+    r = np.random.default_rng(semente).random((g, g))
+    t = np.arange(n) * g / n
+    i = np.floor(t).astype(int)
+    f = t - i
+    f = f * f * (3 - 2 * f)
+    i1 = (i + 1) % g
+    a = r[i][:, i] * (1 - f)[None, :] + r[i][:, i1] * f[None, :]
+    b = r[i1][:, i] * (1 - f)[None, :] + r[i1][:, i1] * f[None, :]
+    return a * (1 - f)[:, None] + b * f[:, None]
+
+
+def fbm_ciclico(n, g0, semente, oit=4):
+    s, amp, tot, g = 0.0, 1.0, 0.0, g0
+    for o in range(oit):
+        if g > n:
+            break
+        s = s + amp * ruido_ciclico(n, g, semente + o)
+        tot += amp
+        amp *= 0.5
+        g *= 2
+    return s / tot
+
+
+def textura_telha(cor, n=1024, canais=7, fiadas=8, semente=11, liquen=0.10, sujidade=0.35, escura=0.04,
+                  liquen_cor=(0.70, 0.68, 0.58)):
+    """Telha de canudo para 3 m por imagem (uv_telha: u ao longo do beirado, v a subir a pendente). Em cada passo
+    (3/canais m) um cobertor convexo (centrado em u' = 0) e um canal côncavo (em u' = 0,5), fiadas de 3/fiadas m
+    desencontradas por coluna; cada telha com o seu tom, sombra no encontro do cobertor com o canal e debaixo do bico
+    da telha de cima, terra nos canais e líquen em manchas. Devolve (cor, altura); a média da cor fica na cor dada."""
+    rr = np.random.default_rng(semente)
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    uu = xx * canais
+    # cobertores: coluna k centrada em u = k; canais: coluna k centrada em u = k + 0,5
+    kc = np.round(uu).astype(int) % canais
+    kk = np.floor(uu).astype(int) % canais
+    xc = uu - np.round(uu)  # -0,5..0,5 em torno do eixo do cobertor
+    desl_c, desl_k = rr.uniform(0, 1, canais), rr.uniform(0, 1, canais)
+    larg = 0.29
+    em_cob = np.abs(xc) < larg
+    col = np.where(em_cob, kc, kk + canais)
+    vv = yy * fiadas + np.where(em_cob, desl_c[kc], desl_k[kk])
+    fil = np.floor(vv).astype(int) % fiadas
+    vp = vv - np.floor(vv)  # 0 no bico (em baixo), 1 debaixo da telha de cima
+    jit = rr.uniform(-0.03, 0.03, (2 * canais, fiadas))[col, fil]
+    lg = larg * (1.0 - 0.10 * vp)  # o cobertor estreita para cima
+    x = np.clip((xc + jit) / lg, -1, 1)
+    em_cob = np.abs(xc + jit) < lg
+    xk = np.clip((np.abs(xc) - larg) / (0.5 - larg), 0, 1)  # 0 na borda do cobertor, 1 no fundo do canal
+    nz = np.sqrt(np.clip(1 - x * x, 0, 1))
+    alt = np.where(em_cob, 0.35 + 0.55 * nz, 0.30 - 0.20 * np.sin(np.pi / 2 * xk)) + 0.12 * vp
+    luz_cob = 0.80 + 0.30 * nz - 0.16 * x - 0.35 * np.clip((np.abs(x) - 0.82) / 0.18, 0, 1)
+    luz_can = 0.68 + 0.10 * xk - 0.25 * np.clip(1 - xk / 0.25, 0, 1)
+    luz = np.where(em_cob, luz_cob, luz_can)
+    sombra = 1 - np.where(em_cob, 0.35, 0.25) * np.clip((vp - 0.84) / 0.16, 0, 1) ** 1.4
+    bico = 1 + 0.12 * np.clip(1 - vp / 0.06, 0, 1) * em_cob
+    # tom de cada telha: sobretudo claro/escuro, pouca mudança de matiz; algumas mais escuras (trocadas)
+    val = np.exp(rr.normal(0, 0.10, (2 * canais, fiadas)))
+    mat = 1 + rr.normal(0, 0.025, (2 * canais, fiadas, 3))
+    val[rr.random((2 * canais, fiadas)) < escura] *= 0.72
+    f = (val[col, fil] * luz * sombra * bico)[..., None] * mat[col, fil]
+    g1 = fbm_ciclico(n, 8, semente + 1)
+    g2 = fbm_ciclico(n, 32, semente + 2)
+    suj = np.clip((g1 - 0.42) / 0.25, 0, 1) * sujidade * np.where(em_cob, 0.5, 1.0)
+    f = f * (1 - suj[..., None] * np.array([0.42, 0.40, 0.38]))
+    g3 = fbm_ciclico(n, 64, semente + 3)
+    lq = np.clip((g3 * (0.7 + 0.6 * g2) - (1 - liquen) * 0.95) / 0.06, 0, 1) * np.where(em_cob, 1.0, 0.5)
+    tex = np.array(cor)[None, None] * f
+    tex = tex * (1 - 0.55 * lq[..., None]) + np.array(liquen_cor)[None, None] * 0.55 * lq[..., None]
+    grao = fbm_ciclico(n, 256, semente + 4, oit=2)
+    tex = tex * (0.95 + 0.10 * grao)[..., None]
+    tex = tex * (np.array(cor) / tex.reshape(-1, 3).mean(0))[None, None]
+    return np.clip(tex, 0, 1), alt + 0.02 * grao
+
+
+
 # ---------------------------------------------------------------- cena
 
 RAIZ_OB = bpy.data.objects.new("Torre_Menagem_Braga", None)
@@ -377,9 +454,8 @@ material("madeira", (0.24, 0.16, 0.10), 0.8)
 material("madeira_azul", (0.16, 0.24, 0.42), 0.6)
 material("ferro_verde", (0.25, 0.37, 0.33), 0.5)  # grade e caixilho da janela norte (#3f5f55)
 material("ferro", (0.13, 0.13, 0.14), 0.45)
-TEX_TELHA, ALT_TELHA = textura_foto("roof_09", n=512, metros=2.0, cor=(0.70, 0.42, 0.30), metros_foto=2.0, saturacao=0.6, variacao=0.06)
-material("telha", (1, 1, 1), 0.8, imagem("telha", TEX_TELHA),
-         normal=imagem("telha_normal", normais(ALT_TELHA, 2.0)), forca=0.6)
+# volta 3: as águas do telhado ficam por baixo da casca de telha de canudo (telhas()); só se vê a cor de fundo nas frestas
+material("telha", (0.42, 0.26, 0.21), 0.9)
 material("granito_padrao", (0.66, 0.65, 0.61), 0.8)
 # casas vizinhas: um só cinzento claro, sem cor nem textura, para o destaque ficar todo na torre
 material("cinza_viz", (0.74, 0.74, 0.74), 0.9)
@@ -387,6 +463,161 @@ material("base", (0.33, 0.26, 0.20), 0.95)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)
 
 MEDIDAS = {}
+
+# Torre da Lapa (volta 3): um material por parte, com a cor medida nas fotos (M05 a M07) e afinada na vitrina. Imagens de
+# LTEX = 4 m (a torre tem 4,6 m de lado: no máximo uma repetição por face).
+LTEX = 4.0
+COR_LG = (0.80, 0.755, 0.655)     # granito do andar dos sinos, cornijas e balaustrada (M06 #b8ad96)
+COR_LB = (0.64, 0.565, 0.455)     # embasamento medieval (M07 #8f7f66: mais escuro e quente)
+_kwl = dict(paleta=PAL_BRAGA, gasto_m=0.012, liquen_cor=(0.72, 0.70, 0.50))
+TEX_LG, ALT_LG = textura_silhares(n=1024, metros=LTEX, fiada=(0.28, 0.34), comp=(0.45, 0.75), cor=COR_LG, desvio=0.06,
+                                  junta_m=0.008, junta_cor=(0.36, 0.35, 0.32), liquen=0.10, oxido=0.04, escorrencias=0.35,
+                                  semente=81, **_kwl)
+material("lapa_granito", (1, 1, 1), 0.9, imagem("lapa_granito", TEX_LG), normal=imagem("lapa_granito_normal", normais(_meia(ALT_LG), 2.0)),
+         forca=0.7)
+TEX_LB, ALT_LB = textura_silhares(n=1024, metros=LTEX, fiada=(0.30, 0.55), comp=(0.45, 1.10), cor=COR_LB, desvio=0.12,
+                                  junta_m=0.025, junta_cor=(0.27, 0.25, 0.22), liquen=0.22, oxido=0.06, escorrencias=0.30,
+                                  irregular=0.6, semente=83, **_kwl)
+material("lapa_base", (1, 1, 1), 0.92, imagem("lapa_base", TEX_LB), normal=imagem("lapa_base_normal", normais(_meia(ALT_LB), 3.0)),
+         forca=0.9)
+
+
+def textura_reboco(n=512, metros=LTEX, cor=(0.97, 0.965, 0.935), semente=85):
+    """Reboco branco liso, meio sujo: manchas largas muito suaves e escorrências verticais cinzentas (M05, L14)."""
+    rr = np.random.default_rng(semente)
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    g1 = fbm_ciclico(n, 4, semente)
+    g2 = fbm_ciclico(n, 32, semente + 1)
+    faixa = np.clip((ruido_ciclico(n, 24, semente + 2).T - 0.66) / 0.14, 0, 1)   # colunas de escorrência (v sobe)
+    esc = faixa * (0.4 + 0.6 * fbm_ciclico(n, 16, semente + 3)) * 0.10
+    f = (0.97 + 0.04 * g1) * (0.985 + 0.03 * g2) - esc
+    f = f * (0.99 + 0.02 * rr.random((n, n)))
+    tex = np.array(cor)[None, None] * f[..., None]
+    return np.clip(tex, 0, 1)
+
+
+material("lapa_reboco", (1, 1, 1), 0.85, imagem("lapa_reboco", textura_reboco()))
+material("lapa_sino", (0.20, 0.17, 0.12), 0.45)
+material("lapa_vermelho", (0.50, 0.11, 0.09), 0.8)
+
+
+# Telhas do telhado de quatro águas (volta 3, G25, G26, L15): a forma do telhado não muda (beiral 214,6, cume 216,15); por cima
+# das quatro águas uma casca de telha de canudo com relevo real (ondas de 0,2 m de passo, 0,012 a 0,06 m acima da água, ao longo
+# da maior pendente), com a textura da telha de Guimarães 0.13 (textura_telha: cobertor e canal, fiadas de 0,43 m, tom por telha)
+# alinhada com as ondas (u ao longo do beiral, v a subir a pendente, 3 m por imagem); no beiral a onda fecha num rebordo (beirado);
+# cume e espigões com telhas de cumeeira em meia cana (cumeeira() de Guimarães), de outro tom.
+TEL_P = 0.20            # passo dos canudos (M08: 0,18-0,22 m)
+TEL_H = (0.012, 0.060)  # altura da casca acima da água: canal e cobertor (G25: relevo até 0,06 m)
+COR_TELHA = (0.80, 0.585, 0.53)
+COR_CUME = (0.72, 0.50, 0.44)
+TEX_TEL, ALT_TEL = textura_telha(COR_TELHA, n=1024, canais=15, fiadas=7, semente=17, liquen=0.10, sujidade=0.30)
+material("telha_canudo", (1, 1, 1), 0.85, imagem("telha_canudo", TEX_TEL), normal=imagem("telha_canudo_normal", normais(_meia(ALT_TEL), 2.0)),
+         forca=0.6)
+TEX_TCU, _ = textura_telha(COR_CUME, n=256, canais=3, fiadas=7, semente=19, liquen=0.12, sujidade=0.35)
+material("telha_cume", (1, 1, 1), 0.85, imagem("telha_cume", TEX_TCU))
+
+
+def telhas(ri, rv, z0, z1):
+    """Casca de telha de canudo e cumeeiras sobre o telhado de quatro águas (objeto próprio, com UV na pendente)."""
+    V, Fc, U, Mi, NL = [], [], [], [], []
+
+    def add(pts, uvs, mat, nrm=None):
+        b = len(V)
+        V.extend(tuple(map(float, p)) for p in pts)
+        Fc.append(list(range(b, b + len(pts))))
+        U.extend(uvs)
+        Mi.append(mat)
+        if nrm is None:  # normal da face
+            pp = np.array(pts, float)
+            nf = unit(np.cross(pp[1] - pp[0], pp[-1] - pp[0]))
+            nrm = [nf] * len(pts)
+        NL.extend(tuple(map(float, x)) for x in nrm)
+
+    tg = (z1 - z0) / rv
+    cs = math.cos(math.atan(tg))
+    cantos = [(-ri, -rv), (ri, -rv), (ri, rv), (-ri, rv)]
+    for k in range(4):
+        a2, b2 = np.array(cantos[k]), np.array(cantos[(k + 1) % 4])
+        L = float(np.linalg.norm(b2 - a2))
+        e = (b2 - a2) / L
+        ni = np.array([-e[1], e[0]])                      # para dentro (os cantos vão no sentido anti-horário)
+        e3 = np.array([*(EU * e[0] + EV * e[1]), 0.0])
+        g3 = np.array([*(EU * ni[0] + EV * ni[1]), tg])
+        N = unit(np.cross(e3, g3))
+        if N[2] < 0:
+            N = -N
+        ns = int(round(L / TEL_P)) * 8
+        ss = np.linspace(0, L, ns + 1)
+        rm = np.minimum(np.minimum(ss, L - ss), rv)
+        h = TEL_H[0] + (TEL_H[1] - TEL_H[0]) * (0.5 + 0.5 * np.cos(2 * math.pi * ss / TEL_P))
+        dh = -(TEL_H[1] - TEL_H[0]) * 0.5 * (2 * math.pi / TEL_P) * np.sin(2 * math.pi * ss / TEL_P)
+        gd = unit(g3)
+        nv = [unit(np.cross(e3 + dh[j] * N, gd)) for j in range(ns + 1)]
+        nv = [x if x @ N > 0 else -x for x in nv]
+
+        def Q(s, r, hh):
+            p = W(*(a2 + e * s + ni * r))
+            return np.array([p[0], p[1], z0 + r * tg]) + N * hh
+
+        for i in range(ns):
+            sa, sb = ss[i], ss[i + 1]
+            pa0, pb0 = Q(sa, 0, h[i]), Q(sb, 0, h[i + 1])
+            pa1, pb1 = Q(sa, rm[i], h[i]), Q(sb, rm[i + 1], h[i + 1])
+            ua, ub = sa / 3.0, sb / 3.0
+            va, vb = rm[i] / cs / 3.0, rm[i + 1] / cs / 3.0
+            na, nb = nv[i], nv[i + 1]
+            if rm[i] < 1e-6:
+                add([pa0, pb0, pb1], [(ua, 0), (ub, 0), (ub, vb)], 0, [na, nb, nb])
+            elif rm[i + 1] < 1e-6:
+                add([pa0, pb0, pa1], [(ua, 0), (ub, 0), (ua, va)], 0, [na, nb, na])
+            else:
+                add([pa0, pb0, pb1, pa1], [(ua, 0), (ub, 0), (ub, vb), (ua, va)], 0, [na, nb, nb, na])
+            # rebordo do beirado: a onda vista de frente, até 4 cm abaixo da água
+            add([pa0 - N * (h[i] + 0.04), pb0 - N * (h[i + 1] + 0.04), pb0, pa0], [(ua, -0.02), (ub, -0.02), (ub, 0), (ua, 0)], 0)
+
+    def cume(a, b, r=0.15):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        d = b - a
+        L = np.linalg.norm(d)
+        d /= L
+        up = np.array([0.0, 0.0, 1.0]) - d * d[2]
+        up /= np.linalg.norm(up)
+        lado = np.cross(d, up)
+        ths = np.linspace(0, math.pi, 7)
+        prof = [lado * r * math.cos(t) + up * (r * 0.70 * math.sin(t) + 0.035) for t in ths]
+        for i in range(len(ths) - 1):
+            u0, u1 = i / 6, (i + 1) / 6
+            n0 = unit(lado * math.cos(ths[i]) + up * math.sin(ths[i]))
+            n1 = unit(lado * math.cos(ths[i + 1]) + up * math.sin(ths[i + 1]))
+            add([a + prof[i], b + prof[i], b + prof[i + 1], a + prof[i + 1]], [(u0, 0), (u0, L / 3), (u1, L / 3), (u1, 0)], 1,
+                [n0, n0, n1, n1])
+        for p_, sg in ((a, -1), (b, 1)):  # topos da meia cana
+            pts = [p_ + q for q in prof] + [p_ + up * 0.035]
+            add(pts if sg > 0 else pts[::-1], [(0.5 + 0.5 * math.cos(t), 0.5 * math.sin(t)) for t in ths] + [(0.5, 0)], 1)
+
+    c = ri - rv
+    K0, K1 = np.array([*W(-c, 0), z1]), np.array([*W(c, 0), z1])
+    cume(K0, K1)
+    for (u_, v_), K in (((-ri, -rv), K0), ((-ri, rv), K0), ((ri, -rv), K1), ((ri, rv), K1)):
+        cume(np.array([*W(u_, v_), z0]), K)
+    me = bpy.data.meshes.new("telhado")
+    me.from_pydata(V, [], Fc)
+    me.update()
+    for nm in ("telha_canudo", "telha_cume"):
+        me.materials.append(MATS[nm])
+    me.polygons.foreach_set("material_index", Mi)
+    uvl = me.uv_layers.new(name="UVMap")
+    uvl.data.foreach_set("uv", np.array(U, np.float32).ravel())
+    me.shade_smooth()
+    me.normals_split_custom_set(NL)
+    ob = bpy.data.objects.new("telhado", me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob["elemento"] = "torre"
+    ob.parent = GRUPOS["Torre"]
+    MEDIDAS["telhado"] = {"faces": len(Fc), "passo_canudo": TEL_P, "relevo_max": TEL_H[1]}
+    return ob
+
+
 
 
 def patine(co):
@@ -723,6 +954,7 @@ def torre():
     # telhado de quatro águas por dentro do parapeito (LiDAR: beiral 214,6, cume 216,15)
     ri, rv = A - ESP_PAR, B - ESP_PAR
     telhado(m, ri, rv, Z_BEIRAL, Z_CUME)
+    telhas(ri, rv, Z_BEIRAL, Z_CUME)
     ob = m.objeto("torre", "torre", MAT_T, GRUPOS["Torre"], uv=TEXM, vcor=patine)
     obs = [ob, mb.objeto("balcoes", "balcoes", MAT_T, GRUPOS["Torre"], uv=TEXM, vcor=patine),
            mj.objeto("janela_geminada", "janela_geminada", MAT_T, GRUPOS["Torre"], uv=TEXM, vcor=patine),
@@ -1198,36 +1430,16 @@ def plantas_casas():
     for q in out:
         q2 = q.buffer(-0.5, join_style="mitre")
         out2 += [x for x in getattr(q2, "geoms", [q2]) if isinstance(x, shapely.Polygon) and x.area > 15]
-    return out2
+    # volta 3 (G19, G27): os prédios encostam ao embasamento da torre da Lapa sem o atravessar
+    out3 = []
+    for q in out2:
+        q2 = q.difference(LAPA_PL.buffer(0.02, join_style="mitre"))
+        out3 += [x for x in getattr(q2, "geoms", [q2]) if isinstance(x, shapely.Polygon) and x.area > 15]
+    return out3
 
 
 RUELA = [(-2.1, -42.0), (2.2, -42.0), (2.2, -14.5), (-2.1, -14.5)]
 CASA_SE_CORTE = [(2.2, -27.0), (7.5, -27.0), (7.5, -14.5), (2.2, -14.5)]
-# campanário da Lapa (L07): sobre o cubelo NE do castelo, a NNE da torre; posição e alturas do ref.glb (centro x 9,8, y 20,9;
-# corpo c. 4 m até c. 214 m, sineira mais estreita, remate a 219,9 m)
-LAPA = (9.8, 20.9)
-
-
-def campanario(m):
-    """Volume cinzento simples do campanário da Lapa (L07): torre quadrada, cornija, sineira, cornija e coruchéu."""
-    c = np.array(LAPA)
-    # pé: a cota mais baixa do MDT à volta (no sítio o MDT sobe por cima das casas e o volume ficava a flutuar)
-    ang = np.linspace(0, 2 * math.pi, 16, endpoint=False)
-    z0 = float(np.min(cota(c[0] + 6 * np.cos(ang), c[1] + 6 * np.sin(ang)))) - 0.5
-
-    def q(r):
-        return [c + EU * a + EV * b for a, b in ((-r, -r), (r, -r), (r, r), (-r, r))]
-    # anéis ligados (uma só peça, como o quiosque): corpo, cornija, sineira, cornija, lanternim e coruchéu
-    perfil = [(2.1, z0), (2.1, 213.6), (2.35, 213.6), (2.35, 213.95), (1.8, 213.95), (1.8, 217.4), (2.0, 217.4), (2.0, 217.7),
-              (1.1, 217.7), (1.1, 218.6)]
-    for (r0, za), (r1, zb) in zip(perfil[:-1], perfil[1:]):
-        a0, a1 = q(r0), q(r1)
-        for k in range(4):
-            j = (k + 1) % 4
-            m.face([(*a0[k], za), (*a0[j], za), (*a1[j], zb), (*a1[k], zb)], 0)
-    m.piramide(q(1.1), 218.6, 219.9, 0)
-
-
 # quiosque octogonal de ferro com cúpula, na praça a NNO (fotos 02 e 11; mancha de classe 6 do LiDAR e ref.glb)
 QUIOSQUE = (-7.7, 32.9)
 
@@ -1599,7 +1811,6 @@ def construir_envolvente(casas):
             m.face([(*q, cume) for q in tb], 0)
         n += 1
     quiosque(m)
-    campanario(m)
     print("casas", n)
     MEDIDAS["casas"] = n
     return m.objeto("envolvente", "envolvente", ["cinza_viz"], GRUPOS["Envolvente"], uv=2.0)
@@ -1991,6 +2202,354 @@ def padrao():
     return m.objeto("padrao", "padrao", mats, GRUPOS["Torre"], uv=1.0)
 
 
+# ---------------------------------------------------------------- torre sineira da Lapa (volta 3 de 0.8, 8 dez. 2026)
+# Pedido do Tiago (8 dez. 2026): a torre sineira da Igreja da Lapa, antigo torreão NE do castelo, deixa de ser o volume
+# cinzento da L07 e passa a ter a forma e a cor das fotos (refs/braga/investigacao-lapa.md, fotos-lapa/ 01 a 16).
+# Centro e rotação do MDS e do ref.glb: (9,45 E; 21,08 N) a partir do centro da menagem, lados a 33° do este (normais das faces
+# NE 57°, NW 327°, SW 237°, SE 147°). Referencial próprio: p ao longo da normal NE, q ao longo da normal NW.
+# De baixo para cima (cotas do MDS e do ref.glb alinhado, G18): embasamento medieval de granito irregular (M07) até ao terraço
+# a 206,1 m, com talude (6,8 × 7,2 m no telhado vizinho a 199,5, 5,85 × 6,4 m no terraço); a face SW sobe rente até à
+# cornija 1 (fotos 01, 03 e 10: a escada em balanço está nesta face e chega ao cunhal W). Terraços a NW, NE e SE com grade de
+# ferro e bolas de pedra nos cunhais N e E; nos dois cunhais junto à face SW (W e S) um nicho em arco de granito virado para o
+# terraço (fotos 01/03: no cunhal W, virado a NW; foto 10: no cunhal S, virado a SE; as duas leituras estão certas, a torre é
+# simétrica em relação ao eixo NE-SW, o que resolve a dúvida da L09). Andar baixo branco (206,1-207,4) com a abertura quadrada;
+# cornija 1 (207,4-208,3); andar dos sinos de 4,6 m (208,3-213,1) com pilastras de cunhal, painéis de reboco e uma sineira por
+# face; cornija 2 (213,1-214,3, 5,5 m) com volutas em S nos cunhais; balaustrada (214,3-215,5) com 2 vãos de 5 balaústres por
+# face; 4 urnas grandes até 216,9; lanterna octogonal de 2,9 m (até 218,5) com painéis brancos de topo recortado e 4 urnas
+# pequenas; cúpula de toros até 219,9; urna-pinha até 221,2 e a haste do pára-raios. Sem cruz, sem catavento, sem relógio.
+LC = np.array([9.45, 21.08])
+_LA = math.radians(33.0)
+E1 = np.array([math.cos(_LA), math.sin(_LA)])      # normal da face NE
+E2 = np.array([-math.sin(_LA), math.cos(_LA)])     # normal da face NW
+L_TER = 206.10      # terraço sobre o embasamento
+L_C1 = (207.40, 208.30)
+L_SINOS = (208.30, 213.10)
+L_C2 = (213.10, 214.30)
+L_BAL = 215.50
+L_URNA = 216.90
+L_LANT = 218.50
+L_CUP = 219.90
+L_PONTA = 221.20
+L_H = 2.30          # meia largura do andar dos sinos (4,6 m)
+L_BASE0 = (-2.80, 4.00, -3.60, 3.60, 199.5)   # embasamento no telhado vizinho: p0, p1, q0, q1, cota
+L_BASE1 = (-2.30, 3.55, -3.20, 3.20)          # no terraço
+L_ESC = (199.80, 13)                          # pé da escada (telhado do prédio a SW, MDS 199,8) e número de degraus
+
+
+def LP(p, q):
+    return LC + E1 * p + E2 * q
+
+
+def L_PL(p0, p1, q0, q1):
+    return [LP(p0, q0), LP(p1, q0), LP(p1, q1), LP(p0, q1)]
+
+
+LAPA_PL = shapely.Polygon([tuple(x) for x in L_PL(*L_BASE0[:4])])
+MAT_L = ["lapa_base", "lapa_granito", "lapa_reboco", "sombra", "ferro", "lapa_sino", "lapa_vermelho", "madeira"]
+li = MAT_L.index
+
+
+def _lface(k, half):
+    """Face k da Lapa (0 NE, 1 NW, 2 SW, 3 SE): (origem, normal n, tangente t para a direita de quem olha de fora)."""
+    n = [E1, E2, -E1, -E2][k]
+    t = np.array([-n[1], n[0]])
+    return LC + n * half, n, t
+
+
+def _lp3(o, n, t, s, d, z):
+    q = o + t * s + n * d
+    return (q[0], q[1], z)
+
+
+def l_caixa(m, p0, p1, q0, q1, z0, z1, mat, fundo=True):
+    m.prisma(L_PL(p0, p1, q0, q1), z0, z1, mat, topo=True, fundo=fundo)
+
+
+def l_anel(m, h, z0, z1, mat):
+    l_caixa(m, -h, h, -h, h, z0, z1, mat)
+
+
+def l_caixa_face(m, k, half, s0, s1, d0, d1, z0, z1, mat):
+    o, n, t = _lface(k, half)
+    pts = [o + t * s0 + n * d0, o + t * s1 + n * d0, o + t * s1 + n * d1, o + t * s0 + n * d1]
+    m.prisma(pts, z0, z1, mat, topo=True, fundo=True)
+
+
+def l_vao_arco(m, k, half, sc, w, za, zs, z0, z1, s0, s1, dep, mat_pano, mat_fundo, mat_lado, kseg=10):
+    """Pano da face k (s0..s1, z0..z1) com um vão em arco de volta perfeita (largura w, de za ao arranque zs), recuado dep
+    com fundo escuro; o pano à volta do vão é feito de tiras verticais (nada de polígonos côncavos)."""
+    o, n, t = _lface(k, half)
+    r = w / 2
+    a = [(sc + r * math.cos(math.pi - math.pi * i / kseg), zs + r * math.sin(math.pi - math.pi * i / kseg)) for i in range(kseg + 1)]
+    P = lambda s, z, d=0.0: _lp3(o, n, t, s, d, z)
+    # tiras à esquerda, à direita e por baixo do vão
+    m.face([P(s0, z0), P(sc - r, z0), P(sc - r, z1), P(s0, z1)], mat_pano)
+    m.face([P(sc + r, z0), P(s1, z0), P(s1, z1), P(sc + r, z1)], mat_pano)
+    m.face([P(sc - r, z0), P(sc + r, z0), P(sc + r, za), P(sc - r, za)], mat_pano)
+    for (s_a, z_a), (s_b, z_b) in zip(a[:-1], a[1:]):
+        m.face([P(s_a, z_a), P(s_b, z_b), P(s_b, z1), P(s_a, z1)], mat_pano)
+    # ombreiras, intradorso e peitoril do vão, e o fundo
+    m.face([P(sc - r, za), P(sc - r, za, -dep), P(sc - r, zs, -dep), P(sc - r, zs)], mat_lado)
+    m.face([P(sc + r, zs), P(sc + r, zs, -dep), P(sc + r, za, -dep), P(sc + r, za)], mat_lado)
+    m.face([P(sc - r, za), P(sc + r, za), P(sc + r, za, -dep), P(sc - r, za, -dep)], mat_lado)
+    for (s_a, z_a), (s_b, z_b) in zip(a[:-1], a[1:]):
+        m.face([P(s_a, z_a), P(s_a, z_a, -dep), P(s_b, z_b, -dep), P(s_b, z_b)], mat_lado)
+    m.face([P(sc - r, za, -dep), P(sc + r, za, -dep)] + [P(s_, z_, -dep) for s_, z_ in a[::-1]], mat_fundo)
+
+
+def l_moldura_arco(m, k, half, sc, w, za, zs, larg, sal, mat, kseg=10, d0=0.0):
+    """Arquivolta e ombreiras de granito à volta de um vão em arco (salientes sal)."""
+    o, n, t = _lface(k, half)
+    r0, r1 = w / 2, w / 2 + larg
+    P = lambda s, z, d: _lp3(o, n, t, s, d, z)
+    for sg in (-1, 1):  # ombreiras
+        sa, sb = sorted((sc + sg * r0, sc + sg * r1))
+        pts = [o + t * sa + n * d0, o + t * sb + n * d0, o + t * sb + n * (d0 + sal), o + t * sa + n * (d0 + sal)]
+        m.prisma(pts, za, zs, mat, topo=False, fundo=False)
+    for i in range(kseg):
+        t0, t1 = math.pi * i / kseg, math.pi * (i + 1) / kseg
+        c0, s0_, c1, s1_ = math.cos(t0), math.sin(t0), math.cos(t1), math.sin(t1)
+        q = [(sc + r0 * c0, zs + r0 * s0_), (sc + r1 * c0, zs + r1 * s0_), (sc + r1 * c1, zs + r1 * s1_), (sc + r0 * c1, zs + r0 * s1_)]
+        fr = [P(s_, z_, d0 + sal) for s_, z_ in q]
+        m.face(fr, mat)
+        m.face([P(q[1][0], q[1][1], d0), P(q[2][0], q[2][1], d0), fr[2], fr[1]], mat)   # extradorso
+        m.face([P(q[0][0], q[0][1], d0), fr[0], fr[3], P(q[3][0], q[3][1], d0)], mat)   # intradorso
+
+
+def torno(m, c, perfil, mat, k=12, ang0=0.0, fechar=True):
+    """Sólido de revolução (perfil [(r, z)] de baixo para cima) em c; k lados (8 = octógono alinhado por ang0)."""
+    ang = [ang0 + 2 * math.pi * i / k for i in range(k)]
+    an = [[(c[0] + r * math.cos(a), c[1] + r * math.sin(a), z) for a in ang] for r, z in perfil]
+    for A_, B_ in zip(an[:-1], an[1:]):
+        for i in range(k):
+            j = (i + 1) % k
+            m.face([A_[i], A_[j], B_[j], B_[i]], mat)
+    if fechar:
+        if perfil[0][0] > 0.005:
+            m.face(an[0][::-1], mat)
+        if perfil[-1][0] > 0.005:
+            m.face(an[-1], mat)
+
+
+def tubo(m, pts, r, mat, k=6):
+    """Tubo de secção poligonal ao longo de pts (para as volutas e a haste)."""
+    pts = [np.asarray(p, float) for p in pts]
+    aneis = []
+    for i, p in enumerate(pts):
+        d = unit(pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)])
+        a = unit(np.cross(d, [0, 0, 1]) if abs(d[2]) < 0.95 else np.cross(d, [1, 0, 0]))
+        b = np.cross(d, a)
+        aneis.append([tuple(p + r * (math.cos(2 * math.pi * j / k) * a + math.sin(2 * math.pi * j / k) * b)) for j in range(k)])
+    for A_, B_ in zip(aneis[:-1], aneis[1:]):
+        for j in range(k):
+            jj = (j + 1) % k
+            m.face([A_[j], A_[jj], B_[jj], B_[j]], mat)
+    m.face(aneis[0][::-1], mat)
+    m.face(aneis[-1], mat)
+
+
+def _urna(m, c, z0, esc, mat):
+    """Urna barroca de pé alto com tampa e bico (fotos 07 e 09), altura 1,4 m × esc."""
+    pf = [(0.20, 0.0), (0.20, 0.08), (0.12, 0.12), (0.09, 0.24), (0.16, 0.32), (0.27, 0.50), (0.28, 0.62), (0.22, 0.78),
+          (0.13, 0.88), (0.19, 0.93), (0.19, 0.99), (0.12, 1.05), (0.09, 1.15), (0.06, 1.28), (0.0, 1.40)]
+    torno(m, c, [(r * esc, z0 + z * esc) for r, z in pf], mat, k=10)
+
+
+def lapa_pe():
+    """Cota do pé do embasamento: o chão mais baixo à volta (por baixo dos prédios; o torreão desce até à rua)."""
+    ang = np.linspace(0, 2 * math.pi, 16, endpoint=False)
+    return float(np.min(cota(LC[0] + 5 * np.cos(ang), LC[1] + 5 * np.sin(ang)))) - 0.6
+
+
+def lapa():
+    m, mt = Malha(), Malha()   # peças de faces planas; peças torneadas (balaústres, urnas, cúpula, sinos), lisas
+    g, b, rb, sb, fe = li("lapa_granito"), li("lapa_base"), li("lapa_reboco"), li("sombra"), li("ferro")
+    z_pe = lapa_pe()
+    p0, p1, q0, q1, z_t = L_BASE0
+    P0, P1, Q0, Q1 = L_BASE1
+    # embasamento: prisma vertical até ao telhado vizinho e depois em talude até ao terraço (G19)
+    l_caixa(m, p0, p1, q0, q1, z_pe, z_t, b, fundo=True)
+    lo, hi = L_PL(p0, p1, q0, q1), L_PL(P0, P1, Q0, Q1)
+    for i in range(4):
+        j = (i + 1) % 4
+        m.face([(*lo[i], z_t), (*lo[j], z_t), (*hi[j], L_TER), (*hi[i], L_TER)], b)
+    m.face([(*x, L_TER) for x in hi], b)
+    # andar baixo: corpo de 4,6 m; reboco branco nas faces NE, NW e SE, granito na SW (rente ao embasamento)
+    for k in range(4):
+        o, n, t = _lface(k, L_H)
+        mat = b if k == 2 else rb
+        P = lambda s, z, d=0.0: _lp3(o, n, t, s, d, z)
+        if k == 2:
+            m.face([P(-L_H, L_TER - 0.2), P(L_H, L_TER - 0.2), P(L_H, L_C1[0]), P(-L_H, L_C1[0])], mat)
+            continue
+        # abertura quadrada de c. 0,55 × 0,75 m com fundo escuro (L10), ao centro
+        sa, sb_, za, zb = -0.28, 0.28, 206.35, 207.10
+        m.face([P(-L_H, L_TER), P(sa, L_TER), P(sa, L_C1[0]), P(-L_H, L_C1[0])], mat)
+        m.face([P(sb_, L_TER), P(L_H, L_TER), P(L_H, L_C1[0]), P(sb_, L_C1[0])], mat)
+        m.face([P(sa, L_TER), P(sb_, L_TER), P(sb_, za), P(sa, za)], mat)
+        m.face([P(sa, zb), P(sb_, zb), P(sb_, L_C1[0]), P(sa, L_C1[0])], mat)
+        for (s1_, z1_), (s2_, z2_) in (((sa, za), (sb_, za)), ((sb_, za), (sb_, zb)), ((sb_, zb), (sa, zb)), ((sa, zb), (sa, za))):
+            m.face([P(s1_, z1_), P(s2_, z2_), P(s2_, z2_, -0.18), P(s1_, z1_, -0.18)], g)
+        m.face([P(sa, za, -0.18), P(sb_, za, -0.18), P(sb_, zb, -0.18), P(sa, zb, -0.18)], sb)
+    # cornija 1 (projecta 0,3 m, cimalha; L11)
+    for h, za, zb in ((2.36, 207.40, 207.62), (2.46, 207.62, 207.90), (2.60, 207.90, 208.30)):
+        l_anel(m, h, za, zb, g)
+    # andar dos sinos: soco, painéis de reboco com a sineira, pilastras de cunhal, entablamento
+    zs0, zs1 = L_SINOS
+    l_anel(m, 2.34, zs0, zs0 + 0.50, g)
+    l_anel(m, 2.36, 212.55, zs1, g)
+    zv0, zarr, wv = 209.25, 211.30, 1.10           # sineira: 1,1 m de vão, 209,25 a 211,85 (2,6 m), arco de volta perfeita
+    for k in range(4):
+        l_vao_arco(m, k, 2.2, 0.0, wv, zv0, zarr, zs0 + 0.5, 212.55, -2.2, 2.2, 0.55, rb, sb, g)
+        l_moldura_arco(m, k, 2.2, 0.0, wv, zv0, zarr, 0.20, 0.06, g)
+        l_caixa_face(m, k, 2.2, -0.80, 0.80, 0.0, 0.11, zv0 - 0.20, zv0, g)            # peitoril
+        l_caixa_face(m, k, 2.2, -0.48, 0.48, 0.0, 0.07, zarr + 0.73, zarr + 0.93, g)   # fecho/friso sobre a arquivolta
+    for sp in (-1, 1):
+        for sq in (-1, 1):
+            pa, pb = sorted((sp * 1.62, sp * 2.32))
+            qa, qb = sorted((sq * 1.62, sq * 2.32))
+            l_caixa(m, pa, pb, qa, qb, zs0 + 0.5, 212.55, g)
+            pa, pb = sorted((sp * 1.56, sp * 2.37))
+            qa, qb = sorted((sq * 1.56, sq * 2.37))
+            l_caixa(m, pa, pb, qa, qb, zs0 + 0.5, zs0 + 0.78, g)         # plinto da pilastra
+            l_caixa(m, pa, pb, qa, qb, 212.30, 212.55, g)                # capitel
+    # sinos (L10): no vão NW com o fundo vermelho da foto 01, e nos vãos SE e SW (fotos 10 e 12); cada um pendurado de uma
+    # travessa de madeira entre as ombreiras
+    for k in (1, 2, 3):
+        o, n, t = _lface(k, 2.2)
+        cb = o - n * 0.30
+        torno(mt, cb, [(0.36, 209.95), (0.34, 210.02), (0.27, 210.18), (0.22, 210.40), (0.20, 210.55), (0.14, 210.64),
+                       (0.06, 210.70), (0.0, 210.72)], li("lapa_sino"), k=12)
+        l_caixa_face(m, k, 2.2, -0.56, 0.56, -0.36, -0.24, 210.70, 210.84, li("madeira"))
+        if k == 1:
+            P = lambda s, z, d: _lp3(o, n, t, s, d, z)
+            m.face([P(-0.55, zv0, -0.50), P(0.55, zv0, -0.50), P(0.55, 209.90, -0.50), P(-0.55, 209.90, -0.50)], li("lapa_vermelho"))
+    # cornija 2 (projecta 0,45 m; 5,5 m de lado) e volutas em S nos cunhais (G21, L11)
+    for h, za, zb in ((2.40, 213.10, 213.32), (2.50, 213.32, 213.60), (2.62, 213.60, 213.95), (2.75, 213.95, 214.30)):
+        l_anel(m, h, za, zb, g)
+    for sp in (-1, 1):
+        for sq in (-1, 1):
+            d = unit(E1 * sp + E2 * sq)
+            r0 = 2.62 * math.sqrt(2) - 0.15
+            pts = []
+            for i in range(9):
+                tt = i / 8
+                rr = r0 + 0.72 * tt
+                zz = 213.78 - 0.10 * math.sin(math.pi * tt) + 0.20 * max(0.0, tt - 0.6) / 0.4
+                pts.append((*(LC + d * rr), zz))
+            fim = np.array(pts[-1])
+            for i in range(1, 5):  # enrolamento da ponta
+                a_ = math.pi * i / 4
+                pts.append(tuple(fim + np.array([*(d * 0.10 * math.sin(a_)), 0.10 * (1 - math.cos(a_))])))
+            tubo(m, pts, 0.09, g)
+    # balaustrada (214,3-215,5): plintos nos cunhais e a meio de cada face, 2 vãos de 5 balaústres por face (L12)
+    hb = 2.50
+    for k in range(4):
+        o, n, t = _lface(k, hb)
+        for s0_, s1_ in ((-hb, hb),):
+            l_caixa_face(m, k, hb, s0_, s1_, -0.34, 0.0, 214.30, 214.48, g)      # base
+            l_caixa_face(m, k, hb, s0_, s1_, -0.38, 0.03, 215.30, L_BAL, g)      # corrimão
+        l_caixa_face(m, k, hb, -0.21, 0.21, -0.40, 0.04, 214.30, L_BAL + 0.02, g)  # plinto do meio
+        for lado in (-1, 1):
+            a0, a1 = (0.21, hb - 0.50) if lado > 0 else (-(hb - 0.50), -0.21)
+            for i in range(5):
+                s_ = a0 + (a1 - a0) * (i + 0.5) / 5
+                c_ = o + t * s_ - n * 0.17
+                torno(mt, c_, [(0.07, 214.48), (0.07, 214.55), (0.12, 214.70), (0.13, 214.82), (0.08, 215.02), (0.05, 215.12),
+                               (0.08, 215.20), (0.08, 215.30)], g, k=8)
+    for sp in (-1, 1):
+        for sq in (-1, 1):
+            pa, pb = sorted((sp * 2.04, sp * 2.56))
+            qa, qb = sorted((sq * 2.04, sq * 2.56))
+            l_caixa(m, pa, pb, qa, qb, 214.30, L_BAL + 0.02, g)
+            l_caixa(m, pa - 0.03, pb + 0.03, qa - 0.03, qb + 0.03, L_BAL + 0.02, L_BAL + 0.10, g)
+            _urna(mt, LP(sp * 2.30, sq * 2.30), L_BAL + 0.10, (L_URNA - L_BAL - 0.10) / 1.40, g)
+    # lanterna octogonal (2,9 m entre faces) com painéis de reboco de topo recortado nas 4 faces principais (G22, L13)
+    ap = 1.45
+    oc = lambda r: [LC + r / math.cos(math.pi / 8) * np.array([math.cos(_LA + math.pi / 8 + i * math.pi / 4),
+                                                                math.sin(_LA + math.pi / 8 + i * math.pi / 4)]) for i in range(8)]
+    m.prisma(oc(ap + 0.10), 214.30, 214.62, g, topo=True, fundo=True)
+    m.prisma(oc(ap), 214.62, 218.00, g, topo=False, fundo=False)
+    for r_, za, zb in ((ap + 0.08, 217.80, 218.00), (ap + 0.18, 218.00, 218.25), (ap + 0.28, 218.25, L_LANT)):
+        m.prisma(oc(r_), za, zb, g, topo=True, fundo=True)
+    lf = 2 * ap * math.tan(math.pi / 8)
+    for k in range(4):
+        o, n, t = _lface(k, ap)
+        P = lambda s, z, d=0.012: _lp3(o, n, t, s, d, z)
+        w2 = lf / 2 - 0.16
+        za, zb = 215.70, 217.20
+        pts = [(-w2, za), (w2, za), (w2, zb), (w2 * 0.55, zb + 0.10), (0.0, zb + 0.30), (-w2 * 0.55, zb + 0.10), (-w2, zb)]
+        m.face([P(s_, z_) for s_, z_ in pts[:3]] + [P(s_, z_) for s_, z_ in pts[3:]], rb)
+    for i in range(4):  # urnas pequenas nos cunhais da lanterna (L12, fotos 07 e 09): no terraço, sobre pedestal, ao pé das faces
+        d = np.array([math.cos(_LA + math.pi / 4 + i * math.pi / 2), math.sin(_LA + math.pi / 4 + i * math.pi / 2)])
+        c_ = LC + d * (ap + 0.32)
+        dn = np.array([-d[1], d[0]])
+        m.prisma([c_ + d * a_ + dn * b_ for a_, b_ in ((-0.17, -0.17), (0.17, -0.17), (0.17, 0.17), (-0.17, 0.17))], 214.30, 215.00, g,
+                 fundo=True)
+        _urna(mt, c_, 215.00, 0.78, g)
+    # cúpula de toros (4 anéis) e urna-pinha final; haste do pára-raios (L13)
+    pc = [(1.62, L_LANT), (1.62, 218.60), (1.52, 218.66), (1.45, 218.78), (1.50, 218.86), (1.40, 218.96), (1.22, 219.10),
+          (1.22, 219.20), (1.10, 219.28), (0.92, 219.42), (0.95, 219.50), (0.82, 219.58), (0.62, 219.70), (0.62, 219.77),
+          (0.46, 219.84), (0.30, L_CUP)]
+    torno(mt, LC, pc, g, k=8, ang0=_LA + math.pi / 8)
+    torno(mt, LC, [(0.30, L_CUP), (0.26, 219.98), (0.20, 220.05), (0.28, 220.25), (0.31, 220.42), (0.22, 220.58), (0.12, 220.66),
+                   (0.18, 220.72), (0.21, 220.85), (0.17, 220.98), (0.09, 221.10), (0.0, L_PONTA)], g, k=10)
+    tubo(m, [(*LC, L_PONTA - 0.10), (*LC, L_PONTA + 1.40)], 0.018, fe, k=5)
+    # escada de degraus em balanço na face SW, do telhado do prédio (199,8) ao cunhal W do terraço (L09)
+    z_e, nd = L_ESC
+    sub = (L_TER - z_e) / nd
+    for i in range(nd):
+        zt = z_e + sub * (i + 1)
+        pf_ = p0 + (P0 - p0) * min(max((zt - z_t) / (L_TER - z_t), 0), 1)
+        qc = -1.75 + i * 0.335
+        l_caixa(m, pf_ - 0.72, pf_ + 0.12, qc - 0.21, qc + 0.21, zt - 0.20, zt, g)
+    # nichos em arco nos cunhais W e S, virados para os terraços NW e SE (L09)
+    for sq in (1, -1):
+        qa, qb = sorted((sq * L_H, sq * Q1))
+        l_caixa(m, P0, P0 + 1.05, qa, qb, L_TER, 207.25, g)
+        cz = 207.25
+        k_ = 8
+        for i in range(k_):  # topo em meia cana (eixo ao longo de q)
+            a0, a1 = math.pi * i / k_, math.pi * (i + 1) / k_
+            pa0, pa1 = P0 + 0.525 - 0.525 * math.cos(a0), P0 + 0.525 - 0.525 * math.cos(a1)
+            za0, za1 = cz + 0.45 * math.sin(a0), cz + 0.45 * math.sin(a1)
+            m.face([(*LP(pa0, qa), za0), (*LP(pa1, qa), za1), (*LP(pa1, qb), za1), (*LP(pa0, qb), za0)], g)
+        for qq in (qa, qb):
+            m.face([(*LP(P0 + 0.525 - 0.525 * math.cos(math.pi * i / k_), qq), cz + 0.45 * math.sin(math.pi * i / k_)) for i in range(k_ + 1)], g)
+        # vão em arco recuado, virado para fora (normal sq · E2)
+        o = LP(P0 + 0.525, sq * Q1)
+        n = E2 * sq
+        t = np.array([-n[1], n[0]])
+        P = lambda s, z, d=0.005: (*(o + t * s + n * d), z)
+        r_ = 0.30
+        arc = [(r_ * math.cos(math.pi - math.pi * i / 8), 206.95 + r_ * math.sin(math.pi - math.pi * i / 8)) for i in range(9)]
+        m.face([P(-r_, 206.30), P(r_, 206.30)] + [P(s_, z_) for s_, z_ in arc[::-1]], sb)
+    # grade de ferro preta na borda dos terraços (NW, NE e SE) e bolas de pedra nos cunhais N e E (L10)
+    grades = [((P0 + 1.10, Q1 - 0.05), (P1 - 0.05, Q1 - 0.05)), ((P1 - 0.05, Q1 - 0.05), (P1 - 0.05, Q0 + 0.05)),
+              ((P1 - 0.05, Q0 + 0.05), (P0 + 1.10, Q0 + 0.05))]
+    for (pa, qa), (pb, qb) in grades:
+        A_, B_ = LP(pa, qa), LP(pb, qb)
+        L_ = float(np.linalg.norm(B_ - A_))
+        e_ = (B_ - A_) / L_
+        nn = np.array([-e_[1], e_[0]])
+        for zz0, zz1 in ((L_TER + 0.08, L_TER + 0.12), (L_TER + 1.00, L_TER + 1.05)):
+            m.prisma([A_ - nn * 0.02, B_ - nn * 0.02, B_ + nn * 0.02, A_ + nn * 0.02], zz0, zz1, fe, fundo=True)
+        for i in range(int(L_ / 0.13) + 1):
+            c_ = A_ + e_ * min(i * 0.13, L_)
+            m.prisma([c_ + np.array(v) for v in ((-0.012, -0.012), (0.012, -0.012), (0.012, 0.012), (-0.012, 0.012))],
+                     L_TER, L_TER + 1.05, fe, topo=True, fundo=False)
+    for pq in ((P1 - 0.25, Q1 - 0.25), (P1 - 0.25, Q0 + 0.25)):
+        c_ = LP(*pq)
+        l_caixa(m, pq[0] - 0.22, pq[0] + 0.22, pq[1] - 0.22, pq[1] + 0.22, L_TER, L_TER + 0.40, g)
+        torno(mt, c_, [(0.0, L_TER + 0.40), (0.14, L_TER + 0.42), (0.24, L_TER + 0.55), (0.27, L_TER + 0.68), (0.24, L_TER + 0.82),
+                       (0.14, L_TER + 0.93), (0.0, L_TER + 0.96)], g, k=10)
+    obs = [m.objeto("lapa", "lapa", MAT_L, GRUPOS["Envolvente"], uv=LTEX),
+           mt.objeto("lapa_torneados", "lapa", MAT_L, GRUPOS["Envolvente"], uv=LTEX, liso=True)]
+    MEDIDAS["lapa"] = {"centro": [float(LC[0]), float(LC[1])], "rotacao": 33.0, "pe": round(z_pe, 2), "ponta": L_PONTA,
+                       "andar_sinos": 2 * L_H, "cornija2": 5.5, "embasamento_telhado": [round(p1 - p0, 2), round(q1 - q0, 2)]}
+    return obs
+
+
 # ---------------------------------------------------------------- construção
 
 print("terreno…")
@@ -2003,6 +2562,7 @@ padrao()
 inscricoes()
 print("envolvente…")
 construir_envolvente(CASAS)
+lapa()
 construir_arvores(CASAS)
 
 # medidas de conferência: o topo da nuvem de pontos dentro da torre

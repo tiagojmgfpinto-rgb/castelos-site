@@ -10,7 +10,27 @@
    "area_m2": 4197.0
   }
  },
+ "telhado": {
+  "faces": 2792,
+  "passo_canudo": 0.2,
+  "relevo_max": 0.06
+ },
  "casas": 11,
+ "lapa": {
+  "centro": [
+   9.45,
+   21.08
+  ],
+  "rotacao": 33.0,
+  "pe": 190.71,
+  "ponta": 221.2,
+  "andar_sinos": 4.6,
+  "cornija2": 5.5,
+  "embasamento_telhado": [
+   6.8,
+   7.2
+  ]
+ },
  "arvore_copa": {
   "centro_uv": [
    -3.9,
@@ -105,19 +125,6 @@
     1.5
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
-  },
-  "roof_09": {
-   "titulo": "Roof 09",
-   "autores": [
-    "Rob Tuytel"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/roof_09",
-   "metros": [
-    4.0,
-    4.0
-   ],
-   "uso": "telha de canudo velha (telhados dos monumentos)"
   }
  }
 }
