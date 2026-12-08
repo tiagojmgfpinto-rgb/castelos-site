@@ -550,7 +550,9 @@ def escada_metalica():
         s_ = s_pe + (s_top - s_pe) * (j + 0.5) / 5
         z_ = z_pe + (z_top - z_pe) * (j + 0.5) / 5 + 0.95
         m.barra(f.p(s_, -0.03, z_), f.p(s_, 0.08, z_), 0.015, 0, k=4)
-    m.barra(f.p(s_pe, 0.08, z_pe - 0.3), f.p(s_pe, 0.08, z_pe + 0.95), 0.02, 0, k=5)
+    # pilaretes de chapa no pé da escada, do chão ao corrimão, onde os corrimãos e as travessas começam
+    for d_, zt_ in ((d1, z_pe + 1.06), (0.08, z_pe + 1.0)):
+        m.caixa_face(f, s_pe - 0.05, s_pe + 0.05, d_ - 0.05, d_ + 0.05, cota(*f.xy(s_pe, d_)) - 0.05, zt_, 0)
     m.objeto("escada_metalica", "porta_torre", GRUPOS["Torre"], uv=None)
 
 
