@@ -23,6 +23,10 @@ O que se modela, e de onde vem:
   volta perfeita com duas arquivoltas, impostas e as mísulas dos matacães), e a Porta da Rua do Carvalho;
 - as casas à volta em volumes simples de um só cinzento, as ruas, o relvado e as lajes de granito do recinto,
   e as árvores do LiDAR (nenhuma sobre o monumento).
+Refeita com o sistema das maquetas (versão 1.0, volta 1, dez. 2026; refs/melgaco/condicoes.json): cachorrada de
+quatro fiadas mais alta e parapeito de 1 m, merlões de 0,5 m de espessura com os de cunhal em L, seteiras e rasgo
+vertical das fotos, portas da traição abertas, escada norte em V, barbacã com o muro das câmaras curvo e o matacão do
+pano E da cerca.
 Coordenadas da cena: x para este, y para norte (PT-TM06 menos a origem), z = altitude, em metros (1:1).
 O glTF converte para y para cima (-z é o norte no visor).
 """
@@ -92,8 +96,12 @@ A = 4.40                 # meia largura do corpo da torre (8,8 m entre faces; o 
 SAL = 0.40               # saliência do parapeito sobre a cachorrada (LiDAR: topo de 9,6 × 9,5 m)
 CHAO_T = {"NNO": 191.1, "OSO": 190.3, "ENE": 190.5, "SSE": 190.2}  # chão junto a cada face (LiDAR)
 Z_SOCO = 191.40          # topo do soco saliente (fotografia de baixo da face SSE)
-Z_MISULA = 205.85        # pé da cachorrada (três fiadas de mísulas; fotografia)
-Z_PAR = 207.00           # fundo do parapeito saliente, por cima das mísulas
+# 1.0 (volta 1): a cachorrada sobe 0,55-0,65 m. Nas fotos 04, 09 e 23 o parapeito tem c. 1,0 m (e não 1,55) e as
+# mísulas c. 1,05 m, de quatro fiadas boleadas; o pé das mísulas reprojetado na foto 09 com a câmara da V04 dá
+# 206,6 m. O fundo do parapeito fica à cota do adarve de dentro (207,55).
+Z_MISULA = 206.50        # pé da cachorrada (quatro fiadas de mísulas; fotos 09, 23)
+N_FIADAS = 4             # fiadas de cada mísula (fotos 09 e 23: quatro, boleadas)
+Z_PAR = 207.55           # fundo do parapeito saliente, por cima das mísulas
 Z_AMEIA = 208.55         # soleira das ameias (LiDAR)
 Z_ADARVE_T = 207.55      # chão do adarve da torre, por dentro do parapeito
 Z_BEIRAL = 207.70        # beiral do telhado de quatro águas (LiDAR)
@@ -355,19 +363,30 @@ MAT_T = ["cantaria_torre", "cantaria_lisa", "sombra", "madeira", "ferro", "telha
 # NNO: a porta alta em arco de volta perfeita, ao cimo da escada metálica (patamar do LiDAR a 195,6 m, de u -1,3
 # a 0,2; fotografia do recinto a olhar para SSE); por cima, uma fresta (estimativa).
 PORTA_S, PORTA_W, PORTA_Z, PORTA_ALT = -0.55, 1.00, 195.75, 2.20
+# 1.0 (volta 1, condição G05): sem a fresta por cima da porta (nenhuma foto a mostra); na NNO uma seteira 2,4 m à
+# esquerda da porta, vista de fora, quase à altura da soleira (foto 01, a 82 px/m); na SSE o rasgo vertical
+# contínuo e uma seteira à esquerda dele (foto 09, reprojetados no plano da face com a câmara da V04: rasgo em
+# s = -0,85 de 197,4 a 206,6 m, seteira em s = -0,33 de 201,5 a 202,4 m); na ENE e na OSO uma seteira a c. 2/3
+# da altura.
+RASGO_SSE = (-0.85, 0.07, 197.40, Z_MISULA - 0.05)   # s, largura, de, até
 VAOS = {
     "NNO": [(PORTA_S - PORTA_W / 2, PORTA_S + PORTA_W / 2, PORTA_Z, PORTA_Z + PORTA_ALT, True),
-            (PORTA_S - 0.05, PORTA_S + 0.05, 201.6, 202.6, False)],
-    # SSE: duas seteiras, uma alta a meio e outra a meia altura, um pouco a poente (fotografia de baixo)
-    "SSE": [(-0.05, 0.05, 203.0, 204.0, False), (0.85, 0.95, 199.8, 200.8, False)],
-    # OSO e ENE: uma seteira alta em cada (fotografias de longe; estimativa)
-    "OSO": [(-0.05, 0.05, 204.0, 205.0, False)],
-    "ENE": [(-0.05, 0.05, 201.0, 202.0, False)],
+            (1.80, 1.90, 195.95, 196.75, False)],
+    "SSE": [(-0.38, -0.28, 201.50, 202.40, False),
+            (RASGO_SSE[0] - RASGO_SSE[1] / 2, RASGO_SSE[0] + RASGO_SSE[1] / 2, RASGO_SSE[2], RASGO_SSE[3], False)],
+    "OSO": [(-0.05, 0.05, 202.10, 203.00, False)],
+    "ENE": [(-0.05, 0.05, 202.10, 203.00, False)],
 }
 # merlões: sete por face, contando os dos cunhais (revisão do perito, contados nas fotos c29, m09, m02, m03 e c42):
 # os dos cunhais com 0,95 m por face, em L, e c. 0,3 m mais altos; cinco intermédios de 0,75 m com seis ameias
 # de c. 0,66 m (9,6 m de parapeito).
 MERLOES = [(c - 0.375, c + 0.375) for c in np.arange(-2, 3) * 1.408]
+# merlões de cunhal em L (condição G02; fotos 23, 25): dois braços de 0,95 m ao longo de cada face, 0,60 m de
+# espessura, com o canto mais alto
+# 1.0: merlões de 0,50 m de espessura sobre a metade de fora do parapeito (fotos 24 e 25, por dentro); com os
+# 0,80 m da 0.5 a capa piramidal não se via de baixo (foto 23: ponta alta bem à vista)
+ESP_MERLAO = 0.50
+L_BRACO, L_ESP = 0.95, ESP_MERLAO
 Z_MERLAO, Z_PONTA = 209.30, 210.05          # intermédios (remate de c. 0,75 m: a foto 'Castle of Melgaco 06' mostra-o tão alto como largo)
 Z_MERLAO_C, Z_PONTA_C = 209.45, 210.30      # cunhais (LiDAR: pontas até 210,3)
 # mísulas: dez por face entre os cunhais, a c. 0,8 m de entre-eixo, mais a do cunhal (mesmas fotos)
@@ -413,18 +432,17 @@ def torre():
             misula(mc, f, s_)
         # merlões do meio, com remate piramidal
         for a_, b_ in MERLOES:
-            merlao(mc, f, a_, b_, SAL, SAL - ESP_PAR)
+            merlao(mc, f, a_, b_, SAL, SAL - ESP_MERLAO)
     # cunhais: mísula de canto (em diagonal), fundo do parapeito e merlão do cunhal (0,95 × 0,95 m)
     for su in (-1, 1):
         for sv in (-1, 1):
-            for k in range(3):
-                z0, z1 = Z_MISULA + 0.383 * k + 0.01, Z_MISULA + 0.383 * (k + 1) - 0.01
-                s = 0.12 + (SAL - 0.12) * k / 2
+            alt_f = (Z_PAR - Z_MISULA) / N_FIADAS
+            for k in range(N_FIADAS):
+                z0, z1 = Z_MISULA + alt_f * k + 0.01, Z_MISULA + alt_f * (k + 1) - 0.01
+                s = 0.12 + (SAL - 0.12) * k / (N_FIADAS - 1)
                 mc.caixa_uv(*sorted((su * (A - 0.25), su * (A + s))), *sorted((sv * (A - 0.25), sv * (A + s))), z0, z1, "cantaria_torre", fundo=True)
             mc.caixa_uv(*sorted((su * A, su * R)), *sorted((sv * A, sv * R)), Z_PAR - 0.01, Z_PAR + 0.01, "cantaria_torre", fundo=True)
-            q = [W(su * R, sv * R), W(su * (R - 0.95), sv * R), W(su * (R - 0.95), sv * (R - 0.95)), W(su * R, sv * (R - 0.95))]
-            mc.prisma(q, Z_AMEIA, Z_MERLAO_C, "cantaria_torre", topo=False)
-            mc.piramide(q, Z_MERLAO_C, Z_PONTA_C, "cantaria_torre")
+            merlao_cunhal(mc, su, sv, R)
     # adarve e telhado de quatro águas por dentro do parapeito (LiDAR: beiral 207,7, cume 208,9)
     ri = R - ESP_PAR
     m.caixa_uv(-ri, ri, -ri, ri, Z_ADARVE_T - 0.2, Z_ADARVE_T, "cantaria_lisa", topo=True)
@@ -436,12 +454,31 @@ def torre():
     mp.objeto("porta_torre", "porta_torre", GRUPOS["Torre"], uv=2.0, vcor=patine_torre)
 
 
+def merlao_cunhal(m, su, sv, R):
+    """Merlão de cunhal em L: o quadrado do canto (mais alto, com a ponta a Z_PONTA_C) e um braço ao longo de cada
+    face (com a altura e a ponta dos intermédios), cada peça com o seu remate piramidal."""
+    e, b = L_ESP, L_BRACO
+    def caixa(u0, u1, v0, v1, zt, zp):
+        q = [W(u0, v0), W(u1, v0), W(u1, v1), W(u0, v1)]
+        if (u1 - u0) * (v1 - v0) < 0:
+            q = q[::-1]
+        m.prisma(q, Z_AMEIA, zt, "cantaria_torre", topo=False)
+        m.piramide(q, zt, zp, "cantaria_torre")
+    # canto
+    caixa(su * R, su * (R - e), sv * R, sv * (R - e), Z_MERLAO_C, Z_PONTA_C)
+    # braço ao longo da face u = su·R (de v = sv·(R - e) a sv·(R - b))
+    caixa(su * R, su * (R - e), sv * (R - e), sv * (R - b), Z_MERLAO, Z_PONTA)
+    # braço ao longo da face v = sv·R
+    caixa(su * (R - e), su * (R - b), sv * R, sv * (R - e), Z_MERLAO, Z_PONTA)
+
+
 def misula(m, f, s, larg=0.36):
-    """Mísula de três fiadas por baixo do parapeito, cada uma mais saliente que a de baixo (0,13 / 0,27 / 0,40 m)."""
-    alt = (Z_PAR - Z_MISULA) / 3
-    for k in range(3):
+    """Mísula de quatro fiadas boleadas por baixo do parapeito, cada uma mais saliente que a de baixo (0,13 a
+    0,40 m; fotos 09 e 23)."""
+    alt = (Z_PAR - Z_MISULA) / N_FIADAS
+    for k in range(N_FIADAS):
         z0, z1 = Z_MISULA + alt * k + 0.01, Z_MISULA + alt * (k + 1) - 0.01
-        sal = 0.13 + (SAL - 0.13) * k / 2
+        sal = 0.13 + (SAL - 0.13) * k / (N_FIADAS - 1)
         pts = [f.xy(s - larg / 2, -0.02)]
         for a in np.linspace(math.pi, 0, 7):
             pts.append(f.xy(s + larg / 2 * math.cos(a), sal - 0.10 + 0.10 * math.sin(a)))
@@ -580,7 +617,8 @@ ENTRADA = (184.1, 186.9)
 POSTIGOS = {"ne": (53.5, 50.8, 56.2), "n": (3.6, 1.4, 5.8)}
 # vão (largura, altura ao fecho), aduelas da face de dentro e folha de madeira: recuo a partir da face de dentro e
 # abertura em graus (a norte aberta para fora, encostada à parede da passagem; a nordeste fechada)
-POSTIGO_VAO = {"ne": (1.20, 2.30, 13, 0.4, 0), "n": (1.20, 2.10, 12, 0.3, 90)}
+# 1.0 (volta 1, condição G07): as duas abertas, com a folha encostada à parede da passagem
+POSTIGO_VAO = {"ne": (1.20, 2.30, 13, 0.4, 90), "n": (1.20, 2.10, 12, 0.3, 90)}
 
 
 def cerca():
@@ -688,7 +726,9 @@ def postigos():
 # escadas em V encostadas à face de dentro: pé no meio, dois lanços a subir para os lados até ao adarve (LiDAR)
 ESCADAS_V = [
     ("ne", 53.5, 39.0, 71.0),
-    ("n", 346.5, 337.0, None),  # um só lanço, a descer até à cisterna (Commons "Castle of Melgaco 09")
+    # 1.0 (volta 1): a norte também em V, com dois lanços (fotos 35, 36, 38 e 46; o LiDAR já dava degraus de az
+    # 336,5 a 343,5 e de 349,5 a 357,5); a 0.5 tinha só o lanço de poente
+    ("n", 346.5, 337.0, 357.0),
 ]
 
 
@@ -808,36 +848,75 @@ def cisterna():
 BARB_O = [(-10.6, -28.4), (-5.6, -28.4), (-5.5, -32.6), (-10.6, -32.6)]
 BARB_S = [(-10.8, -32.6), (1.2, -32.6), (1.3, -34.8), (-10.8, -34.8)]  # a sul encosta-se uma casa (fotografia do alto da torre)
 Z_BARB = 190.85
-ARCADAS = [(-4.35, 1.30, 2.05), (-2.25, 1.30, 2.05)]  # centro (x), largura e altura das duas arcadas (foto de cima)
+# 1.0 (volta 1, condição G09): barbacã em U com o muro de dentro curvo. Nas fotos 43, 47, 48 e na m05 do Tiago as
+# duas câmaras abobadadas abrem-se num muro que dá a volta ao canto sudoeste do pátio, em duas faces com ângulo
+# entre elas (foto 43); a 0.5 tinha um muro reto. A planta de fora fica a do LiDAR (BARB_O + BARB_S); a face de
+# dentro passa a esta linha quebrada, de norte (junto à cerca) para nascente, com uma câmara a meio de cada face
+# curva.
+BARB_DENTRO = [(-5.6, -28.4), (-5.6, -29.9), (-3.7, -32.3), (-0.7, -32.85), (1.25, -32.6)]
+# índice da face: largura, altura ao fecho, fundo, posição do eixo ao longo da face (fração); as duas câmaras ficam
+# perto do ângulo entre as faces, com um pilar de c. 0,5 m (foto 43)
+BARB_CAMARAS = {1: (1.30, 2.05, 1.40, 0.65), 2: (1.30, 2.05, 1.40, 0.28)}
 
 
 def barbaca():
     m = Malha(["muro", "muro_topo", "intradorso", "calcada", "sombra"])
-    for pl in (BARB_O, BARB_S):
-        p = shapely.Polygon(pl)
-        b = np.array(p.exterior.coords)[:-1]
-        if not p.exterior.is_ccw:
-            b = b[::-1]
-        zb = float(min(cota(*q) for q in b)) - 0.5
-        if pl is BARB_S:
-            # a face norte (do pátio) leva as duas arcadas: faz-se à parte
-            x0, x1, y_n, y_s = -10.8, 1.25, -32.6, -34.8
-            f = Plano((0.0, y_n), (-1.0, 0.0), (0.0, 1.0))  # s = -x, normal para norte (para o pátio)
-            vaos = [(-(xc + w / 2), -(xc - w / 2), 187.70, 187.70 + h, True) for xc, w, h in ARCADAS]
-            parede(m, f, -x1, -x0, zb, Z_BARB, vaos, "muro")
-            for xc, w, h in ARCADAS:
-                vao(m, f, -xc, w, 187.70, 187.70 + h, 1.1, True, "intradorso", "sombra")
-                aduelas(m, f, -xc, w, 187.70, 187.70 + h, 0.32, 0.03, n=9, mat="muro", ombreiras=False)
-            # resto do muro como um prisma (base anti-horária) sem a face norte, que é a das arcadas
-            q = [(x0, y_s), (x1, y_s), (x1, y_n), (x0, y_n)]
-            for k_ in (0, 1, 3):
-                pa_, pb_ = q[k_], q[(k_ + 1) % 4]
-                m.face([(*pa_, zb), (*pb_, zb), (*pb_, Z_BARB), (*pa_, Z_BARB)], "muro")
-            m.face([(*p_, Z_BARB) for p_ in q], "muro_topo")
+    # planta: de fora a do LiDAR, de dentro a linha quebrada (polígono anti-horário)
+    fora = [(-10.8, -34.8), (1.3, -34.8)]
+    dentro = BARB_DENTRO[::-1]                     # de nascente para norte
+    topo_o = [(-10.6, -28.4), (-10.6, -32.6), (-10.8, -32.6)]
+    pol = fora + dentro + topo_o
+    zb = float(min(cota(*q) for q in pol)) - 0.5
+    z_patio = 187.70
+    n = len(pol)
+    i_dentro = {len(fora) + k: k for k in range(len(dentro) - 1)}  # aresta do polígono -> aresta da linha de dentro
+    for i in range(n):
+        pa, pb = np.asarray(pol[i], float), np.asarray(pol[(i + 1) % n], float)
+        k = i_dentro.get(i)
+        # índice da face na linha BARB_DENTRO (de norte para nascente)
+        kf = None if k is None else len(BARB_DENTRO) - 2 - k
+        if kf in BARB_CAMARAS:
+            w, h, fundo, fr = BARB_CAMARAS[kf]
+            t = pb - pa
+            L = float(np.linalg.norm(t))
+            nrm = np.array([t[1], -t[0]]) / L          # à direita do sentido anti-horário: para o pátio
+            f = Plano(pa, t, nrm)
+            sc = L * (1 - fr)                          # a fração conta-se no sentido de BARB_DENTRO
+            vaos = [(sc - w / 2, sc + w / 2, z_patio, z_patio + h, True)]
+            parede(m, f, 0.0, L, zb, Z_BARB, vaos, "muro")
+            vao(m, f, sc, w, z_patio, z_patio + h, fundo, True, "intradorso", "intradorso")
+            # seteira ao fundo da câmara (fotos 43-45): fresta escura no fundo
+            m.face([f.p(sc - 0.06, -fundo + 0.01, z_patio + 0.6), f.p(sc + 0.06, -fundo + 0.01, z_patio + 0.6),
+                    f.p(sc + 0.06, -fundo + 0.01, z_patio + 1.5), f.p(sc - 0.06, -fundo + 0.01, z_patio + 1.5)], "sombra")
+            aduelas(m, f, sc, w, z_patio, z_patio + h, 0.32, 0.03, n=9, mat="muro", ombreiras=False)
         else:
-            m.prisma(b, zb, Z_BARB, "muro", mat_topo="muro_topo")
-    MEDIDAS["barbaca"] = {"topo": Z_BARB, "patio": round(float(cota(-2.5, -31.0)), 2), "entrada": round(float(cota(-3.0, -26.5)), 2)}
+            m.face([(*pa, zb), (*pb, zb), (*pb, Z_BARB), (*pa, Z_BARB)], "muro")
+    m.face([(*q, Z_BARB) for q in pol], "muro_topo")
+    MEDIDAS["barbaca"] = {"topo": Z_BARB, "patio": round(float(cota(-2.5, -31.0)), 2), "entrada": round(float(cota(-3.0, -26.5)), 2),
+                          "camaras": [list(BARB_CAMARAS[k][:3]) for k in sorted(BARB_CAMARAS)]}
     m.objeto("barbaca", "porta_castelo", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
+
+
+# matacão do pano E da cerca (condição G08): cinco mísulas de duas fiadas no alto da face de fora, como as da Porta
+# de Baixo (fotos 60, 64, 65 e drone 03); azimute 86° (reprojetado na drone 03 com a câmara da V01: x 555-612 px)
+MATACAO_E = 86.0
+
+
+def matacao_cerca():
+    m = Malha(["muro", "muro_topo"])
+    az = MATACAO_E
+    po = pt_cerca(az, rout_az(az))
+    nrm = unit(po - pt_cerca(az, rin_az(az)))
+    f = Plano(po, np.array([nrm[1], -nrm[0]]), nrm)
+    zt = adarve_az(az)
+    for k in range(5):
+        sc = -1.0 + 0.5 * k
+        # na drone 03 as mísulas ficam logo abaixo do topo do pano (de cima vê-se o adarve por trás); de baixo (fotos
+        # 60, 64) parecem subir acima dele porque saem c. 0,8 m para fora
+        for z0, z1, sal in ((zt - 0.95, zt - 0.45, 0.40), (zt - 0.45, zt - 0.05, 0.80)):
+            m.caixa_face(f, sc - 0.15, sc + 0.15, -0.3, sal, z0, z1, "muro", fundo=True)
+    MEDIDAS["matacao_cerca"] = {"az": az, "topo": round(zt - 0.05, 2), "misulas": 5}
+    m.objeto("matacao_cerca", "cerca", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
 
 
 # ---------------------------------------------------------------- muralha da vila
@@ -1222,6 +1301,7 @@ escadas()
 torres_cerca()
 cisterna()
 barbaca()
+matacao_cerca()
 print("muralha…")
 muralha()
 PC_C, PC_Z = porta_carvalho()

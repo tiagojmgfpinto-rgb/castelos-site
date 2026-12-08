@@ -64,6 +64,11 @@
   "topo": 196.46,
   "degraus": 21
  },
+ "escada_n_357": {
+  "pe": 190.57,
+  "topo": 196.09,
+  "degraus": 20
+ },
  "torre_se": {
   "topo": 196.3,
   "parapeito": 197.3,
@@ -72,7 +77,24 @@
  "barbaca": {
   "topo": 190.85,
   "patio": 187.67,
-  "entrada": 187.9
+  "entrada": 187.9,
+  "camaras": [
+   [
+    1.3,
+    2.05,
+    1.4
+   ],
+   [
+    1.3,
+    2.05,
+    1.4
+   ]
+  ]
+ },
+ "matacao_cerca": {
+  "az": 86.0,
+  "topo": 195.79,
+  "misulas": 5
  },
  "muralha": {
   "topo_inicio": 194.48,
