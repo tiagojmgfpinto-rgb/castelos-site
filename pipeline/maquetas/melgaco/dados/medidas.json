@@ -2,37 +2,38 @@
  "chao": {
   "calcada": {
    "area_m2": 8290.1,
-   "triangulos": 13357
+   "triangulos": 16145
   },
   "lajeado": {
    "area_m2": 49.8,
-   "triangulos": 103
+   "triangulos": 105
   },
   "rocha": {
    "area_m2": 288.6,
-   "triangulos": 966
+   "triangulos": 939
   },
   "relva": {
    "area_m2": 2038.3,
-   "triangulos": 2123
+   "triangulos": 1813
   },
   "erva": {
    "area_m2": 596.2,
-   "triangulos": 2149
+   "triangulos": 1588
   },
   "mato": {
    "area_m2": 2324.9,
-   "triangulos": 4519
+   "triangulos": 3826
   }
  },
  "terreno": {
-  "vertices": 14843,
-  "triangulos": 23217
+  "vertices": 14977,
+  "triangulos": 24416
  },
+ "buracos_andaime": 40,
  "postigo_ne": {
   "az": 53.5,
   "chao_dentro": 189.69,
-  "chao_fora": 188.12,
+  "chao_fora": 188.13,
   "vao": [
    1.2,
    2.3
@@ -41,8 +42,8 @@
  },
  "postigo_n": {
   "az": 3.6,
-  "chao_dentro": 190.34,
-  "chao_fora": 189.11,
+  "chao_dentro": 190.38,
+  "chao_fora": 189.16,
   "vao": [
    1.2,
    2.1
@@ -60,29 +61,60 @@
   "degraus": 22
  },
  "escada_n_337": {
-  "pe": 190.57,
+  "pe": 190.58,
   "topo": 196.46,
   "degraus": 21
+ },
+ "escada_n_357": {
+  "pe": 190.58,
+  "topo": 196.09,
+  "degraus": 20
  },
  "torre_se": {
   "topo": 196.3,
   "parapeito": 197.3,
   "chao_fora": 188.01
  },
+ "cisterna": {
+  "mureta": [
+   0.4,
+   0.35
+  ],
+  "topo": 192.15
+ },
  "barbaca": {
   "topo": 190.85,
-  "patio": 187.67,
-  "entrada": 187.9
+  "nucleo": 190.3,
+  "patio": 187.68,
+  "entrada": 187.93,
+  "camaras": [
+   [
+    1.3,
+    2.05,
+    1.4
+   ],
+   [
+    1.3,
+    2.05,
+    1.4
+   ]
+  ],
+  "braco_nascente_esp": 1.3
+ },
+ "matacao_cerca": {
+  "az": 86.0,
+  "topo": 195.79,
+  "misulas": 5
  },
  "muralha": {
-  "topo_inicio": 194.48,
-  "topo_fim": 184.44,
+  "topo_inicio": 186.3,
+  "topo_fim": 183.3,
   "comprimento": 100.0
  },
  "porta_carvalho": {
   "chao_fora": 185.0,
   "chao_dentro": 185.18,
-  "topo": 189.99,
+  "topo": 186.3,
   "centro": [
    -48.7,
    30.7
@@ -102,10 +134,10 @@
   "altura_fora": 7.0
  },
  "casas": {
-  "total": 38,
-  "osm": 22
+  "total": 50,
+  "osm": 28
  },
- "arvores": 22,
+ "arvores": 18,
  "torre": {
   "ponto_mais_alto": 209.59,
   "planta_corpo": 8.8,
@@ -117,7 +149,7 @@
    "SSE": 190.2
   },
   "altura_ate_ameias_sse": 18.35,
-  "altura_ate_pontas_sse": 19.85,
+  "altura_ate_pontas_sse": 19.61,
   "azimute_faces": [
    63.3,
    153.3
@@ -126,9 +158,11 @@
  "cerca": {
   "adarve_norte": 196.13,
   "adarve_sul": 192.23,
-  "diametro_ns": 60.6,
+  "diametro_ns": 60.5,
   "diametro_eo": 49.5,
-  "recinto_m2": 1888
+  "recinto_m2": 1873,
+  "viragem_max_dentro": 4.5,
+  "viragem_max_fora": 4.49
  },
  "ancoras": {
   "torre": [
@@ -149,7 +183,7 @@
   "cerca": [
    -25.6,
    196.0,
-   -13.4
+   -13.3
   ],
   "escadas": [
    16.2,
@@ -173,7 +207,7 @@
   ],
   "muralha": [
    -68.6,
-   191.1,
+   188.3,
    -32.4
   ],
   "porta_baixo": [
@@ -183,7 +217,7 @@
   ],
   "porta_carvalho": [
    -48.7,
-   191.8,
+   188.1,
    -30.7
   ]
  },
