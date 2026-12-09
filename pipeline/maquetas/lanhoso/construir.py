@@ -473,8 +473,7 @@ material("tabuado", (0.52, 0.48, 0.42), 0.85)         # adarve da torre (fotogra
 material("ferro", (0.25, 0.25, 0.26), 0.5)            # ferro pintado escuro, sem ser preto (G16)
 material("vidro", (0.20, 0.23, 0.25), 0.2)
 material("imagem", (0.80, 0.78, 0.72), 0.6)           # imagem de Nossa Senhora no nicho
-material("bandeira_verde", (0.0, 0.40, 0.18), 0.8)
-material("bandeira_vermelha", (0.80, 0.08, 0.10), 0.8)
+material("bandeira", (1, 1, 1), 0.8, None, vcor=True)   # verde e vermelho por cor de vértice (volta 2)
 TEX, ALT = textura_foto("roof_09", n=512, metros=2.0, cor=(0.5, 0.5, 0.5), metros_foto=2.0, saturacao=0.3, variacao=0.06)
 # telhado da torre: telha castanho-avermelhada (M04 #A4817A, drone); santuário: telha laranja (M05 #D0A48E)
 material("telha_torre", (1, 1, 1), 0.8, imagem("telha_torre", np.clip(TEX * np.array([1.22, 0.81, 0.71]), 0, 1)), normal=imagem("telha_n", normais(ALT, 2.0)), forca=0.6)
@@ -627,8 +626,12 @@ def torre():
         painel(m, f, [(-meia, z0), (meia, z0), (meia, Z_SILL), (-meia, Z_SILL)], furos, 0)
         for tipo, s, w, za, h, c in extra:
             prof = 0.9 if tipo == "porta" else 0.7
-            tunel(m, f, c, 0.0, -prof, "aduelas" if tipo != "seteira" else "intradorso")
-            painel(m, f, c, (), "sombra", d=-prof)
+            tunel(m, f, c, 0.0, -prof - 0.01, "aduelas" if tipo != "seteira" else "intradorso")
+            # volta 2 de 2026 (técnico): o fundo escuro (outro nó do GLB) tinha os cantos sobre as arestas do
+            # peitoril do vão e o tecnico.py dava-o às vezes "a flutuar" (a seteira por cima da porta alta, 1,28 m);
+            # agora fica 3 mm para dentro do contorno, assente no peitoril, que passa 1 cm para lá dele
+            c_f = shapely.Polygon(c).buffer(-0.003, join_style="mitre")
+            painel(m, f, [tuple(q) for q in np.array(c_f.exterior.coords)[:-1]], (), "sombra", d=-prof)
             if tipo == "porta":
                 # grade de ferro a 0,15 m da face (foto 17): varões verticais e duas travessas
                 for sv in np.arange(s - w / 2 + 0.12, s + w / 2 - 0.05, 0.12):
@@ -659,18 +662,19 @@ def torre():
             m.caixa_face(f, sc_ - 0.50, sc_ + 0.50, 0.0, 0.025, 389.97, 390.66, 11)       # pedra do brasão
             esc_o = escudo(0.275, z1_, 0.36)
             esc_i = escudo(0.235, z1_ - 0.04, 0.32)
-            painel(m, f, esc_o, [esc_i[::-1]], 11, d=0.065)                                # orla saliente
-            tunel(m, f, esc_o[::-1], 0.025, 0.065, 11)
-            painel(m, f, esc_i, (), 14, d=0.04)                                           # campo rebaixado
-            tunel(m, f, esc_i, 0.04, 0.065, 14)
+            painel(m, f, esc_o, [esc_i[::-1]], 11, d=0.075)                                # orla saliente
+            tunel(m, f, esc_o[::-1], 0.025, 0.075, 11)
+            painel(m, f, esc_i, (), 14, d=0.05)                                           # campo rebaixado
+            tunel(m, f, esc_i, 0.05, 0.075, 14)
+            # (as peças em relevo começam dentro da que têm atrás: sem faces coplanares, que piscam)
             for ds_, dz_ in ((0, 0), (0, 0.125), (0, -0.125), (-0.11, 0), (0.11, 0)):     # as cinco quinas
                 zc_ = 390.36 + dz_
-                m.caixa_face(f, sc_ + ds_ - 0.042, sc_ + ds_ + 0.042, 0.04, 0.085, zc_ - 0.05, zc_ + 0.05, 11)
+                m.caixa_face(f, sc_ + ds_ - 0.042, sc_ + ds_ + 0.042, 0.04, 0.095, zc_ - 0.05, zc_ + 0.05, 11)
             for lado_ in (-1, 1):                                                          # faixas com os castelos
                 s0_, s1_ = sorted((sc_ + lado_ * 0.33, sc_ + lado_ * 0.46))
-                m.caixa_face(f, s0_, s1_, 0.025, 0.045, 390.0, 390.63, 11)
+                m.caixa_face(f, s0_, s1_, 0.015, 0.05, 390.0, 390.63, 11)
                 for zc_ in (390.12, 390.31, 390.50):
-                    m.caixa_face(f, s0_ + 0.025, s1_ - 0.025, 0.045, 0.065, zc_ - 0.05, zc_ + 0.05, 11)
+                    m.caixa_face(f, s0_ + 0.025, s1_ - 0.025, 0.04, 0.07, zc_ - 0.05, zc_ + 0.05, 11)
     # volta 1 de 2026 (G20, L04): embasamento de cantaria à volta da base, 0,12 m saliente, c. 0,5 m acima do chão
     # de cada face (foto 08), e os cunhais em silhares maiores, alternados (longo 0,9 m e curto 0,5 m) e 1,5 cm
     # salientes, do embasamento ao peitoril (fotos 01, 02, 17)
@@ -680,8 +684,9 @@ def torre():
         for k, za in enumerate(np.arange(384.6, Z_SILL - 0.3, 0.37)):
             zb_ = min(za + 0.37, Z_SILL - 0.05) - 0.006
             ld, le = (0.9, 0.5) if k % 2 == 0 else (0.5, 0.9)
-            m.caixa_face(f, meia - ld, meia + 0.015, 0.0, 0.015, za + 0.006, zb_, 12)
-            m.caixa_face(f, -meia, -meia + le, 0.0, 0.015, za + 0.006, zb_, 12)
+            # (volta 2: 2 cm salientes em vez de 1,5 cm; a 1,5 cm o tecnico.py dava-os às vezes como faces coplanares)
+            m.caixa_face(f, meia - ld, meia + 0.02, 0.0, 0.02, za + 0.006, zb_, 12)
+            m.caixa_face(f, -meia, -meia + le, 0.0, 0.02, za + 0.006, zb_, 12)
     # matacão de pedra saliente no alto da face NNO, junto ao cunhal NNE (L14; foto 18), sobre duas mísulas, e a bica
     # de pedra no alto da face OSO (foto 01)
     fN = fs["NNO"][0]
@@ -738,21 +743,31 @@ def torre():
 
 def bandeira():
     """Mastro com a bandeira nacional junto ao parapeito SSE, à direita do meio (fotografia de drone)."""
-    m = Malha(["ferro", "bandeira_verde", "bandeira_vermelha"])
+    # volta 2 de 2026 (técnico): no GLB cada material é um nó, e o tecnico.py juntava a mastro e bandeira só por
+    # amostragem aleatória (a bandeira "a flutuar 4,9 m" numa corrida em três). Agora a bandeira é um só material
+    # (verde e vermelho por cor de vértice, com uma faixa de 1 cm entre os dois) e o mastro tem um anel de ferro logo
+    # por baixo da tralha, onde a bandeira assenta
+    m = Malha(["ferro", "bandeira"])
     p = W(2.6, -AV + ESP_PAR + 0.25)
     d = unit(W(1, 0))
     h0, h1 = 399.6, 400.7
-    # mastro em três troços, com anéis às cotas da bandeira: a tralha da bandeira parte de um vértice do anel, para
-    # mastro e bandeira serem uma só peça (volta 1 de 2026: o técnico dava a bandeira solta como peça a flutuar)
+    # mastro em três troços, com anéis às cotas da bandeira (volta 1 de 2026)
     for za_, zb_ in ((Z_ADARVE, h0), (h0, h1), (h1, 400.8)):
         m.cilindro(p, 0.04, za_, zb_, 0, k=8, topo=zb_ > 400.0)
+    m.cilindro(p, 0.075, h0 - 0.04, h0 - 0.005, 0, k=8)   # anel por baixo da bandeira
     q0 = p + 0.04 * np.array([1.0, 0.0])          # vértice do anel (ângulo 0, o mais perto da direção da bandeira)
     Lb = 1.65
-    for (a, b, mt) in ((0.0, 0.4, 1), (0.4, 1.0, 2)):
+    for (a, b) in ((0.0, 0.4), (0.4, 0.406), (0.406, 1.0)):
         pa, pb = q0 + d * Lb * a, q0 + d * Lb * b
-        m.face([(*pa, h0), (*pb, h0), (*pb, h1), (*pa, h1)], mt)
-        m.face([(*pa, h1), (*pb, h1), (*pb, h0), (*pa, h0)], mt)
-    m.objeto("bandeira", "torre", GRUPOS["Torre"], uv=None, recalc=False)
+        m.face([(*pa, h0), (*pb, h0), (*pb, h1), (*pa, h1)], 1)
+        m.face([(*pa, h1), (*pb, h1), (*pb, h0), (*pa, h0)], 1)
+
+    def cores(co):
+        t = (co[:, :2] - q0) @ d
+        verde = np.array([0.0, 0.133, 0.023])     # (0,00; 0,40; 0,18) em sRGB, como na volta 1
+        vermelho = np.array([0.612, 0.004, 0.006])  # (0,80; 0,08; 0,10)
+        return np.where((t < Lb * 0.403)[:, None], verde[None, :], vermelho[None, :])
+    m.objeto("bandeira", "torre", GRUPOS["Torre"], uv=None, recalc=False, vcor=cores)
 
 
 def escada_torre():
@@ -844,9 +859,9 @@ def cerca():
     # seteira na base do merlão: quadrada por fora (fotos 30, 32) e em arco por dentro (foto 19), escura e recuada
     nf = np.array([-EU[0], -EU[1], 0])
     z_s = 387.95
-    m.face(orientar([fpm.p(-0.07, 0.012, z_s + 0.02), fpm.p(0.07, 0.012, z_s + 0.02), fpm.p(0.07, 0.012, z_s + 0.2), fpm.p(-0.07, 0.012, z_s + 0.2)], nf), 3)
+    m.face(orientar([fpm.p(-0.07, 0.02, z_s + 0.02), fpm.p(0.07, 0.02, z_s + 0.02), fpm.p(0.07, 0.02, z_s + 0.2), fpm.p(-0.07, 0.02, z_s + 0.2)], nf), 3)  # (volta 2: 2 cm, a 1,2 cm o tecnico.py dava faces coplanares)
     arco_s = [(-0.16, z_s + 0.02), (0.16, z_s + 0.02)] + [(0.16 * math.cos(a_), z_s + 0.26 + 0.16 * math.sin(a_)) for a_ in np.linspace(0, math.pi, 9)]
-    m.face(orientar([fpm.p(s_, -0.62 - 0.012, z_) for s_, z_ in arco_s], -nf), 3)
+    m.face(orientar([fpm.p(s_, -0.62 - 0.02, z_) for s_, z_ in arco_s], -nf), 3)
     n_m += 1
     # ---- cerca (muralhas poente, norte, nascente e baluarte), em troços com o adarve de cada um
     cer = POL["cerca"]
@@ -872,7 +887,9 @@ def cerca():
         v0 = 12.0 + i * 0.3
         m.prisma(ccw(WL([(-6.2, v0), (-4.9, v0), (-4.9, v0 + 0.3), (-6.2, v0 + 0.3)])), C.Z_POENTE - 0.3, C.Z_TORREOES - (i + 1) * 0.63 / 4.2, 1, mat_topo=1)
     # muro fino a sudeste, do cunhal NE da torre ao cunhal SE da cerca, com o capeamento
-    prisma_pol(m, POL["muro_se"], zb["muro_se"], C.Z_MURO_SE, 0, 2)
+    # (volta 2: sem a ponta que entrava na muralha nascente, cujo adarve está à mesma cota: os dois topos coplanares
+    # piscavam, cantaria_lisa contra muro_topo)
+    prisma_pol(m, POL["muro_se"].difference(cer), zb["muro_se"], C.Z_MURO_SE, 0, 2)
     ob = m.objeto("cerca", "cerca", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
     MEDIDAS["cerca"] = {"area_m2": round(POL_MON.area - POL_TORRE.area, 1), "merloes": n_m,
                         "adarves": {"torreoes": C.Z_TORREOES, "poente": C.Z_POENTE, "norte": C.Z_NORTE, "nascente": C.Z_NASCENTE}}
