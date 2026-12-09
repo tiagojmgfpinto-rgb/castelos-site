@@ -50,7 +50,14 @@ from kit.geometria import ccw, orientar, normais, amostra, quad, arco_pts, ogiva
 from kit.texturas import ruido, fbm, textura_cantaria, textura_cubos, textura_relva, textura_rocha, textura_telha, textura_terra, imagem  # noqa: E402
 from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
 from kit.silhares import textura_silhares, _fbm_periodico  # noqa: E402
-from kit.cena import uv_mundo  # noqa: E402
+from kit.cena import uv_mundo as _uv_mundo_kit  # noqa: E402
+import texturas_lanhoso as TL  # noqa: E402
+
+
+def uv_mundo(ob, escala):
+    """UV do kit e, nas águas de telhado, u ao longo do beirado e v pela pendente (texturas de dez. 2026)."""
+    _uv_mundo_kit(ob, escala)
+    TL.uv_telhas(ob, escala)
 from kit.materiais import MATS, malha_rapida, material  # noqa: E402
 from kit import chao, chao_blender  # noqa: E402
 from kit.arquitetura import aduelas, barra, contorno_vao, corrimao, guarda, merlao, painel, parede, passagem, tunel, vao  # noqa: E402
@@ -480,8 +487,19 @@ material("imagem", (0.80, 0.78, 0.72), 0.6)           # imagem de Nossa Senhora 
 material("bandeira", (1, 1, 1), 0.8, None, vcor=True)   # verde e vermelho por cor de vértice (volta 2)
 TEX, ALT = textura_foto("roof_09", n=512, metros=2.0, cor=(0.5, 0.5, 0.5), metros_foto=2.0, saturacao=0.3, variacao=0.06)
 # telhado da torre: telha castanho-avermelhada (M04 #A4817A, drone); santuário: telha laranja (M05 #D0A48E)
-material("telha_torre", (1, 1, 1), 0.8, imagem("telha_torre", np.clip(TEX * np.array([1.22, 0.81, 0.71]), 0, 1)), normal=imagem("telha_n", normais(ALT, 2.0)), forca=0.6)
-material("telha", (1, 1, 1), 0.8, imagem("telha", np.clip(TEX * np.array([1.98, 1.35, 1.03]), 0, 1)), normal=imagem("telha_n2", normais(ALT, 2.0)), forca=0.6)
+# dez. 2026 (texturas): telha de canudo desenhada telha a telha (cobertores e canais, fiadas desencontradas,
+# sombra debaixo dos bicos, líquen), com u ao longo do beirado e v pela pendente (TL.uv_telhas), 3 m por imagem;
+# a cor média fica a que estava medida contra M04 e M05
+_c_torre = tuple(np.clip(TEX * np.array([1.22, 0.81, 0.71]), 0, 1).reshape(-1, 3).mean(0))
+_c_igreja = (1.0, 0.68, 0.50)   # laranja da telha do santuário (fotos aéreas 34–37), mais vivo que o antigo
+_t, _a = TL.textura_telha_canudo(_c_torre, semente=12, liquen=0.14, sujidade=0.45)
+_m = _t.reshape(-1, 3).mean(0)
+_t = np.clip(_m + (_t - _m) * 1.6, 0, 1)
+material("telha_torre", (1, 1, 1), 0.8, imagem("telha_torre", _t), normal=imagem("telha_n", normais(_a, 3.0)), forca=1.4)
+_t, _a = TL.textura_telha_canudo(_c_igreja, semente=11, liquen=0.10, sujidade=0.35)
+_m = _t.reshape(-1, 3).mean(0)
+_t = np.clip(_m + (_t - _m) * 1.7, 0, 1)   # revisor v3: mais contraste entre cobertores e canais (foto 37)
+material("telha", (1, 1, 1), 0.8, imagem("telha", _t), normal=imagem("telha_n2", normais(_a, 3.0)), forca=1.4)
 material("cumeeira_torre", (0.56, 0.42, 0.37), 0.8)   # telhões das arestas
 material("cumeeira_igreja", (0.74, 0.55, 0.44), 0.8)
 TEX, ALT = textura_silhares(n=1024, metros=6.0, fiada=(0.55, 0.90), comp=(0.7, 1.4), cor=(0.68, 0.665, 0.635), desvio=0.06,
@@ -512,6 +530,7 @@ material("penedo", (1, 1, 1), 0.9, imagem("penedo", TEX), normal=imagem("penedo_
 # antes para o kit não a substituir pela de ruído
 TEX, ALT = textura_foto("rock_01", n=1024, metros=6.0, cor=(0.645, 0.625, 0.605), contraste=1.25, saturacao=0.25,
                         liquen=0.06, liquen_cor=(0.82, 0.82, 0.76), mosaico=1.5, semente=27)
+TEX = TL._media(TL.escorrencias(TEX), tuple(TEX.reshape(-1, 3).mean(0)))   # dez. 2026: riscas de água e fendas
 material("chao_rocha", (1, 1, 1), 0.85, imagem("chao_rocha", TEX), normal=imagem("chao_rocha_n", normais(ALT, 2.0)),
          forca=0.7, vcor=True)
 MATS["chao_rocha"]["metros"] = 6.0
@@ -525,9 +544,26 @@ PALETA_CHAO = {
     "calcada": {"cor": (0.52, 0.52, 0.47)},   # volta 2 (G19): cubos escuros com musgo, fotos 55 (#8C918E) e 57 (#75735B)
     "asfalto": {"cor": (0.34, 0.34, 0.35)},
 }
+# dez. 2026 (texturas do solo): erva, relva, mato, terra e saibro desenhados aqui (tufos, palha, moitas, caruma,
+# pedrinhas, com relevo), em vez das manchas lisas do kit; criados antes de chao_blender.objetos, que não os
+# substitui. Cores da PALETA_CHAO (medidas nas fotografias), metros iguais aos do kit
+for _nome, _f, _m in (("erva", lambda c: TL.textura_erva(c, metros=6.0, seca=0.45), 6.0),
+                      ("relva", lambda c: TL.textura_erva(c, metros=6.0, seca=0.10, semente=7), 6.0),
+                      ("mato", lambda c: TL.textura_mato(c, metros=8.0), 8.0),
+                      ("terra", lambda c: TL.textura_terra(c, metros=6.0), 6.0),
+                      ("saibro", lambda c: TL.textura_terra(c, metros=6.0, semente=29, pedras=0.012), 6.0)):
+    _t, _a = _f(PALETA_CHAO[_nome]["cor"])
+    material(f"chao_{_nome}", (1, 1, 1), 0.95, imagem(f"chao_{_nome}", _t), normal=imagem(f"chao_{_nome}_n", normais(_a, _m)),
+             forca=0.5, vcor=True)
+    MATS[f"chao_{_nome}"]["metros"] = _m
+    PALETA_CHAO[_nome]["metros"] = _m
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)       # casas vizinhas: um só cinzento claro
 material("base", (0.33, 0.26, 0.20), 0.95)
-material("arvore", (1, 1, 1), 0.9, None, vcor=True)
+material("arvore", (1, 1, 1), 0.9, None, vcor=True)   # troncos e ramos
+# dez. 2026 (texturas das árvores): copas com folhagem em tufos e relevo; a cor de cada árvore vem da cor por vértice
+_t, _a = TL.textura_folhagem()
+material("folhagem", (1, 1, 1), 0.95, imagem("folhagem", _t), normal=imagem("folhagem_n", normais(_a, 2.5)), forca=1.0,
+         vcor=True)
 
 MEDIDAS = {}
 
@@ -1630,7 +1666,7 @@ def construir_arvores(tirar):
     hs = ndi.gaussian_filter(np.where(veg, h, 0.0), 1.2)
     topo = (hs == ndi.maximum_filter(hs, size=11)) & veg & (hs > 2.5)
     lab, k = ndi.label(topo)
-    V, Fc, Cc = [], [], []
+    V, Fc, Cc, Mi = [], [], [], []
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
     v0 = np.array([x.co[:] for x in bm.verts])
@@ -1659,22 +1695,56 @@ def construir_arvores(tirar):
             rad = min(rad, contorno.distance(pt) - 0.3)
         if rad < 1.0:
             continue
-        for (dx, dy, dz, s) in ((0, 0, -0.35, 1.0), (0.4, 0.2, -0.5, 0.7), (-0.35, -0.3, -0.55, 0.7), (0.1, -0.4, -0.3, 0.6)):
+        # dez. 2026 (texturas das árvores): pinheiros (as árvores altas, copa em cima, verde-escuro azulado) e
+        # carvalhos/folhosas (copa redonda e baixa, verde mais quente), cada copa em 5–9 tufos irregulares com a
+        # folhagem texturada; cor de cada árvore um pouco diferente; tronco visível
+        pinho = alt > 9.0 and rng.random() < 0.75
+        tom = math.exp(rng.normal(0, 0.15))
+        base_cor = np.array([0.026, 0.045, 0.022]) if pinho else np.array([0.044, 0.068, 0.024])   # revisor v3: copas mais escuras (foto 35 L 64–84)
+        base_cor = base_cor * tom * (1 + rng.normal(0, 0.06, 3))
+        z_copa0 = zt + alt * (0.35 if pinho else 0.30)
+        n_tufos = int(rng.integers(7, 10)) if pinho else int(rng.integers(7, 10))
+        for k_ in range(n_tufos):
+            ang_ = rng.uniform(0, 2 * math.pi)
+            if pinho:
+                d_ = rad * 0.55 * math.sqrt(rng.random())
+                zc_ = zc - alt * rng.uniform(0.08, 0.50)       # copa mais alta que larga (fotos 34–36)
+                sx_, sz_ = rad * rng.uniform(0.32, 0.46), alt * rng.uniform(0.10, 0.15)
+            else:
+                d_ = rad * 0.50 * math.sqrt(rng.random())
+                zc_ = z_copa0 + (zc - z_copa0) * rng.uniform(0.35, 0.80)
+                sx_, sz_ = rad * rng.uniform(0.45, 0.62), (zc - z_copa0) * rng.uniform(0.30, 0.42)
+            if d_ + sx_ > rad:   # nada sai do raio (afastado dos muros)
+                sx_ *= max(0.3, (rad - d_) / sx_)
+            d_ = min(d_, 0.8 * sx_)   # cada tufo cobre o eixo da árvore (fica ligado ao tronco)
+            cx_, cy_ = x + d_ * math.cos(ang_), y + d_ * math.sin(ang_)
+            fase = rng.uniform(0, 6.3, 3)
+            u_ = v0 * (1 + 0.16 * np.sin(3.1 * v0[:, 0] + fase[0]) * np.cos(2.7 * v0[:, 1] + fase[1])
+                       + 0.10 * np.sin(5.3 * v0[:, 2] + 2 * v0[:, 0] + fase[2]))[:, None]
+            pts = u_ * np.array([sx_, sx_ * rng.uniform(0.85, 1.15), sz_]) + np.array([cx_, cy_, zc_])
+            pts[:, 2] = np.maximum(pts[:, 2], z_copa0 - 0.3)
             b = len(V)
-            pts = (v0 + rng.normal(0, 0.06, v0.shape)) * np.array([rad * s, rad * s, alt * 0.30 * s]) + np.array([x + dx * rad * 0.6, y + dy * rad * 0.6, zc + dz * alt * 0.45])
             V.extend(map(tuple, pts))
             Fc.extend([[b + i for i in fa] for fa in f0])
-            tt = np.clip((pts[:, 2] - zt) / alt, 0, 1)
-            Cc.extend(map(tuple, np.array([0.20, 0.31, 0.13])[None, :] * (0.55 + 0.5 * tt)[:, None]))
+            Mi.extend([1] * len(f0))
+            tt = np.clip((pts[:, 2] - z_copa0) / max(zc - z_copa0, 0.5), 0, 1)
+            luz = 0.55 + 0.65 * tt + 0.15 * np.clip(v0[:, 2], 0, 1)
+            Cc.extend(map(tuple, base_cor[None, :] * luz[:, None]))
+        # tronco (até ao meio da copa)
         b = len(V)
+        z_tr = (z_copa0 + zc) / 2 if pinho else z_copa0 + 0.6
+        r_tr = float(np.clip(0.12 + 0.025 * alt, 0.15, 0.40))
+        inc = rng.normal(0, 0.06, 2) * alt
         for j in range(6):
             a = 2 * math.pi * j / 6
-            V.append((x + 0.22 * math.cos(a), y + 0.22 * math.sin(a), zt - 0.2))
-            V.append((x + 0.16 * math.cos(a), y + 0.16 * math.sin(a), zc - alt * 0.45))
+            V.append((x + r_tr * math.cos(a), y + r_tr * math.sin(a), zt - 0.2))
+            V.append((x + inc[0] + 0.6 * r_tr * math.cos(a), y + inc[1] + 0.6 * r_tr * math.sin(a), z_tr))
         for j in range(6):
             jj = (j + 1) % 6
             Fc.append([b + 2 * j, b + 2 * jj, b + 2 * jj + 1, b + 2 * j + 1])
-        Cc.extend([(0.36, 0.30, 0.24)] * 12)
+            Mi.append(0)
+        cor_tr = (0.075, 0.058, 0.045) if pinho else (0.090, 0.082, 0.070)
+        Cc.extend([cor_tr] * 12)
         n += 1
     print("árvores", n)
     MEDIDAS["arvores"] = n
@@ -1684,8 +1754,23 @@ def construir_arvores(tirar):
     me.from_pydata(V, [], Fc)
     me.update()
     me.materials.append(MATS["arvore"])
+    me.materials.append(MATS["folhagem"])
+    me.polygons.foreach_set("material_index", np.array(Mi, dtype=np.int32))
     at = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     at.data.foreach_set("color", np.concatenate([np.array(Cc), np.ones((len(Cc), 1))], 1).astype(np.float32).ravel())
+    # UV da folhagem: projeção pelo eixo dominante da normal de cada face, 2,5 m por imagem
+    uvl = me.uv_layers.new(name="UVMap")
+    co = np.array(V)
+    for poly in me.polygons:
+        nn = poly.normal
+        for li in poly.loop_indices:
+            q = co[me.loops[li].vertex_index]
+            if abs(nn.z) > 0.6:
+                uvl.data[li].uv = (q[0] / 2.5, q[1] / 2.5)
+            elif abs(nn.x) > abs(nn.y):
+                uvl.data[li].uv = (q[1] / 2.5, q[2] / 2.5)
+            else:
+                uvl.data[li].uv = (q[0] / 2.5, q[2] / 2.5)
     me.shade_smooth()
     ob = bpy.data.objects.new("arvores", me)
     bpy.context.scene.collection.objects.link(ob)
