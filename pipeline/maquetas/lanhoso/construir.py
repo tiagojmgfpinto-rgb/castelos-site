@@ -491,11 +491,15 @@ TEX, ALT = textura_foto("roof_09", n=512, metros=2.0, cor=(0.5, 0.5, 0.5), metro
 # sombra debaixo dos bicos, líquen), com u ao longo do beirado e v pela pendente (TL.uv_telhas), 3 m por imagem;
 # a cor média fica a que estava medida contra M04 e M05
 _c_torre = tuple(np.clip(TEX * np.array([1.22, 0.81, 0.71]), 0, 1).reshape(-1, 3).mean(0))
-_c_igreja = (0.96, 0.64, 0.47)   # laranja da telha do santuário (fotos aéreas 34–37), mais vivo que o antigo
+_c_igreja = (1.0, 0.68, 0.50)   # laranja da telha do santuário (fotos aéreas 34–37), mais vivo que o antigo
 _t, _a = TL.textura_telha_canudo(_c_torre, semente=12, liquen=0.14, sujidade=0.45)
-material("telha_torre", (1, 1, 1), 0.8, imagem("telha_torre", _t), normal=imagem("telha_n", normais(_a, 3.0)), forca=0.9)
+_m = _t.reshape(-1, 3).mean(0)
+_t = np.clip(_m + (_t - _m) * 1.6, 0, 1)
+material("telha_torre", (1, 1, 1), 0.8, imagem("telha_torre", _t), normal=imagem("telha_n", normais(_a, 3.0)), forca=1.4)
 _t, _a = TL.textura_telha_canudo(_c_igreja, semente=11, liquen=0.10, sujidade=0.35)
-material("telha", (1, 1, 1), 0.8, imagem("telha", _t), normal=imagem("telha_n2", normais(_a, 3.0)), forca=0.9)
+_m = _t.reshape(-1, 3).mean(0)
+_t = np.clip(_m + (_t - _m) * 1.7, 0, 1)   # revisor v3: mais contraste entre cobertores e canais (foto 37)
+material("telha", (1, 1, 1), 0.8, imagem("telha", _t), normal=imagem("telha_n2", normais(_a, 3.0)), forca=1.4)
 material("cumeeira_torre", (0.56, 0.42, 0.37), 0.8)   # telhões das arestas
 material("cumeeira_igreja", (0.74, 0.55, 0.44), 0.8)
 TEX, ALT = textura_silhares(n=1024, metros=6.0, fiada=(0.55, 0.90), comp=(0.7, 1.4), cor=(0.68, 0.665, 0.635), desvio=0.06,
@@ -1696,16 +1700,16 @@ def construir_arvores(tirar):
         # folhagem texturada; cor de cada árvore um pouco diferente; tronco visível
         pinho = alt > 9.0 and rng.random() < 0.75
         tom = math.exp(rng.normal(0, 0.15))
-        base_cor = np.array([0.040, 0.068, 0.034]) if pinho else np.array([0.070, 0.105, 0.036])
+        base_cor = np.array([0.026, 0.045, 0.022]) if pinho else np.array([0.044, 0.068, 0.024])   # revisor v3: copas mais escuras (foto 35 L 64–84)
         base_cor = base_cor * tom * (1 + rng.normal(0, 0.06, 3))
-        z_copa0 = zt + alt * (0.45 if pinho else 0.30)
+        z_copa0 = zt + alt * (0.35 if pinho else 0.30)
         n_tufos = int(rng.integers(7, 10)) if pinho else int(rng.integers(7, 10))
         for k_ in range(n_tufos):
             ang_ = rng.uniform(0, 2 * math.pi)
             if pinho:
                 d_ = rad * 0.55 * math.sqrt(rng.random())
-                zc_ = zc - alt * rng.uniform(0.06, 0.34)
-                sx_, sz_ = rad * rng.uniform(0.45, 0.62), alt * rng.uniform(0.10, 0.15)
+                zc_ = zc - alt * rng.uniform(0.08, 0.50)       # copa mais alta que larga (fotos 34–36)
+                sx_, sz_ = rad * rng.uniform(0.32, 0.46), alt * rng.uniform(0.10, 0.15)
             else:
                 d_ = rad * 0.50 * math.sqrt(rng.random())
                 zc_ = z_copa0 + (zc - z_copa0) * rng.uniform(0.35, 0.80)

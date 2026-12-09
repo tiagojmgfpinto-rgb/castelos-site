@@ -117,11 +117,12 @@ def textura_folhagem(n=512, semente=5):
     folhas = fbm_ciclico(n, 64, semente + 7, oit=3)
     pontos = rr.random((n, n))
     alt = 0.6 * tufos + 0.4 * folhas
-    luz = 0.55 + 0.9 * np.clip((alt - 0.35) / 0.35, 0, 1)
+    luz = 0.72 + 0.65 * np.clip((alt - 0.35) / 0.35, 0, 1)
     luz = np.where(pontos > 0.985, luz * 1.25, luz)            # folhas soltas ao sol
     buraco = np.clip((0.36 - alt) / 0.08, 0, 1)
-    luz = luz * (1 - 0.6 * buraco)                              # buracos escuros entre os tufos
-    t = np.stack([luz * 0.98, luz, luz * 0.94], -1)
+    luz = luz * (1 - 0.28 * buraco)                             # buracos entre os tufos (sem pintas pretas)
+    hue = fbm_ciclico(n, 8, semente + 3)
+    t = np.stack([luz * (0.92 + 0.14 * hue), luz, luz * (0.90 + 0.10 * (1 - hue))], -1)   # verdes variados
     return np.clip(t / t.reshape(-1, 3).mean(0), 0, 2.5), alt
 
 
@@ -135,7 +136,8 @@ def textura_erva(cor, n=512, metros=6.0, semente=19, seca=0.35):
     verde = np.array([0.82, 1.06, 0.72])
     seco = np.array([1.12, 1.06, 0.86])
     t = verde[None, None] * (1 - palha[..., None]) + seco[None, None] * palha[..., None]
-    t = t * (0.70 + 0.45 * tufo + 0.20 * fio)[..., None]
+    tufo2 = fbm_ciclico(n, int(metros * 3), semente + 5, oit=3)
+    t = t * (0.45 + 0.75 * tufo + 0.35 * tufo2 + 0.25 * fio)[..., None]   # dois tamanhos de tufo, mais contraste
     terra = np.clip((0.32 - tufo) / 0.10, 0, 1)
     t = t * (1 - terra[..., None]) + np.array([0.95, 0.85, 0.72])[None, None] * 0.85 * terra[..., None]
     pedra = rr.random((n, n)) > 0.996
@@ -172,7 +174,7 @@ def textura_terra(cor, n=512, metros=6.0, semente=23, pedras=0.006):
     return _media(t * np.array(cor), cor), 0.6 * g + 0.4 * pedra
 
 
-def escorrencias(tex, semente=31, forca=0.22):
+def escorrencias(tex, semente=31, forca=0.16):
     """Riscas escuras e compridas no granito nu (água a escorrer pela laje, fotos aéreas 34–37): ruído esticado
     num dos eixos da imagem, e manchas claras de líquen."""
     n = tex.shape[0]
@@ -180,6 +182,6 @@ def escorrencias(tex, semente=31, forca=0.22):
     risca = 0.6 * risca + 0.4 * (ruido_ciclico(n, 32, semente + 1)[:, :1] * np.ones((1, n)))
     modula = fbm_ciclico(n, 4, semente + 2)
     esc = np.clip((risca - 0.55) / 0.18, 0, 1) * np.clip((modula - 0.35) / 0.3, 0, 1) * forca
-    fenda = np.clip(1 - np.abs(ruido_ciclico(n, 6, semente + 3) - 0.5) / 0.012, 0, 1) * 0.35
+    fenda = np.clip(1 - np.abs(ruido_ciclico(n, 6, semente + 3) - 0.5) / 0.010, 0, 1) * 0.15
     t = tex * (1 - esc[..., None]) * (1 - fenda[..., None])
     return np.clip(t, 0, 1)
