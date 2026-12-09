@@ -18,7 +18,7 @@ classificacao:
 altitude: 383
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-10-26T14:52:00Z"
+adicionado: "2026-12-09T10:30:00Z"
 prioritario: true
 
 subtitulo: "Castelo românico no alto do Monte de Lanhoso, sobre as lajes de granito, ao lado do Santuário de Nossa Senhora do Pilar"
