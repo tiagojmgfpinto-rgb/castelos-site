@@ -84,21 +84,18 @@ test("visor 3D: teclado, enquadramento centrado e ecrã grande com a altura toda
   // dar o foco ao visor sem clicar na cena: um clique pode cair numa casa e selecioná-la, e a câmara voa até ela
   // (Braga 0.7, com a base de 40 m a encher o visor)
   await page.locator(".maqueta").focus();
-  await page.keyboard.down("Equal");
-  await page.waitForTimeout(2000); // o swiftshader do CI desenha poucos fotogramas por segundo
-  await page.keyboard.up("Equal");
+  // o swiftshader do CI desenha poucos fotogramas por segundo e às vezes nenhum em 2 s (Melgaço 0.6, main): carrega-se
+  // na tecla e espera-se até a câmara mexer o bastante (até 20 s), em vez de um tempo fixo
+  const segura = async (tecla: string, mexeu: () => Promise<number>, limite: number) => {
+    await page.keyboard.down(tecla);
+    await expect.poll(mexeu, { timeout: 20_000, intervals: [250] }).toBeGreaterThan(limite);
+    await page.keyboard.up(tecla);
+  };
+  await segura("Equal", async () => antes.d - (await camara()).d, 1);
   const perto = await camara();
-  expect(perto.d).toBeLessThan(antes.d - 1);
-  await page.keyboard.down("ArrowRight");
-  await page.waitForTimeout(2000); // o swiftshader do CI desenha poucos fotogramas por segundo
-  await page.keyboard.up("ArrowRight");
+  await segura("ArrowRight", async () => { const c = await camara(); return Math.hypot(c.t[0] - perto.t[0], c.t[2] - perto.t[2]); }, 0.5);
   const lado = await camara();
-  expect(Math.hypot(lado.t[0] - perto.t[0], lado.t[2] - perto.t[2])).toBeGreaterThan(0.5);
-  await page.keyboard.down("KeyQ");
-  await page.waitForTimeout(2000); // o swiftshader do CI desenha poucos fotogramas por segundo
-  await page.keyboard.up("KeyQ");
-  const rodada = await camara();
-  expect(Math.hypot(rodada.p[0] - lado.p[0], rodada.p[2] - lado.p[2])).toBeGreaterThan(0.5);
+  await segura("KeyQ", async () => { const c = await camara(); return Math.hypot(c.p[0] - lado.p[0], c.p[2] - lado.p[2]); }, 0.5);
 
   // Enquadrar volta a pôr o monumento no centro; Ampliar usa a altura toda da janela
   await page.locator(".maqueta-botoes button", { hasText: "Enquadrar" }).click();

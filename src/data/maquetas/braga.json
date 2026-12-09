@@ -2,8 +2,8 @@
   "monumento": "braga",
   "titulo": "Torre de Menagem de Braga",
   "variante": "estado-atual",
-  "versao": "0.7 provisória",
-  "data": "2026-12-07",
+  "versao": "0.8 provisória",
+  "data": "2026-12-08",
   "origem": {
     "lat": 41.551322,
     "lon": -8.423892,
@@ -47,7 +47,9 @@
     "A escada foi medida no LiDAR: 1.º lanço encostado à face sul (18 degraus, de 191,35 a 194,55 m), patamar no cunhal sudeste, 2.º lanço encostado à face nascente (10 degraus) até ao patamar da porta, a 196,6 m. O guarda-corpo de pedra sobe c. 0,9 m acima dos degraus (topo medido a 195,4 e 197,55 m). O número de degraus é estimado.",
     "A cantaria é desenhada silhar a silhar, em fiadas de 0,28 a 0,40 m (mais altas no terço de baixo) e silhares de 0,5 a 1,3 m, com o grão de uma fotografia de granito, manchas de óxido e de líquen e escorrências; a textura dá a volta à torre sem costura nos cunhais. A cor foi medida nas fotografias ao sol (granito cinzento de grão médio, quente nas manchas de óxido) e conferida na vitrina com a luz do visor; o pé da torre é mais escuro e com limos. A escada (obra de 1956) tem silhares maiores e mais claros.",
     "As casas vizinhas são volumes simples, num só cinzento, para dar a escala sem tirar destaque à torre (plantas do LiDAR partidas pelas do OSM, numa base redonda de 40 m de raio; cornija e cume medidos no MDS). O chão é desenhado por classes (lajeado de granito, calçada de cubos clara, cubos com musgo, lancis e tampas de ferro), a partir das fotografias e do modelo de referência, não da ortofoto. A tília a noroeste está na posição do LiDAR e do modelo de referência, com tronco e braços em candelabro e a copa de verão (o LiDAR é de julho) esquemática.",
-    "O padrão em coluna está à frente da face norte, na posição em que a fotografia de 2020 do largo o mostra (linha de vista e altura), e não na do LiDAR; c. 2,5 m de altura com pedestal, fuste, capitel e cruz de ferro, nas proporções das fotografias. O que diz a pedra e a data não se conhecem."
+    "O padrão em coluna está à frente da face norte, na posição em que a fotografia de 2020 do largo o mostra (linha de vista e altura), e não na do LiDAR; c. 2,5 m de altura com pedestal, fuste, capitel e cruz de ferro, nas proporções das fotografias. O que diz a pedra e a data não se conhecem.",
+    "A torre sineira da Lapa segue as fotografias da Wikimedia Commons (faces SW, SE e NW, de través ou de longe) e, para a planta e as alturas, o LiDAR de 2025 e o modelo de referência. A face NE, encostada à igreja, não tem fotografia: repete as outras por simetria. A escada exterior e o nicho do embasamento são uma leitura das fotografias. A igreja e a Arcada à volta ficam como volumes cinzentos.",
+    "O telhado de quatro águas da torre de menagem, que só se vê de cima, tem telha de canudo desenhada com relevo, cumeeiras e beiral, na cor medida no ortofotomapa e no modelo de referência."
   ],
   "distancia": 68,
   "distanciaMinima": 10,
@@ -67,7 +69,8 @@
     "janela_geminada",
     "porta",
     "escada",
-    "padrao"
+    "padrao",
+    "lapa"
   ],
   "elementos": [
     {
@@ -226,6 +229,34 @@
       ]
     },
     {
+      "id": "lapa",
+      "nome": "Torre sineira da Lapa",
+      "grupo": "Torre",
+      "estado": "estado-atual",
+      "confianca": "média",
+      "descricao": "A torre sineira da Igreja da Lapa (1771, atribuída a André Soares) foi erguida sobre um dos torreões da cerca do castelo, que ficou como embasamento de granito. É, com a torre de menagem, o que resta do castelo depois da demolição de 1905–1906. Por cima do embasamento, um andar baixo de reboco branco, o andar dos sinos com uma sineira em arco por face entre pilastras de granito, cornija com volutas e balaustrada com urnas nos cunhais, e a lanterna octogonal com cúpula e urna final.",
+      "medidas": "Centro a c. 23 m a NNE da torre de menagem, rodada 33°; andar dos sinos de c. 4,6 × 4,6 m; balaustrada a 215,5 m e ponta a c. 221,2 m, c. 4 m acima dos merlões da menagem (LiDAR 2025 e modelo de referência).",
+      "fontes": [
+        "lidar",
+        "fotos",
+        "ref3d",
+        "wiki"
+      ],
+      "resumo": "Campanário barroco sobre um torreão do castelo",
+      "desde": 1771,
+      "desdeTexto": "1771, sobre um torreão medieval",
+      "ancora": [
+        9.45,
+        222.6,
+        -21.08
+      ],
+      "olhar": [
+        -0.5,
+        0.3,
+        0.81
+      ]
+    },
+    {
       "id": "praca",
       "nome": "Largo à volta da torre",
       "grupo": "Envolvente",
@@ -247,7 +278,7 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "baixa",
-      "descricao": "Os quarteirões à volta da torre, em volumes simples e num só cinzento, só para dar a escala: a poente o edifício comprido da Rua do Castelo e a nascente as casas que fecham a Praça da República.",
+      "descricao": "Os quarteirões à volta da torre, em volumes simples e num só cinzento (menos a torre sineira da Lapa), só para dar a escala: a poente o edifício comprido da Rua do Castelo e a nascente as casas que fecham a Praça da República.",
       "medidas": "Cornijas e cumes medidos no MDS de 50 cm (LiDAR).",
       "fontes": [
         "osm",

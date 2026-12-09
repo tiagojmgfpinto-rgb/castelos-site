@@ -92,10 +92,14 @@ def lamina(vista: dict, foto: Image.Image | None, render: Image.Image, mascara: 
     return out
 
 
-def zooms(vista: dict, foto: Image.Image, render: Image.Image) -> list[Image.Image]:
-    """Recortes [x0, y0, x1, y1] (píxeis da vista) ampliados lado a lado: foto | maqueta."""
+def zooms(vista: dict, foto: Image.Image, render: Image.Image) -> list[tuple[int, Image.Image]]:
+    """Recortes [x0, y0, x1, y1] (píxeis da vista) ampliados lado a lado: foto | maqueta. Devolve (índice, imagem);
+    um recorte vazio ou ao contrário (x1 <= x0 ou y1 <= y0) salta-se com um aviso, sem parar as outras láminas."""
     out = []
     for i, z in enumerate(vista.get("zooms", [])):
+        if z[2] <= z[0] or z[3] <= z[1]:
+            print(f"AVISO: recorte {i + 1} de {vista['id']} inválido {z}: saltado")
+            continue
         a, b = foto.crop(tuple(z)), render.convert("RGB").crop(tuple(z))
         esc = max(1, 700 // max(1, a.height))
         a = a.resize((a.width * esc, a.height * esc), Image.LANCZOS)
@@ -103,7 +107,7 @@ def zooms(vista: dict, foto: Image.Image, render: Image.Image) -> list[Image.Ima
         img = Image.new("RGB", (a.width * 2 + 12, a.height), (245, 242, 235))
         img.paste(rotulo(a, f"{vista['id']} perto {i + 1}: foto"), (0, 0))
         img.paste(rotulo(b, "maqueta"), (a.width + 12, 0))
-        out.append(img)
+        out.append((i, img))
     return out
 
 
@@ -209,7 +213,7 @@ def main(argv: list[str]) -> int:
         lamina(v, foto, render, mascara, cs).save(saida / f"{v['id']}.jpg", quality=88)
         feitas.append(v["id"])
         if foto is not None:
-            for i, z in enumerate(zooms(v, foto, render)):
+            for i, z in zooms(v, foto, render):
                 z.save(saida / f"{v['id']}_perto{i + 1}.jpg", quality=90)
     cs = cores(cond, vitrina, refs)
     (saida / "cores.json").write_text(json.dumps(cs, indent=1, ensure_ascii=False))

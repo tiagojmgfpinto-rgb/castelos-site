@@ -1,5 +1,7 @@
 # Maqueta 3D do Castelo de Melgaço e da muralha da vila (estado atual)
 
+**0.6 (9 dez. 2026), refeita com o sistema** (`pipeline/sistema/`, nota 10,0 na revisão 2). Condições, láminas, revisões e registo em `/mnt/project-files/refs/melgaco/`. O que mudou da 0.5: sete merlões piramidais por face (cunhais em L, mais altos) e dez mísulas com o parapeito contínuo e os matacães como fendas por baixo; degraus das escadas em V em consola; barbacã em U com as duas câmaras abobadadas abertas e topo em ruína; passagem da Porta de Baixo em abóbada escura, mísulas do matacão inclinadas, três degraus no topo da muralha junto ao bloco; cisterna de muretes; buracos de andaime; faces SSE/ENE da torre douradas e NNO/OSO cinzentas (cores medidas nas fotos e na vitrina); aparelho com fiadas medidas. O texto abaixo é da 0.1–0.5 e fica como histórico das medidas.
+
 Versão 0.1, **provisória**. A torre de menagem, a cerca oval com as escadas, as portas da traição, a torre pentagonal, a cisterna e a barbacã, e a muralha da vila desde o cunhal noroeste até à Porta de Baixo, com a Porta da Rua do Carvalho. As casas à volta são volumes simples num só cinzento. Gerada por código, à escala 1:1 e georreferenciada: origem no centro da torre (42,114413, −8,259790), x para este e y para norte em PT-TM06, cotas = altitudes. Caixa do modelo: x −112..46, y −40..46.
 
 ## Como reconstruir
