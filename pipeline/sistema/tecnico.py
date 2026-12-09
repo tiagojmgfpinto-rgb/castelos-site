@@ -82,7 +82,9 @@ def analisar(caminho):
     res["materiais_por_categoria"] = {c: len(v) for c, v in mats.items()}
 
     def junta(c):
-        ms = [m for nd, v in partes.items() if cat[nd] == c for _, m in v]
+        # só a geometria: juntar malhas com texturas diferentes obriga o trimesh a montar um atlas, que com muitas
+        # texturas (Lanhoso, dez. 2026) esgotava a memória do contentor
+        ms = [trimesh.Trimesh(m.vertices, m.faces, process=False) for nd, v in partes.items() if cat[nd] == c for _, m in v]
         return trimesh.util.concatenate(ms) if ms else None
     terr = junta("terreno")
     chao = junta("chao")
