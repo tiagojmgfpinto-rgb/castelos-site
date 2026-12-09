@@ -47,7 +47,7 @@ from kit.geometria import normais, amostra, quad, arco_pts, _sd, _anc  # noqa: E
 from kit.texturas import ruido, fbm, textura_cubos, textura_relva, imagem  # noqa: E402
 from kit.cena import cor_vertices, uv_mundo  # noqa: E402
 from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
-from kit.silhares import textura_silhares  # noqa: E402
+from kit.silhares import textura_silhares, _fbm_periodico  # noqa: E402
 from kit.materiais import MATS, material  # noqa: E402
 from kit.arquitetura import aduelas, contorno_vao, parede, passagem, vao  # noqa: E402
 from kit import chao, chao_blender  # noqa: E402
@@ -266,11 +266,25 @@ TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.28, 0.35), comp=(0.5, 0
                             escorrencias=0.5, semente=21)
 material("cantaria_torre", (1, 1, 1), 0.9, imagem("cantaria_torre", TEX), normal=imagem("cantaria_torre_n", normais(ALT, 4.0)),
          forca=0.8, escala=0.5, vcor=True)
+# volta 2 (item 9 da revisão, L06): nas faces ao sol (SSE e ENE) o granito tem manchas grandes de líquen laranja
+# (fotos 09 e 26: placas de 0,3-1 m, sobretudo a meia altura). A mesma cantaria (mesma semente, as fiadas casam nos
+# cunhais), com manchas laranja por cima; a cor média continua a do M01, medida na vitrina.
+_m = _fbm_periodico(1024, 77, base=6)
+_a = np.clip((_m - np.quantile(_m, 0.80)) / 0.035, 0, 1)[..., None] * 0.55
+_lum = (TEX @ np.array([0.2126, 0.7152, 0.0722]))[..., None]
+TEX_SOL = np.clip(TEX * (1 - _a) + np.array([0.86, 0.56, 0.24]) * (0.55 + 0.6 * _lum) * _a, 0, 1)
+material("cantaria_torre_sol", (1, 1, 1), 0.9, imagem("cantaria_torre_sol", TEX_SOL), normal=imagem("cantaria_torre_sol_n", normais(ALT, 4.0)),
+         forca=0.8, escala=0.5, vcor=True)
 # cerca e muralha: a mesma cantaria em fiadas regulares, por dentro e por fora (fotos c05, c10, "Muralhas de
 # Melgaço (2)"): cinzento-claro ao sol (#b0b1aa), mais líquen branco e negro, juntas escuras
-TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.32, 0.45), comp=(0.5, 1.1), cor=(0.61, 0.59, 0.56), desvio=0.11,
-                            paleta=PAL_MELGACO, junta_cor=(0.25, 0.24, 0.23), liquen=0.15, escorrencias=0.5, irregular=0.03, semente=22)
-material("muro", (1, 1, 1), 0.92, imagem("muro", TEX), normal=imagem("muro_n", normais(ALT, 4.0)), forca=1.0, escala=0.5, vcor=True)
+# volta 2 (item 5 da revisão, G14): o pano lia-se em grelha regular (repetição de 4 m e juntas a prumo). A imagem
+# passa a cobrir 6 m (uv 2,0 × escala 1/3; o castillos usa 6-8 m por repetição), as fiadas ondulam e as juntas
+# inclinam (irregular 0,07), juntas mais largas e escuras (fotos 30 e 32), tom por pedra a ±8 %; a cor sobe 2 %
+# para a média ficar onde estava (M03).
+TEX, ALT = textura_silhares(n=1536, metros=6.0, fiada=(0.32, 0.45), comp=(0.5, 1.1), cor=(0.625, 0.605, 0.574), desvio=0.08,
+                            paleta=PAL_MELGACO, junta_m=0.015, junta_cor=(0.22, 0.21, 0.20), liquen=0.15, escorrencias=0.5,
+                            irregular=0.07, semente=22)
+material("muro", (1, 1, 1), 0.92, imagem("muro", TEX), normal=imagem("muro_n", normais(ALT, 6.0)), forca=1.0, escala=2.0 / 6.0, vcor=True)
 TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.45, 0.70), comp=(0.6, 1.1), cor=(0.64, 0.64, 0.60), desvio=0.10,
                             paleta=PAL_MELGACO, liquen=0.16, irregular=0.05, semente=23)
 material("muro_topo", (1, 1, 1), 0.95, imagem("muro_topo", TEX), normal=imagem("muro_topo_n", normais(ALT, 4.0)), forca=1.0, escala=0.5, vcor=True)
@@ -279,6 +293,12 @@ TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.32, 0.40), comp=(0.6, 1
                             paleta=PAL_MELGACO, liquen=0.08, escorrencias=0.4, semente=24)
 material("cantaria_porta", (1, 1, 1), 0.9, imagem("cantaria_porta", TEX), normal=imagem("cantaria_porta_n", normais(ALT, 4.0)),
          forca=0.8, escala=0.5, vcor=True)
+# volta 2 (item 2 da revisão, G12): passagem coberta da Porta de Baixo em sombra (foto 74: abóbada e paredes quase
+# pretas); a mesma cantaria, muito escura, para se lerem as fiadas sem clarear o vão
+TEX, ALT = textura_silhares(n=512, metros=4.0, fiada=(0.32, 0.40), comp=(0.6, 1.0), cor=(0.15, 0.143, 0.133), desvio=0.10,
+                            paleta=PAL_MELGACO, junta_cor=(0.07, 0.065, 0.06), liquen=0.0, semente=26)
+material("intradorso_pb", (1, 1, 1), 0.95, imagem("intradorso_pb", TEX), normal=imagem("intradorso_pb_n", normais(ALT, 4.0)),
+         forca=0.6, escala=0.5)
 material("cantaria_lisa", (0.63, 0.61, 0.56), 0.85)
 material("intradorso", (0.34, 0.33, 0.31), 0.95)
 material("sombra", (0.06, 0.055, 0.05), 1.0)
@@ -313,6 +333,9 @@ material("arvore", (1, 1, 1), 0.9, None, vcor=True)
 MEDIDAS = {}
 
 
+TOM_OSO = (0.072, 0.070, 0.074)
+
+
 def patine_torre(co, nrm):
     """Tom de cada face: SSE e ENE douradas-ocre, NNO e OSO cinzento-escuras (condições M01 e M02). A cantaria escurece um pouco para o alto (líquenes) e junto ao chão."""
     z = co[:, 2]
@@ -326,6 +349,10 @@ def patine_torre(co, nrm):
     sol = np.clip(np.maximum(-dv, du), 0, 1)[:, None]
     # tom forte nas faces ao sol: o tone mapping AgX do visor tira saturação (revisão da cor, 15 nov.)
     tom = sol * np.array([1.0, 0.80, 0.47]) + (1 - sol) * np.array([0.27, 0.30, 0.40])
+    # volta 2 (item 12 da revisão, G13): a face OSO, que na luz do visor apanha o sol de poente, ficava clara e azulada
+    # na V07; com um albedo mais baixo e neutro a cor medida nela fica igual à da NNO na V02 (M02, em sombra)
+    oso = (np.clip(-du, 0, 1) * (1 - sol[:, 0]))[:, None]
+    tom = (1 - oso) * tom + oso * np.array(TOM_OSO)
     # faces horizontais e inclinadas (topos, capas, fundos das mísulas): tom intermédio, não o da face norte
     vert = (1 - np.abs(nrm[:, 2:3])) ** 2
     tom = vert * tom + (1 - vert) * np.array([0.62, 0.58, 0.52])
@@ -374,7 +401,7 @@ FACES = {"ENE": face_torre((1, 0), A), "NNO": face_torre((0, 1), A), "OSO": face
 
 # ---------------------------------------------------------------- torre de menagem
 
-MAT_T = ["cantaria_torre", "cantaria_lisa", "sombra", "madeira", "ferro", "telha"]
+MAT_T = ["cantaria_torre", "cantaria_lisa", "sombra", "madeira", "ferro", "telha", "cantaria_torre_sol"]
 
 # vãos por face (s ao longo da face: na NNO s = u, na SSE s = -u, na OSO s = v, na ENE s = -v)
 # NNO: a porta alta em arco de volta perfeita, ao cimo da escada metálica (patamar do LiDAR a 195,6 m, de u -1,3
@@ -405,8 +432,10 @@ ESP_MERLAO = 0.50
 L_BRACO, L_ESP = 0.95, ESP_MERLAO
 # pontas: na V04 e na V05 (câmaras afinadas) as de 210,05/210,30 passavam c. 0,4 m acima da foto; ficam no
 # limite de baixo da tolerância da condição G01 (210,05 ± 0,4), com corpo de 0,4 m e pirâmide de 0,75 m
-Z_MERLAO, Z_PONTA = 208.95, 209.70          # intermédios
-Z_MERLAO_C, Z_PONTA_C = 208.95, 209.95      # cunhais, mais altos
+# volta 2 (item 11 da revisão, G02/L02): pirâmides 15 % mais altas e de ponta mais aguda (fotos 23 e 07): 0,75 →
+# 0,86 m nos intermédios e 1,00 → 1,15 m nos cunhais; as pontas ficam em 209,81 e 210,10 (210,05 ± 0,4)
+Z_MERLAO, Z_PONTA = 208.95, 208.95 + 0.75 * 1.15     # intermédios
+Z_MERLAO_C, Z_PONTA_C = 208.95, 208.95 + 1.00 * 1.15  # cunhais, mais altos
 # mísulas: dez por face entre os cunhais, a c. 0,8 m de entre-eixo, mais a do cunhal (mesmas fotos)
 MISULAS = np.linspace(-3.60, 3.60, 10)
 
@@ -430,7 +459,8 @@ def torre():
     m.caixa_uv(-A - 0.12, A + 0.12, -A - 0.12, A + 0.12, zb, Z_SOCO, "cantaria_torre")
     m.caixa_uv(-A - 0.12, A + 0.12, -A - 0.12, A + 0.12, Z_SOCO - 0.06, Z_SOCO, "cantaria_lisa", topo=False)
     for nome, f in FACES.items():
-        parede(m, f, -A, A, Z_SOCO, Z_PAR, VAOS[nome], "cantaria_torre")
+        # volta 2 (item 9, L06): as faces ao sol com o líquen laranja
+        parede(m, f, -A, A, Z_SOCO, Z_PAR, VAOS[nome], "cantaria_torre_sol" if nome in ("SSE", "ENE") else "cantaria_torre")
         for sa, sb, za, zb_, arco in VAOS[nome]:
             w = sb - sa
             sc = (sa + sb) / 2
@@ -641,7 +671,34 @@ def estacoes_cerca():
     a0_, a1_ = 178, 198
     for v_ in (rin, rout, adarve):
         v_[a0_ + 1:a1_] = v_[a0_] + (v_[a1_] - v_[a0_]) * (graus[a0_ + 1:a1_] - a0_) / (a1_ - a0_)
+    # volta 2 (item 4 da revisão, G06/G08): as faces de dentro e de fora tinham cantos vivos de 5 a 17° entre troços
+    # (V06, V02, V01), herdados das estações medidas. Alisam-se só os vértices onde a viragem passa de 4,5°, até
+    # nenhum passar (cordas de 0,47-0,53 m, um grau): o raio médio, os diâmetros e as cotas não mudam (mudança média
+    # 3 cm). Entre 176° e 200° (a cerca reta da barbacã, item 1) nada muda.
+    fixo = (graus >= 176) & (graus <= 200)
+    rin = _alisar_cantos(rin, fixo)
+    rout = np.maximum(_alisar_cantos(rout, fixo), rin + 2.1)
     return graus.astype(float), rin, rout, adarve, ap
+
+
+def _viragem(r):
+    """Ângulo (graus) entre o troço que chega a cada estação e o que sai dela, no traçado polar r(az)."""
+    a = np.radians(np.arange(len(r)))
+    P = np.stack([r * np.sin(a), r * np.cos(a)], 1)
+    t = np.roll(P, -1, 0) - P
+    h = np.degrees(np.arctan2(t[:, 1], t[:, 0]))
+    return np.abs((h - np.roll(h, 1) + 180) % 360 - 180)
+
+
+def _alisar_cantos(r, fixo, lim=4.5):
+    r = r.copy()
+    for _ in range(3000):
+        v = (_viragem(r) > lim) & ~fixo
+        if not v.any():
+            break
+        w = (v | np.roll(v, 1) | np.roll(v, -1)) & ~fixo
+        r[w] += 0.5 * ((np.roll(r, 1) + np.roll(r, -1)) / 2 - r)[w]
+    return r
 
 
 AZ_C, RIN_C, ROUT_C, ADARVE_C, PARAP_C = estacoes_cerca()
@@ -728,7 +785,53 @@ def cerca():
             if z_viz < z_top + ap - 0.02:
                 zb_ = max(z_viz, min(zi, zo)) if z_viz > -1e8 else min(zi, zo)
                 m.face([(*pi_, zb_), (*po_, zb_), (*po_, z_top + (ap if ap > 0 else 0)), (*pi_, z_top)], "muro")
+    buracos_andaime(m)
     m.objeto("cerca", "cerca", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
+
+
+# volta 2 (item 8 da revisão, L05): buracos de andaime de c. 0,2 × 0,2 m no pano de dentro (fotos 30, 32 e 36: uma
+# fiada a meia altura e, em troços, outra c. 1,2 m acima, a c. 4 m uns dos outros), também entre as escadas em V
+# (fotos 30 e 32). Fora dos degraus, dos postigos, da entrada e da barbacã. Cada buraco é uma caixa
+# escura de 2 cm encostada ao pano (o pano não se fura).
+BURACOS_AZ = [a_ for a_ in np.arange(0.5, 360.0, 9.0) if not 172.0 < a_ < 206.0]
+
+
+def _degrau_em(az, z, folga=0.45):
+    """Se a altura z, no azimute az, cai em cima de um lanço das escadas em V (pé, topo e cotas como em escadas())."""
+    for _, pe, a_esq, a_dir in ESCADAS_V:
+        for topo_az in (a_esq, a_dir):
+            a_ini = pe + np.sign(topo_az - pe) * 2.6
+            lo, hi = sorted((a_ini, topo_az))
+            if lo - 0.8 <= az <= hi + 0.8:
+                z0, z1 = cota(*pt_cerca(pe, rin_az(pe) - 1.5)), adarve_az(topo_az)
+                zs = z0 + (z1 - z0) * float(np.clip((az - a_ini) / (topo_az - a_ini), 0, 1))
+                if zs - 0.6 - folga < z < zs + folga + 0.35:
+                    return True
+    return False
+
+
+def buracos_andaime(m):
+    n = 0
+    for k, az in enumerate(BURACOS_AZ):
+        a, b = math.floor(az), math.floor(az) + 1
+        pa, pb = pt_cerca(a, rin_az(a)), pt_cerca(b, rin_az(b))
+        t = unit(pb - pa)
+        nrm = np.array([-t[1], t[0]])
+        if np.dot(nrm, CENTRO - pa) < 0:
+            nrm = -nrm                                   # para dentro do recinto
+        c = (pa + pb) / 2
+        chao = cota(*(c + nrm * 1.0))
+        zt = adarve_az(az)
+        if any(c0 - 0.5 < az < c1 + 0.5 for _, c0, c1 in POSTIGOS.values()):
+            continue
+        alturas = [(chao + zt) / 2] + ([(chao + zt) / 2 + 1.2] if k % 3 == 1 and zt - chao > 3.6 else [])
+        for zc in alturas:
+            if _degrau_em(az, zc):
+                continue
+            q = [c - t * 0.1, c + t * 0.1, c + t * 0.1 + nrm * 0.02, c - t * 0.1 + nrm * 0.02]
+            m.prisma(q, zc - 0.1, zc + 0.1, "sombra", fundo=True)
+            n += 1
+    MEDIDAS["buracos_andaime"] = n
 
 
 def postigos():
@@ -886,26 +989,81 @@ def cisterna():
     b = np.array(p.exterior.coords)[:-1]
     if not shapely.Polygon(b).exterior.is_ccw:
         b = b[::-1]
-    m = Malha(["muro", "muro_topo", "cantaria_lisa"])
+    m = Malha(["muro", "muro_topo", "cantaria_lisa", "rocha"])
     zb = float(min(cota(*q) for q in b)) - 0.3
     m.prisma(b, zb, 191.80, "muro", mat_topo="muro_topo")
-    # blocos soltos em cima (posições fixas, sorteadas uma vez dentro da planta)
+    # volta 2 (item 7 da revisão, L04): não é uma laje com blocos soltos; é um recinto de muretes de silhares cheio de
+    # pedras (fotos 36, 38 e V06): mureta de 0,40 m de largo e 0,35 m de alto à volta (topo a 192,15 m, o cume de
+    # 192,2 do LiDAR) e, por dentro, pedras miúdas amontoadas, mais altas numa faixa ao meio, como na foto 36.
     rng_c = np.random.default_rng(1263)
     c0 = b.mean(0)
     i0 = int(np.argmax([np.linalg.norm(b[(i + 1) % 4] - b[i]) for i in range(4)]))
     u_ = (b[(i0 + 1) % 4] - b[i0]) / np.linalg.norm(b[(i0 + 1) % 4] - b[i0])
-    L_ = np.linalg.norm(b[(i0 + 1) % 4] - b[i0]) / 2 - 0.6
-    W_ = np.linalg.norm(b[(i0 + 2) % 4] - b[(i0 + 1) % 4]) / 2 - 0.6
+    L_ = np.linalg.norm(b[(i0 + 1) % 4] - b[i0]) / 2
+    W_ = np.linalg.norm(b[(i0 + 2) % 4] - b[(i0 + 1) % 4]) / 2
     v_ = np.array([-u_[1], u_[0]])
-    for _ in range(8):
-        c_ = c0 + u_ * rng_c.uniform(-L_, L_) + v_ * rng_c.uniform(-W_, W_)
+    ESP_M, Z_M = 0.40, 192.15
+    for i in range(4):
+        pa_, pb_ = b[i], b[(i + 1) % 4]
+        t_ = unit(pb_ - pa_)
+        n_in = unit(c0 - (pa_ + pb_) / 2)
+        Lm = float(np.linalg.norm(pb_ - pa_))
+        s_ = 0.0
+        while s_ < Lm - 0.05:  # silhares de 0,5-0,9 m, com juntas de 1 cm e alturas um pouco desencontradas
+            s1 = min(s_ + float(rng_c.uniform(0.5, 0.9)), Lm)
+            if Lm - s1 < 0.3:
+                s1 = Lm
+            q = [pa_ + t_ * (s_ + 0.005), pa_ + t_ * (s1 - 0.005), pa_ + t_ * (s1 - 0.005) + n_in * ESP_M, pa_ + t_ * (s_ + 0.005) + n_in * ESP_M]
+            m.prisma(q, 191.78, Z_M + float(rng_c.uniform(-0.04, 0.02)), "muro", mat_topo="muro_topo")
+            s_ = s1
+    # enchimento de pedras miúdas (0,15-0,4 m), mais cheio e mais alto na faixa do meio
+    for _ in range(800):
+        x_, y_ = rng_c.uniform(-L_ + ESP_M + 0.15, L_ - ESP_M - 0.15), rng_c.uniform(-W_ + ESP_M + 0.15, W_ - ESP_M - 0.15)
+        meio = abs(y_) < W_ * 0.35
+        if not meio and rng_c.random() < 0.25:
+            continue
+        c_ = c0 + u_ * x_ + v_ * y_
         a_ = rng_c.uniform(0, math.pi)
         e_ = np.array([math.cos(a_), math.sin(a_)])
-        lw, lp, lh = rng_c.uniform(0.4, 0.8), rng_c.uniform(0.3, 0.5), rng_c.uniform(0.25, 0.4)
         n_ = np.array([-e_[1], e_[0]])
+        lw, lp = rng_c.uniform(0.18, 0.42), rng_c.uniform(0.15, 0.32)
+        lh = rng_c.uniform(0.10, 0.22) + (0.12 if meio else 0.0)
         q = [c_ - e_ * lw / 2 - n_ * lp / 2, c_ + e_ * lw / 2 - n_ * lp / 2, c_ + e_ * lw / 2 + n_ * lp / 2, c_ - e_ * lw / 2 + n_ * lp / 2]
-        m.prisma(q, 191.75, 191.80 + lh, "muro", mat_topo="muro_topo")
+        m.prisma(q, 191.78, 191.80 + lh, "rocha" if rng_c.random() < 0.5 else "muro")
     m.objeto("cisterna", "cisterna", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
+    MEDIDAS["cisterna"] = {"mureta": [ESP_M, round(Z_M - 191.80, 2)], "topo": Z_M}
+
+
+# volta 2 (item 8 da revisão, L05): alicerces rasos de silhares no pátio (foto 36, do alto da torre: um retângulo de
+# silhares rente ao chão junto à torre, a NNO, e um troço reto a poente da cisterna; foto 31). Posições e medidas
+# estimadas na foto 36 (sem escala melhor do que c. 0,5 m): uma fiada de 0,2-0,3 m acima do chão, 0,45 m de largo.
+ALICERCES = [
+    [(-10.4, 9.0), (-7.0, 9.3), (-7.2, 11.6), (-10.6, 11.3), (-10.4, 9.0)],   # retângulo junto à torre (fechado)
+    [(-14.2, 14.6), (-11.9, 16.9)],                                            # troço a poente da cisterna
+]
+
+
+def alicerces():
+    m = Malha(["muro", "muro_topo"])
+    rng_a = np.random.default_rng(424)
+    for linha in ALICERCES:
+        for pa_, pb_ in zip(linha[:-1], linha[1:]):
+            pa_, pb_ = np.asarray(pa_, float), np.asarray(pb_, float)
+            t_ = unit(pb_ - pa_)
+            n_ = np.array([-t_[1], t_[0]])
+            Lm = float(np.linalg.norm(pb_ - pa_))
+            s_ = 0.0
+            while s_ < Lm - 0.1:
+                s1 = min(s_ + float(rng_a.uniform(0.5, 0.95)), Lm)
+                if rng_a.random() < 0.15:     # faltas
+                    s_ = s1
+                    continue
+                q = [pa_ + t_ * (s_ + 0.01) - n_ * 0.225, pa_ + t_ * (s1 - 0.01) - n_ * 0.225,
+                     pa_ + t_ * (s1 - 0.01) + n_ * 0.225, pa_ + t_ * (s_ + 0.01) + n_ * 0.225]
+                z0 = float(min(cota(*x_) for x_ in q))
+                m.prisma(q, z0 - 0.25, float(max(cota(*x_) for x_ in q)) + float(rng_a.uniform(0.18, 0.30)), "muro", mat_topo="muro_topo")
+                s_ = s1
+    m.objeto("alicerces", "cerca", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
 
 
 # barbacã a sul (LiDAR): muro poente (x -10,5 a -5,5) e muro sul (y -32,6 a -34,8), pátio a 187,7 m, saída a nascente
@@ -1077,6 +1235,34 @@ _d_bloco = np.array([_bloco.distance(shapely.Point(x_, y_)) for x_, y_ in zip(X_
 # rampa dos 4 aos 14 m do bloco até reencontrar a cota medida.
 _teto = PB_TOPO - 1.1 + np.clip((_d_bloco - 4.0) / 10.0, 0, 1) * 3.0
 T_V = np.minimum(T_V, _teto)
+# volta 2 (item 3 da revisão, G11/V11): na foto 68, com a câmara nova da V11, o topo do pano a poente da porta não sobe
+# em rampa: sobe em degraus de silharia (três, a x 490-565 px da foto). Entre os 4,5 e os 7,6 m do bloco o topo fica
+# em patamares (183,30 → 183,62 → 183,94 → a cota medida, 184,24): degraus de 0,30-0,32 m, com o espelho vertical
+# (cada degrau tem duas estações a 2 cm uma da outra).
+DEGRAUS_VILA = [(4.5, 183.62), (6.0, 183.94), (7.6, None)]
+
+
+def _degraus_vila(S, X, Y, L, T, d):
+    cols = [np.asarray(v, float) for v in (S, X, Y, L, T, d)]
+    novos = []
+    for dk, _ in DEGRAUS_VILA:
+        i = next(i for i in range(len(d) - 1) if d[i] >= dk > d[i + 1])
+        f = (d[i] - dk) / (d[i] - d[i + 1])
+        for g in (f - 0.01, f + 0.01):
+            g = min(max(g, 0.02), 0.98)
+            novos.append([c[i] + g * (c[i + 1] - c[i]) for c in cols])
+    tab = np.vstack([np.stack(cols, 1), np.array(novos)])
+    tab = tab[np.argsort(tab[:, 0], kind="stable")]
+    S, X, Y, L, T, d = (tab[:, k].copy() for k in range(6))
+    # patamares, do bloco para fora; depois do último degrau fica a cota medida
+    lim0, z = 0.0, PB_TOPO - 1.1
+    for dk, z_seg in DEGRAUS_VILA:
+        T[(d > max(lim0, 1e-6)) & (d < dk)] = z
+        lim0, z = dk, z_seg
+    return S, X, Y, L, T, d
+
+
+S_V, X_V, Y_V, L_V, T_V, _d_bloco = _degraus_vila(S_V, X_V, Y_V, L_V, T_V, _d_bloco)
 # Porta da Rua do Carvalho (OSM; sem fotografia nem vão no LiDAR): na muralha norte, a s 18,5–22,5 m
 PC_S = (18.0, 22.0)
 
@@ -1165,14 +1351,22 @@ def porta_baixo():
     passagem coberta de c. 5 m. Por fora: arco de volta perfeita com duas arquivoltas (a de fora mais larga e
     recuada 0,3 m), impostas salientes no arranque e, no alto, as cinco mísulas dos matacães, que sobem um pouco
     acima do topo. Por dentro: arco simples."""
-    m = Malha(["cantaria_porta", "muro_topo", "intradorso", "calcada", "cantaria_lisa"])
+    m = Malha(["cantaria_porta", "muro_topo", "intradorso", "calcada", "cantaria_lisa", "intradorso_pb"])
     f = Plano(PB_O, PB_T, PB_N)
     zb = min(cota(*f.xy(0, 1.0)), cota(*f.xy(0, -PB_PROF - 1.0))) - 0.6
     # fotografia de frente, à escala da altura do LiDAR (7,0 m do chão de fora ao topo: 40,7 px/m)
     W1, H1 = 2.30, 3.70   # vão
     W2, H2 = 2.90, 4.00   # arquivolta de fora, recuada; as aduelas chegam a 3,9 m de extradorso
+    # volta 2 (item 2, G12): abóbada de berço e paredes da passagem em cantaria escura (intradorso_pb)
     passagem(m, f, PB_S0, PB_S1, PB_PROF, zb, PB_TOPO, W1, H1, PB_CHAO_F, PB_CHAO_D, mat="cantaria_porta",
-             degrau=(W2, H2, 0.30), arco_dentro=(2.30, 3.90))
+             degrau=(W2, H2, 0.30), arco_dentro=(2.30, 3.90), mat_intra="intradorso_pb")
+    # laje de soleira de granito sob o arco (foto 74: lajes claras gastas à entrada), 0,9 m de fundo, 8 cm acima da
+    # calçada da passagem, que sobe para dentro
+    def chao_pb(d_):
+        return PB_CHAO_F + (PB_CHAO_D - PB_CHAO_F) * min(max(-d_, 0.0), PB_PROF) / PB_PROF
+    q = [f.xy(-W1 / 2 + 0.01, -0.32), f.xy(W1 / 2 - 0.01, -0.32), f.xy(W1 / 2 - 0.01, -1.22), f.xy(-W1 / 2 + 0.01, -1.22)]
+    m.prisma(q, PB_CHAO_F - 0.25, [chao_pb(-0.32) + 0.08, chao_pb(-0.32) + 0.08, chao_pb(-1.22) + 0.08, chao_pb(-1.22) + 0.08],
+             "cantaria_lisa")
     # aduelas da arquivolta de fora, ligeiramente salientes (extradorso de c. 3,5 m)
     aduelas(m, f, 0.0, W2, PB_CHAO_F, PB_CHAO_F + H2, 0.50, 0.06, n=15, mat="cantaria_lisa", ombreiras=False)
     # aduelas do vão, na face do degrau
@@ -1183,11 +1377,24 @@ def porta_baixo():
         m.caixa_face(f, *sorted((sg * (W1 / 2), sg * (W2 / 2 + 0.50))), -0.30, 0.10, z_imp - 0.20, z_imp, "cantaria_lisa")
     # mísulas dos matacães: cinco, de duas fiadas, em 2,3 m, um pouco a sul do eixo do arco (fotografias); sobem
     # c. 0,6 m acima do topo
+    # volta 2 (item 10 da revisão, L08): na foto 74 cada mísula é uma pedra inclinada (c. 35° para cima e para fora),
+    # de ponta boleada, em fila; não dois blocos retos em degrau. Perfil no plano (d, z): eixo a 35° a partir do pano
+    # (d 0, 2 cm acima do topo), 0,80 m de comprido e 0,38 m de grosso, com a ponta em meia-volta; a parte de trás
+    # fica metida 0,35 m no bloco.
+    ang = math.radians(35)
+    ax, nx = np.array([math.cos(ang), math.sin(ang)]), np.array([-math.sin(ang), math.cos(ang)])
+    o, L_m, t_m = np.array([0.0, PB_TOPO + 0.02]), 0.80, 0.19
+    c_p = o + ax * (L_m - t_m)
+    perfil = [o - nx * t_m - ax * 0.35] + [c_p + t_m * (math.cos(b_) * ax + math.sin(b_) * nx)
+                                           for b_ in np.linspace(-math.pi / 2, math.pi / 2, 9)] + [o + nx * t_m - ax * 0.35]
     for k in range(5):
         sc = -0.15 - 1.0 + 0.5 * k
-        # blocos de pedra em degrau (a fiada de cima sai mais), de frente direita
-        for z0, z1, sal in ((PB_TOPO - 0.35, PB_TOPO + 0.12, 0.36), (PB_TOPO + 0.12, PB_TOPO + 0.60, 0.62)):
-            m.caixa_face(f, sc - 0.15, sc + 0.15, -0.3, sal, z0, z1, "cantaria_porta", fundo=True)
+        lados = [[f.p(sc + sg * 0.15, d_, z_) for d_, z_ in perfil] for sg in (-1, 1)]
+        m.face(lados[0][::-1], "cantaria_porta")
+        m.face(lados[1], "cantaria_porta")
+        for i in range(len(perfil)):
+            j = (i + 1) % len(perfil)
+            m.face([lados[0][i], lados[0][j], lados[1][j], lados[1][i]], "cantaria_porta")
     m.objeto("porta_baixo", "porta_baixo", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro)
     MEDIDAS["porta_baixo"] = {"chao_fora": PB_CHAO_F, "topo": PB_TOPO, "vao": [W1, H1], "arquivolta": [W2, H2],
                               "altura_fora": round(PB_TOPO - PB_CHAO_F, 2)}
@@ -1470,6 +1677,7 @@ postigos()
 escadas()
 torres_cerca()
 cisterna()
+alicerces()
 barbaca()
 matacao_cerca()
 print("muralha…")
@@ -1490,7 +1698,9 @@ MEDIDAS["torre"] = {"ponto_mais_alto": round(float(PT[dentro, 2].max()), 2), "pl
                     "altura_ate_pontas_sse": round(Z_PONTA - CHAO_T["SSE"], 2), "azimute_faces": [63.3, 153.3]}
 MEDIDAS["cerca"] = {"adarve_norte": round(adarve_az(0), 2), "adarve_sul": round(adarve_az(230), 2),
                     "diametro_ns": round(rout_az(0) + rout_az(180), 1), "diametro_eo": round(rout_az(90) + rout_az(270), 1),
-                    "recinto_m2": round(poligono_recinto().area)}
+                    "recinto_m2": round(poligono_recinto().area),
+                    "viragem_max_dentro": round(float(_viragem(RIN_C)[(AZ_C < 176) | (AZ_C > 200)].max()), 2),
+                    "viragem_max_fora": round(float(_viragem(ROUT_C)[(AZ_C < 176) | (AZ_C > 200)].max()), 2)}
 
 
 def _olhar(x, y, up=0.35):

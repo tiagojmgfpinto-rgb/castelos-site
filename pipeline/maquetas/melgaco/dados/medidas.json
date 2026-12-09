@@ -29,10 +29,11 @@
   "vertices": 14977,
   "triangulos": 24416
  },
+ "buracos_andaime": 40,
  "postigo_ne": {
   "az": 53.5,
   "chao_dentro": 189.69,
-  "chao_fora": 188.12,
+  "chao_fora": 188.13,
   "vao": [
    1.2,
    2.3
@@ -41,8 +42,8 @@
  },
  "postigo_n": {
   "az": 3.6,
-  "chao_dentro": 190.34,
-  "chao_fora": 189.11,
+  "chao_dentro": 190.38,
+  "chao_fora": 189.16,
   "vao": [
    1.2,
    2.1
@@ -60,12 +61,12 @@
   "degraus": 22
  },
  "escada_n_337": {
-  "pe": 190.57,
+  "pe": 190.58,
   "topo": 196.46,
   "degraus": 21
  },
  "escada_n_357": {
-  "pe": 190.57,
+  "pe": 190.58,
   "topo": 196.09,
   "degraus": 20
  },
@@ -73,6 +74,13 @@
   "topo": 196.3,
   "parapeito": 197.3,
   "chao_fora": 188.01
+ },
+ "cisterna": {
+  "mureta": [
+   0.4,
+   0.35
+  ],
+  "topo": 192.15
  },
  "barbaca": {
   "topo": 190.85,
@@ -141,7 +149,7 @@
    "SSE": 190.2
   },
   "altura_ate_ameias_sse": 18.35,
-  "altura_ate_pontas_sse": 19.5,
+  "altura_ate_pontas_sse": 19.61,
   "azimute_faces": [
    63.3,
    153.3
@@ -152,7 +160,9 @@
   "adarve_sul": 192.23,
   "diametro_ns": 60.5,
   "diametro_eo": 49.5,
-  "recinto_m2": 1876
+  "recinto_m2": 1873,
+  "viragem_max_dentro": 4.5,
+  "viragem_max_fora": 4.49
  },
  "ancoras": {
   "torre": [
@@ -173,7 +183,7 @@
   "cerca": [
    -25.6,
    196.0,
-   -13.4
+   -13.3
   ],
   "escadas": [
    16.2,
