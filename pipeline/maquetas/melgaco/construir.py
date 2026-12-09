@@ -634,7 +634,14 @@ def estacoes_cerca():
     ap = np.where(ap > 0.25, np.maximum(ap, 0.55), 0.0)
     ap = _circ_suave(ap, 2.0)
     ap[ap < 0.08] = 0.0
-    return graus.astype(float), rin, rin + esp, adarve, ap
+    rout = rin + esp
+    # volta 2 (item 1 da revisão, G09): entre 178° e 198° o traçado seguia as faces do pátio da barbacã e fazia
+    # entrar a cerca no pátio em S, como uma lâmina que tapava a câmara poente na V10. Ali a cerca passa reta (por
+    # interpolação entre as estações de 178° e 198°, no raio e na cota do adarve), como na m05 e na foto 48.
+    a0_, a1_ = 178, 198
+    for v_ in (rin, rout, adarve):
+        v_[a0_ + 1:a1_] = v_[a0_] + (v_[a1_] - v_[a0_]) * (graus[a0_ + 1:a1_] - a0_) / (a1_ - a0_)
+    return graus.astype(float), rin, rout, adarve, ap
 
 
 AZ_C, RIN_C, ROUT_C, ADARVE_C, PARAP_C = estacoes_cerca()
@@ -658,7 +665,9 @@ def adarve_az(az):
 
 
 # cortes na cerca: a entrada a sul (passagem aberta, LiDAR) e as duas portas da traição ao pé das escadas em V
-ENTRADA = (184.1, 186.9)
+# volta 2 (item 1, G09): com a cerca reta, a entrada abre-se entre x -2,4 e -4,8 m (m05: blocos da cerca de um e
+# outro lado do carreiro, de 2,4 m), à frente do pátio da barbacã
+ENTRADA = (184.0, 189.5)
 # Porta da traição norte: 4-5 m a nascente da cisterna, ao nível do pátio, e não atrás dela (Commons "Castle of
 # Melgaco 09": a escada desce da esquerda para a direita até à cisterna e a porta fica à direita, separada;
 # revisão do perito, 13 nov. 2026). Antes estava a 346,5°, tapada pela cisterna.
@@ -900,55 +909,113 @@ def cisterna():
 
 
 # barbacã a sul (LiDAR): muro poente (x -10,5 a -5,5) e muro sul (y -32,6 a -34,8), pátio a 187,7 m, saída a nascente
-BARB_O = [(-10.6, -28.4), (-5.6, -28.4), (-5.5, -32.6), (-10.6, -32.6)]
-BARB_S = [(-10.8, -32.6), (1.2, -32.6), (1.3, -34.8), (-10.8, -34.8)]  # a sul encosta-se uma casa (fotografia do alto da torre)
 Z_BARB = 190.85
-# 1.0 (volta 1, condição G09): barbacã em U com o muro de dentro curvo. Nas fotos 43, 47, 48 e na m05 do Tiago as
-# duas câmaras abobadadas abrem-se num muro que dá a volta ao canto sudoeste do pátio, em duas faces com ângulo
-# entre elas (foto 43); a 0.5 tinha um muro reto. A planta de fora fica a do LiDAR (BARB_O + BARB_S); a face de
-# dentro passa a esta linha quebrada, de norte (junto à cerca) para nascente, com uma câmara a meio de cada face
-# curva.
-BARB_DENTRO = [(-5.6, -28.4), (-5.6, -29.9), (-3.7, -32.3), (-0.7, -32.85), (1.25, -32.6)]
-# índice da face: largura, altura ao fecho, fundo, posição do eixo ao longo da face (fração); as duas câmaras ficam
-# perto do ângulo entre as faces, com um pilar de c. 0,5 m (foto 43)
-BARB_CAMARAS = {1: (1.30, 2.05, 1.40, 0.65), 2: (1.30, 2.05, 1.40, 0.28)}
+# volta 2 (item 1 da revisão, G09). Na m05 do Tiago e nas fotos 43 e 48 a barbacã é um U de muros em ruína: o
+# braço poente (LiDAR, x -10,6 a -5,6) encostado à cerca, o muro do fundo com as duas câmaras abobadadas e um braço
+# nascente de 1,3 m de espessura que sai da cerca e fecha o U, com a saída a nascente entre ele e o muro do fundo
+# (LiDAR: 187,1-187,5 m em y -31 a -32,5). O topo não é laje: é ruína de silharia, com o núcleo a 190,3 m e
+# silhares soltos e desencontrados por cima até c. 190,85 m. As câmaras ficam onde a volta 1 as pôs (reprojetadas
+# na m05: eixos a 504 e 576 px), a poente numa face virada a NE e a nascente no muro do fundo, virada a N.
+BARB_FACE1 = [(-5.6, -29.9), (-3.9, -32.2)]
+BARB_FACE2 = [(-3.9, -32.2), (-1.6, -32.7)]
+# largura, altura ao fecho, fundo, eixo (x da cena)
+BARB_CAMARAS = {1: (1.30, 2.05, 1.40, -4.37), 2: (1.30, 2.05, 1.40, -2.86)}
+Z_RUINA = 190.30
+# braço nascente (de dentro para fora, anti-horário)
+BARB_NASC = [(-2.45, -28.6), (-2.15, -29.9), (-1.85, -30.85), (-0.6, -30.85), (-0.75, -29.6), (-1.0, -29.0)]
+
+
+def _barb_poligono():
+    """Planta do muro poente e do fundo, anti-horária; a norte encosta-se à cerca (0,5 m para dentro da face de fora)."""
+    norte = [tuple(pt_cerca(a_, rout_az(a_) - 0.5)) for a_ in (191.0, 194.0, 198.0, 202.0)]
+    return ([(-10.8, -34.8), (1.3, -34.8), (1.3, -32.6), BARB_FACE2[1], BARB_FACE2[0], BARB_FACE1[0], (-5.6, -28.2)]
+            + norte + [(-10.6, norte[-1][1]), (-10.6, -32.6), (-10.8, -32.6)])
+
+
+def _crista(m, pol, rng_b):
+    """Topo em ruína: silhares desencontrados sobre o núcleo (Z_RUINA), duas fiadas encostadas a cada face (o recorte
+    da crista), pedras miúdas pelo meio e faltas aqui e ali; topos um pouco inclinados, nada de laje."""
+    P = shapely.Polygon(pol)
+    Pb = P.buffer(0.05)
+    n = len(pol)
+
+    def pedra(q, h):
+        z1 = [Z_RUINA + max(0.06, h + float(rng_b.uniform(-0.07, 0.07))) for _ in q]
+        m.prisma(q, Z_RUINA - 0.03, z1, "muro")
+
+    for i in range(n):
+        pa, pb = np.asarray(pol[i], float), np.asarray(pol[(i + 1) % n], float)
+        t = pb - pa
+        L = float(np.linalg.norm(t))
+        if L < 0.4:
+            continue
+        f = Plano(pa, t, np.array([t[1], -t[0]]))     # normal para fora do muro (polígono anti-horário)
+        for fila, (d0, d1) in enumerate(((0.0, 0.0), (0.5, 0.75))):
+            s = float(rng_b.uniform(0.0, 0.4))
+            # onde a crista está mais caída as pedras são mais baixas (ruína por troços)
+            while s < L - 0.3:
+                c = float(rng_b.uniform(0.4, 1.0))
+                s1 = min(s + c, L - 0.05)
+                caida = 0.5 + 0.5 * math.sin(0.9 * (pa[0] + pa[1]) + 1.7 * s)
+                if rng_b.random() > (0.18 if fila == 0 else 0.35):
+                    da = -0.02 - float(rng_b.uniform(d0, d1))
+                    dd = da - float(rng_b.uniform(0.35, 0.65))
+                    h = float(rng_b.uniform(0.12, 0.55)) * (0.45 + 0.55 * caida) * (1.0 if fila == 0 else 0.75)
+                    q = [f.xy(s + 0.03, da), f.xy(s1 - 0.03, da), f.xy(s1 - 0.03, dd), f.xy(s + 0.03, dd)]
+                    if Pb.contains(shapely.Polygon(q)):
+                        pedra(q, h)
+                s = s1 + float(rng_b.uniform(0.02, 0.1))
+    dentro = P.buffer(-1.2)
+    if dentro.is_empty:
+        return
+    x0_, y0_, x1_, y1_ = dentro.bounds
+    for _ in range(int(dentro.area / 0.3)):
+        c_ = np.array([rng_b.uniform(x0_, x1_), rng_b.uniform(y0_, y1_)])
+        if not dentro.contains(shapely.Point(*c_)):
+            continue
+        a_ = rng_b.uniform(0, math.pi)
+        e_ = np.array([math.cos(a_), math.sin(a_)])
+        n_ = np.array([-e_[1], e_[0]])
+        lw, lp = rng_b.uniform(0.3, 0.8), rng_b.uniform(0.25, 0.55)
+        q = [c_ - e_ * lw / 2 - n_ * lp / 2, c_ + e_ * lw / 2 - n_ * lp / 2, c_ + e_ * lw / 2 + n_ * lp / 2, c_ - e_ * lw / 2 + n_ * lp / 2]
+        pedra(q, float(rng_b.uniform(0.05, 0.3)))
 
 
 def barbaca():
-    m = Malha(["muro", "muro_topo", "intradorso", "calcada", "sombra"])
-    # planta: de fora a do LiDAR, de dentro a linha quebrada (polígono anti-horário)
-    fora = [(-10.8, -34.8), (1.3, -34.8)]
-    dentro = BARB_DENTRO[::-1]                     # de nascente para norte
-    topo_o = [(-10.6, -28.4), (-10.6, -32.6), (-10.8, -32.6)]
-    pol = fora + dentro + topo_o
-    zb = float(min(cota(*q) for q in pol)) - 0.5
+    m = Malha(["muro", "muro_topo", "intradorso", "calcada", "sombra", "rocha"])
+    rng_b = np.random.default_rng(909)
     z_patio = 187.70
-    n = len(pol)
-    i_dentro = {len(fora) + k: k for k in range(len(dentro) - 1)}  # aresta do polígono -> aresta da linha de dentro
-    for i in range(n):
-        pa, pb = np.asarray(pol[i], float), np.asarray(pol[(i + 1) % n], float)
-        k = i_dentro.get(i)
-        # índice da face na linha BARB_DENTRO (de norte para nascente)
-        kf = None if k is None else len(BARB_DENTRO) - 2 - k
-        if kf in BARB_CAMARAS:
-            w, h, fundo, fr = BARB_CAMARAS[kf]
+    camaras = []
+    for pol in (_barb_poligono(), BARB_NASC):
+        n = len(pol)
+        zb = float(min(cota(*q) for q in pol)) - 0.5
+        for i in range(n):
+            pa, pb = np.asarray(pol[i], float), np.asarray(pol[(i + 1) % n], float)
             t = pb - pa
             L = float(np.linalg.norm(t))
-            nrm = np.array([t[1], -t[0]]) / L          # à direita do sentido anti-horário: para o pátio
+            nrm = np.array([t[1], -t[0]]) / L          # à direita do sentido anti-horário: para fora do muro
             f = Plano(pa, t, nrm)
-            sc = L * (1 - fr)                          # a fração conta-se no sentido de BARB_DENTRO
+            kf = next((k for k, fc in ((1, BARB_FACE1), (2, BARB_FACE2)) if pol is not BARB_NASC
+                       and {tuple(pa), tuple(pb)} == {tuple(map(float, fc[0])), tuple(map(float, fc[1]))}), None)
+            if kf is None:
+                m.face([(*pa, zb), (*pb, zb), (*pb, Z_RUINA), (*pa, Z_RUINA)], "muro")
+                continue
+            w, h, fundo, xc = BARB_CAMARAS[kf]
+            sc = (xc - pa[0]) / (pb[0] - pa[0]) * L
             vaos = [(sc - w / 2, sc + w / 2, z_patio, z_patio + h, True)]
-            parede(m, f, 0.0, L, zb, Z_BARB, vaos, "muro")
+            parede(m, f, 0.0, L, zb, Z_RUINA, vaos, "muro")
             vao(m, f, sc, w, z_patio, z_patio + h, fundo, True, "intradorso", "intradorso")
             # seteira ao fundo da câmara (fotos 43-45): fresta escura no fundo
             m.face([f.p(sc - 0.06, -fundo + 0.01, z_patio + 0.6), f.p(sc + 0.06, -fundo + 0.01, z_patio + 0.6),
                     f.p(sc + 0.06, -fundo + 0.01, z_patio + 1.5), f.p(sc - 0.06, -fundo + 0.01, z_patio + 1.5)], "sombra")
             aduelas(m, f, sc, w, z_patio, z_patio + h, 0.32, 0.03, n=9, mat="muro", ombreiras=False)
-        else:
-            m.face([(*pa, zb), (*pb, zb), (*pb, Z_BARB), (*pa, Z_BARB)], "muro")
-    m.face([(*q, Z_BARB) for q in pol], "muro_topo")
-    MEDIDAS["barbaca"] = {"topo": Z_BARB, "patio": round(float(cota(-2.5, -31.0)), 2), "entrada": round(float(cota(-3.0, -26.5)), 2),
-                          "camaras": [list(BARB_CAMARAS[k][:3]) for k in sorted(BARB_CAMARAS)]}
+            camaras.append([w, h, fundo])
+        # núcleo do topo, de pedra miúda (não laje) e a crista de silhares por cima
+        m.face([(*q, Z_RUINA) for q in pol], "muro")
+        _crista(m, pol, rng_b)
+    MEDIDAS["barbaca"] = {"topo": Z_BARB, "nucleo": Z_RUINA, "patio": round(float(cota(-3.0, -30.5)), 2),
+                          "entrada": round(float(cota(-3.6, -27.0)), 2), "camaras": camaras,
+                          "braco_nascente_esp": 1.3}
     m.objeto("barbaca", "porta_castelo", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
 
 
@@ -1201,8 +1268,8 @@ def monumento_pl():
     pb = shapely.Polygon([Plano(PB_O, PB_T, PB_N).xy(s, d) for s, d in ((PB_S0, 0.6), (PB_S1, 0.6), (PB_S1, -PB_PROF), (PB_S0, -PB_PROF))])
     return shapely.union_all([poligono_castelo().buffer(0.5), torre_pl, poligono_muralha(0.3), pb,
                               shapely.Polygon(TORRE_SE).buffer(0.3), shapely.Polygon(PLAT_NO).buffer(0.3),
-                              shapely.Polygon(JUNTA_NO).buffer(0.3), shapely.Polygon(BARB_O).buffer(0.3),
-                              shapely.Polygon(BARB_S).buffer(0.3)])
+                              shapely.Polygon(JUNTA_NO).buffer(0.3), shapely.Polygon(_barb_poligono()).buffer(0.3),
+                              shapely.Polygon(BARB_NASC).buffer(0.3)])
 
 
 def casas_lidar(mon, osm):

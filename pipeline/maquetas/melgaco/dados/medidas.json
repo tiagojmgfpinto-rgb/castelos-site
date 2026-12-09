@@ -76,8 +76,9 @@
  },
  "barbaca": {
   "topo": 190.85,
-  "patio": 187.67,
-  "entrada": 187.9,
+  "nucleo": 190.3,
+  "patio": 187.68,
+  "entrada": 187.93,
   "camaras": [
    [
     1.3,
@@ -89,7 +90,8 @@
     2.05,
     1.4
    ]
-  ]
+  ],
+  "braco_nascente_esp": 1.3
  },
  "matacao_cerca": {
   "az": 86.0,
@@ -148,9 +150,9 @@
  "cerca": {
   "adarve_norte": 196.13,
   "adarve_sul": 192.23,
-  "diametro_ns": 60.6,
+  "diametro_ns": 60.5,
   "diametro_eo": 49.5,
-  "recinto_m2": 1888
+  "recinto_m2": 1876
  },
  "ancoras": {
   "torre": [
