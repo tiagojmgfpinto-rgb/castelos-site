@@ -492,6 +492,20 @@ TEX, ALT = textura_relva()
 material("relva", (1, 1, 1), 0.95, imagem("relva", TEX), normal=imagem("relva_n", normais(ALT, 1.0)), forca=0.4)
 # penedo da porta: granito e musgo (cor por vértice, grão da foto de granito)
 TEX, ALT = textura_foto("rock_01", n=512, metros=3.0, cor=(0.62, 0.62, 0.60), contraste=1.9, saturacao=0.2, semente=26)   # arranjo pós-revisão 2 (G07): mais escuro, como na foto 30
+# arranjo pós-revisão 2 (G07, fecho 3): as pintas de líquen na cor por vértice não se viam (malha lisa e
+# interpolada); vão na própria textura, que repete sem costura (ruído alisado com mode="wrap"): líquen branco
+# em c. 18 % e manchas negras em c. 12 % da superfície, como no penedo da foto 30
+from scipy.ndimage import gaussian_filter as _gf
+_rg = np.random.default_rng(2612)
+def _manchas(sig):
+    z = _gf(_rg.random(TEX.shape[:2]), sig, mode="wrap")
+    return (z - z.mean()) / z.std()
+_z1 = _manchas(5) + 0.5 * _manchas(2)
+_z2 = _manchas(9) + 0.4 * _manchas(3)
+_w1 = np.clip((_z1 - 0.55) / 0.45, 0, 1)[..., None]            # passagens suaves: na malha de faces planas a
+_w2 = np.clip((-1.0 - _z2) / 0.6, 0, 1)[..., None]             # projeção por face tornava as pintas em cacos
+TEX = TEX * (1 - _w1) + np.clip(TEX * 0.45 + np.array([0.55, 0.55, 0.50]), 0, 1) * _w1
+TEX = TEX * (1 - 0.5 * _w2)
 material("penedo", (1, 1, 1), 0.9, imagem("penedo", TEX), normal=imagem("penedo_n", normais(ALT, 2.0)), forca=0.6, vcor=True)
 # chão por classes (chao.py -> dados/chao.json; kit/chao_blender.py). A rocha (o terreiro e o granito nu do monte,
 # M07 #A8A29F) tem textura fotográfica própria (rock_01 em mosaico, 6 m por repetição, com fendas e líquen), feita
@@ -1107,7 +1121,24 @@ def escadaria_porta(z_sol):
     bpy.context.scene.collection.objects.link(ob)
     ob["elemento"] = "porta"
     ob.parent = GRUPOS["Muralhas"]
-    uv_mundo(ob, 2.0)
+    # UV contínua (arranjo pós-revisão 2, G07): a projeção por face (uv_mundo) partia a textura em triângulos
+    # nas faces da icosfera; agora cilíndrica à volta do centro do penedo (perímetro e altura em metros / 3 m)
+    lv = np.empty(len(me.loops), dtype=np.int64)
+    me.loops.foreach_get("vertex_index", lv)
+    cv_ = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", cv_)
+    cv_ = cv_.reshape(-1, 3)[lv]
+    ang_ = np.arctan2(cv_[:, 1] - c[1], cv_[:, 0] - c[0])
+    uvl = me.uv_layers.new(name="UVMap")
+    uv_ = np.stack([ang_ * 2.3 / 3.0, (cv_[:, 2] - c[2]) / 3.0], 1)
+    # a costura em ±180°: as faces que a atravessam levam o ângulo para o mesmo lado
+    pi_ = np.empty(len(me.polygons), dtype=np.int64); me.polygons.foreach_get("loop_start", pi_)
+    pt_ = np.empty(len(me.polygons), dtype=np.int64); me.polygons.foreach_get("loop_total", pt_)
+    for i0, nt in zip(pi_, pt_):
+        a_ = ang_[i0:i0 + nt]
+        if a_.max() - a_.min() > math.pi:
+            uv_[i0:i0 + nt, 0] = np.where(a_ < 0, a_ + 2 * math.pi, a_) * 2.3 / 3.0
+    uvl.data.foreach_set("uv", uv_.astype(np.float32).ravel())
     co = np.empty(len(me.vertices) * 3)
     me.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3)
