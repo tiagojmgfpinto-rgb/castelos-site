@@ -49,7 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # pipeline/, para 
 from kit.geometria import ccw, orientar, normais, amostra, quad, arco_pts, ogiva, redondo, reto, _sd, _anc  # noqa: E402
 from kit.texturas import ruido, fbm, textura_cantaria, textura_cubos, textura_relva, textura_rocha, textura_telha, textura_terra, imagem  # noqa: E402
 from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
-from kit.silhares import textura_silhares  # noqa: E402
+from kit.silhares import textura_silhares, _fbm_periodico  # noqa: E402
 from kit.cena import uv_mundo  # noqa: E402
 from kit.materiais import MATS, malha_rapida, material  # noqa: E402
 from kit import chao, chao_blender  # noqa: E402
@@ -391,37 +391,60 @@ PAL_LANHOSO = [((1.0, 1.0, 1.0), 0.70), ((1.03, 1.02, 0.96), 0.12), ((0.97, 0.98
 LIQ = (0.72, 0.72, 0.52)          # líquen amarelo-esverdeado (fotos 01, 07, 22)
 
 
+def mosqueado(tex, semente, forca, metros=6.0):
+    """Volta 2 de 2026 (revisão 1, G15): o granito das fotos é muito mais contrastado do que o da volta 1: manchas
+    escuras de líquen negro e musgo (c. 0,5–1 m) e pintas claras sobre a pedra. Multiplica a textura por um
+    mosqueado periódico de média 1 (não muda a cor média, que se mede na vitrina)."""
+    n = tex.shape[0]
+    lin = np.clip(tex, 0, 1) ** 2.2
+    grande = _fbm_periodico(n, semente + 21, base=int(metros * 1.5), oit=3)
+    medio = _fbm_periodico(n, semente + 22, base=int(metros * 5), oit=3)
+    fino = _fbm_periodico(n, semente + 23, base=int(metros * 30), oit=2)
+    escuro = np.clip((grande - np.quantile(grande, 0.62)) / 0.07, 0, 1)
+    f = 1 - forca * (0.50 * escuro - 0.55 * (medio - 0.5) - 0.45 * (fino - 0.5))
+    f = np.clip(f, 0.25, 2.0)
+    f = f / f.mean()
+    verde = np.array([0.98, 1.0, 0.95]) ** escuro[..., None]   # as manchas escuras puxam ao verde-azeitona do musgo
+    lin = lin * f[..., None] * verde
+    return np.clip(lin, 0, 1) ** (1 / 2.2)
+
+
 def silhares(nome, n, cor, fiada=(0.33, 0.42), comp=(0.45, 0.95), desvio=0.10, liquen=0.07, irregular=0.0,
-             escorrencias=0.3, semente=81, forca=0.8, rug=0.9, **kw):
+             escorrencias=0.3, semente=81, forca=0.8, rug=0.9, contraste=0.0, **kw):
     tex, alt = textura_silhares(n=n, metros=6.0, fiada=fiada, comp=comp, cor=cor, desvio=desvio, paleta=PAL_LANHOSO,
                                 liquen=liquen, liquen_cor=LIQ, oxido=0.02, escorrencias=escorrencias, irregular=irregular,
                                 semente=semente, **kw)
+    if contraste:
+        tex = mosqueado(tex, semente, contraste)
     material(nome, (1, 1, 1), rug, imagem(nome, tex), normal=imagem(nome + "_n", normais(alt, 4.0)), forca=forca,
              escala=0.5, vcor=True)
 
 
 # M01, torre: fiadas regulares de c. 0,37 m, silhares de 0,4–0,9 m, juntas finas e escuras
 silhares("cantaria_torre", 1536, (0.640, 0.632, 0.605), fiada=(0.33, 0.41), comp=(0.40, 0.90), junta_m=0.014,
-         junta_cor=(0.24, 0.23, 0.22), desvio=0.15, liquen=0.12, semente=81)
-silhares("cunhais_torre", 768, (0.665, 0.655, 0.625), fiada=(0.36, 0.38), comp=(0.55, 0.95), desvio=0.07, liquen=0.05,
-         semente=85)
-silhares("merloes_torre", 768, (0.615, 0.610, 0.585), fiada=(0.30, 0.40), comp=(0.35, 0.65), liquen=0.12, semente=86)
+         junta_cor=(0.24, 0.23, 0.22), desvio=0.20, liquen=0.12, semente=81, contraste=0.8)
+silhares("cunhais_torre", 768, (0.665, 0.655, 0.625), fiada=(0.36, 0.38), comp=(0.55, 0.95), desvio=0.10, liquen=0.05,
+         semente=85, contraste=0.6)
+silhares("merloes_torre", 768, (0.615, 0.610, 0.585), fiada=(0.30, 0.40), comp=(0.35, 0.65), liquen=0.12, semente=86, contraste=0.8)
 silhares("soco_torre", 768, (0.560, 0.565, 0.520), fiada=(0.40, 0.50), comp=(0.7, 1.2), liquen=0.10, escorrencias=0.5,
-         semente=87)   # embasamento de cantaria, mais escuro de musgo e salpicos (foto 08)
+         semente=87, contraste=0.8)   # embasamento de cantaria, mais escuro de musgo e salpicos (foto 08)
 # M02, torreões e cerca: alvenaria de pedras grandes e irregulares, juntas largas, musgo
-silhares("muro", 1536, (0.700, 0.668, 0.600), fiada=(0.22, 0.45), comp=(0.40, 1.00), desvio=0.17, liquen=0.13,
-         irregular=0.09, junta_m=0.022, junta_cor=(0.30, 0.29, 0.25), semente=82, forca=0.9)
-silhares("merloes_cerca", 768, (0.680, 0.655, 0.595), fiada=(0.25, 0.45), comp=(0.40, 0.80), desvio=0.15, liquen=0.16,
-         irregular=0.06, semente=88)
+# volta 2 de 2026 (revisão 1, G20): a alvenaria dos torreões e da cerca lia-se como silharia de fiadas certas; nas
+# fotos 30, 32 e 19 as pedras são de tamanhos muito desiguais (0,25–1,1 m), as fiadas ondulam e desencontram-se e as
+# juntas inclinam: fiadas de 0,18–0,50 m, juntas tortas (irregular 0,28) e mais desvio de tom de pedra para pedra
+silhares("muro", 1536, (0.700, 0.668, 0.600), fiada=(0.18, 0.50), comp=(0.25, 1.05), desvio=0.22, liquen=0.13,
+         irregular=0.28, junta_m=0.022, junta_cor=(0.30, 0.29, 0.25), semente=82, forca=0.9, contraste=0.9)
+silhares("merloes_cerca", 768, (0.680, 0.655, 0.595), fiada=(0.25, 0.45), comp=(0.40, 0.80), desvio=0.20, liquen=0.16,
+         irregular=0.20, semente=88, contraste=0.9)
 # topo dos muros e adarve: lajeado de pedras grandes (0,6–1,0 m; foto 25 do adarve poente)
 silhares("muro_topo", 1024, (0.640, 0.625, 0.580), fiada=(0.55, 0.95), comp=(0.6, 1.0), liquen=0.10, irregular=0.08,
-         semente=83, forca=1.0, rug=0.95)
-silhares("degraus", 512, (0.660, 0.650, 0.615), fiada=(0.28, 0.40), comp=(0.8, 1.6), desvio=0.08, liquen=0.05, semente=89)
+         semente=83, forca=1.0, rug=0.95, contraste=0.6)
+silhares("degraus", 512, (0.660, 0.650, 0.615), fiada=(0.28, 0.40), comp=(0.8, 1.6), desvio=0.08, liquen=0.05, semente=89, contraste=0.5)
 silhares("aduelas", 512, (0.690, 0.680, 0.650), fiada=(0.30, 0.40), comp=(0.30, 0.55), desvio=0.07, liquen=0.05,
-         semente=90)   # aduelas, ombreiras e impostas dos arcos (cantaria mais clara e mais fina)
+         semente=90, contraste=0.5)   # aduelas, ombreiras e impostas dos arcos (cantaria mais clara e mais fina)
 # M06, santuário: cantaria regular de 1680, fiadas de 0,45 m, juntas finas
 silhares("cantaria_igreja", 1536, (0.755, 0.755, 0.735), fiada=None, fiadas_fixas=[0.45], comp=(0.7, 1.3), desvio=0.07,
-         liquen=0.04, junta_m=0.008, junta_cor=(0.45, 0.44, 0.42), semente=84, forca=0.5, escorrencias=0.2)
+         liquen=0.04, junta_m=0.008, junta_cor=(0.45, 0.44, 0.42), semente=84, forca=0.5, escorrencias=0.2, contraste=0.35)
 silhares("molduras_igreja", 512, (0.815, 0.810, 0.785), fiada=None, fiadas_fixas=[0.35], comp=(0.6, 1.0), desvio=0.05,
          liquen=0.06, semente=91, forca=0.4)
 silhares("cunhais_igreja", 512, (0.805, 0.800, 0.775), fiada=None, fiadas_fixas=[0.45], comp=(0.5, 0.9), desvio=0.06,
@@ -434,7 +457,11 @@ material("retabulo", (1, 1, 1), 0.88, imagem("retabulo", TEX), normal=imagem("re
 material("fundo_nicho", (0.50, 0.49, 0.47), 0.95)    # fundo do nicho, à sombra mas de pedra (não preto)
 material("cantaria_lisa", (0.66, 0.655, 0.63), 0.85)  # peitoris, capeamentos, ombreiras lisas
 material("peitoril_torre", (0.64, 0.635, 0.61), 0.85)
-material("brasao", (0.70, 0.695, 0.665), 0.85)
+# brasão (volta 2, G11): granito com grão (antes cor lisa, que se lia como uma chapa) e o campo do escudo mais
+# escuro (rebaixado, à sombra e com líquen, foto 28)
+TEX, ALT = textura_foto("rock_01", n=512, metros=1.5, cor=(0.66, 0.655, 0.625), contraste=1.3, saturacao=0.2, semente=28)
+material("brasao", (1, 1, 1), 0.85, imagem("brasao", TEX), normal=imagem("brasao_n", normais(ALT, 2.0)), forca=0.5)
+material("brasao_fundo", (1, 1, 1), 0.9, imagem("brasao_fundo", np.clip(TEX * 0.62, 0, 1)), normal=imagem("brasao_n2", normais(ALT, 2.0)), forca=0.5)
 material("intradorso", (0.42, 0.415, 0.40), 0.95)
 material("sombra", (0.05, 0.05, 0.05), 1.0)            # só no fundo dos vãos recuados (seteiras, frestas)
 material("madeira", (0.30, 0.22, 0.15), 0.8)
@@ -461,7 +488,7 @@ material("lajeado_adro", (1, 1, 1), 0.92, imagem("lajeado_adro", TEX), normal=im
 TEX, ALT = textura_relva()
 material("relva", (1, 1, 1), 0.95, imagem("relva", TEX), normal=imagem("relva_n", normais(ALT, 1.0)), forca=0.4)
 # penedo da porta: granito e musgo (cor por vértice, grão da foto de granito)
-TEX, ALT = textura_foto("rock_01", n=512, metros=3.0, cor=(0.80, 0.80, 0.80), contraste=1.1, saturacao=0.2, semente=26)
+TEX, ALT = textura_foto("rock_01", n=512, metros=3.0, cor=(0.80, 0.80, 0.80), contraste=1.4, saturacao=0.2, semente=26)
 material("penedo", (1, 1, 1), 0.9, imagem("penedo", TEX), normal=imagem("penedo_n", normais(ALT, 2.0)), forca=0.6, vcor=True)
 # chão por classes (chao.py -> dados/chao.json; kit/chao_blender.py). A rocha (o terreiro e o granito nu do monte,
 # M07 #A8A29F) tem textura fotográfica própria (rock_01 em mosaico, 6 m por repetição, com fendas e líquen), feita
@@ -478,7 +505,7 @@ PALETA_CHAO = {
     "mato": {"cor": (0.30, 0.35, 0.21)},     # chão debaixo do pinhal e do carvalhal
     "saibro": {"cor": (0.66, 0.60, 0.50)},
     "terra": {"cor": (0.52, 0.48, 0.43)},     # pátio (terra e saibro cinzentos, fotos 27 e V10) e carreiros
-    "calcada": {"cor": (0.62, 0.61, 0.58)},
+    "calcada": {"cor": (0.52, 0.52, 0.47)},   # volta 2 (G19): cubos escuros com musgo, fotos 55 (#8C918E) e 57 (#75735B)
     "asfalto": {"cor": (0.34, 0.34, 0.35)},
 }
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)       # casas vizinhas: um só cinzento claro
@@ -581,7 +608,7 @@ VAOS_T = {
 
 def torre():
     m = Malha(["cantaria_torre", "peitoril_torre", "sombra", "madeira_verde", "tabuado", "telha_torre", "ferro", "intradorso",
-               "aduelas", "merloes_torre", "cumeeira_torre", "brasao", "cunhais_torre", "soco_torre"])
+               "aduelas", "merloes_torre", "cumeeira_torre", "brasao", "cunhais_torre", "soco_torre", "brasao_fundo"])
     z0 = min(CHAO_T.values()) - 1.0
     fs = faces_torre()
     for nome, (f, meia, s_de) in fs.items():
@@ -619,11 +646,31 @@ def torre():
                 m.caixa_face(f, s - w / 2 - 0.2, s + w / 2 + 0.2, 0.0, 0.12, za - 0.12, za, 8)
         if nome == "SSE":  # escudo esculpido à direita da fresta, 0,8 × 0,9 m (revisão do perito, 16 nov.; Commons)
             # volta 1 de 2026 (G11): brasão de 0,6 × 0,7 m com o centro a 390,3 m e 0,9 m para ENE do eixo da face
-            sc_, z1_ = 0.9, 390.65
-            esc = [(sc_ - 0.3, z1_), (sc_ - 0.3, z1_ - 0.4)] + [(sc_ - 0.3 * math.cos(a_), z1_ - 0.4 - 0.3 * math.sin(a_)) for a_ in np.linspace(0.2, math.pi - 0.2, 7)] + [(sc_ + 0.3, z1_ - 0.4), (sc_ + 0.3, z1_)]
-            painel(m, f, esc, (), 11, d=0.07)
-            tunel(m, f, esc[::-1], 0.0, 0.07, 11)
-            m.caixa_face(f, sc_ - 0.35, sc_ + 0.35, 0.0, 0.09, z1_, z1_ + 0.1, 11)  # moldura de cima
+            # volta 2 de 2026 (revisão 1, G11, brasão legível; fotos 28 e 29): era uma laje lisa em forma de escudo.
+            # Na foto 28 é uma pedra rectangular (c. 1,0 × 0,65 m) com o escudo de ponta redonda ao meio, de orla
+            # saliente e campo rebaixado, as cinco quinas em cruz (bossas) e, de cada lado, uma faixa vertical com
+            # os castelos. O escudo continua com 0,55 × 0,64 m e o centro a 390,3 m, 0,9 m para ENE do eixo.
+            sc_, z1_ = 0.9, 390.62
+
+            def escudo(meia, z_top, h_reto, k=11):
+                return ([(sc_ - meia, z_top), (sc_ - meia, z_top - h_reto)]
+                        + [(sc_ - meia * math.cos(a_), z_top - h_reto - meia * math.sin(a_)) for a_ in np.linspace(0.15, math.pi - 0.15, k)]
+                        + [(sc_ + meia, z_top - h_reto), (sc_ + meia, z_top)])
+            m.caixa_face(f, sc_ - 0.50, sc_ + 0.50, 0.0, 0.025, 389.97, 390.66, 11)       # pedra do brasão
+            esc_o = escudo(0.275, z1_, 0.36)
+            esc_i = escudo(0.235, z1_ - 0.04, 0.32)
+            painel(m, f, esc_o, [esc_i[::-1]], 11, d=0.065)                                # orla saliente
+            tunel(m, f, esc_o[::-1], 0.025, 0.065, 11)
+            painel(m, f, esc_i, (), 14, d=0.04)                                           # campo rebaixado
+            tunel(m, f, esc_i, 0.04, 0.065, 14)
+            for ds_, dz_ in ((0, 0), (0, 0.125), (0, -0.125), (-0.11, 0), (0.11, 0)):     # as cinco quinas
+                zc_ = 390.36 + dz_
+                m.caixa_face(f, sc_ + ds_ - 0.042, sc_ + ds_ + 0.042, 0.04, 0.085, zc_ - 0.05, zc_ + 0.05, 11)
+            for lado_ in (-1, 1):                                                          # faixas com os castelos
+                s0_, s1_ = sorted((sc_ + lado_ * 0.33, sc_ + lado_ * 0.46))
+                m.caixa_face(f, s0_, s1_, 0.025, 0.045, 390.0, 390.63, 11)
+                for zc_ in (390.12, 390.31, 390.50):
+                    m.caixa_face(f, s0_ + 0.025, s1_ - 0.025, 0.045, 0.065, zc_ - 0.05, zc_ + 0.05, 11)
     # volta 1 de 2026 (G20, L04): embasamento de cantaria à volta da base, 0,12 m saliente, c. 0,5 m acima do chão
     # de cada face (foto 08), e os cunhais em silhares maiores, alternados (longo 0,9 m e curto 0,5 m) e 1,5 cm
     # salientes, do embasamento ao peitoril (fotos 01, 02, 17)
@@ -1044,8 +1091,11 @@ def escadaria_porta(z_sol):
     g = fbm(co[:, 0] * 2 + 50, co[:, 1] * 2 + co[:, 2], 1.5, 9)
     g2 = fbm(co[:, 0] * 6 + 9, co[:, 1] * 6 - co[:, 2] * 3, 1.0, 21)
     # volta 1 de 2026 (G07): granito cinzento (M07 escurecida) com líquen claro e manchas de musgo, menos verde
-    cv = np.array([0.33, 0.325, 0.31])[None, :] * (0.80 + 0.40 * g)[:, None]              # granito cinzento (× textura)
-    cv = np.where((g2 > 0.62)[:, None], cv * 1.25, cv)                                    # manchas de líquen claro
+    # volta 2 (G07, G15): mais contraste, como nas fotos 30 e 32: manchas de líquen negro e pintas brancas
+    g3 = fbm(co[:, 0] * 3 - 40, co[:, 1] * 3 + co[:, 2] * 2, 1.0, 33)
+    cv = np.array([0.29, 0.287, 0.272])[None, :] * (0.70 + 0.60 * g)[:, None]              # granito cinzento (× textura)
+    cv = np.where((g2 > 0.64)[:, None], cv * 1.70, cv)                                    # manchas de líquen claro
+    cv = cv * (1 - 0.55 * np.clip((0.45 - g3) / 0.08, 0, 1))[:, None]                     # líquen negro e escorrências
     musgo = np.clip(np.clip((co[:, 2] - (c[2] - 0.6)) / 1.2, 0, 1) * 0.4 + (g2 - 0.5) * 1.6, 0, 0.6)  # musgo por cima (fotos 30, 31)
     cv = cv * (1 - musgo)[:, None] + np.array([0.24, 0.27, 0.14])[None, :] * (0.8 + 0.4 * g2)[:, None] * musgo[:, None]
     at = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
@@ -1286,8 +1336,16 @@ def santuario():
                         (z_ + 0.70, 0.12), (z_ + 0.76, 0.12), (z_ + 0.80, 0.07), (z_ + 0.86, 0.12), (z_ + 0.98, 0.15),
                         (z_ + 1.10, 0.12), (z_ + 1.16, 0.06), (z_ + 1.25, 0.09), (z_ + 1.45, 0.07), (z_ + 1.72, 0.0)], 9)
     m.prisma(ccw(SL([(s_f - 0.2, -0.3), (s_f + 0.35, -0.3), (s_f + 0.35, 0.3), (s_f - 0.2, 0.3)])), z_ap - 0.2, z_ap + 0.4, 1, mat_topo=1)
-    m.prisma(ccw(SL([(s_f - 0.02, -0.07), (s_f + 0.12, -0.07), (s_f + 0.12, 0.07), (s_f - 0.02, 0.07)])), z_ap + 0.4, 392.9, 1, mat_topo=1)
-    m.prisma(ccw(SL([(s_f - 0.02, -0.4), (s_f + 0.12, -0.4), (s_f + 0.12, 0.4), (s_f - 0.02, 0.4)])), 392.1, 392.25, 1, mat_topo=1)
+    # cruz (volta 2 de 2026, revisão 1, técnico): os braços eram uma peça solta enfiada na haste, que o tecnico.py
+    # dava às vezes como "a flutuar 1,48 m" (santuario_2); agora haste e braços em cinco blocos com os vértices
+    # comuns, uma só peça ligada
+    def bloco_cruz(q0, q1, z0, z1):
+        m.prisma(ccw(SL([(s_f - 0.02, q0), (s_f + 0.12, q0), (s_f + 0.12, q1), (s_f - 0.02, q1)])), z0, z1, 1, mat_topo=1)
+    bloco_cruz(-0.07, 0.07, z_ap + 0.4, 392.1)
+    bloco_cruz(-0.07, 0.07, 392.1, 392.25)
+    bloco_cruz(-0.07, 0.07, 392.25, 392.9)
+    bloco_cruz(-0.4, -0.07, 392.1, 392.25)
+    bloco_cruz(0.07, 0.4, 392.1, 392.25)
     # ---- capela-mor
     s_c0, s_c1, qc = s_n, 19.3, 3.5
     z_cc, z_ccume = 384.45, 386.6

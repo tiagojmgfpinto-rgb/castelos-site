@@ -10,7 +10,7 @@
      (377,95 m) (fotos 02 de drone, 63 a 65) -> rocha, com a cor M07;
    - o pátio do castelo, de terra batida escura debaixo da azinheira (foto 27) -> terra;
    - a estrada de acesso (OSM, terciária) -> asfalto; o caminho de serviço que sobe de sul ao terreiro, calçado ->
-     calçada; os carreiros de terra do OSM fora do terreiro -> terra.
+     calçada (também dentro do terreiro, fotos 55 e 57: volta 2); os carreiros de terra do OSM fora do terreiro -> terra.
 
     python pipeline/maquetas/lanhoso/chao.py
 """
@@ -106,7 +106,10 @@ CORRECOES = [
     ("rocha", TERREIRO, "terreiro entre a torre e o santuário: lajeado e rocha nua cinzenta (fotos 02, 63–65; cor M07), "
                         "com o caminho de serviço que sobe de sul"),
     ("terra", PATIO, "pátio do castelo: terra batida escura debaixo da azinheira (foto 27); o terraço por cima é relvado"),
-    ("calcada", SERVICO.difference(ZONA_T), "caminho de serviço fora do terreiro: calçado"),
+    # volta 2 de 2026 (revisão 1, G19): o caminho de serviço é de calçada escura (cubos de granito com musgo) também
+    # dentro do terreiro, a nascente do santuário e até ao alto (fotos 55 e 57; no ortofotomapa, a faixa com as
+    # guias brancas a x ≈ 24–30): na volta 1 só era calçada fora do terreiro e dentro lia-se como a rocha clara
+    ("calcada", SERVICO, "caminho de serviço que sobe de sul a nascente do santuário: calçada escura (fotos 55, 57)"),
     ("asfalto", ESTRADA, "estrada de acesso (OSM, terciária)"),
     ("terra", TRILHOS, "carreiros de terra batida (OSM) fora do terreiro"),
 ]
