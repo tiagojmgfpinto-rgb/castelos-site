@@ -665,7 +665,9 @@ def torre():
             painel(m, f, esc_o, [esc_i[::-1]], 11, d=0.075)                                # orla saliente
             tunel(m, f, esc_o[::-1], 0.025, 0.075, 11)
             painel(m, f, esc_i, (), 14, d=0.05)                                           # campo rebaixado
-            tunel(m, f, esc_i, 0.05, 0.075, 14)
+            # parede de dentro da orla com o material da orla (volta 2: com o do campo, o bordo da frente, a 0,075 m,
+            # encostava ao anel da orla noutro objeto e o tecnico.py dava-o às vezes como faces coplanares)
+            tunel(m, f, esc_i, 0.05, 0.075, 11)
             # (as peças em relevo começam dentro da que têm atrás: sem faces coplanares, que piscam)
             for ds_, dz_ in ((0, 0), (0, 0.125), (0, -0.125), (-0.11, 0), (0.11, 0)):     # as cinco quinas
                 zc_ = 390.36 + dz_
