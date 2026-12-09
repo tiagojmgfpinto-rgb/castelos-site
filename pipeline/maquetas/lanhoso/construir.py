@@ -357,7 +357,8 @@ def parapeito(m, linha, pol, z0, z_sill, esp, mat, mat_topo, ameias=None, fechad
             if st and (j % st == 1) and 0.2 < s < L - 0.2:
                 # abertura em arco na base do merlão, para fora (foto 13: c. 0,45 × 0,55 m)
                 f = Plano(c, t, n=-nn)
-                cont = redondo(0.0, 0.45, z_sill, 0.32, k=8)
+                sw_, sh_ = ameias.get("seteira", (0.45, 0.32))
+                cont = redondo(0.0, sw_, z_sill, sh_, k=8)
                 m.face(orientar([f.p(s_, 0.01, z_) for s_, z_ in cont], np.array([-nn[0], -nn[1], 0])), "sombra")
     return n_m
 
@@ -764,7 +765,11 @@ def cerca():
     # = 1,3–1,35 × a largura nas duas fotos), corpo de 0,55 m e pirâmide de 0,55 m, ameias estreitas (c. 0,4 m),
     # sobre um peitoril a 388,25 m, c. 0,3 m acima do do muro da porta (comparados à mesma distância na foto 30)
     amei_torreoes = {"larg": 0.80, "passo": 1.20, "z1": 388.80, "zp": 389.35, "canto": 0.95, "mat": "merloes_cerca"}
-    amei_poente = {"larg": 0.65, "passo": 1.10, "z1": 388.85, "zp": 389.75, "seteiras": 4, "mat": "merloes_cerca"}
+    # volta 2 de 2026 (revisão 1, G12; foto 25 = V11): os merlões do adarve poente são grossos e altos, com as ameias
+    # estreitas: na foto o corpo tem c. 1,5 vezes a largura, a pirâmide c. 1 vez, e a ameia c. metade da largura; na
+    # volta 1 eram 0,65 m de largo, corpo de 0,75 m e ameias de 0,45 m (atarracados e ralos). Agora 0,80 m de largo,
+    # corpo de 1,20 m, pirâmide de 0,85 m e passo de 1,20 m (ameias de 0,40 m); um em cada 4 com a seteira em arco
+    amei_poente = {"larg": 0.80, "passo": 1.20, "z1": 389.30, "zp": 390.15, "seteiras": 4, "seteira": (0.50, 0.40), "mat": "merloes_cerca"}
     zb = {}
     for k in POL:
         zb[k] = chao_min(POL[k]) - 0.8
@@ -930,17 +935,24 @@ def porta():
     arco_dir = [(s_, z_) for s_, z_ in c_o if s_ > -1e-6 and z_ >= z_sol + h_o - 1e-6]
     arco_dir.sort(key=lambda q: -q[0])
     ss_, zz_ = np.array([q[0] for q in arco_dir])[::-1], np.array([q[1] for q in arco_dir])[::-1]
-    dp, folga, esp = -0.30, 0.05, 0.06
+    # volta 2 de 2026 (revisão 1, G05): as folhas abrem mais 20° (110° em vez de 90°), encostadas às paredes do arco
+    # de dentro como na foto 19; para caberem na passagem de 2,15 m sem lhe entrar, as dobradiças passam para o
+    # degrau entre o vão de fora e o arco de dentro (a 0,72 m da face, antes a 0,30 m, onde a folha aberta para lá
+    # dos 90° entrava na ombreira do vão de 1,70 m) e as folhas ficam com 0,73 m (antes 0,78 m)
+    dp, folga, esp = -0.72, 0.10, 0.06
+    abre = math.radians(20.0)                 # para lá dos 90°, para a parede
     lw = w_o / 2 - folga - 0.02
     for lado in (-1, 1):
         dobr = fo.xy(lado * (w_o / 2 - folga), dp)
         nc = -lado * fo.t                     # para o meio da passagem
-        fl = Plano(dobr, -fo.n, n=nc)         # s' = da dobradiça para dentro do castelo
+        t_fl = math.cos(abre) * -fo.n + math.sin(abre) * lado * fo.t
+        n_fl = math.cos(abre) * nc + math.sin(abre) * -fo.n
+        fl = Plano(dobr, t_fl, n=n_fl)        # s' = da dobradiça para dentro do castelo
         sp = np.linspace(0, lw, 9)
         topo = np.interp(w_o / 2 - folga - sp, ss_, zz_) - 0.03
         cont = [(0.0, z_sol + 0.02)] + [(float(sp[-1]), z_sol + 0.02)] + [(float(a_), float(b_)) for a_, b_ in zip(sp[::-1], topo[::-1])]
         painel(m, fl, cont, (), 3)
-        fl_b = Plano(fl.xy(0, -esp), -fo.n, n=-nc)
+        fl_b = Plano(fl.xy(0, -esp), t_fl, n=-n_fl)
         painel(m, fl_b, cont, (), 3)
         tunel(m, fl, cont, 0.0, -esp, 3)
         # ferragens: duas barras, a fechadura junto ao bordo livre, a junta das tábuas
@@ -958,9 +970,11 @@ def porta():
                 barra(m, (*fl.xy(s0_, -esp / 2), q0_), (*fl.xy(s1_, -esp / 2), q1_), 0.05, 3)
         if lado > 0:
             m.caixa_face(fl, lw - 0.2, lw - 0.04, 0.003, 0.038, z_sol + 1.0, z_sol + 1.3, 4)
-        # gonzos na parede
+        # gonzos: chumbados no topo da ombreira do vão de fora (s = ±0,85 m, até 0,70 m de fundo), com o pião no
+        # bordo da folha (volta 2: as dobradiças mudaram de sítio)
+        sa_, sb_ = sorted((lado * (w_o / 2 - folga - 0.01), lado * (w_o / 2 + 0.01)))
         for z_ in (z_sol + 0.4, z_sol + 1.5):
-            m.caixa_face(fl, -0.02, 0.06, -esp - folga + 0.005, -0.003, z_, z_ + 0.08, 4)  # (volta 1: 3 mm fora da face da folha, que piscava)
+            m.caixa_face(fo, sa_, sb_, dp - 0.025, -0.66, z_, z_ + 0.08, 4)
     m.objeto("porta", "porta", GRUPOS["Muralhas"], uv=2.5, vcor=patine_muro)
     MEDIDAS["porta"] = {"soleira": z_sol, "vao_fora": [w_o, round(c_o[len(c_o) // 2 + 4][1] - z_sol, 2)], "vao_dentro": w_i}
     return fo, z_sol
@@ -976,21 +990,44 @@ def escadaria_porta(z_sol):
     m.prisma(ccw(WL([(-12.4, vc - 1.2), (-11.0, vc - 1.2), (-11.0, vc + 1.2), (-12.4, vc + 1.2)])), 379.8, 381.65, 0, mat_topo=0)
     degraus(m, W(-11.0, vc), W(-7.3, vc), 1.7, 381.65, z_sol, 8, 0, fundo=380.8)
     m.objeto("escadaria_porta", "porta", GRUPOS["Muralhas"], uv=1.5, vcor=patine_muro)
-    # penedo: elipsoide deformado
+    # penedo: bola de granito (tor) encostada à frente do torreão sul, à direita da escadaria vista de fora
+    # volta 2 de 2026 (revisão 1, G07): na volta 1 era um ovo liso e baixo (alto a 383,9 m, abaixo dos 384,6–385,9
+    # m da condição) com o meio a 0,9 m do chão e a barriga por cima do chão. Agora: 3,2 × 4,3 m, alto a c. 385,0 m
+    # do lado sul (LiDAR: 384,5–385,6 m em u -12,5…-13, v 2,5–3,5), um pouco mais baixo junto à escada, com o bordo
+    # norte encostado ao flanco da escadaria (foto 30);
+    # assenta largo no chão (sem barriga), com faces achatadas e uma fenda, como os penedos das fotos 30, 31 e 32
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
-    c = np.array([*W(-11.5, 4.3), 382.7])   # penedo baixo e largo à frente do torreão sul, junto à escada (fotografia)
+    bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0)
+    c = np.array([*W(-11.5, 4.6), 382.35])
+    ang = math.radians(90 - C.ROT_TORRE)
+    # cortes planos (faces achatadas do granito) e a fenda: (normal em (u, v, z), distância, força)
+    cortes = [((-0.55, -0.35, 0.76), 0.80, 0.65), ((-0.85, 0.30, 0.20), 0.86, 0.55), ((0.10, 0.75, 0.45), 0.84, 0.60),
+              ((-0.30, -0.90, 0.10), 0.88, 0.50)]
+    fenda_n = unit(np.array([0.15, 0.95, -0.25]))
     for vt in bm.verts:
         p = np.array(vt.co[:])
-        r = 1.0 + 0.10 * math.sin(3 * p[0] + 1.3) * math.cos(2 * p[1]) + 0.06 * math.sin(5 * p[2] + p[0]) + 0.04 * math.cos(7 * p[1] - 2 * p[2])
-        q = p * r * np.array([1.6, 2.15, 1.55])
-        if q[2] > 0.95:   # alto achatado (fotografia)
-            q[2] = 0.95 + 0.4 * (q[2] - 0.95)
-        # rodar para o eixo da muralha
-        ang = math.radians(90 - C.ROT_TORRE)
+        r = (1.0 + 0.09 * math.sin(3 * p[0] + 1.3) * math.cos(2 * p[1]) + 0.06 * math.sin(5 * p[2] + p[0])
+             + 0.035 * math.cos(9 * p[1] - 2 * p[2] + 0.7) + 0.02 * math.sin(14 * p[0] + 11 * p[2]))
+        p = p * r
+        for n_, d_, f_ in cortes:
+            n_ = unit(np.array(n_))
+            e_ = float(np.dot(p, n_)) - d_
+            if e_ > 0:
+                p = p - n_ * e_ * f_
+        # fenda: sulco estreito, mais fundo em cima
+        dd = abs(float(np.dot(p, fenda_n)) + 0.18)
+        if dd < 0.07 and p[2] > -0.2:
+            p = p * (1 - 0.06 * (1 - dd / 0.07))
+        q = p * np.array([1.6, 2.1, 2.4])
+        if q[2] < 0:   # assenta largo: sem barriga por cima do chão
+            q[:2] *= min(1.25, (1 - min(p[2] ** 2, 0.9)) ** -0.35)
+        if q[2] > 1.9:   # alto arredondado e achatado (fotos 30, 32)
+            q[2] = 1.9 + 0.35 * (q[2] - 1.9)
+        # sobe para sul e para o torreão; desce para a escada e para fora (o alto da foto 30 fica por trás)
+        q[2] += (-0.40 * q[1] + 0.10 * q[0]) * float(np.clip((q[2] + 1.0) / 3.0, 0, 1))
         x_ = q[0] * math.cos(ang) - q[1] * math.sin(ang)
         y_ = q[0] * math.sin(ang) + q[1] * math.cos(ang)
-        vt.co = (c[0] + x_, c[1] + y_, c[2] + max(q[2], -1.4))
+        vt.co = (c[0] + x_, c[1] + y_, c[2] + max(q[2], -2.0))
     me = bpy.data.meshes.new("penedo")
     bm.to_mesh(me)
     bm.free()
