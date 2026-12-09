@@ -260,22 +260,22 @@ for g in ["Terreno", "Torre", "Muralhas", "Muralha_vila", "Envolvente", "Vegetac
 # Paleta por pedra: a maioria cinzenta, umas douradas/ocre e algumas rosadas (fotos c29, m09, c42).
 PAL_MELGACO = [((1.0, 1.0, 1.0), 0.62), ((1.025, 1.0, 0.95), 0.20), ((1.02, 0.99, 0.97), 0.10), ((0.98, 0.99, 1.01), 0.08)]
 # torre: cantaria pseudo-isódoma, fiadas de 0,40–0,55 m e silhares de 0,7–1,2 m, juntas finas; o tom de cada face
-# vem da patine (patine_torre: SSE e OSO douradas, NNO e ENE cinzentas)
-TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.36, 0.46), comp=(0.6, 1.1), cor=(0.74, 0.70, 0.63), desvio=0.07,
+# vem da patine (patine_torre: SSE e ENE douradas, NNO e OSO cinzento-escuras)
+TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.28, 0.35), comp=(0.5, 0.9), cor=(0.86, 0.80, 0.70), desvio=0.07,
                             paleta=PAL_MELGACO, junta_m=0.009, junta_cor=(0.40, 0.37, 0.33), liquen=0.12, oxido=0.06,
                             escorrencias=0.5, semente=21)
 material("cantaria_torre", (1, 1, 1), 0.9, imagem("cantaria_torre", TEX), normal=imagem("cantaria_torre_n", normais(ALT, 4.0)),
          forca=0.8, escala=0.5, vcor=True)
 # cerca e muralha: a mesma cantaria em fiadas regulares, por dentro e por fora (fotos c05, c10, "Muralhas de
 # Melgaço (2)"): cinzento-claro ao sol (#b0b1aa), mais líquen branco e negro, juntas escuras
-TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.40, 0.55), comp=(0.7, 1.2), cor=(0.61, 0.59, 0.56), desvio=0.11,
+TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.32, 0.45), comp=(0.5, 1.1), cor=(0.61, 0.59, 0.56), desvio=0.11,
                             paleta=PAL_MELGACO, junta_cor=(0.25, 0.24, 0.23), liquen=0.15, escorrencias=0.5, irregular=0.03, semente=22)
 material("muro", (1, 1, 1), 0.92, imagem("muro", TEX), normal=imagem("muro_n", normais(ALT, 4.0)), forca=1.0, escala=0.5, vcor=True)
 TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.45, 0.70), comp=(0.6, 1.1), cor=(0.64, 0.64, 0.60), desvio=0.10,
                             paleta=PAL_MELGACO, liquen=0.16, irregular=0.05, semente=23)
 material("muro_topo", (1, 1, 1), 0.95, imagem("muro_topo", TEX), normal=imagem("muro_topo_n", normais(ALT, 4.0)), forca=1.0, escala=0.5, vcor=True)
 # Porta de Baixo: cantaria de fiadas de c. 0,4 m, granito escuro com líquenes e musgo (#6e6861; fotos 409367ef, b1644ebe)
-TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.38, 0.48), comp=(0.6, 1.1), cor=(0.52, 0.505, 0.48), desvio=0.10,
+TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.32, 0.40), comp=(0.6, 1.0), cor=(0.36, 0.345, 0.32), desvio=0.10,
                             paleta=PAL_MELGACO, liquen=0.08, escorrencias=0.4, semente=24)
 material("cantaria_porta", (1, 1, 1), 0.9, imagem("cantaria_porta", TEX), normal=imagem("cantaria_porta_n", normais(ALT, 4.0)),
          forca=0.8, escala=0.5, vcor=True)
@@ -314,17 +314,21 @@ MEDIDAS = {}
 
 
 def patine_torre(co, nrm):
-    """Tom de cada face (revisão do perito, fotos c29 e m09): SSE e OSO douradas-ocre (#bea27c, #c59e6d), NNO e ENE
-    cinzentas com mais líquen (#aaa294). A cantaria escurece um pouco para o alto (líquenes) e junto ao chão."""
+    """Tom de cada face: SSE e ENE douradas-ocre, NNO e OSO cinzento-escuras (condições M01 e M02). A cantaria escurece um pouco para o alto (líquenes) e junto ao chão."""
     z = co[:, 2]
     t = np.clip((z - 198.0) / 12.0, 0, 1) ** 1.3
     base = np.stack([1.0 - 0.10 * t, 1.0 - 0.07 * t, 1.0 - 0.09 * t], 1)
     pe = np.clip(1 - (z - 190.3) / 1.6, 0, 1)[:, None] * 0.15
     # quanto a face olha a sul/poente (SSE: -v; OSO: -u) contra norte/nascente
     du, dv = nrm[:, :2] @ EU, nrm[:, :2] @ EV
-    sol = np.clip(np.maximum(-dv, -du), 0, 1)[:, None]
+    # 1.0 (volta 1, M01/M02 congeladas): faces ao sol SSE e ENE ocre-douradas (#ba9d6f), NNO e OSO em cinzento-escuro
+    # frio (#494746), medidas na vitrina; a 0.5 tinha a OSO dourada e a ENE cinzenta
+    sol = np.clip(np.maximum(-dv, du), 0, 1)[:, None]
     # tom forte nas faces ao sol: o tone mapping AgX do visor tira saturação (revisão da cor, 15 nov.)
-    tom = sol * np.array([1.0, 0.82, 0.58]) + (1 - sol) * np.array([0.90, 0.895, 0.88])
+    tom = sol * np.array([1.0, 0.80, 0.47]) + (1 - sol) * np.array([0.27, 0.30, 0.40])
+    # faces horizontais e inclinadas (topos, capas, fundos das mísulas): tom intermédio, não o da face norte
+    vert = (1 - np.abs(nrm[:, 2:3])) ** 2
+    tom = vert * tom + (1 - vert) * np.array([0.62, 0.58, 0.52])
     return np.clip(base * tom * (1 - pe), 0, 1)
 
 
@@ -416,6 +420,12 @@ def torre():
     # piso interior escondido à altura das seteiras da OSO e da ENE (o fundo escuro delas ficava "a flutuar" no
     # oco da torre para as comprovações técnicas)
     m.caixa_uv(-A + 0.6, A - 0.6, -A + 0.6, A - 0.6, 201.90, 202.05, "cantaria_lisa")
+    # e quatro pilares escondidos que o assentam no chão da torre (sem eles o piso ficava "a flutuar"; a torre é oca
+    # e fechada, nada disto se vê de fora)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cx, cy = sx * (A - 0.75), sy * (A - 0.75)
+            m.caixa_uv(cx - 0.15, cx + 0.15, cy - 0.15, cy + 0.15, Z_SOCO, 201.90, "cantaria_lisa")
     # soco saliente junto ao chão (fotografia de baixo: c. 1 m acima do chão a SSE)
     m.caixa_uv(-A - 0.12, A + 0.12, -A - 0.12, A + 0.12, zb, Z_SOCO, "cantaria_torre")
     m.caixa_uv(-A - 0.12, A + 0.12, -A - 0.12, A + 0.12, Z_SOCO - 0.06, Z_SOCO, "cantaria_lisa", topo=False)
@@ -992,7 +1002,11 @@ PB_TOPO, PB_CHAO_F, PB_CHAO_D = 184.40, 177.40, 178.00
 # mas a mediana e o alisamento apagavam-no. Nos 4 m do pano junto ao bloco o topo fica 1,1 m abaixo do do bloco.
 _bloco = shapely.Polygon([PB_O + PB_T * s_ + PB_N * d_ for s_, d_ in ((PB_S0, 0.6), (PB_S1, 0.6), (PB_S1, -PB_PROF), (PB_S0, -PB_PROF))])
 _d_bloco = np.array([_bloco.distance(shapely.Point(x_, y_)) for x_, y_ in zip(X_V, Y_V)])
-T_V = np.where(_d_bloco < 4.0, np.minimum(T_V, PB_TOPO - 1.1), T_V)
+# Sem rampa, o pano voltava logo aos 184,4 m a 4 m do bloco e fazia um entalhe seguido de uma bossa (V11 com a câmara
+# reafinada pela muralha: na foto o topo segue liso para poente, sem voltar a subir junto à porta). O teto sobe em
+# rampa dos 4 aos 14 m do bloco até reencontrar a cota medida.
+_teto = PB_TOPO - 1.1 + np.clip((_d_bloco - 4.0) / 10.0, 0, 1) * 3.0
+T_V = np.minimum(T_V, _teto)
 # Porta da Rua do Carvalho (OSM; sem fotografia nem vão no LiDAR): na muralha norte, a s 18,5–22,5 m
 PC_S = (18.0, 22.0)
 
@@ -1208,7 +1222,7 @@ def casas_lidar(mon, osm):
     caixa = DISCO.buffer(-0.3)
     for geo, val in features.shapes(lab.astype(np.int32), mask=lab > 0, transform=tr):
         p = shapely.geometry.shape(geo).buffer(0)
-        p = p.intersection(caixa).difference(excl)
+        p = p.intersection(caixa).difference(excl).difference(RECUO_PB)
         for q in (p.geoms if p.geom_type in ("MultiPolygon", "GeometryCollection") else [p]):
             if q.geom_type != "Polygon" or q.area < 12:
                 continue
@@ -1270,6 +1284,13 @@ def _casa(m, p):
 CASAS = []  # plantas das casas (para as copas das árvores não lhes entrarem)
 
 
+# 1.0 (volta 1): a casa do OSM encostada a sul da Porta de Baixo chegava à face de fora do bloco e tapava-lhe a
+# metade sul na V12 (onde se mede o M04) e na V11; nas fotos 68 e 72 o bloco tem silharia à vista até ao cunhal
+# sul e a casa fica recuada. Tira-se às casas uma faixa de 3 m a sul do bloco, da rua até 3 m para dentro.
+RECUO_PB = shapely.Polygon([PB_O + PB_T * s_ + PB_N * d_ for s_, d_ in
+                            ((PB_S0 - 3.0, 8.0), (PB_S0 + 0.1, 8.0), (PB_S0 + 0.1, -PB_PROF - 3.0), (PB_S0 - 3.0, -PB_PROF - 3.0))])
+
+
 def construir_envolvente(mon):
     """Casas à volta em volumes simples: plantas do OSM e, onde o OSM não as tem, do LiDAR; recortadas pela maqueta
     e pelo monumento; cornija e cume medidos no MDS, telhado de águas por recuo da planta. Um só cinzento."""
@@ -1285,7 +1306,7 @@ def construir_envolvente(mon):
         g = g.buffer(0)
         if g.intersection(mon).area > 0.5 * g.area:
             continue  # a torre, a cerca e a muralha também estão no OSM como edifícios
-        g = g.intersection(caixa).difference(mon)
+        g = g.intersection(caixa).difference(mon).difference(RECUO_PB)
         for p in (g.geoms if g.geom_type in ("MultiPolygon", "GeometryCollection") else [g]):
             if p.geom_type == "Polygon" and p.area >= 6:
                 plantas.append(p.simplify(0.3))

@@ -2,32 +2,32 @@
  "chao": {
   "calcada": {
    "area_m2": 8290.1,
-   "triangulos": 13357
+   "triangulos": 16145
   },
   "lajeado": {
    "area_m2": 49.8,
-   "triangulos": 103
+   "triangulos": 105
   },
   "rocha": {
    "area_m2": 288.6,
-   "triangulos": 966
+   "triangulos": 939
   },
   "relva": {
    "area_m2": 2038.3,
-   "triangulos": 2123
+   "triangulos": 1813
   },
   "erva": {
    "area_m2": 596.2,
-   "triangulos": 2149
+   "triangulos": 1588
   },
   "mato": {
    "area_m2": 2324.9,
-   "triangulos": 4519
+   "triangulos": 3826
   }
  },
  "terreno": {
-  "vertices": 14843,
-  "triangulos": 23217
+  "vertices": 14977,
+  "triangulos": 24416
  },
  "postigo_ne": {
   "az": 53.5,
@@ -97,14 +97,14 @@
   "misulas": 5
  },
  "muralha": {
-  "topo_inicio": 194.48,
-  "topo_fim": 184.44,
+  "topo_inicio": 186.3,
+  "topo_fim": 183.3,
   "comprimento": 100.0
  },
  "porta_carvalho": {
   "chao_fora": 185.0,
   "chao_dentro": 185.18,
-  "topo": 189.99,
+  "topo": 186.3,
   "centro": [
    -48.7,
    30.7
@@ -124,10 +124,10 @@
   "altura_fora": 7.0
  },
  "casas": {
-  "total": 38,
-  "osm": 22
+  "total": 50,
+  "osm": 28
  },
- "arvores": 21,
+ "arvores": 18,
  "torre": {
   "ponto_mais_alto": 209.59,
   "planta_corpo": 8.8,
@@ -195,7 +195,7 @@
   ],
   "muralha": [
    -68.6,
-   191.1,
+   188.3,
    -32.4
   ],
   "porta_baixo": [
@@ -205,7 +205,7 @@
   ],
   "porta_carvalho": [
    -48.7,
-   191.8,
+   188.1,
    -30.7
   ]
  },
