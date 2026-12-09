@@ -1,0 +1,515 @@
+"""Chão fino (dez. 2026): texturas procedimentais do solo com mapa de normais, bordos das classes sem escadinha e
+afloramentos de rocha com relevo. Pedido do Tiago (9 dez. 2026): «agora temos que fazer alguma coisa em relação às
+texturas do solo, das telhas e das próprias árvores».
+
+Tudo opt-in: as maquetas que não chamam este módulo ficam iguais. Uso num construir.py, no lugar de
+`chao_blender.objetos` (as classes, a paleta e a malha são as mesmas):
+
+    from kit import chao, solo
+    classes = solo.alisar(chao.ler("dados/chao.json"), dominio)            # bordos sem degraus (≤ 0,5 m)
+    Z, extra = solo.relevo_rocha(xs, ys, Z, classes.get("rocha"))          # penedos com o relevo do MDT
+    pecas = chao.malhas_adaptativas(classes, xs, ys, Z, dominio, pontos_extra=extra)
+    solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)        # materiais "chao_<classe>" novos
+
+Cada textura repete a 6–8 m (como o castillos.site), sem costura, com a média 1 por canal: a cor média continua a
+da PALETA de cada maqueta (medida nas fotografias). As alturas dão o mapa de normais.
+"""
+import math
+
+import numpy as np
+import shapely
+from scipy import ndimage as ndi
+from scipy.spatial import cKDTree
+
+from . import chao as _chao
+from .chao_blender import PALETA_BASE, pfbm as _pf
+from .geometria import normais
+
+__all__ = ["textura_relva_fina", "textura_erva_fina", "textura_terra_fina", "textura_saibro_fino",
+           "textura_granito_solo", "textura_calcada_fiadas", "textura_leque", "textura_lajeado_fino",
+           "textura_mato_fino", "TEXTURAS", "PALETA_SOLO", "materiais", "objetos", "alisar", "relevo_rocha",
+           "pontos_densos"]
+
+
+# ---------------------------------------------------------------- ajudas periódicas
+
+def _neutra(t):
+    t = np.asarray(t, float)
+    return np.clip(t / t.reshape(-1, 3).mean(0), 0, 2.5)
+
+
+def _voronoi(n, pts):
+    """Células de Voronoi periódicas (período n px): (índice da semente mais próxima, distância a ela,
+    meia distância à fronteira com a segunda, aproximada por (d2 − d1) / 2)."""
+    arv = cKDTree(np.mod(pts, n), boxsize=n)
+    yy, xx = np.mgrid[0:n, 0:n]
+    q = np.column_stack([xx.ravel() + 0.5, yy.ravel() + 0.5])
+    d, i = arv.query(q, k=2)
+    return i[:, 0].reshape(n, n), d[:, 0].reshape(n, n), ((d[:, 1] - d[:, 0]) / 2).reshape(n, n)
+
+
+def _tracos(n, num, comp, ang, ang_desvio, rng, alt=None):
+    """Folhas como traços curtos (periódicos): devolve (id do traço por píxel ou −1, posição ao longo 0-1).
+    comp: (min, max) em px; ang em radianos (0 = ao longo de x)."""
+    ident = np.full((n, n), -1, np.int64)
+    ao_longo = np.zeros((n, n))
+    x0, y0 = rng.uniform(0, n, num), rng.uniform(0, n, num)
+    L = rng.uniform(*comp, num)
+    a = ang + rng.normal(0, ang_desvio, num)
+    passos = int(np.ceil(comp[1] / 0.7)) + 1
+    ordem = np.argsort(rng.random(num) if alt is None else alt)  # os mais altos por cima
+    for k in range(passos):
+        t = np.minimum(k * 0.7, L)
+        xs = np.mod(np.round(x0 + np.cos(a) * t), n).astype(int)
+        ys = np.mod(np.round(y0 + np.sin(a) * t), n).astype(int)
+        ident[ys[ordem], xs[ordem]] = ordem
+        ao_longo[ys[ordem], xs[ordem]] = (t / L)[ordem]
+    return ident, ao_longo
+
+
+def _seixos(n, num, raio, rng, achatado=0.75):
+    """Seixos como elipses periódicas: (id ou −1, altura em cúpula 0-1, luz de um lado: −1..1)."""
+    ident = np.full((n, n), -1, np.int64)
+    cup = np.zeros((n, n))
+    luz = np.zeros((n, n))
+    r = rng.uniform(*raio, num)
+    cx, cy = rng.uniform(0, n, num), rng.uniform(0, n, num)
+    ang = rng.uniform(0, math.pi, num)
+    R = int(np.ceil(raio[1])) + 1
+    oy, ox = np.mgrid[-R:R + 1, -R:R + 1]
+    for i in np.argsort(r)[::-1]:  # os pequenos por cima
+        dx, dy = ox + (cx[i] % 1), oy + (cy[i] % 1)
+        u = (dx * math.cos(ang[i]) + dy * math.sin(ang[i])) / r[i]
+        v = (-dx * math.sin(ang[i]) + dy * math.cos(ang[i])) / (r[i] * achatado)
+        q = u * u + v * v
+        m = q < 1
+        ys = (int(cy[i]) + oy[m]) % n
+        xs = (int(cx[i]) + ox[m]) % n
+        ident[ys, xs] = i
+        h = np.sqrt(1 - q[m])
+        cup[ys, xs] = h
+        luz[ys, xs] = -(dx[m] + dy[m]) / (r[i] * 1.41)
+    return ident, cup, luz
+
+
+def _grao(n, rng, sigma=0.6):
+    g = ndi.gaussian_filter(rng.random((n, n)), sigma, mode="wrap")
+    return (g - g.mean()) / (g.std() + 1e-9)
+
+
+# ---------------------------------------------------------------- texturas (cor de média 1, altura)
+
+def textura_relva_fina(n=1024, metros=8.0, semente=7):
+    """Relva aparada: manchas largas (1–3 m) de verde mais escuro e mais claro, tufos de 15–30 cm em cúpula (escala 1),
+    folhas como traços de 2–5 cm (escala 2), manchas de trevo (verde mais azulado, folhinhas redondas) e claros
+    amarelados com terra à vista. Devolve (cor de média 1, altura)."""
+    r = np.random.default_rng(semente)
+    m_px = n / metros
+    g0 = _pf(n, max(2, int(metros / 2)), semente, 4)
+    g1 = _pf(n, max(3, int(metros)), semente + 1, 4)
+    # escala 1: tufos
+    nt = int((metros / 0.22) ** 2)
+    idt, dt, _ = _voronoi(n, r.uniform(0, n, (nt, 2)))
+    rt = 0.13 * m_px
+    cupula = np.clip(1 - dt / rt, 0, 1) ** 0.7
+    tom_t = ndi.gaussian_filter(r.lognormal(0, 0.16, nt)[idt], 0.02 * m_px, mode="wrap")
+    cupula = ndi.gaussian_filter(cupula, 0.015 * m_px, mode="wrap")
+    # escala 2: folhas
+    nf = int(n * n / 7)
+    idf, al = _tracos(n, nf, (0.02 * m_px, 0.05 * m_px), r.uniform(0, math.pi), 1.2, r)
+    tom_f = np.where(idf >= 0, r.lognormal(0, 0.22, nf)[np.maximum(idf, 0)], 0.85)
+    ponta = np.where(idf >= 0, 0.92 + 0.16 * al, 1.0)
+    verde = np.array([0.36, 0.48, 0.20])
+    amarelo = np.array([0.62, 0.60, 0.32])
+    t = verde * (0.75 + 0.5 * g0)[..., None]
+    t = t * (tom_t * (0.80 + 0.30 * cupula))[..., None] * (tom_f * ponta)[..., None]
+    # trevos: manchas de 0,3–1 m, folhinhas redondas de 1 cm
+    trevo = np.clip((_pf(n, max(4, int(metros * 1.5)), semente + 3, 3) - 0.62) / 0.06, 0, 1)
+    ids, cs, _ = _seixos(n, int(n * n / 140), (0.006 * m_px, 0.012 * m_px), r, achatado=0.9)
+    folha_t = (ids >= 0) * trevo
+    c_trevo = np.array([0.24, 0.40, 0.20])[None, None] * (0.8 + 0.35 * cs)[..., None]
+    t = t * (1 - folha_t[..., None]) + c_trevo * folha_t[..., None]
+    # claros: relva seca e terra à vista
+    claro = np.clip((g1 - 0.72) / 0.08, 0, 1)
+    seco = claro * np.clip(0.6 + 0.6 * (tom_f - 1), 0, 1)
+    t = t * (1 - seco[..., None]) + amarelo * (0.85 + 0.3 * g0)[..., None] * seco[..., None]
+    terra = (claro > 0.6) & (idf < 0) & (r.random((n, n)) < 0.5)
+    t = np.where(terra[..., None], np.array([0.42, 0.36, 0.27]), t)
+    alt = 0.55 * cupula + 0.25 * (idf >= 0) * (0.6 + 0.4 * al) + 0.15 * folha_t - 0.35 * claro + 0.2 * g0
+    return _neutra(t), alt
+
+
+def textura_erva_fina(n=1024, metros=8.0, semente=19):
+    """Erva alta e rala, verde e seca misturadas: manchas de 0,5–2 m mais verdes ou mais palha, folhas como traços
+    longos (5–12 cm) em duas cores, e terra entre os tufos. Devolve (cor de média 1, altura)."""
+    r = np.random.default_rng(semente)
+    m_px = n / metros
+    mist = _pf(n, max(3, int(metros * 0.8)), semente, 4)
+    g0 = _pf(n, max(2, int(metros / 2)), semente + 1, 4)
+    verde = np.array([0.38, 0.46, 0.22])
+    palha = np.array([0.70, 0.63, 0.40])
+    terra = np.array([0.46, 0.40, 0.30])
+    t = terra * (0.85 + 0.3 * g0)[..., None] * np.ones((n, n, 3))
+    alt = np.zeros((n, n)) + 0.1 * g0
+    for camada, (num, cmp_, frac_seco) in enumerate(((n * n // 9, (0.04, 0.08), 0.25), (n * n // 14, (0.06, 0.12), 0.6))):
+        idf, al = _tracos(n, num, (cmp_[0] * m_px, cmp_[1] * m_px), math.pi / 2, 0.9, r)
+        tem = idf >= 0
+        p_seco = np.clip(frac_seco + (mist - 0.5) * 1.6, 0, 1)
+        seco = r.random(num)[np.maximum(idf, 0)] < p_seco
+        tom = r.lognormal(0, 0.15, num)[np.maximum(idf, 0)] * (0.85 + 0.25 * al)
+        c = np.where(seco[..., None], palha, verde) * tom[..., None]
+        t = np.where(tem[..., None], c, t)
+        alt = np.where(tem, 0.4 + 0.3 * camada + 0.3 * al, alt)
+    return _neutra(t), alt
+
+
+def textura_mato_fino(n=1024, metros=8.0, semente=11):
+    """Mato e silvado debaixo das copas: folhas pequenas escuras em montes de 0,3–0,8 m, com sombra entre eles.
+    Devolve (cor de média 1, altura)."""
+    r = np.random.default_rng(semente)
+    m_px = n / metros
+    nm = int((metros / 0.45) ** 2)
+    idm, dm, _ = _voronoi(n, r.uniform(0, n, (nm, 2)))
+    raio_m = (0.22 + 0.16 * _pf(n, max(4, int(metros * 2)), semente + 1, 3)) * m_px
+    monte = ndi.gaussian_filter(np.clip(1 - dm / raio_m, 0, 1), 0.03 * m_px, mode="wrap")
+    ids, cs, luz = _seixos(n, int(n * n / 40), (0.012 * m_px, 0.025 * m_px), r, achatado=0.6)
+    tom = r.lognormal(0, 0.18, int(n * n / 40))[np.maximum(ids, 0)]
+    t = np.array([0.26, 0.33, 0.17]) * (0.55 + 0.6 * monte)[..., None]
+    t = np.where((ids >= 0)[..., None], t * (tom * (0.9 + 0.2 * luz))[..., None], t * 0.6)
+    t = t * ndi.gaussian_filter(r.lognormal(0, 0.10, nm)[idm], 0.08 * m_px, mode="wrap")[..., None]
+    alt = 0.7 * monte + 0.3 * cs
+    return _neutra(t), alt
+
+
+def _solo_pedregoso(n, metros, semente, base, seixos, grao_px, num_seixos, raio_m, cor_seixo, pedra_grande=0):
+    r = np.random.default_rng(semente)
+    m_px = n / metros
+    g0 = _pf(n, max(2, int(metros / 1.5)), semente, 5)
+    g1 = _pf(n, max(4, int(metros * 3)), semente + 1, 3)
+    gr = _grao(n, r, grao_px)
+    t = np.array(base) * ((0.90 + 0.20 * g0) * (0.92 + 0.16 * g1) * (1 + 0.10 * gr))[..., None]
+    alt = 0.4 * g0 + 0.1 * gr
+    for k, (num, raio) in enumerate(((num_seixos, raio_m), (pedra_grande, (raio_m[1], raio_m[1] * 2.5)))):
+        if not num:
+            continue
+        ids, cup, luz = _seixos(n, num, (raio[0] * m_px, raio[1] * m_px), r)
+        tem = ids >= 0
+        tom = r.lognormal(0, 0.20, num)[np.maximum(ids, 0)]
+        cs = np.array(cor_seixo)[None, None] * (tom * (0.80 + 0.22 * luz + 0.2 * cup))[..., None]
+        # sombra à volta do seixo
+        sombra = np.clip(ndi.uniform_filter(tem.astype(float), 5, mode="wrap") * 2, 0, 1) * (~tem)
+        t = t * (1 - 0.35 * sombra[..., None])
+        t = np.where(tem[..., None], cs, t)
+        alt = np.where(tem, alt + 0.4 + 0.6 * cup, alt)
+    return _neutra(t), alt
+
+
+def textura_terra_fina(n=1024, metros=6.0, semente=23):
+    """Terra batida castanha com grão fino, seixos de 1–3 cm e algumas pedras de 4–8 cm. Devolve (cor, altura)."""
+    return _solo_pedregoso(n, metros, semente, (0.56, 0.47, 0.36), True, 0.8, int(n * n / 500), (0.006, 0.018),
+                           (0.62, 0.58, 0.52), pedra_grande=int(n * n / 60000))
+
+
+def textura_saibro_fino(n=1024, metros=6.0, semente=29):
+    """Saibro claro (granito desfeito): grão miúdo e denso, seixos claros de 0,5–1,5 cm e alguns maiores.
+    Devolve (cor, altura)."""
+    return _solo_pedregoso(n, metros, semente, (0.80, 0.74, 0.62), True, 0.5, int(n * n / 160), (0.004, 0.010),
+                           (0.86, 0.83, 0.77), pedra_grande=int(n * n / 90000))
+
+
+def textura_granito_solo(n=1024, metros=6.0, semente=71, musgo=True):
+    """Granito à vista dos afloramentos (generaliza a textura_granito de Guimarães, que cobria 3 m): cristais de
+    feldspato claro e biotite escura, manchas de meteorização em três escalas, diaclases finas escuras, escorrências,
+    líquen claro em manchas e musgo nas fendas. Devolve (cor de média 1, altura)."""
+    r = np.random.default_rng(semente)
+    s = metros / 3.0
+    cr = r.random((n, n))
+    cristal = np.where(cr > 0.93, 1.25, np.where(cr < 0.08, 0.62, 1.0))
+    grao = _pf(n, min(n // 4, int(256 * s)), semente, 2)
+    m1 = _pf(n, max(2, int(4 * s)), semente + 1, 4)
+    m2 = _pf(n, max(4, int(16 * s)), semente + 2, 4)
+    m3 = _pf(n, max(8, int(48 * s)), semente + 3, 4)
+    cor = np.array([0.50, 0.49, 0.45])
+    f = (0.70 + 0.60 * m1) * (0.82 + 0.36 * m2) * (0.86 + 0.28 * grao)
+    t = cor[None, None] * f[..., None] * cristal[..., None]
+    # diaclases: cristas finas de dois ruídos largos (fendas que atravessam o penedo)
+    fen = np.zeros((n, n))
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    for k in range(3):
+        # planos de diaclase quase direitos: uma onda periódica (inteira na imagem) torcida por um ruído largo
+        a, b = r.integers(-2, 3), r.integers(1, 3)
+        q = np.mod(a * xx + b * yy + 0.08 * (_pf(n, 3, semente + 10 + k, 2) - 0.5) + r.random(), 1.0)
+        larg = 0.0025 * (1 + 0.8 * _pf(n, 4, semente + 20 + k, 2))
+        fen = np.maximum(fen, np.clip((larg - np.abs(q - 0.5)) / larg, 0, 1) * (_pf(n, 3, semente + 30 + k, 2) > 0.45))
+    t = t * (1 - 0.55 * fen[..., None])
+    lq = np.clip((m3 * (0.6 + 0.6 * m2) - 0.70) / 0.06, 0, 1) * 0.55
+    t = t * (1 - lq[..., None]) + np.array([0.76, 0.76, 0.70])[None, None] * lq[..., None]
+    lq2 = np.clip((_pf(n, max(8, int(40 * s)), semente + 5, 3) - 0.70) / 0.05, 0, 1) * 0.5  # líquen negro
+    t = t * (1 - 0.5 * lq2[..., None])
+    if musgo:
+        mg = np.clip((m2 * (0.5 + m1) - 0.72) / 0.08, 0, 1) * 0.6 + 0.6 * ndi.uniform_filter(fen, 5, mode="wrap")
+        mg = np.clip(mg, 0, 0.75)
+        t = t * (1 - mg[..., None]) + np.array([0.34, 0.36, 0.26])[None, None] * mg[..., None]
+    alt = 0.6 * m2 + 0.35 * grao + 0.6 * m1 + 0.25 * (cr > 0.93) - 0.25 * (cr < 0.08) - 1.0 * fen
+    return _neutra(t), alt
+
+
+def textura_calcada_fiadas(n=1024, metros=4.0, lado=0.11, semente=31):
+    """Calçada de cubos de granito irregulares em fiadas (foto 57 de Melgaço): cubos de 8–15 cm, fiadas onduladas de
+    largura variável, juntas de areia escura de c. 1,2 cm, cada cubo com o seu tom, topo abaulado e arestas gastas
+    e sujas. Devolve (cor de média 1, altura)."""
+    r = np.random.default_rng(semente)
+    m_px = n / metros
+    linhas = max(2, int(round(metros / lado)))
+    # fiadas e cubos (como kit.chao_blender._juntas), depois torcidos por um ruído periódico (as linhas ondulam e os
+    # cubos ficam tortos)
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    alt_f = r.uniform(0.75, 1.3, linhas)
+    yb = np.concatenate([[0], np.cumsum(alt_f / alt_f.sum() * n)])
+    wx = (_pf(n, max(4, int(metros * 2)), semente + 1, 3) - 0.5) * 0.05 * m_px
+    wy = (_pf(n, max(4, int(metros * 1.5)), semente + 2, 3) - 0.5) * 0.10 * m_px
+    wx2 = (_pf(n, max(8, int(metros / lado)), semente + 3, 2) - 0.5) * 0.025 * m_px
+    X = np.mod(xx + wx + wx2, n)
+    Y = np.mod(yy + wy, n)
+    fila = np.clip(np.searchsorted(yb, Y, side="right") - 1, 0, linhas - 1)
+    dy = np.minimum(Y - yb[fila], yb[fila + 1] - Y)
+    ident = np.zeros((n, n), np.int64)
+    dx = np.zeros((n, n))
+    for i in range(linhas):
+        m = fila == i
+        k = max(2, int(round(metros / (lado * r.uniform(0.85, 1.15)))))
+        cs = r.uniform(0.7, 1.35, k)
+        xb = np.concatenate([[0], np.cumsum(cs / cs.sum() * n)])
+        x = np.mod(X[m] - r.uniform(0, n), n)
+        col = np.clip(np.searchsorted(xb, x, side="right") - 1, 0, k - 1)
+        dx[m] = np.minimum(x - xb[col], xb[col + 1] - x)
+        ident[m] = i * 1000 + col
+    # cantos arredondados: distância "suave" às duas juntas
+    rr_ = 0.02 * m_px
+    d = np.minimum(dx, dy)
+    canto = np.clip(rr_ - np.hypot(np.clip(rr_ - dx, 0, None), np.clip(rr_ - dy, 0, None)), 0, None)
+    d = np.where((dx < rr_) & (dy < rr_), canto, d)
+    tom = r.lognormal(0, 0.13, ident.max() + 1)[ident]
+    quente = r.normal(0, 0.008, (ident.max() + 1, 3))[ident]
+    g = _pf(n, 8, semente + 4, 4)
+    gr = _grao(n, r, 0.6)
+    t = (tom * (0.90 + 0.18 * g) * (1 + 0.05 * gr))[..., None] * (1 + quente)
+    t = t * (1 - 0.15 * np.exp(-d / (0.015 * m_px)))[..., None]  # sujidade nas arestas
+    junta = d < 0.006 * m_px
+    areia = np.array([0.46, 0.43, 0.38]) * float(np.mean(tom))
+    t = np.where(junta[..., None], areia * (0.85 + 0.3 * g)[..., None], t)
+    alt = np.sqrt(np.clip(d / (0.03 * m_px), 0, 1)) * (0.85 + 0.3 * tom) - 0.4 * junta + 0.03 * gr
+    return _neutra(t), alt
+
+
+def textura_leque(n=1024, metros=3.2, lado=0.11, semente=121):
+    """Cubos de granito de c. 11 cm assentes em leque (escamas de arcos com metros/2 de corda), cada cubo com o seu
+    tom e o topo abaulado, os cubos em cunha onde dois arcos se encontram, juntas de areia. Passada de Guimarães
+    (volta 7, textura_leque) para o kit sem mudar o desenho. Média 1. Devolve (cor, altura)."""
+    rr = np.random.default_rng(semente)
+    W, H = metros / 2, metros / 4
+    R = 1.25 * np.hypot(W / 2, H)
+    jw = 0.006
+    yy, xx = (np.mgrid[0:n, 0:n] + 0.5) / n * metros
+    dono = np.full((n, n), -1, int)
+    fila_d = np.full((n, n), -99, int)
+    r_d, a_d = np.zeros((n, n)), np.zeros((n, n))
+    ids, centros = {}, []
+    for j in range(-3, 9):  # os arcos de baixo para cima: cada fiada tapa a de trás
+        for i in range(-2, 4):
+            cx, cy = i * W + (j % 2) * W / 2, j * H
+            centros.append((j, cx, cy))
+            dx, dy = xx - cx, yy - cy
+            d = np.hypot(dx, dy)
+            m = d < R
+            k_ = ids.setdefault((i % 2, j % 4), len(ids))
+            dono = np.where(m, k_, dono)
+            fila_d = np.where(m, j, fila_d)
+            r_d = np.where(m, d, r_d)
+            a_d = np.where(m, np.arctan2(dx, -dy), a_d)
+    borda = (R - r_d) < jw
+    for j, cx, cy in centros:
+        d = np.hypot(xx - cx, yy - cy)
+        borda |= (d >= R) & (d - R < jw) & (fila_d < j)
+    k = np.floor(r_d / lado).astype(int)
+    nk = int(R / lado) + 2
+    kk = np.clip(k, 0, nk - 1)
+    fr = r_d / lado - k
+    desl = rr.uniform(0, 1, (len(ids), nk))
+    larg = rr.uniform(0.85, 1.2, (len(ids), nk))
+    al = a_d * np.maximum(r_d, lado * 0.5) / (lado * larg[dono, kk]) + desl[dono, kk]
+    c = np.floor(al).astype(int)
+    fa = al - c
+    dist = np.minimum(np.minimum(fr, 1 - fr), np.minimum(fa, 1 - fa)) * lado
+    dist = np.where(borda, 0.0, dist)
+    h = (dono * 7919 + kk * 104729 + c * 1299709) % 4096
+    tom = rr.lognormal(0, 0.13, 4096)[h]
+    q = rr.normal(0, 0.010, (4096, 3))[h]
+    g = _pf(n, 8, semente, 4)
+    t = (tom * (0.92 + 0.16 * g))[..., None] * (1 + q)
+    t = t * (1 - 0.08 * np.exp(-dist / 0.012))[..., None]
+    junta = dist < 0.006
+    areia = np.array([0.80, 0.77, 0.70]) * float(np.mean(tom))
+    t = np.where(junta[..., None], areia, t)
+    alt = np.sqrt(np.clip(dist / 0.025, 0, 1)) * (0.85 + 0.3 * tom) - 0.3 * junta
+    return _neutra(t), alt
+
+
+def textura_lajeado_fino(n=1024, metros=6.0, semente=37):
+    """Lajeado irregular de granito: lajes de 0,4–0,9 m (Voronoi periódico esticado ao longo do carreiro), cada uma
+    com o seu tom e grão, bordos gastos e escuros, juntas de terra com erva. Devolve (cor de média 1, altura)."""
+    r = np.random.default_rng(semente)
+    m_px = n / metros
+    k = max(2, int(round(metros / 0.62)))
+    gy, gx = np.mgrid[0:k, 0:k]
+    pts = (np.column_stack([gx.ravel() * 1.0 + (gy.ravel() % 2) * 0.5, gy.ravel() * 1.0]) + 0.5
+           + r.uniform(-0.32, 0.32, (k * k, 2))) * n / k
+    nl = len(pts)
+    idl, _, borda = _voronoi(n, pts)
+    tom = r.lognormal(0, 0.12, nl)[idl]
+    quente = r.normal(0, 0.015, (nl, 3))[idl]
+    gr = _grao(n, r, 0.6)
+    g = _pf(n, max(4, int(metros * 2)), semente + 1, 4)
+    cr = r.random((n, n))
+    t = (tom * (0.9 + 0.2 * g) * (1 + 0.05 * gr))[..., None] * (1 + quente)
+    t = t * np.where(cr > 0.95, 1.12, np.where(cr < 0.05, 0.8, 1.0))[..., None]
+    t = t * (1 - 0.18 * np.exp(-borda / (0.025 * m_px)))[..., None]
+    junta = borda < 0.012 * m_px
+    erva = junta & (_pf(n, max(4, int(metros * 3)), semente + 2, 3) > 0.55)
+    t = np.where(junta[..., None], np.array([0.42, 0.38, 0.32]), t)
+    t = np.where(erva[..., None], np.array([0.40, 0.46, 0.25]), t)
+    alt = np.sqrt(np.clip(borda / (0.05 * m_px), 0, 1)) * (0.8 + 0.4 * tom) - 0.4 * junta + 0.05 * gr + 0.2 * g
+    return _neutra(t), alt
+
+
+# classe -> (função, metros por repetição, px da cor, px do mapa de normais, força do relevo, força da normal no material).
+# Os px são o que cabe no GLB (Melgaço 0.7: c. +1,3 MB em todo o chão); a paleta pode pedir mais ("px", "px_normal").
+TEXTURAS = {
+    "relva": (textura_relva_fina, 8.0, 1024, 512, 3.0, 0.8),
+    "erva": (textura_erva_fina, 8.0, 512, 512, 3.0, 0.8),
+    "mato": (textura_mato_fino, 8.0, 512, 256, 3.0, 0.8),
+    "terra": (textura_terra_fina, 6.0, 512, 512, 4.0, 0.8),
+    "saibro": (textura_saibro_fino, 6.0, 512, 512, 4.0, 0.7),
+    "rocha": (textura_granito_solo, 6.0, 512, 512, 5.0, 1.0),
+    "calcada": (textura_calcada_fiadas, 4.0, 1024, 512, 4.0, 0.9),
+    "escadas": (textura_calcada_fiadas, 4.0, 1024, 512, 4.0, 0.9),
+    "calcada_leque": (textura_leque, 3.2, 1024, 512, 4.0, 0.9),
+    "lajeado": (textura_lajeado_fino, 6.0, 512, 512, 4.0, 0.9),
+}
+
+# cores de partida (sRGB); a maqueta muda-as pela PALETA medida nas fotografias do sítio
+PALETA_SOLO = {k: {"cor": v["cor"], "metros": TEXTURAS[k][1] if k in TEXTURAS else v["metros"]}
+               for k, v in PALETA_BASE.items()}
+
+
+def materiais(paleta=None, n=None, classes=None):
+    """Cria os materiais "chao_<classe>" com as texturas finas (cor de média 1 × cor da paleta, mapa de normais) em
+    kit.materiais.MATS, antes de kit.chao_blender.objetos (que usa os que já existem). `paleta`: {classe: {"cor":
+    (r, g, b), "metros": m, "textura": "calcada_leque"...}}. `classes`: só estas. Devolve a paleta completa (com
+    os metros de cada textura, para as UV)."""
+    from .materiais import MATS, material
+    from .texturas import imagem
+    pal = {k: dict(v) for k, v in PALETA_SOLO.items()}
+    for k, v in (paleta or {}).items():
+        pal.setdefault(k, {}).update(v)
+    for nome, p in pal.items():
+        if classes is not None and nome not in classes:
+            continue
+        chave = f"chao_{nome}"
+        tid = p.get("textura", nome)
+        if chave in MATS or tid not in TEXTURAS:
+            continue
+        fn, metros, npx, nn, relevo, forca = TEXTURAS[tid]
+        metros = float(p.get("metros", metros))
+        npx = int(p.get("px", n or npx))
+        nn = int(p.get("px_normal", nn))
+        t, a = fn(n=npx, metros=metros)
+        t = np.clip(t * np.array(p["cor"]), 0, 1)
+        # o mapa de normais um pouco alisado: o grão de 1 px não se vê e incha o GLB
+        a = ndi.gaussian_filter(a, 0.8 * npx / 1024, mode="wrap")
+        if nn != npx:
+            a = ndi.zoom(a, nn / npx, order=1, mode="grid-wrap", grid_mode=True)
+        nm = imagem(f"{chave}_n", normais(a, relevo * nn / 1024))
+        material(chave, (1, 1, 1), 0.95 if nome != "agua" else 0.2, imagem(chave, t), vcor=True, normal=nm,
+                 forca=forca)
+        MATS[chave]["metros"] = metros
+        p["metros"] = metros
+    return pal
+
+
+def objetos(pecas, pai=None, elemento="terreno", semente=3, paleta=None, prefixo="Chao"):
+    """Como kit.chao_blender.objetos (um objeto "<prefixo>_<classe>" por classe, UV do mundo, cor por vértice com
+    variação larga), mas com os materiais finos deste módulo. Devolve {classe: objeto}."""
+    from .chao_blender import objetos as _objetos
+    pal = materiais(paleta, classes=set(pecas))
+    return _objetos(pecas, pai=pai, elemento=elemento, semente=semente, paleta=pal, prefixo=prefixo)
+
+
+# ---------------------------------------------------------------- bordos e relevo
+
+def _chaikin(c, it):
+    c = np.asarray(c, float)[:-1]
+    for _ in range(it):
+        q = 0.75 * c + 0.25 * np.roll(c, -1, 0)
+        r = 0.25 * c + 0.75 * np.roll(c, -1, 0)
+        c = np.empty((2 * len(q), 2))
+        c[0::2], c[1::2] = q, r
+    return np.vstack([c, c[:1]])
+
+
+def _alisar_pol(p, it, simplificar):
+    ext = _chaikin(p.exterior.coords, it)
+    furos = [_chaikin(i.coords, it) for i in p.interiors if len(i.coords) >= 4]
+    g = shapely.make_valid(shapely.Polygon(ext, furos))
+    return g.simplify(simplificar) if simplificar else g
+
+
+def alisar(classes, dominio, iteracoes=3, maximo=0.5, simplificar=0.03, ordem=None):
+    """Bordos das classes sem escadinha: os polígonos que vêm da grelha de 0,5 m (raster_para_poligonos) têm degraus;
+    cada anel passa por `iteracoes` cortes de Chaikin (curva B-spline quadrática), que arredondam os degraus sem
+    mexer nos troços direitos. Um polígono que se afaste mais de `maximo` m do original (Hausdorff) fica como
+    estava. Depois as classes voltam a ficar disjuntas pela ordem de prioridade (kit.chao.resolver) e as frestas
+    vão para a classe vizinha (kit.chao.preencher), por isso a fronteira entre duas classes é uma só."""
+    out = {}
+    for nome, g in classes.items():
+        ps = []
+        for p in shapely.get_parts(g):
+            q = _alisar_pol(p, iteracoes, simplificar)
+            if q.is_empty or shapely.hausdorff_distance(p.exterior, shapely.get_exterior_ring(
+                    max(shapely.get_parts(q), key=lambda a: a.area))) > maximo:
+                q = p
+            ps.append(q)
+        out[nome] = shapely.union_all(ps)
+    out = _chao.resolver(out, ordem=ordem or _chao.PRIORIDADE, dentro=dominio)
+    return _chao.preencher(out, dominio)
+
+
+def pontos_densos(xs, ys, geom, folga=0.5):
+    """Todos os nós da grelha (xs, ys) dentro de `geom` alargado de `folga` m (para kit.chao.malhas_adaptativas,
+    `pontos_extra`): o relevo dos penedos fica à resolução do MDT."""
+    if geom is None or geom.is_empty:
+        return np.zeros((0, 2))
+    X, Y = np.meshgrid(xs, ys)
+    m = shapely.contains_xy(geom.buffer(folga), X, Y)
+    return np.column_stack([X[m], Y[m]])
+
+
+def relevo_rocha(xs, ys, Z, rocha, exagero=1.4, rugosidade=0.10, orla=0.8, sigma_m=2.0, semente=5):
+    """Afloramentos com relevo: dentro dos polígonos de rocha, o MDT acima do relevo alisado (gaussiano de `sigma_m`)
+    cresce `exagero` vezes e ganha bossas de até `rugosidade` m (ruído de 1–2 m), as duas coisas a zero na orla
+    (`orla` m para dentro do bordo), para o bordo não mexer e a relva à volta ficar igual. Devolve (Z novo, pontos
+    densos para kit.chao.malhas_adaptativas)."""
+    if rocha is None or rocha.is_empty:
+        return Z, np.zeros((0, 2))
+    from .texturas import fbm
+    X, Y = np.meshgrid(xs, ys)
+    p = xs[1] - xs[0]
+    dentro = shapely.contains_xy(rocha, X, Y)
+    dist = ndi.distance_transform_edt(dentro) * p
+    w = np.clip(dist / orla, 0, 1)
+    w = w * w * (3 - 2 * w)
+    liso = ndi.gaussian_filter(Z, sigma_m / p, mode="nearest")
+    res = np.clip(Z - liso, 0, None)
+    bossa = (fbm(X, Y, 1.6, semente) - 0.35) * 2 * rugosidade
+    Zn = Z + w * ((exagero - 1) * res + np.clip(bossa, -0.3 * rugosidade, rugosidade))
+    return Zn, pontos_densos(xs, ys, rocha)

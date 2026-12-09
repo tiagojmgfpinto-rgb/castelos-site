@@ -51,6 +51,8 @@ from kit.silhares import textura_silhares, _fbm_periodico  # noqa: E402
 from kit.materiais import MATS, material  # noqa: E402
 from kit.arquitetura import aduelas, contorno_vao, parede, passagem, vao  # noqa: E402
 from kit import chao, chao_blender  # noqa: E402
+from kit import solo, telhas, arvores  # noqa: E402  (0.7: chão fino, telha de canudo e árvores com folhagem)
+from kit.cena import Obra  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
@@ -306,8 +308,11 @@ material("sombra", (0.06, 0.055, 0.05), 1.0)
 material("madeira", (0.64, 0.15, 0.16), 0.75)
 material("madeira_postigo", (0.35, 0.23, 0.15), 0.8)  # folhas das portas da traição (#5a3a26, fotografias)
 material("ferro", (0.16, 0.16, 0.17), 0.5)
-TEX, ALT = textura_foto("roof_09", n=512, metros=2.0, cor=(0.70, 0.42, 0.30), metros_foto=2.0, saturacao=0.6, variacao=0.06)
-material("telha", (1, 1, 1), 0.8, imagem("telha", TEX), normal=imagem("telha_n", normais(ALT, 2.0)), forca=0.6)
+# 0.7 (9 dez. 2026, pedido do Tiago sobre as telhas): telha de canudo com relevo do kit (kit/telhas.py, a de Guimarães)
+# no lugar da foto plana roof_09, com a mesma cor média (#b06a4c, a que a roof_09 dava; L03: canudo vermelho); u ao
+# longo do beirado e v a subir a água (telhas.uv_pendente), 3 m por imagem; cumeeiras de meia-cana nas tacaniças
+telhas.material_telha("telha", (0.69, 0.415, 0.296), semente=11, liquen=0.06)
+material("telha_cumeeira", (0.62, 0.38, 0.28), 0.8)
 TEX, ALT = textura_cubos()
 material("calcada", (1, 1, 1), 0.92, imagem("calcada", TEX), normal=imagem("calcada_n", normais(ALT, 1.5)), forca=0.5)
 TEX, ALT = textura_relva()
@@ -519,7 +524,16 @@ def torre():
     q = [W(-ri + 0.05, -ri + 0.05), W(ri - 0.05, -ri + 0.05), W(ri - 0.05, ri - 0.05), W(-ri + 0.05, ri - 0.05)]
     m.prisma(q, Z_ADARVE_T, Z_BEIRAL, "cantaria_torre", topo=False)
     m.piramide(q, Z_BEIRAL, Z_CUME, "telha")
-    m.objeto("torre", "torre", GRUPOS["Torre"], uv=2.0, vcor=patine_torre)
+    ob_t = m.objeto("torre", "torre", GRUPOS["Torre"], uv=2.0, vcor=patine_torre)
+    telhas.uv_pendente(ob_t, ("telha",), prefixo=False)
+    # cumeeiras: uma fiada de meia-cana em cada tacaniça, do canto do beiral ao vértice (drone 05)
+    mk = Malha(["telha_cumeeira"])
+    topo = (0.0, 0.0, Z_CUME)
+    for c_ in q:
+        a_ = np.array([c_[0], c_[1], Z_BEIRAL])
+        for f_ in telhas.cumeeira(a_, a_ + (np.array(topo) - a_) * 0.97, r=0.11):
+            mk.face(f_, 0)
+    mk.objeto("torre_cumeeiras", "torre", GRUPOS["Torre"], uv=None, recalc=False)
     mc.objeto("coroamento", "coroamento", GRUPOS["Torre"], uv=2.0, vcor=patine_torre)
     mp.objeto("porta_torre", "porta_torre", GRUPOS["Torre"], uv=2.0, vcor=patine_torre)
 
@@ -1446,8 +1460,14 @@ def construir_terreno():
     # quadrados): método "metro a metro" (25 nov. 2026), cada classe de dados/chao.json (chao.py) é um objeto com o
     # seu material nítido, numa só malha adaptativa com as fronteiras das classes como arestas.
     classes = chao.ler(AQUI / "dados" / "chao.json")
-    pecas = chao.malhas_adaptativas(classes, xs, ys, Z, DISCO)
-    chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    # 0.7 (9 dez. 2026, pedido do Tiago sobre o solo): bordos das classes sem escadinha (kit.solo.alisar, ≤ 0,5 m),
+    # afloramentos do pátio com o relevo do MDT (todos os nós da grelha dentro deles e o relevo um pouco acentuado)
+    # e as texturas finas do kit (relva com tufos, folhas e trevos, calçada de cubos irregulares, granito com
+    # relevo, lajeado), com a mesma PALETA
+    classes = solo.alisar(classes, shapely.union_all(list(classes.values())))
+    Z, extra = solo.relevo_rocha(xs, ys, Z, classes.get("rocha"), exagero=1.25, rugosidade=0.08)
+    pecas = chao.malhas_adaptativas(classes, xs, ys, Z, DISCO, pontos_extra=extra)
+    solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
     MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}
                        for k, g in classes.items()}
     MEDIDAS["terreno"] = {"vertices": int(sum(len(v) for v, _ in pecas.values())),
@@ -1600,23 +1620,24 @@ def construir_envolvente(mon):
 
 
 def construir_arvores(mon):
-    """Árvores: máximos locais da vegetação (classes 3 a 5) dentro da maqueta, fora do monumento; copas
-    esquemáticas."""
+    """Árvores: máximos locais da vegetação (classes 3 a 5) dentro da maqueta, fora do monumento, com a altura e o raio
+    da copa do LiDAR. 0.7 (9 dez. 2026, pedido do Tiago sobre as árvores): já não são bolas lisas, são as árvores do
+    kit (kit/arvores.py): tronco e ramos à vista e copa de tufos com folhagem recortada; as copas muito mais altas do
+    que largas como coníferas estreitas (ciprestes). A folga à obra é a de
+    kit.cena.Obra (encolhe ou retira as copas que entrariam nos muros e nas casas), além da folga em planta de antes."""
     h = MDS - MDT
     veg = (CLS >= 3) & (CLS <= 5) & (h > 2.0)
     veg = ndi.binary_opening(veg, iterations=1)
     hs = ndi.gaussian_filter(np.where(veg, h, 0.0), 1.2)
+    # 0.7: as copas de fora da base já não apagam os máximos de dentro (três árvores junto à borda ficavam debaixo do
+    # arvoredo alto de fora do disco)
+    yy_, xx_ = np.mgrid[0:hs.shape[0], 0:hs.shape[1]]
+    hs = np.where(np.hypot(LX0 + xx_ * LP - BASE_C[0], LY0 + yy_ * LP - BASE_C[1]) <= BASE_R - 2, hs, 0.0)
     topo = (hs == ndi.maximum_filter(hs, size=13)) & veg & (hs > 3.0)
     lab, k = ndi.label(topo)
-    V, Fc, C = [], [], []
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
-    v0 = np.array([x.co[:] for x in bm.verts])
-    f0 = [[x.index for x in fa.verts] for fa in bm.faces]
-    bm.free()
     mon_l = mon.buffer(1.0)
     obst = shapely.union_all([mon] + CASAS)
-    n = 0
+    lista = []
     for (r, c) in ndi.center_of_mass(topo, lab, range(1, k + 1)):
         r, c = int(round(r)), int(round(c))
         x, y = LX0 + c * LP, LY0 + r * LP
@@ -1632,38 +1653,18 @@ def construir_arvores(mon):
         rad = min(rad, (dist - 0.3) / 1.1)
         if rad < 1.0:
             continue
-        for (dx, dy, dz, s) in ((0, 0, -0.35, 1.0), (0.4, 0.2, -0.5, 0.7), (-0.35, -0.3, -0.55, 0.7), (0.1, -0.4, -0.3, 0.6)):
-            b = len(V)
-            pts = (v0 + rng.normal(0, 0.06, v0.shape)) * np.array([rad * s, rad * s, alt * 0.30 * s]) + np.array([x + dx * rad, y + dy * rad, zc + dz * alt * 0.45])
-            V.extend(map(tuple, pts))
-            Fc.extend([[b + i for i in fa] for fa in f0])
-            tt = np.clip((pts[:, 2] - zt) / alt, 0, 1)
-            C.extend(map(tuple, np.array([0.22, 0.32, 0.14])[None, :] * (0.55 + 0.5 * tt)[:, None]))
-        b = len(V)
-        for j in range(6):
-            a = 2 * math.pi * j / 6
-            V.append((x + 0.22 * math.cos(a), y + 0.22 * math.sin(a), zt - 0.2))
-            V.append((x + 0.16 * math.cos(a), y + 0.16 * math.sin(a), zc - alt * 0.45))
-        for j in range(6):
-            jj = (j + 1) % 6
-            Fc.append([b + 2 * j, b + 2 * jj, b + 2 * jj + 1, b + 2 * j + 1])
-        C.extend([(0.36, 0.30, 0.24)] * 12)
-        n += 1
-    print("árvores", n)
-    MEDIDAS["arvores"] = n
-    if not V:
-        return
-    me = bpy.data.meshes.new("arvores")
-    me.from_pydata(V, [], Fc)
-    me.update()
-    me.materials.append(MATS["arvore"])
-    at = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-    at.data.foreach_set("color", np.concatenate([np.array(C), np.ones((len(C), 1))], 1).astype(np.float32).ravel())
-    me.shade_smooth()
-    ob = bpy.data.objects.new("arvores", me)
-    bpy.context.scene.collection.objects.link(ob)
-    ob["elemento"] = "vegetacao"
-    ob.parent = GRUPOS["Vegetacao"]
+        # ciprestes: as copas muito mais altas do que largas (os dois ciprestes de Leyland da foto 68, a sul da Porta
+        # de Baixo, ficam a 71-73 m do centro, já na borda da base, e não entram; ver o LEIAME)
+        cipreste = math.hypot(x - PB_O[0], y - PB_O[1]) < 14.0
+        tipo = "conifera" if cipreste else arvores.tipo_pela_forma(alt, rad)
+        if tipo == "conifera":
+            rad = min(rad, max(1.1, alt * 0.2))
+        lista.append({"x": x, "y": y, "z": float(zt), "h": float(alt), "raio": rad, "tipo": tipo})
+    info = arvores.plantar(lista, obra=Obra(), pai=GRUPOS["Vegetacao"], semente=1170)
+    print("árvores", info["plantadas"], "retiradas", info["retiradas"], "encolhidas", info["encolhidas"],
+          "triângulos", info["triangulos"])
+    MEDIDAS["arvores"] = info["plantadas"]
+    MEDIDAS["arvores_kit"] = {k_: info[k_] for k_ in ("plantadas", "retiradas", "encolhidas", "triangulos", "lista")}
 
 
 # ---------------------------------------------------------------- construção

@@ -453,7 +453,8 @@ def pontos_quadtree(xs, ys, Z, tol=0.15, nivel_max=4, dentro=None, alisar=1.0):
     return np.column_stack([xs[c], ys[r]])
 
 
-def malhas_adaptativas(classes, xs, ys, Z, dominio, tol=0.15, nivel_max=4, segmento=1.5, epsilon=2e-3, alisar=1.0):
+def malhas_adaptativas(classes, xs, ys, Z, dominio, tol=0.15, nivel_max=4, segmento=1.5, epsilon=2e-3, alisar=1.0,
+                       pontos_extra=None):
     """Uma malha (V, F) por classe para as maquetas grandes (dezenas de hectares), numa só triangulação de Delaunay
     restrita: os pontos do relevo vêm da árvore quaternária (pontos_quadtree, mais densos onde o terreno se dobra)
     e as fronteiras das classes, do domínio e dos buracos são arestas obrigatórias (partidas a cada `segmento` m).
@@ -461,7 +462,11 @@ def malhas_adaptativas(classes, xs, ys, Z, dominio, tol=0.15, nivel_max=4, segme
     da fronteira: não há fendas, e o número de triângulos fica contido (o plano vai a 8 m, as escarpas a 0,5 m).
 
     `dominio` é o polígono a cobrir (o contorno da maqueta, já sem os buracos das passagens); Z é a grelha dos nós
-    (Z[r, c] em x = xs[c], y = ys[r])."""
+    (Z[r, c] em x = xs[c], y = ys[r]).
+
+    `pontos_extra` (dez. 2026, opcional): pontos (x, y) a juntar aos da árvore quaternária, por exemplo todos os nós
+    da grelha dentro dos afloramentos de rocha (kit.solo.pontos_densos), para o relevo deles não se perder nos
+    blocos de 8 m. Sem eles o resultado é o de antes."""
     import bpy  # noqa: F401 (o mathutils só existe depois do bpy)
     from mathutils import Vector
     from mathutils.geometry import delaunay_2d_cdt
@@ -476,6 +481,8 @@ def malhas_adaptativas(classes, xs, ys, Z, dominio, tol=0.15, nivel_max=4, segme
     X, Y = np.meshgrid(xs, ys)
     perto = shapely.contains_xy(dominio.buffer(2 * (xs[1] - xs[0])), X, Y)
     P = pontos_quadtree(xs, ys, Z, tol=tol, nivel_max=nivel_max, dentro=perto, alisar=alisar)
+    if pontos_extra is not None and len(pontos_extra):
+        P = np.unique(np.vstack([P, np.asarray(pontos_extra, float)[:, :2]]), axis=0)
     P = P[shapely.contains_xy(dominio, P[:, 0], P[:, 1])]
     # arestas obrigatórias: anéis das classes e do domínio
     aneis = []
