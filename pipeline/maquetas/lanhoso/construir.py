@@ -435,7 +435,7 @@ silhares("soco_torre", 768, (0.560, 0.565, 0.520), fiada=(0.40, 0.50), comp=(0.7
 # arranjo do coordenador depois da revisão 2 (G20): na V08 liam-se c. 10 fiadas na face do torreão contra c. 24 na
 # foto 30 e as juntas escuras e tortas davam um "puzzle"; fiadas e pedras para menos de metade, juntas mais finas e
 # mais rentes (cor próxima da pedra), menos ondulação, musgo nas juntas baixas (escorrências)
-silhares("muro", 2048, (0.690, 0.660, 0.595), fiada=(0.12, 0.20), comp=(0.18, 0.55), desvio=0.22, liquen=0.16,
+silhares("muro", 2048, (0.690, 0.660, 0.595), fiada=(0.16, 0.27), comp=(0.22, 0.65), desvio=0.22, liquen=0.16,
          irregular=0.10, junta_m=0.008, junta_cor=(0.40, 0.39, 0.34), escorrencias=0.6, semente=82, forca=0.9,
          contraste=0.9)
 silhares("merloes_cerca", 768, (0.680, 0.655, 0.595), fiada=(0.25, 0.45), comp=(0.40, 0.80), desvio=0.20, liquen=0.16,
@@ -1067,7 +1067,7 @@ def escadaria_porta(z_sol):
     # norte encostado ao flanco da escadaria (foto 30);
     # assenta largo no chão (sem barriga), com faces achatadas e uma fenda, como os penedos das fotos 30, 31 e 32
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0)
+    bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1.0)
     c = np.array([*W(-11.5, 4.6), 382.35])
     ang = math.radians(90 - C.ROT_TORRE)
     # cortes planos (faces achatadas do granito) e a fenda: (normal em (u, v, z), distância, força)
@@ -1117,7 +1117,10 @@ def escadaria_porta(z_sol):
     # volta 2 (G07, G15): mais contraste, como nas fotos 30 e 32: manchas de líquen negro e pintas brancas
     g3 = fbm(co[:, 0] * 3 - 40, co[:, 1] * 3 + co[:, 2] * 2, 1.0, 33)
     cv = np.array([0.175, 0.172, 0.160])[None, :] * (0.70 + 0.60 * g)[:, None]   # arranjo pós-revisão 2 (G07): mais escuro              # granito cinzento (× textura)
-    cv = np.where((g2 > 0.58)[:, None], cv * 2.1, cv)                                    # manchas de líquen claro
+    g4 = fbm(co[:, 0] * 9 + 3, co[:, 1] * 9 + co[:, 2] * 7, 1.0, 45)
+    cv = np.where((g2 > 0.60)[:, None], cv * 2.0, cv)
+    cv = np.where((g4 > 0.66)[:, None], np.array([0.62, 0.62, 0.56])[None, :], cv)   # pintas de líquen branco (foto 30)
+    cv = np.where((g4 < 0.30)[:, None], cv * 0.45, cv)                                 # líquen negro                                    # manchas de líquen claro
     cv = cv * (1 - 0.55 * np.clip((0.45 - g3) / 0.08, 0, 1))[:, None]                     # líquen negro e escorrências
     musgo = np.clip(np.clip((co[:, 2] - (c[2] - 0.6)) / 1.2, 0, 1) * 0.35 + (0.42 - g2) * 1.6, 0, 0.5)  # musgo por cima (fotos 30, 31)
     cv = cv * (1 - musgo)[:, None] + np.array([0.24, 0.27, 0.14])[None, :] * (0.8 + 0.4 * g2)[:, None] * musgo[:, None]
