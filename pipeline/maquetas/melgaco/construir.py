@@ -67,7 +67,12 @@ SUPF = np.load(AQUI / "dados" / "superficie.npz")
 SP, SX0, SY0 = float(SUPF["passo"]), float(SUPF["x0"]), float(SUPF["y0"])
 SUP = SUPF["z"] / 100.0 + float(SUPF["base"])
 
-X0, X1, Y0, Y1 = -112.0, 46.0, -40.0, 46.0  # a maqueta: 158 × 86 m, do castelo à Porta de Baixo
+# 1.0 (volta 1, condição G16): base redonda, como manda o Tiago (Almeida, 10 nov. 2026), em vez do retângulo de
+# 158 × 86 m da 0.5. O disco tem o castelo, a muralha da vila e a Porta de Baixo dentro, e cabe na grelha do
+# LiDAR e da ortofoto (x -140..60, y -80..60).
+BASE_C, BASE_R = (-37.0, -9.0), 72.0
+X0, X1, Y0, Y1 = BASE_C[0] - BASE_R, BASE_C[0] + BASE_R, BASE_C[1] - BASE_R, BASE_C[1] + BASE_R
+DISCO = shapely.Point(*BASE_C).buffer(BASE_R, 128)
 rng = np.random.default_rng(1170)
 
 
@@ -79,6 +84,14 @@ def unit(v):
 def cota(x, y):
     """Chão (MDT de 50 cm)."""
     return amostra(MDT, LX0, LY0, LP, x, y)
+
+
+# MDT sem as cristas estreitas (abertura morfológica de 5,5 m): o chão junto à muralha da vila (ver construir_terreno)
+MDT_AB = ndi.gaussian_filter(ndi.grey_opening(MDT, size=(11, 11)), 1.0)
+
+
+def cota_ab(x, y):
+    return amostra(MDT_AB, LX0, LY0, LP, x, y)
 
 
 def superficie(x, y):
@@ -400,6 +413,9 @@ def torre():
     mp = Malha(MAT_T)  # porta
     zb = 189.4
     R = A + SAL
+    # piso interior escondido à altura das seteiras da OSO e da ENE (o fundo escuro delas ficava "a flutuar" no
+    # oco da torre para as comprovações técnicas)
+    m.caixa_uv(-A + 0.6, A - 0.6, -A + 0.6, A - 0.6, 201.90, 202.05, "cantaria_lisa")
     # soco saliente junto ao chão (fotografia de baixo: c. 1 m acima do chão a SSE)
     m.caixa_uv(-A - 0.12, A + 0.12, -A - 0.12, A + 0.12, zb, Z_SOCO, "cantaria_torre")
     m.caixa_uv(-A - 0.12, A + 0.12, -A - 0.12, A + 0.12, Z_SOCO - 0.06, Z_SOCO, "cantaria_lisa", topo=False)
@@ -483,16 +499,17 @@ def merlao_cunhal(m, su, sv, R):
 
 
 def misula(m, f, s, larg=0.36):
-    """Mísula de quatro fiadas boleadas por baixo do parapeito, cada uma mais saliente que a de baixo (0,13 a
-    0,40 m; fotos 09 e 23)."""
+    """Mísula de quatro fiadas por baixo do parapeito, cada uma mais saliente que a de baixo (0,13 a 0,40 m; fotos
+    09 e 23), de frente reta e cantos chanfrados."""
     alt = (Z_PAR - Z_MISULA) / N_FIADAS
     for k in range(N_FIADAS):
         z0, z1 = Z_MISULA + alt * k + 0.01, Z_MISULA + alt * (k + 1) - 0.01
         sal = 0.13 + (SAL - 0.13) * k / (N_FIADAS - 1)
-        pts = [f.xy(s - larg / 2, -0.02)]
-        for a in np.linspace(math.pi, 0, 7):
-            pts.append(f.xy(s + larg / 2 * math.cos(a), sal - 0.10 + 0.10 * math.sin(a)))
-        pts.append(f.xy(s + larg / 2, -0.02))
+        # 1.0 (volta 1, item 4 do ponto de controlo): frente reta com os cantos só chanfrados (foto 23: blocos
+        # retangulares sobrepostos, não boleados)
+        ch = 0.035
+        pts = [f.xy(s - larg / 2, -0.02), f.xy(s - larg / 2, sal - ch), f.xy(s - larg / 2 + ch, sal),
+               f.xy(s + larg / 2 - ch, sal), f.xy(s + larg / 2, sal - ch), f.xy(s + larg / 2, -0.02)]
         m.prisma(pts, z0, z1, "cantaria_torre", fundo=True)
 
 
@@ -527,11 +544,12 @@ def escada_metalica():
                     f.p(s_pe + 0.1, d_ + dd, z_pe + 0.02)], 0)
     # patamar
     m.caixa_face(f, s_fim, s_top, 0.0, d1, z_top - 0.06, z_top, 0)
-    # prumos do patamar e a meio da escada
-    for s_ in (s_fim + 0.08, s_top - 0.08):
-        m.barra(f.p(s_, d1 - 0.05, CHAO_T["NNO"] - 0.1), f.p(s_, d1 - 0.05, z_top - 0.06), 0.04, 0)
-    s_m = (s_pe + s_top) / 2
-    m.barra(f.p(s_m, d1 - 0.05, CHAO_T["NNO"] - 0.1), f.p(s_m, d1 - 0.05, (z_pe + z_top) / 2 - 0.3), 0.04, 0)
+    # 1.0 (volta 1, item 4 do ponto de controlo): na foto 02 o patamar não tem prumos até ao chão nem a escada um
+    # prumo a meio; o patamar está preso ao pano por duas mãos-francesas (escoras inclinadas) e uma viga
+    for s_ in (s_fim + 0.10, s_top - 0.10):
+        m.barra(f.p(s_, 0.0, z_top - 0.95), f.p(s_, d1 - 0.08, z_top - 0.07), 0.03, 0)
+        m.caixa_face(f, s_ - 0.05, s_ + 0.05, -0.02, 0.06, z_top - 1.05, z_top - 0.85, 0)
+    m.caixa_face(f, s_fim, s_top, d1 - 0.10, d1, z_top - 0.18, z_top - 0.06, 0)
     # guarda de fora: prumos, corrimão e travessa a meia altura, ao longo da escada e do patamar
     pts = [(s_pe, z_pe), (s_top, z_top), (s_fim, z_top)]
     for (sa, za), (sb, zb) in zip(pts[:-1], pts[1:]):
@@ -969,6 +987,12 @@ PB_N = unit((-1.0, -0.08))           # normal da face de fora (para fora da vila
 PB_T = np.array([PB_N[1], -PB_N[0]])  # ao longo da face (para norte)
 PB_S0, PB_S1, PB_PROF = -5.05, 4.75, 4.5  # bloco de 9,8 m, com o arco 4,75 m do cunhal norte (fotografia de frente)
 PB_TOPO, PB_CHAO_F, PB_CHAO_D = 184.40, 177.40, 178.00
+# 1.0 (volta 1, item 2 do ponto de controlo): na foto 68 (V11) o topo do pano a poente da porta fica claramente
+# abaixo do bloco da porta, com um degrau junto ao bloco; o LiDAR dá-o nas duas últimas estações (184,06 e 183,65)
+# mas a mediana e o alisamento apagavam-no. Nos 4 m do pano junto ao bloco o topo fica 1,1 m abaixo do do bloco.
+_bloco = shapely.Polygon([PB_O + PB_T * s_ + PB_N * d_ for s_, d_ in ((PB_S0, 0.6), (PB_S1, 0.6), (PB_S1, -PB_PROF), (PB_S0, -PB_PROF))])
+_d_bloco = np.array([_bloco.distance(shapely.Point(x_, y_)) for x_, y_ in zip(X_V, Y_V)])
+T_V = np.where(_d_bloco < 4.0, np.minimum(T_V, PB_TOPO - 1.1), T_V)
 # Porta da Rua do Carvalho (OSM; sem fotografia nem vão no LiDAR): na muralha norte, a s 18,5–22,5 m
 PC_S = (18.0, 22.0)
 
@@ -994,6 +1018,10 @@ def muralha():
     D = P - nr * (L_V / 2)[:, None]
     zE = np.minimum(cota(*(E + nr * 0.8).T), cota(*(E + nr * 0.25).T)) - 0.4
     zD = np.minimum(cota(*(D - nr * 0.8).T), cota(*(D - nr * 0.25).T)) - 0.4
+    # o chão junto às faces foi rebaixado (construir_terreno): o pé do muro desce com ele
+    zE = np.minimum(zE, np.minimum(cota_ab(*(E + nr * 0.8).T), cota_ab(*(E + nr * 0.25).T)) + 0.15 - 0.4)
+    zD = np.minimum(zD, np.minimum(cota_ab(*(D - nr * 0.8).T), cota_ab(*(D - nr * 0.25).T)) + 0.15 - 0.4)
+    zE, zD = np.minimum(zE, T_V - 0.8), np.minimum(zD, T_V - 0.8)
     T = T_V
     for i in range(len(S_V) - 1):
         j = i + 1
@@ -1111,12 +1139,21 @@ def construir_terreno():
     zona = (s_ > PB_S0 + 0.3) & (s_ < PB_S1 - 0.3) & (d_ > -PB_PROF - 1.0) & (d_ < 4.0)
     plano = PB_CHAO_F + (PB_CHAO_D - PB_CHAO_F) * np.clip(-d_ / PB_PROF, 0, 1)
     Z = np.where(zona & (np.abs(s_) < 3.0), np.minimum(Z, plano), Z)
+    # 1.0 (volta 1, item 2 do ponto de controlo): ao longo da muralha da vila o MDT tem pontos do muro tomados como
+    # solo e fazia uma crista de "rochedos" serrilhados encostada às faces, que tapava o pano na V11 e se via por
+    # cima dele. Numa faixa de 5 m de cada lado, o chão passa a ser a abertura morfológica do MDT (tira tudo o
+    # que é mais estreito do que 5 m, como o muro de 3,4 m) e nunca sobe acima do topo do muro menos 0,4 m.
+    faixa = poligono_muralha(5.0).difference(poligono_muralha(0.0))
+    perto = shapely.contains_xy(faixa, X, Y)
+    Zab = cota_ab(X, Y)
+    iv = cKDTree(np.stack([X_V, Y_V], 1)).query(np.stack([X[perto], Y[perto]], 1))[1]
+    Z[perto] = np.minimum(np.minimum(Z[perto], Zab[perto] + 0.15), T_V[iv] - 0.4)
     ny, nx = X.shape
     # O chão já não é a grelha de 50 cm com o material escolhido face a face pela cor do ortofotomapa (saía aos
     # quadrados): método "metro a metro" (25 nov. 2026), cada classe de dados/chao.json (chao.py) é um objeto com o
     # seu material nítido, numa só malha adaptativa com as fronteiras das classes como arestas.
     classes = chao.ler(AQUI / "dados" / "chao.json")
-    pecas = chao.malhas_adaptativas(classes, xs, ys, Z, shapely.box(X0, Y0, X1, Y1))
+    pecas = chao.malhas_adaptativas(classes, xs, ys, Z, DISCO)
     chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
     MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}
                        for k, g in classes.items()}
@@ -1124,12 +1161,20 @@ def construir_terreno():
                           "triangulos": int(sum(len(f) for _, f in pecas.values()))}
     print("  chão por classes:", MEDIDAS["terreno"]["triangulos"], "triângulos")
     # lados da maqueta
+    # lado da base redonda: os pontos do contorno do disco com a cota da grelha Z (bilinear, como o chão)
     m = Malha(["base"])
     zb = float(Z.min()) - 1.5
-    borda = [(X[0, i], Y[0, i], Z[0, i]) for i in range(nx)] + [(X[i, -1], Y[i, -1], Z[i, -1]) for i in range(1, ny)] + \
-            [(X[-1, i], Y[-1, i], Z[-1, i]) for i in range(nx - 2, -1, -1)] + [(X[i, 0], Y[i, 0], Z[i, 0]) for i in range(ny - 2, 0, -1)]
+    from scipy.interpolate import RegularGridInterpolator
+    zi = RegularGridInterpolator((ys, xs), Z, bounds_error=False, fill_value=None)
+    anel = np.array(DISCO.exterior.coords)[:-1]
+    anel = np.array(shapely.segmentize(DISCO.exterior, 1.0).coords)[:-1]
+    za = zi(np.stack([anel[:, 1], anel[:, 0]], 1))
+    borda = [(float(a[0]), float(a[1]), float(z)) for a, z in zip(anel, za)]
+    if not DISCO.exterior.is_ccw:
+        borda = borda[::-1]
     for a, b in zip(borda, borda[1:] + borda[:1]):
         m.face([(a[0], a[1], zb), (b[0], b[1], zb), b, a], 0)
+    m.face([(a[0], a[1], zb) for a in borda[::-1]], 0)
     m.objeto("base", None, GRUPOS["Terreno"], uv=None)
 
 
@@ -1160,7 +1205,7 @@ def casas_lidar(mon, osm):
     tr = Affine(LP, 0, LX0 - LP / 2, 0, LP, LY0 - LP / 2)
     out = []
     excl = shapely.union_all([mon.buffer(0.8), osm.buffer(0.6)])
-    caixa = shapely.box(X0 + 0.3, Y0 + 0.3, X1 - 0.3, Y1 - 0.3)
+    caixa = DISCO.buffer(-0.3)
     for geo, val in features.shapes(lab.astype(np.int32), mask=lab > 0, transform=tr):
         p = shapely.geometry.shape(geo).buffer(0)
         p = p.intersection(caixa).difference(excl)
@@ -1228,7 +1273,7 @@ CASAS = []  # plantas das casas (para as copas das árvores não lhes entrarem)
 def construir_envolvente(mon):
     """Casas à volta em volumes simples: plantas do OSM e, onde o OSM não as tem, do LiDAR; recortadas pela maqueta
     e pelo monumento; cornija e cume medidos no MDS, telhado de águas por recuo da planta. Um só cinzento."""
-    caixa = shapely.box(X0 + 0.3, Y0 + 0.3, X1 - 0.3, Y1 - 0.3)
+    caixa = DISCO.buffer(-0.3)
     m = Malha(["cinza_viz"])
     plantas = []
     for f in F["edificios"]:
@@ -1275,7 +1320,7 @@ def construir_arvores(mon):
     for (r, c) in ndi.center_of_mass(topo, lab, range(1, k + 1)):
         r, c = int(round(r)), int(round(c))
         x, y = LX0 + c * LP, LY0 + r * LP
-        if not (X0 + 2 < x < X1 - 2 and Y0 + 2 < y < Y1 - 2):
+        if math.hypot(x - BASE_C[0], y - BASE_C[1]) > BASE_R - 2:
             continue
         if mon_l.contains(shapely.Point(x, y)):
             continue  # pontos de vegetação sobre o monumento (muros com ervas, a torre): não são árvores
