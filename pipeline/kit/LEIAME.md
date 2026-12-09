@@ -9,7 +9,8 @@ from kit.geometria import unit, area, densificar  # noqa: E402
 
 - `geometria.py`: Geometria plana e amostragem: vetores, polígonos, linhas, arcos e interpolação nas grelhas do LiDAR. (`unit`, `area`, `ccw`, `orientar`, `densificar`, `dentro`, `distancia`, `simplificar`, `desvio`, `mediana_movel`, `normais`, `angulos`, `partir`, `amostra`, `quad`, `arco_pts`, `arco`, `arco_quebrado`, `ogiva`, `redondo`, `reto`, `_retangulo`, `_sd`, `_ang`, `_anc`, `_arred`)
 - `texturas.py`: Texturas procedimentais (ruído, fbm, cantaria, telha, relva, rocha, terra) e passagem de arrays para imagens do Blender. (`ruido`, `fbm`, `textura_cantaria`, `textura_cubos`, `textura_grao`, `textura_relva`, `textura_rocha`, `textura_telha`, `textura_terra`, `imagem`)
-- `cena.py`: Ajudas de cena do Blender: UV em coordenadas do mundo, cena vazia e modelos de árvore. (`uv_mundo`, `limpar`, `arvore_modelo`)
+- `cena.py`: Ajudas de cena do Blender: UV em coordenadas do mundo, cena vazia, modelos de árvore e a folga das copas à obra. (`uv_mundo`, `limpar`, `arvore_modelo`, `Obra`, `cor_vertices`)
+- `solo.py`, `telhas.py`, `arvores.py` (dez. 2026): chão fino, telha de canudo e árvores com folhagem; ver a secção abaixo.
 - `materiais.py`: Materiais do Blender (Principled BSDF com texturas, normais e cor por vértice) e o registo MATS onde ficam. (`malha_rapida`, `material`)
 - `arquitetura.py`: Peças de arquitetura: referencial de fachada (Quadro), vãos, arcos, aduelas, telhados, guaritas, merlões, escadas e portas. (`Quadro`, `_vao_desloc`, `aduelas`, `altura_telhado`, `barra`, `contorno_vao`, `corrimao`, `cupula`, `faixa_inclinada`, `guardas_corredor`, `guarita`, `merlao`, `oitavado`, `painel`, `parede`, `passagem`, `piramide`, `porta_revelim`, `porta_tunel`, `telhado_4aguas`, `telhado_generico`, `tunel`, `vao`)
 
@@ -43,6 +44,34 @@ Peniche 0.8 (`pipeline/maquetas/peniche/chao.py`) trouxe o chão desenhado em ci
 - Quando a nuvem de pontos dá a fortaleza toda como edifício (classe 6), a `proposta` do kit enche-a com a classe vizinha e não serve: o `chao.py` de Peniche faz a sua proposta a 0,5 m com as mesmas peças do kit (`grelha`, `_orto`, `maioria`, `raster_para_poligonos`, `aplicar`), lendo a cor e a textura (desvio local da luminância: a rocha é áspera, as lajes e o saibro lisos) só onde fazem sentido.
 - `chao_blender.separar_faces(ob, indices, classes, paleta=...)`: tira de um objeto as faces com esses materiais (o topo das plataformas e dos terraplenos, os pátios) e fá-las objetos do chão por classes (`Chao_topo_<classe>`), com a classe do centro de cada face. `objetos` ganhou `prefixo`.
 - Nas arribas, as faces a pique saem para um objeto à parte com textura fotográfica e UV de caixa; a UV de cima do chão esticava-se na vertical.
+
+### Solo, telha e árvores finos (9 dez. 2026)
+
+Pedido do Tiago: «agora temos que fazer alguma coisa em relação às texturas do solo, das telhas e das próprias árvores». Três módulos novos, **opt-in** (só mudam as maquetas que os chamam; piloto: Melgaço 0.7):
+
+- `solo.py`, o chão fino. Texturas procedimentais por classe, periódicas, a 6–8 m por repetição, cada uma com mapa de normais e cor de média 1 (a cor média continua a da PALETA da maqueta): `textura_relva_fina` (manchas largas, tufos de 15–30 cm, folhas em traços de 2–5 cm, trevos e claros com terra), `textura_erva_fina` (verde e palha misturados), `textura_mato_fino`, `textura_terra_fina` e `textura_saibro_fino` (grão e seixos), `textura_granito_solo` (a `textura_granito` de Guimarães generalizada: cristais, diaclases, líquen e musgo), `textura_calcada_fiadas` (cubos de granito irregulares em fiadas onduladas), `textura_leque` (a de Guimarães, em leque) e `textura_lajeado_fino`. Todas `f(n, metros, semente) -> (cor, altura)`; a tabela `TEXTURAS` dá metros, px e força do relevo por classe.
+  - `solo.materiais(paleta=None, n=None, classes=None)` cria os `chao_<classe>` em `MATS`; a paleta pode pedir `"textura": "calcada_leque"`, `"px"`, `"px_normal"`, `"metros"`.
+  - `solo.objetos(pecas, pai=None, elemento="terreno", semente=3, paleta=None, prefixo="Chao")`: igual a `chao_blender.objetos`, com os materiais finos.
+  - `solo.alisar(classes, dominio, iteracoes=3, maximo=0.5, simplificar=0.03, ordem=None)`: bordos sem escadinha (cortes de Chaikin em cada anel; um polígono que se afaste mais de `maximo` m fica como estava), depois `chao.resolver` e `chao.preencher`.
+  - `solo.relevo_rocha(xs, ys, Z, rocha, exagero=1.4, rugosidade=0.10, orla=0.8, sigma_m=2.0, semente=5) -> (Z, pontos)`: afloramentos com o relevo do MDT (acentuado, com bossas, a zero na orla) e os nós densos para `chao.malhas_adaptativas(..., pontos_extra=pontos)` (parâmetro novo; sem ele a malha é a de antes). `solo.pontos_densos(xs, ys, geom, folga=0.5)` dá só os nós.
+- `telhas.py`, a telha de canudo de Guimarães (volta 4) passada para o kit (Guimarães e Braga ficam com as cópias que têm): `textura_telha_canudo(cor, n=1024, canais=7, fiadas=8, semente=11, liquen=0.10, ...)`, `material_telha(nome, cor, semente=11, rug=0.8, n=512, relevo=14.0, forca=0.9, **kw)`, `uv_pendente(ob, materiais=("telha",), escala=3.0, prefixo=True)` (u ao longo do beirado, v a subir a água; correr depois do `uv_mundo`) e `cumeeira(a, b, r=0.13, k=5, folga=0.02)` (quadriláteros de meia-cana, normais para fora, para uma `Malha` com `recalc=False`).
+- `arvores.py`, árvores com tronco, ramos e copa de folhagem recortada (generaliza a tília de Braga): `plantar(arvores, obra=None, pai=None, elemento="vegetacao", nome="arvores", semente=1, cores=None, tronco_frac=0.38)` com a lista `{x, y, z, h, raio, tipo}` do LiDAR; grava `<nome>_tronco` (cor por vértice) e `<nome>_copa` (tufos de icosferas deformadas com UV esféricas, folhagem RGBA com alpha MASK, um material por tipo) e devolve `{"plantadas", "retiradas", "encolhidas", "triangulos", "lista", "objetos"}`. Tipos: `folhosa` (tronco, 4–7 ramos, um tufo central e 4–7 à volta, miolo escuro) e `conifera` (cipreste: coluna de tufos alongados e sobrepostos). `tipo_pela_forma(h, raio)` dá conífera quando h > 3,2 × raio. Com `obra=kit.cena.Obra()` (criada depois das construções), as copas encolhem até à obra ou a árvore não se planta. Também `textura_folhagem(tipo, n, cor, semente, densidade)`, `material_folhagem(tipo, nome, cor, n)` e `material_tronco(nome)`.
+
+Uso (Melgaço 0.7, `construir_terreno` e `construir_arvores`):
+
+```python
+from kit import chao, solo, telhas, arvores
+from kit.cena import Obra
+classes = chao.ler(AQUI / "dados" / "chao.json")
+classes = solo.alisar(classes, shapely.union_all(list(classes.values())))
+Z, extra = solo.relevo_rocha(xs, ys, Z, classes.get("rocha"), exagero=1.25, rugosidade=0.08)
+pecas = chao.malhas_adaptativas(classes, xs, ys, Z, DISCO, pontos_extra=extra)
+solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+telhas.material_telha("telha", (0.69, 0.415, 0.296))      # e telhas.uv_pendente(ob_torre, ("telha",), prefixo=False)
+arvores.plantar(lista_do_lidar, obra=Obra(), pai=GRUPOS["Vegetacao"])
+```
+
+Peso: em Melgaço o GLB passou de 2,7 para 3,9 MB (chão c. +1,2 MB com as normais; árvores 11 mil triângulos, menos do que as bolas de antes). Os px de `TEXTURAS` estão escolhidos para isto; numa maqueta maior, baixar `px_normal` das classes pouco vistas.
 
 ### Padrão das maquetas (12 nov. 2026)
 

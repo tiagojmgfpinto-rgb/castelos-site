@@ -1651,6 +1651,7 @@ def construir_arvores(mon):
         # a copa (até 1,1 raios do centro) não entra no monumento nem nas casas
         dist = obst.distance(shapely.Point(x, y))
         rad = min(rad, (dist - 0.3) / 1.1)
+        rad = min(rad, (BASE_R - 0.3 - math.hypot(x - BASE_C[0], y - BASE_C[1])) / 1.1)  # a copa não sai da base
         if rad < 1.0:
             continue
         # ciprestes: as copas muito mais altas do que largas (os dois ciprestes de Leyland da foto 68, a sul da Porta
