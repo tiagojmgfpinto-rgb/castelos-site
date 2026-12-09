@@ -805,8 +805,11 @@ def escadas():
                 z = z0 + (z1 - z0) * (i + 1) / n
                 q = [pt_cerca(aa, rin_az(aa) + 0.05), pt_cerca(ab, rin_az(ab) + 0.05),
                      pt_cerca(ab, rin_az(ab) - larg), pt_cerca(aa, rin_az(aa) - larg)]
-                zb = min(cota(*q[2]), cota(*q[3])) - 0.3
-                m.prisma(q, zb, z, "muro", mat_topo="muro_topo")
+                # 1.0 (volta 1, item 3 do ponto de controlo): na V06 (foto 30) os degraus são pedras encastradas no
+                # pano, em consola, cada uma com a sua sombra por baixo; não há maciço triangular até ao chão. Cada
+                # degrau é um bloco de 0,32 m de alto metido 0,05 m no pano (os primeiros, perto do chão, vão até ele).
+                zb = max(min(cota(*q[2]), cota(*q[3])) - 0.3, z - 0.32)
+                m.prisma(q, zb, z, "muro", mat_topo="muro_topo", fundo=True)
             MEDIDAS[f"escada_{nome}_{int(topo_az)}"] = {"pe": round(z0, 2), "topo": round(z1, 2), "degraus": n}
     m.objeto("escadas", "escadas", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
 
