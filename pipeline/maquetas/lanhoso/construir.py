@@ -400,17 +400,17 @@ def silhares(nome, n, cor, fiada=(0.33, 0.42), comp=(0.45, 0.95), desvio=0.10, l
 
 
 # M01, torre: fiadas regulares de c. 0,37 m, silhares de 0,4–0,9 m, juntas finas e escuras
-silhares("cantaria_torre", 1536, (0.640, 0.632, 0.605), fiada=(0.33, 0.41), comp=(0.40, 0.90), junta_m=0.012,
-         junta_cor=(0.26, 0.25, 0.24), semente=81)
+silhares("cantaria_torre", 1536, (0.640, 0.632, 0.605), fiada=(0.33, 0.41), comp=(0.40, 0.90), junta_m=0.014,
+         junta_cor=(0.24, 0.23, 0.22), desvio=0.15, liquen=0.12, semente=81)
 silhares("cunhais_torre", 768, (0.665, 0.655, 0.625), fiada=(0.36, 0.38), comp=(0.55, 0.95), desvio=0.07, liquen=0.05,
          semente=85)
 silhares("merloes_torre", 768, (0.615, 0.610, 0.585), fiada=(0.30, 0.40), comp=(0.35, 0.65), liquen=0.12, semente=86)
 silhares("soco_torre", 768, (0.560, 0.565, 0.520), fiada=(0.40, 0.50), comp=(0.7, 1.2), liquen=0.10, escorrencias=0.5,
          semente=87)   # embasamento de cantaria, mais escuro de musgo e salpicos (foto 08)
 # M02, torreões e cerca: alvenaria de pedras grandes e irregulares, juntas largas, musgo
-silhares("muro", 1536, (0.700, 0.668, 0.600), fiada=(0.30, 0.60), comp=(0.45, 1.20), desvio=0.13, liquen=0.10,
+silhares("muro", 1536, (0.700, 0.668, 0.600), fiada=(0.22, 0.45), comp=(0.40, 1.00), desvio=0.17, liquen=0.13,
          irregular=0.09, junta_m=0.022, junta_cor=(0.30, 0.29, 0.25), semente=82, forca=0.9)
-silhares("merloes_cerca", 768, (0.680, 0.655, 0.595), fiada=(0.30, 0.50), comp=(0.40, 0.80), desvio=0.12, liquen=0.14,
+silhares("merloes_cerca", 768, (0.680, 0.655, 0.595), fiada=(0.25, 0.45), comp=(0.40, 0.80), desvio=0.15, liquen=0.16,
          irregular=0.06, semente=88)
 # topo dos muros e adarve: lajeado de pedras grandes (0,6–1,0 m; foto 25 do adarve poente)
 silhares("muro_topo", 1024, (0.640, 0.625, 0.580), fiada=(0.55, 0.95), comp=(0.6, 1.0), liquen=0.10, irregular=0.08,
@@ -419,11 +419,11 @@ silhares("degraus", 512, (0.660, 0.650, 0.615), fiada=(0.28, 0.40), comp=(0.8, 1
 silhares("aduelas", 512, (0.690, 0.680, 0.650), fiada=(0.30, 0.40), comp=(0.30, 0.55), desvio=0.07, liquen=0.05,
          semente=90)   # aduelas, ombreiras e impostas dos arcos (cantaria mais clara e mais fina)
 # M06, santuário: cantaria regular de 1680, fiadas de 0,45 m, juntas finas
-silhares("cantaria_igreja", 1536, (0.745, 0.745, 0.725), fiada=None, fiadas_fixas=[0.45], comp=(0.7, 1.3), desvio=0.07,
+silhares("cantaria_igreja", 1536, (0.800, 0.800, 0.780), fiada=None, fiadas_fixas=[0.45], comp=(0.7, 1.3), desvio=0.07,
          liquen=0.04, junta_m=0.008, junta_cor=(0.45, 0.44, 0.42), semente=84, forca=0.5, escorrencias=0.2)
-silhares("molduras_igreja", 512, (0.770, 0.765, 0.740), fiada=None, fiadas_fixas=[0.35], comp=(0.6, 1.0), desvio=0.05,
+silhares("molduras_igreja", 512, (0.815, 0.810, 0.785), fiada=None, fiadas_fixas=[0.35], comp=(0.6, 1.0), desvio=0.05,
          liquen=0.06, semente=91, forca=0.4)
-silhares("cunhais_igreja", 512, (0.760, 0.755, 0.730), fiada=None, fiadas_fixas=[0.45], comp=(0.5, 0.9), desvio=0.06,
+silhares("cunhais_igreja", 512, (0.805, 0.800, 0.775), fiada=None, fiadas_fixas=[0.45], comp=(0.5, 0.9), desvio=0.06,
          liquen=0.05, semente=92, forca=0.4)
 # retábulo do nicho, volutas e concha: manchas laranja de líquen nos remates (L13; fotos 46 e 47)
 TEX, ALT = textura_silhares(n=512, metros=6.0, fiadas_fixas=[0.40], comp=(0.5, 0.9), cor=(0.760, 0.745, 0.705), desvio=0.06,
@@ -437,7 +437,7 @@ material("brasao", (0.70, 0.695, 0.665), 0.85)
 material("intradorso", (0.42, 0.415, 0.40), 0.95)
 material("sombra", (0.05, 0.05, 0.05), 1.0)            # só no fundo dos vãos recuados (seteiras, frestas)
 material("madeira", (0.30, 0.22, 0.15), 0.8)
-material("madeira_verde", (0.155, 0.215, 0.195), 0.7)  # M03: verde-garrafa escuro (#283833, fotos 30 e 32)
+material("madeira_verde", (0.25, 0.34, 0.30), 0.7)     # M03: verde-garrafa escuro (#283833 à sombra do arco, fotos 30 e 32; #5D6856 ao sol, foto 20)
 material("madeira_igreja", (0.235, 0.190, 0.180), 0.7)  # M08: castanho escuro (#38302F, fotos 45 e 47)
 material("inox", (0.56, 0.57, 0.57), 0.35)
 material("inox_claro", (0.78, 0.78, 0.77), 0.35)      # guarda da escada da torre
@@ -449,8 +449,8 @@ material("bandeira_verde", (0.0, 0.40, 0.18), 0.8)
 material("bandeira_vermelha", (0.80, 0.08, 0.10), 0.8)
 TEX, ALT = textura_foto("roof_09", n=512, metros=2.0, cor=(0.5, 0.5, 0.5), metros_foto=2.0, saturacao=0.3, variacao=0.06)
 # telhado da torre: telha castanho-avermelhada (M04 #A4817A, drone); santuário: telha laranja (M05 #D0A48E)
-material("telha_torre", (1, 1, 1), 0.8, imagem("telha_torre", np.clip(TEX * np.array([1.12, 0.74, 0.62]), 0, 1)), normal=imagem("telha_n", normais(ALT, 2.0)), forca=0.6)
-material("telha", (1, 1, 1), 0.8, imagem("telha", np.clip(TEX * np.array([1.72, 1.16, 0.86]), 0, 1)), normal=imagem("telha_n2", normais(ALT, 2.0)), forca=0.6)
+material("telha_torre", (1, 1, 1), 0.8, imagem("telha_torre", np.clip(TEX * np.array([1.22, 0.81, 0.71]), 0, 1)), normal=imagem("telha_n", normais(ALT, 2.0)), forca=0.6)
+material("telha", (1, 1, 1), 0.8, imagem("telha", np.clip(TEX * np.array([1.98, 1.35, 1.03]), 0, 1)), normal=imagem("telha_n2", normais(ALT, 2.0)), forca=0.6)
 material("cumeeira_torre", (0.56, 0.42, 0.37), 0.8)   # telhões das arestas
 material("cumeeira_igreja", (0.74, 0.55, 0.44), 0.8)
 TEX, ALT = textura_silhares(n=1024, metros=6.0, fiada=(0.55, 0.90), comp=(0.7, 1.4), cor=(0.68, 0.665, 0.635), desvio=0.06,
@@ -465,18 +465,18 @@ material("penedo", (1, 1, 1), 0.9, imagem("penedo", TEX), normal=imagem("penedo_
 # chão por classes (chao.py -> dados/chao.json; kit/chao_blender.py). A rocha (o terreiro e o granito nu do monte,
 # M07 #A8A29F) tem textura fotográfica própria (rock_01 em mosaico, 6 m por repetição, com fendas e líquen), feita
 # antes para o kit não a substituir pela de ruído
-TEX, ALT = textura_foto("rock_01", n=1024, metros=6.0, cor=(0.735, 0.715, 0.695), contraste=1.25, saturacao=0.25,
+TEX, ALT = textura_foto("rock_01", n=1024, metros=6.0, cor=(0.645, 0.625, 0.605), contraste=1.25, saturacao=0.25,
                         liquen=0.06, liquen_cor=(0.82, 0.82, 0.76), mosaico=1.5, semente=27)
 material("chao_rocha", (1, 1, 1), 0.85, imagem("chao_rocha", TEX), normal=imagem("chao_rocha_n", normais(ALT, 2.0)),
          forca=0.7, vcor=True)
 MATS["chao_rocha"]["metros"] = 6.0
 PALETA_CHAO = {
-    "rocha": {"cor": (0.735, 0.715, 0.695), "metros": 6.0},
+    "rocha": {"cor": (0.645, 0.625, 0.605), "metros": 6.0},
     "relva": {"cor": (0.44, 0.52, 0.28)},
     "erva": {"cor": (0.60, 0.57, 0.40)},     # erva seca do monte (ortofotomapa de verão)
     "mato": {"cor": (0.30, 0.35, 0.21)},     # chão debaixo do pinhal e do carvalhal
     "saibro": {"cor": (0.66, 0.60, 0.50)},
-    "terra": {"cor": (0.55, 0.46, 0.36)},
+    "terra": {"cor": (0.52, 0.48, 0.43)},     # pátio (terra e saibro cinzentos, fotos 27 e V10) e carreiros
     "calcada": {"cor": (0.62, 0.61, 0.58)},
     "asfalto": {"cor": (0.34, 0.34, 0.35)},
 }
@@ -1001,9 +1001,9 @@ def escadaria_porta(z_sol):
     g = fbm(co[:, 0] * 2 + 50, co[:, 1] * 2 + co[:, 2], 1.5, 9)
     g2 = fbm(co[:, 0] * 6 + 9, co[:, 1] * 6 - co[:, 2] * 3, 1.0, 21)
     # volta 1 de 2026 (G07): granito cinzento (M07 escurecida) com líquen claro e manchas de musgo, menos verde
-    cv = np.array([0.43, 0.42, 0.40])[None, :] * (0.80 + 0.40 * g)[:, None]              # granito cinzento (× textura)
+    cv = np.array([0.33, 0.325, 0.31])[None, :] * (0.80 + 0.40 * g)[:, None]              # granito cinzento (× textura)
     cv = np.where((g2 > 0.62)[:, None], cv * 1.25, cv)                                    # manchas de líquen claro
-    musgo = np.clip(np.clip((co[:, 2] - (c[2] - 0.6)) / 1.2, 0, 1) * 0.3 + (g2 - 0.55) * 1.5, 0, 0.45)  # musgo por cima (fotos 30, 31)
+    musgo = np.clip(np.clip((co[:, 2] - (c[2] - 0.6)) / 1.2, 0, 1) * 0.4 + (g2 - 0.5) * 1.6, 0, 0.6)  # musgo por cima (fotos 30, 31)
     cv = cv * (1 - musgo)[:, None] + np.array([0.24, 0.27, 0.14])[None, :] * (0.8 + 0.4 * g2)[:, None] * musgo[:, None]
     at = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     at.data.foreach_set("color", np.concatenate([np.clip(cv, 0, 1), np.ones((len(cv), 1))], 1).astype(np.float32).ravel())
@@ -1330,6 +1330,10 @@ def construir_terreno():
     zl = np.where(mur, 1e4, Z)
     zmin = ndi.minimum_filter(zl, size=5)
     Z = np.where(banda, np.minimum(Z, np.maximum(zmin, Z - 1.5)), Z)
+    # volta 1 de 2026 (picos): o MDT tem agulhas de 1–2 m junto aos muros (pontos de muro e de arbusto como solo),
+    # que no chão por classes se viam como dentes (V04, entre o penedo e os alicerces): o chão não sobe mais de
+    # 0,5 m acima da mediana de 2,5 m à volta
+    Z = np.minimum(Z, ndi.median_filter(Z, size=5) + 0.5)
     # Volta 1 de 2026 (G19): o chão deixa de ser a grelha de 50 cm pintada vértice a vértice com a cor do
     # ortofotomapa (passagens suaves entre erva e granito): é o chão por classes nítidas ("metro a metro",
     # kit/chao.py), cada classe de dados/chao.json (chao.py) um objeto com o seu material, numa só malha adaptativa

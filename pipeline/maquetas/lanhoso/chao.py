@@ -8,7 +8,7 @@
      da encosta nascente (na sombra do ortofotomapa; a foto de drone de nascente mostra-as) -> rocha;
    - o terreiro entre a torre e o santuário: lajeado e rocha nua cinzenta, contínua da torre (382,7–383,0 m) ao adro
      (377,95 m) (fotos 02 de drone, 63 a 65) -> rocha, com a cor M07;
-   - o pátio do castelo, relvado (fotos de drone) -> relva;
+   - o pátio do castelo, de terra batida escura debaixo da azinheira (foto 27) -> terra;
    - a estrada de acesso (OSM, terciária) -> asfalto; o caminho de serviço que sobe de sul ao terreiro, calçado ->
      calçada; os carreiros de terra do OSM fora do terreiro -> terra.
 
@@ -52,6 +52,11 @@ IGREJA = shapely.Polygon([S(*p) for p in [(-15.0, -9.2), (19.8, -9.2), (19.8, 7.
 ZONA_T = shapely.Polygon([(-16, 2), (-6, -6), (-8, -26), (-6, -60), (40, -63), (38, 6), (12, 2)])  # o terreiro
 
 
+def alisar(g, r=1.2):
+    """Tira os degraus da grelha de 0,5 m (abrir e fechar com cantos redondos): fronteiras de manchas, não de píxeis."""
+    return g.buffer(-r, quad_segs=6).buffer(2 * r, quad_segs=6).buffer(-r, quad_segs=6).simplify(0.15)
+
+
 def _linhas(classes, largura):
     gs = [shapely.LineString(f["geometria"]["coordinates"]).buffer(largura, cap_style="flat") for f in F["caminhos"]
           if f["geometria"]["type"] == "LineString" and f["classe"] in classes]
@@ -83,10 +88,10 @@ def _mascaras():
         return ndi.binary_opening(m, iterations=1)
 
     def poligonos(m, area_min):
-        g = chao.raster_para_poligonos(np.where(m, 0, -1), xs[0], ys[0], passo, ["x"], area_min=area_min, alisar=0.5)
+        g = chao.raster_para_poligonos(np.where(m, 0, -1), xs[0], ys[0], passo, ["x"], area_min=area_min, alisar=1.2)
         return g.get("x", shapely.Polygon())
 
-    return poligonos(limpa(terreiro, 3), 30.0), poligonos(limpa(rocha, 1), 6.0)
+    return poligonos(limpa(terreiro, 3), 30.0).buffer(1.0).buffer(-1.0), alisar(poligonos(limpa(rocha, 1), 6.0))
 
 
 TERREIRO, ROCHA = _mascaras()
@@ -100,7 +105,7 @@ CORRECOES = [
                      "encosta nascente (foto de drone de nascente)"),
     ("rocha", TERREIRO, "terreiro entre a torre e o santuário: lajeado e rocha nua cinzenta (fotos 02, 63–65; cor M07), "
                         "com o caminho de serviço que sobe de sul"),
-    ("relva", PATIO, "pátio do castelo, relvado (fotos de drone)"),
+    ("terra", PATIO, "pátio do castelo: terra batida escura debaixo da azinheira (foto 27); o terraço por cima é relvado"),
     ("calcada", SERVICO.difference(ZONA_T), "caminho de serviço fora do terreiro: calçado"),
     ("asfalto", ESTRADA, "estrada de acesso (OSM, terciária)"),
     ("terra", TRILHOS, "carreiros de terra batida (OSM) fora do terreiro"),
@@ -108,7 +113,8 @@ CORRECOES = [
 
 
 def main():
-    cl, _ = chao.proposta(AQUI, claro=(0.62, 0.10), casa_folga=2.0, sombra=0.22, area_min=6.0)
+    cl, _ = chao.proposta(AQUI, claro=(0.62, 0.10), casa_folga=2.0, sombra=0.22, area_min=6.0, alisar=1.5)
+    cl = {k: alisar(g) for k, g in cl.items()}
     cl = chao.aplicar(cl, CORRECOES, DISCO.buffer(1.5))
     chao.gravar(AQUI / "dados" / "chao.json", cl, {"fonte": "cor do ortofotomapa DGT 2021 + classes e MDT do LiDAR "
                                                             "2025 + correções à mão",

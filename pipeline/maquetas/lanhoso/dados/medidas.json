@@ -73,33 +73,29 @@
    "triangulos": 0
   },
   "saibro": {
-   "area_m2": 0.6,
-   "triangulos": 6
+   "area_m2": 6.3,
+   "triangulos": 106
   },
   "terra": {
-   "area_m2": 188.1,
-   "triangulos": 1144
+   "area_m2": 377.5,
+   "triangulos": 1346
   },
   "rocha": {
-   "area_m2": 8457.8,
-   "triangulos": 25147
-  },
-  "relva": {
-   "area_m2": 188.4,
-   "triangulos": 265
+   "area_m2": 8648.3,
+   "triangulos": 24479
   },
   "erva": {
-   "area_m2": 1780.2,
-   "triangulos": 4078
+   "area_m2": 1572.0,
+   "triangulos": 3614
   },
   "mato": {
-   "area_m2": 4995.9,
-   "triangulos": 17597
+   "area_m2": 5010.2,
+   "triangulos": 17267
   }
  },
  "terreno": {
-  "vertices": 27920,
-  "triangulos": 48237
+  "vertices": 26797,
+  "triangulos": 46812
  },
  "casas": {
   "total": 1,
