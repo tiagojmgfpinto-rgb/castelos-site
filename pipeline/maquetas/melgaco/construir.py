@@ -351,7 +351,9 @@ def patine_torre(co, nrm):
     tom = sol * np.array([1.0, 0.80, 0.47]) + (1 - sol) * np.array([0.27, 0.30, 0.40])
     # volta 2 (item 12 da revisão, G13): a face OSO, que na luz do visor apanha o sol de poente, ficava clara e azulada
     # na V07; com um albedo mais baixo e neutro a cor medida nela fica igual à da NNO na V02 (M02, em sombra)
-    oso = (np.clip(-du, 0, 1) * (1 - sol[:, 0]))[:, None]
+    # (só no lado OSO da torre: as ombreiras viradas a OSO dos vãos das outras faces ficam como estavam)
+    lado_oso = (co[:, :2] @ EU) < -A + 0.6
+    oso = (np.clip(-du, 0, 1) * (1 - sol[:, 0]) * lado_oso)[:, None]
     tom = (1 - oso) * tom + oso * np.array(TOM_OSO)
     # faces horizontais e inclinadas (topos, capas, fundos das mísulas): tom intermédio, não o da face norte
     vert = (1 - np.abs(nrm[:, 2:3])) ** 2
