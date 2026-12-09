@@ -47,3 +47,11 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - No ponto de controlo, olhar os recortes de perto (`*_perto*.jpg`) e não só a lámina inteira: as frestas a mais da menagem e os penedos facetados já se viam ali.
 - O modelador deve passar cada palavra da condição grave para o autoexame: o talude da menagem, a escadaria da igreja e os materiais enumerados na G21 ficaram esquecidos na volta 1.
 - A conta esgotou o limite de 5 h duas vezes e o contentor reiniciou duas vezes: o coordenador faz commit e push do trabalho do modelador em cada paragem, para não se perder.
+
+### Melgaço 0.6 (8–9 dez. 2026, nota 10,0)
+
+- Câmaras de chão afinadas só com pontos quase coplanares (só a porta) fogem para perto e veem o pano de topo: juntar pontos a outra profundidade (a linha do topo do muro). Prender o olho a um sítio onde um fotógrafo pode estar.
+- Uma foto de crepúsculo tirada de longe não fechou com nenhuma câmara e foi retirada: escolher vistas de controlo com pontos inequívocos e luz de dia.
+- Antes de afinar, identificar cada elemento da foto (o "arco" da foto 60 não era o postigo NE, era um vão junto à torre pentagonal).
+- Escrever nas condições a estação de referência do chão (relva de inverno ou terra seca de verão): o revisor 1 pediu o contrário da G16.
+- O limite de 5 h da conta cortou três agentes a meio: commit e push em cada paragem.
