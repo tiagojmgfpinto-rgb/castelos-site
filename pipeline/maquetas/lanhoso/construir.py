@@ -419,7 +419,7 @@ silhares("degraus", 512, (0.660, 0.650, 0.615), fiada=(0.28, 0.40), comp=(0.8, 1
 silhares("aduelas", 512, (0.690, 0.680, 0.650), fiada=(0.30, 0.40), comp=(0.30, 0.55), desvio=0.07, liquen=0.05,
          semente=90)   # aduelas, ombreiras e impostas dos arcos (cantaria mais clara e mais fina)
 # M06, santuário: cantaria regular de 1680, fiadas de 0,45 m, juntas finas
-silhares("cantaria_igreja", 1536, (0.800, 0.800, 0.780), fiada=None, fiadas_fixas=[0.45], comp=(0.7, 1.3), desvio=0.07,
+silhares("cantaria_igreja", 1536, (0.755, 0.755, 0.735), fiada=None, fiadas_fixas=[0.45], comp=(0.7, 1.3), desvio=0.07,
          liquen=0.04, junta_m=0.008, junta_cor=(0.45, 0.44, 0.42), semente=84, forca=0.5, escorrencias=0.2)
 silhares("molduras_igreja", 512, (0.815, 0.810, 0.785), fiada=None, fiadas_fixas=[0.35], comp=(0.6, 1.0), desvio=0.05,
          liquen=0.06, semente=91, forca=0.4)
@@ -692,12 +692,16 @@ def bandeira():
     """Mastro com a bandeira nacional junto ao parapeito SSE, à direita do meio (fotografia de drone)."""
     m = Malha(["ferro", "bandeira_verde", "bandeira_vermelha"])
     p = W(2.6, -AV + ESP_PAR + 0.25)
-    m.cilindro(p, 0.04, Z_ADARVE, 400.8, 0, k=8)
     d = unit(W(1, 0))
     h0, h1 = 399.6, 400.7
+    # mastro em três troços, com anéis às cotas da bandeira: a tralha da bandeira parte de um vértice do anel, para
+    # mastro e bandeira serem uma só peça (volta 1 de 2026: o técnico dava a bandeira solta como peça a flutuar)
+    for za_, zb_ in ((Z_ADARVE, h0), (h0, h1), (h1, 400.8)):
+        m.cilindro(p, 0.04, za_, zb_, 0, k=8, topo=zb_ > 400.0)
+    q0 = p + 0.04 * np.array([1.0, 0.0])          # vértice do anel (ângulo 0, o mais perto da direção da bandeira)
     Lb = 1.65
     for (a, b, mt) in ((0.0, 0.4, 1), (0.4, 1.0, 2)):
-        pa, pb = p + d * Lb * a, p + d * Lb * b
+        pa, pb = q0 + d * Lb * a, q0 + d * Lb * b
         m.face([(*pa, h0), (*pb, h0), (*pb, h1), (*pa, h1)], mt)
         m.face([(*pa, h1), (*pb, h1), (*pb, h0), (*pa, h0)], mt)
     m.objeto("bandeira", "torre", GRUPOS["Torre"], uv=None, recalc=False)
@@ -851,7 +855,9 @@ def terraco():
     degraus(m, W(9.1, 5.55), W(11.25, 5.55), 0.8, C.Z_TERRACO, C.Z_NASCENTE, 10, 3)
     # pátio -> terraço, ao longo da muralha poente (LiDAR: patamar de 383,8 m em u -4)
     degraus(m, W(-3.8, 12.6), W(-3.8, 17.4), 0.9, 382.95, C.Z_TERRACO, 7, 3)
-    corrimao(m, [(*W(3.6, 16.9), 382.4), (*W(3.6, 19.45), C.Z_TERRACO)], alt=0.9, mat=4)
+    # (volta 1 de 2026: o corrimão assenta no bordo dos degraus, u = 3,45, e passa a guarda de cabos como as outras
+    # escadas do pátio: as barras soltas do corrimão davam peças a flutuar no técnico)
+    guarda(m, [(*W(3.45, 17.05), 382.45), (*W(3.45, 19.3), C.Z_TERRACO - 0.02)], 4, alt=0.9, passo=1.1, r=0.02, travessas=(), cabos=3)
     m.objeto("terracos", "cerca", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
     # Guarda de cabos do adarve poente, do lado do pátio, e das duas escadas de pedra que lhe dão acesso (revisão do
     # perito, 16 nov.; foto do Tiago 6c4dba03): prumos finos de inox a cada 2 m, corrimão a 1,0 m e 3 cabos.
@@ -1228,7 +1234,8 @@ def santuario():
     # frontão da fachada (fotografia: vértice ao nível do cume, c. 390,6 m): tímpano, cornijas inclinadas,
     # pináculos sobre os capitéis dos cunhais e a cruz num pedestal
     z_ap = 390.7
-    m.face(orientar([(*S(s_f, -qm), z_corn + 0.1), (*S(s_f, qm), z_corn + 0.1), (*S(s_f, 0), z_ap)], np.array([*-ES, 0])), 0)
+    # (volta 1 de 2026: o tímpano começa na cota da parede, 386,2 m; sem a cornija corrida ficava uma fresta de 0,1 m)
+    m.face(orientar([(*S(s_f, -qm), z_corn), (*S(s_f, qm), z_corn), (*S(s_f, 0), z_ap)], np.array([*-ES, 0])), 0)
     m.face(orientar([(*S(s_f + 0.6, -qm), z_corn + 0.1), (*S(s_f + 0.6, qm), z_corn + 0.1), (*S(s_f + 0.6, 0), z_ap)], np.array([*ES, 0])), 0)
     for sgn in (-1, 1):
         a, b = np.array([*S(s_f - 0.14, sgn * (qm + 0.25)), z_corn + 0.12]), np.array([*S(s_f - 0.14, 0), z_ap + 0.14])
