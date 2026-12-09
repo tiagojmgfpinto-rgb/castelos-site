@@ -432,8 +432,12 @@ silhares("soco_torre", 768, (0.560, 0.565, 0.520), fiada=(0.40, 0.50), comp=(0.7
 # volta 2 de 2026 (revisão 1, G20): a alvenaria dos torreões e da cerca lia-se como silharia de fiadas certas; nas
 # fotos 30, 32 e 19 as pedras são de tamanhos muito desiguais (0,25–1,1 m), as fiadas ondulam e desencontram-se e as
 # juntas inclinam: fiadas de 0,18–0,50 m, juntas tortas (irregular 0,28) e mais desvio de tom de pedra para pedra
-silhares("muro", 1536, (0.700, 0.668, 0.600), fiada=(0.18, 0.50), comp=(0.25, 1.05), desvio=0.22, liquen=0.13,
-         irregular=0.28, junta_m=0.022, junta_cor=(0.30, 0.29, 0.25), semente=82, forca=0.9, contraste=0.9)
+# arranjo do coordenador depois da revisão 2 (G20): na V08 liam-se c. 10 fiadas na face do torreão contra c. 24 na
+# foto 30 e as juntas escuras e tortas davam um "puzzle"; fiadas e pedras para menos de metade, juntas mais finas e
+# mais rentes (cor próxima da pedra), menos ondulação, musgo nas juntas baixas (escorrências)
+silhares("muro", 2048, (0.690, 0.660, 0.595), fiada=(0.09, 0.15), comp=(0.13, 0.40), desvio=0.22, liquen=0.16,
+         irregular=0.10, junta_m=0.008, junta_cor=(0.40, 0.39, 0.34), escorrencias=0.6, semente=82, forca=0.9,
+         contraste=0.9)
 silhares("merloes_cerca", 768, (0.680, 0.655, 0.595), fiada=(0.25, 0.45), comp=(0.40, 0.80), desvio=0.20, liquen=0.16,
          irregular=0.20, semente=88, contraste=0.9)
 # topo dos muros e adarve: lajeado de pedras grandes (0,6–1,0 m; foto 25 do adarve poente)
@@ -487,7 +491,7 @@ material("lajeado_adro", (1, 1, 1), 0.92, imagem("lajeado_adro", TEX), normal=im
 TEX, ALT = textura_relva()
 material("relva", (1, 1, 1), 0.95, imagem("relva", TEX), normal=imagem("relva_n", normais(ALT, 1.0)), forca=0.4)
 # penedo da porta: granito e musgo (cor por vértice, grão da foto de granito)
-TEX, ALT = textura_foto("rock_01", n=512, metros=3.0, cor=(0.80, 0.80, 0.80), contraste=1.4, saturacao=0.2, semente=26)
+TEX, ALT = textura_foto("rock_01", n=512, metros=3.0, cor=(0.50, 0.50, 0.48), contraste=1.5, saturacao=0.2, semente=26)   # arranjo pós-revisão 2 (G07): mais escuro, como na foto 30
 material("penedo", (1, 1, 1), 0.9, imagem("penedo", TEX), normal=imagem("penedo_n", normais(ALT, 2.0)), forca=0.6, vcor=True)
 # chão por classes (chao.py -> dados/chao.json; kit/chao_blender.py). A rocha (o terreiro e o granito nu do monte,
 # M07 #A8A29F) tem textura fotográfica própria (rock_01 em mosaico, 6 m por repetição, com fendas e líquen), feita
@@ -1112,10 +1116,10 @@ def escadaria_porta(z_sol):
     # volta 1 de 2026 (G07): granito cinzento (M07 escurecida) com líquen claro e manchas de musgo, menos verde
     # volta 2 (G07, G15): mais contraste, como nas fotos 30 e 32: manchas de líquen negro e pintas brancas
     g3 = fbm(co[:, 0] * 3 - 40, co[:, 1] * 3 + co[:, 2] * 2, 1.0, 33)
-    cv = np.array([0.29, 0.287, 0.272])[None, :] * (0.70 + 0.60 * g)[:, None]              # granito cinzento (× textura)
+    cv = np.array([0.175, 0.172, 0.160])[None, :] * (0.70 + 0.60 * g)[:, None]   # arranjo pós-revisão 2 (G07): mais escuro              # granito cinzento (× textura)
     cv = np.where((g2 > 0.64)[:, None], cv * 1.70, cv)                                    # manchas de líquen claro
     cv = cv * (1 - 0.55 * np.clip((0.45 - g3) / 0.08, 0, 1))[:, None]                     # líquen negro e escorrências
-    musgo = np.clip(np.clip((co[:, 2] - (c[2] - 0.6)) / 1.2, 0, 1) * 0.4 + (g2 - 0.5) * 1.6, 0, 0.6)  # musgo por cima (fotos 30, 31)
+    musgo = np.clip(np.clip((co[:, 2] - (c[2] - 0.6)) / 1.2, 0, 1) * 0.5 + (g2 - 0.45) * 1.8, 0, 0.7)  # musgo por cima (fotos 30, 31)
     cv = cv * (1 - musgo)[:, None] + np.array([0.24, 0.27, 0.14])[None, :] * (0.8 + 0.4 * g2)[:, None] * musgo[:, None]
     at = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     at.data.foreach_set("color", np.concatenate([np.clip(cv, 0, 1), np.ones((len(cv), 1))], 1).astype(np.float32).ravel())
