@@ -34,6 +34,7 @@ from kit.silhares import textura_silhares  # noqa: E402
 from kit.materiais import material as material_kit  # noqa: E402  (com mapa de normais)
 from kit.arquitetura import barra, piramide, guarda  # noqa: E402
 from kit import chao, chao_blender  # noqa: E402
+from kit import solo  # noqa: E402  (14 dez. 2026: relva, erva, mato, terra, saibro e asfalto finos do kit)
 
 # Chão por classes (kit/chao.py, dados/chao.json): cor média de cada classe tirada das fotografias e do Street View
 # (25 nov. 2026). O granito de Guimarães é cinzento-claro e frio: cubos e lajes mais cinzentos que em Penela; o saibro
@@ -366,8 +367,13 @@ def textura_lajes(n=1024, metros=4.8, comp=0.60, larg=0.40, semente=111):
 
 def materiais_chao_guimaraes():
     from kit.materiais import MATS as MATS_KIT
-    for nome, fn, metros, forca in (("asfalto", textura_asfalto, 6.0, 3.0), ("saibro", textura_saibro, 4.0, 2.5),
-                                    ("calcada", textura_leque, 3.2, 4.0), ("lajeado", textura_lajes, 4.8, 4.0)):
+    # 14 dez. 2026 (o Tiago: "problema nas texturas do chão, estradas, passeios, arruamentos e jardins"): o asfalto e o
+    # saibro próprios saíam lisos e manchados; passam aos do kit (kit.solo), como a relva, a erva, o mato e a terra, que
+    # tinham pintas amarelas repetidas. A calçada em leque e as lajes ficam as desta maqueta (voltas 6 e 7).
+    _pal = solo.materiais(PALETA_CHAO, classes={"asfalto", "saibro", "relva", "erva", "mato", "terra"})
+    for _n in ("asfalto", "saibro", "relva", "erva", "mato", "terra"):
+        PALETA_CHAO[_n]["metros"] = _pal[_n]["metros"]
+    for nome, fn, metros, forca in (("calcada", textura_leque, 3.2, 4.0), ("lajeado", textura_lajes, 4.8, 4.0)):
         t, a = fn(n=1024, metros=metros)
         t = np.clip(t * np.array(PALETA_CHAO[nome]["cor"]), 0, 1)
         mt = material_kit(f"chao_{nome}", (1, 1, 1), 0.95, imagem(f"chao_{nome}", t), vcor=True,
@@ -610,6 +616,8 @@ def construir_terreno():
         if n_c != "rocha":
             classes[n_c] = classes[n_c].difference(roc)
     classes["rocha"] = classes["rocha"].union(roc) if "rocha" in classes else roc
+    # 14 dez. 2026: bordos das classes sem os dentes da grelha de 0,5 m (kit.solo.alisar, ≤ 0,5 m)
+    classes = solo.alisar(classes, shapely.union_all(list(classes.values())))
     # ruas, calçadas e lajes não ondulam com o ruído do MDT (carros, muretes): alisa-se o Z debaixo delas
     Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("asfalto", "calcada", "lajeado", "saibro")], sigma=1.2)
     pecas = chao.malhas(classes, xs, Z, raio=RAIO)
