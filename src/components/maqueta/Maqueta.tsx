@@ -453,6 +453,10 @@ function Cena({ url, elementos, sel, setSel, giro, rotulos, placas, distancia: d
       m.castShadow = !terrenoBase;
       if (terrenoBase) chao.push(m);
       m.receiveShadow = true;
+      // filtro anisotrópico nas texturas: sem ele o chão de cubos e lajes esborrata-se em ângulo rasante (Braga 0.9, V10)
+      for (const mat of (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[]) {
+        for (const t of [mat.map, mat.normalMap, mat.roughnessMap]) if (t && t.anisotropy < 8) { t.anisotropy = 8; t.needsUpdate = true; }
+      }
       let p: THREE.Object3D | null = m;
       while (p && !p.userData.elemento) p = p.parent;
       const id = p?.userData.elemento as string | undefined;

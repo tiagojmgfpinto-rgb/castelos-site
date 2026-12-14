@@ -1478,7 +1478,7 @@ PALETA_CHAO = {
 }
 COR_LAJE = (0.55, 0.555, 0.57)    # afinadas na vitrina (cores medidas: autoexame)
 COR_CUBO_CLARO = (0.80, 0.80, 0.78)
-COR_CUBO_MUSGO = (0.68, 0.70, 0.65)  # volta 4: cubos do kit com juntas finas, mais escuros e verdes (M04; volta 2: 0,72/0,74/0,69)
+COR_CUBO_MUSGO = (0.56, 0.59, 0.51)  # volta 5 (revisão 4, V10): c. 20 de luminosidade abaixo da volta 4 (0,68/0,70/0,65), M04
 COR_MUSGO = (0.33, 0.44, 0.21)    # volta 2 (G16): musgo mais verde e saturado (foto 24), afinado na vitrina (M04)
 
 
@@ -1588,10 +1588,11 @@ def textura_chao(tipo, n=1024, metros=TEXC):
         t = tk * base * (0.94 + 0.12 * larga)[..., None]
         musgo = _fbm_p(n, 15, base=int(metros * 2))
         cob = np.clip((musgo - 0.45) * 2.5, 0, 1)[..., None]           # manchas de musgo por cima dos cubos
-        t = t * (1 - 0.30 * cob) + np.array(COR_MUSGO) * 0.30 * cob
+        cob = np.clip((musgo - 0.38) * 2.2, 0, 1)[..., None]           # volta 5: mais musgo (verde da 0.8, foto 24)
+        t = t * (1 - 0.45 * cob) + np.array(COR_MUSGO) * 0.45 * cob
         borda = (ak < 0.35) & ~junta                                     # o musgo sobe um pouco às arestas dos cubos
         t = np.where((borda & (musgo > 0.40))[..., None], t * 0.55 + np.array(COR_MUSGO) * 0.45, t)
-        t = np.where(junta[..., None], np.array(COR_MUSGO) * (0.62 + 0.35 * grao)[..., None], t)
+        t = np.where(junta[..., None], np.array(COR_MUSGO) * (0.45 + 0.30 * grao)[..., None], t)  # volta 5: junta escura
         rel = np.clip(ak, -0.4, 1.2)
         return np.clip(t, 0, 1), ndi.gaussian_filter(rel, 0.6, mode="wrap")
     else:
@@ -1600,7 +1601,7 @@ def textura_chao(tipo, n=1024, metros=TEXC):
         junta = ak < -0.15
         base = np.array(COR_CUBO_CLARO)
         t = tk * base * (0.95 + 0.10 * larga)[..., None]
-        musgo = (_fbm_p(n, 16, base=int(metros * 3)) > 0.66) & junta
+        musgo = (_fbm_p(n, 16, base=int(metros * 3)) > 0.52) & junta   # volta 5 (V04): c. 15 % das juntas com erva (antes 0,66)
         t = np.where(junta[..., None], base * 0.50, t)
         t = np.where(musgo[..., None], np.array(COR_MUSGO) * 1.4, t)
         rel = np.clip(ak, -0.4, 1.2)
@@ -1904,7 +1905,7 @@ def textura_casca(n=512):
 COR_TILIA = (0.27, 0.36, 0.16)   # verde de verão da tília (média da textura de folhagem até à volta 3)
 
 
-TILIA_DENS = 0.32   # vazios da folhagem (o kit usa 0,46; com a casca dupla da copa via-se o céu em pintas brancas)
+TILIA_DENS = 0.38   # volta 5: 0,38 (era 0,32: copa compacta, revisão 4). Vazios da folhagem (o kit usa 0,46; com a casca dupla da copa via-se o céu em pintas brancas)
 
 
 def material_copa():
@@ -1921,6 +1922,12 @@ def material_copa():
     nt = mt.node_tree
     bsdf = nt.nodes["Principled BSDF"]
     arr = kit_arvores.textura_folhagem("folhosa", n=512, cor=COR_TILIA, densidade=TILIA_DENS)
+    # volta 5 (revisão 4): a copa lia-se como uma sebe de um só verde; três tons em manchas de c. 0,7 m (desvio c. 15 %
+    # na luminosidade), uns mais claros e amarelados, outros mais escuros
+    mancha = _fbm_p(512, 41, base=3)
+    k = (0.85 + 0.30 * mancha)[..., None]
+    arr[..., :3] = np.clip(arr[..., :3] * k * np.where(mancha > 0.6, 1.0, 0.0)[..., None] * np.array([1.06, 1.04, 0.90])
+                           + arr[..., :3] * k * np.where(mancha > 0.6, 0.0, 1.0)[..., None], 0, 1)
     h, w, _ = arr.shape
     img = bpy.data.images.new(nome, w, h, alpha=True)
     img.pixels.foreach_set(arr.astype(np.float32).ravel())
