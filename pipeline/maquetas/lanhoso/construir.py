@@ -57,9 +57,9 @@ import texturas_lanhoso as TL  # noqa: E402
 def uv_mundo(ob, escala):
     """UV do kit e, nas águas de telhado, u ao longo do beirado e v pela pendente (texturas de dez. 2026)."""
     _uv_mundo_kit(ob, escala)
-    TL.uv_telhas(ob, escala)
+    telhas.uv_pendente(ob, ("telha",), escala=3.0, prefixo=True)   # kit (dez. 2026): u no beirado, v pela água
 from kit.materiais import MATS, malha_rapida, material  # noqa: E402
-from kit import chao, chao_blender  # noqa: E402
+from kit import chao, chao_blender, solo, telhas, arvores  # noqa: E402
 from kit.arquitetura import aduelas, barra, contorno_vao, corrimao, guarda, merlao, painel, parede, passagem, tunel, vao  # noqa: E402
 
 _cfg = RAIZ / "src" / "data" / "maquetas" / "lanhoso.json"
@@ -488,15 +488,15 @@ material("bandeira", (1, 1, 1), 0.8, None, vcor=True)   # verde e vermelho por c
 TEX, ALT = textura_foto("roof_09", n=512, metros=2.0, cor=(0.5, 0.5, 0.5), metros_foto=2.0, saturacao=0.3, variacao=0.06)
 # telhado da torre: telha castanho-avermelhada (M04 #A4817A, drone); santuário: telha laranja (M05 #D0A48E)
 # dez. 2026 (texturas): telha de canudo desenhada telha a telha (cobertores e canais, fiadas desencontradas,
-# sombra debaixo dos bicos, líquen), com u ao longo do beirado e v pela pendente (TL.uv_telhas), 3 m por imagem;
+# sombra debaixo dos bicos, líquen; kit/telhas.py), com u ao longo do beirado e v pela pendente (telhas.uv_pendente), 3 m por imagem;
 # a cor média fica a que estava medida contra M04 e M05
 _c_torre = tuple(np.clip(TEX * np.array([1.22, 0.81, 0.71]), 0, 1).reshape(-1, 3).mean(0))
 _c_igreja = (1.0, 0.68, 0.50)   # laranja da telha do santuário (fotos aéreas 34–37), mais vivo que o antigo
-_t, _a = TL.textura_telha_canudo(_c_torre, semente=12, liquen=0.14, sujidade=0.45)
+_t, _a = telhas.textura_telha_canudo(_c_torre, semente=12, liquen=0.14, sujidade=0.45)
 _m = _t.reshape(-1, 3).mean(0)
 _t = np.clip(_m + (_t - _m) * 1.6, 0, 1)
 material("telha_torre", (1, 1, 1), 0.8, imagem("telha_torre", _t), normal=imagem("telha_n", normais(_a, 3.0)), forca=1.4)
-_t, _a = TL.textura_telha_canudo(_c_igreja, semente=11, liquen=0.10, sujidade=0.35)
+_t, _a = telhas.textura_telha_canudo(_c_igreja, semente=11, liquen=0.10, sujidade=0.35)
 _m = _t.reshape(-1, 3).mean(0)
 _t = np.clip(_m + (_t - _m) * 1.7, 0, 1)   # revisor v3: mais contraste entre cobertores e canais (foto 37)
 material("telha", (1, 1, 1), 0.8, imagem("telha", _t), normal=imagem("telha_n2", normais(_a, 3.0)), forca=1.4)
@@ -544,19 +544,9 @@ PALETA_CHAO = {
     "calcada": {"cor": (0.52, 0.52, 0.47)},   # volta 2 (G19): cubos escuros com musgo, fotos 55 (#8C918E) e 57 (#75735B)
     "asfalto": {"cor": (0.34, 0.34, 0.35)},
 }
-# dez. 2026 (texturas do solo): erva, relva, mato, terra e saibro desenhados aqui (tufos, palha, moitas, caruma,
-# pedrinhas, com relevo), em vez das manchas lisas do kit; criados antes de chao_blender.objetos, que não os
-# substitui. Cores da PALETA_CHAO (medidas nas fotografias), metros iguais aos do kit
-for _nome, _f, _m in (("erva", lambda c: TL.textura_erva(c, metros=6.0, seca=0.45), 6.0),
-                      ("relva", lambda c: TL.textura_erva(c, metros=6.0, seca=0.10, semente=7), 6.0),
-                      ("mato", lambda c: TL.textura_mato(c, metros=8.0), 8.0),
-                      ("terra", lambda c: TL.textura_terra(c, metros=6.0), 6.0),
-                      ("saibro", lambda c: TL.textura_terra(c, metros=6.0, semente=29, pedras=0.012), 6.0)):
-    _t, _a = _f(PALETA_CHAO[_nome]["cor"])
-    material(f"chao_{_nome}", (1, 1, 1), 0.95, imagem(f"chao_{_nome}", _t), normal=imagem(f"chao_{_nome}_n", normais(_a, _m)),
-             forca=0.5, vcor=True)
-    MATS[f"chao_{_nome}"]["metros"] = _m
-    PALETA_CHAO[_nome]["metros"] = _m
+# dez. 2026 (texturas do solo): relva, erva, mato, terra, saibro e calçada com as texturas finas do kit
+# (kit/solo.py, criadas por solo.objetos com as cores da PALETA_CHAO). A rocha fica com a textura fotográfica
+# acima (rock_01 com escorrências, medida contra M07), que o solo.materiais não substitui
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)       # casas vizinhas: um só cinzento claro
 material("base", (0.33, 0.26, 0.20), 0.95)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)   # troncos e ramos
@@ -1534,8 +1524,9 @@ def construir_terreno():
     # kit/chao.py), cada classe de dados/chao.json (chao.py) um objeto com o seu material, numa só malha adaptativa
     # com as fronteiras das classes como arestas, recortada ao disco da base redonda.
     classes = chao.ler(AQUI / "dados" / "chao.json")
+    classes = solo.alisar(classes, shapely.union_all(list(classes.values())))   # dez. 2026: bordos sem escadinha
     pecas = chao.malhas_adaptativas(classes, xs, ys, Z, DISCO, tol=0.10, nivel_max=3)
-    chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
     MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}
                        for k, g in classes.items()}
     MEDIDAS["terreno"] = {"vertices": int(sum(len(v) for v, _ in pecas.values())),
@@ -1667,6 +1658,7 @@ def construir_arvores(tirar):
     topo = (hs == ndi.maximum_filter(hs, size=11)) & veg & (hs > 2.5)
     lab, k = ndi.label(topo)
     V, Fc, Cc, Mi = [], [], [], []
+    folhosas = []
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
     v0 = np.array([x.co[:] for x in bm.verts])
@@ -1699,6 +1691,12 @@ def construir_arvores(tirar):
         # carvalhos/folhosas (copa redonda e baixa, verde mais quente), cada copa em 5–9 tufos irregulares com a
         # folhagem texturada; cor de cada árvore um pouco diferente; tronco visível
         pinho = alt > 9.0 and rng.random() < 0.75
+        if not pinho:
+            # kit/arvores.py (dez. 2026): folhosas com tronco, ramos e copa de folhagem recortada; os pinheiros
+            # ficam desenhados aqui (o kit só tem a conífera em coluna, o cipreste, e o pinhal de Lanhoso é de
+            # pinheiro-bravo, de copa alta, fotos 34–36)
+            folhosas.append({"x": x, "y": y, "z": zt, "h": alt, "raio": rad, "tipo": "folhosa"})
+            continue
         tom = math.exp(rng.normal(0, 0.15))
         base_cor = np.array([0.026, 0.045, 0.022]) if pinho else np.array([0.044, 0.068, 0.024])   # revisor v3: copas mais escuras (foto 35 L 64–84)
         base_cor = base_cor * tom * (1 + rng.normal(0, 0.06, 3))
@@ -1746,8 +1744,11 @@ def construir_arvores(tirar):
         cor_tr = (0.075, 0.058, 0.045) if pinho else (0.090, 0.082, 0.070)
         Cc.extend([cor_tr] * 12)
         n += 1
-    print("árvores", n)
-    MEDIDAS["arvores"] = n
+    # copas das folhosas escuras como na foto 35 (revisor v3); a cor por defeito do kit é mais clara
+    res = (arvores.plantar(folhosas, pai=GRUPOS["Vegetacao"], nome="arvores_folhosas", semente=17,
+                           cores={"folhosa": (0.20, 0.27, 0.12)}) if folhosas else {"plantadas": 0})
+    print("árvores: pinheiros", n, "folhosas", res["plantadas"])
+    MEDIDAS["arvores"] = n + int(res["plantadas"])
     if not V:
         return
     me = bpy.data.meshes.new("arvores")
