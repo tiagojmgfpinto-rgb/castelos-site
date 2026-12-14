@@ -1,33 +1,51 @@
 {
+ "ruas": {
+  "ruas_medidas": 47,
+  "uv_ao_longo": [
+   "calcada",
+   "escadas",
+   "guia",
+   "lajeado"
+  ],
+  "lancis_m": 338.3
+ },
  "chao": {
+  "guia": {
+   "area_m2": 440.3,
+   "triangulos": 4441
+  },
   "calcada": {
-   "area_m2": 8299.7,
-   "triangulos": 16189
+   "area_m2": 9108.3,
+   "triangulos": 10586
   },
   "lajeado": {
-   "area_m2": 50.2,
-   "triangulos": 131
+   "area_m2": 2271.6,
+   "triangulos": 3105
+  },
+  "escadas": {
+   "area_m2": 117.4,
+   "triangulos": 489
   },
   "rocha": {
-   "area_m2": 282.7,
-   "triangulos": 3019
+   "area_m2": 282.9,
+   "triangulos": 2998
   },
   "relva": {
-   "area_m2": 2040.4,
-   "triangulos": 3841
+   "area_m2": 1827.2,
+   "triangulos": 3844
   },
   "erva": {
-   "area_m2": 596.1,
-   "triangulos": 1690
+   "area_m2": 457.3,
+   "triangulos": 2172
   },
   "mato": {
-   "area_m2": 2318.6,
-   "triangulos": 4021
+   "area_m2": 1780.4,
+   "triangulos": 3858
   }
  },
  "terreno": {
-  "vertices": 18004,
-  "triangulos": 28891
+  "vertices": 24682,
+  "triangulos": 31493
  },
  "buracos_andaime": 40,
  "postigo_ne": {
@@ -134,8 +152,8 @@
   "altura_fora": 7.0
  },
  "casas": {
-  "total": 50,
-  "osm": 28
+  "total": 47,
+  "osm": 26
  },
  "arvores": 21,
  "arvores_kit": {
@@ -148,7 +166,7 @@
     "x": -70.0,
     "y": -36.0,
     "h": 5.45,
-    "raio": 3.13,
+    "raio": 3.21,
     "tipo": "folhosa"
    },
    {
