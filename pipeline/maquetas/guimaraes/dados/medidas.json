@@ -1,6 +1,6 @@
 {
  "ruas": {
-  "lancis_m": 806,
+  "lancis_m": 818,
   "tracos_eixo": 37,
   "passadeiras": 1,
   "eixos": [
@@ -48,32 +48,32 @@
  },
  "chao": {
   "asfalto": {
-   "area_m2": 18691.3,
-   "triangulos": 44312
+   "area_m2": 18705.7,
+   "triangulos": 44591
   },
   "calcada": {
-   "area_m2": 2975.9,
-   "triangulos": 7421
+   "area_m2": 2976.4,
+   "triangulos": 7527
   },
   "lajeado": {
-   "area_m2": 2128.6,
-   "triangulos": 7868
+   "area_m2": 2129.9,
+   "triangulos": 7947
   },
   "saibro": {
-   "area_m2": 7757.5,
-   "triangulos": 24713
+   "area_m2": 7763.0,
+   "triangulos": 25574
   },
   "rocha": {
-   "area_m2": 477.2,
-   "triangulos": 2955
+   "area_m2": 475.8,
+   "triangulos": 2259
   },
   "relva": {
-   "area_m2": 46895.5,
-   "triangulos": 108151
+   "area_m2": 46878.4,
+   "triangulos": 108933
   },
   "erva": {
-   "area_m2": 6599.2,
-   "triangulos": 17230
+   "area_m2": 6593.2,
+   "triangulos": 17504
   }
  },
  "muralha_nascente": {
