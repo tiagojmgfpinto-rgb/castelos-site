@@ -102,7 +102,7 @@ def _grao(n, rng, sigma=0.6):
 def textura_relva_fina(n=1024, metros=8.0, semente=7):
     """Relva rasa (revisão de 14 dez. 2026: o Tiago achou o chão falso; a versão de 9 dez. tinha tufos de 22 cm em
     cúpula com ±16 % de tom e relevo forte, que de longe faziam um camuflado de manchas claras): folhas como traços de
-    2–5 cm (o grão que se vê de perto), tom quase igual de tufo para tufo (±5 %), variação suave de 2–4 m (±8 %),
+    2–5 cm (o grão que se vê de perto), tom quase igual de tufo para tufo (±5 %), variação suave de 1,5–3 m (±14 %),
     poucos claros secos e pouca terra à vista, relevo baixo. Desvio do tom c. 10 % (era 28 %).
     Devolve (cor de média 1, altura)."""
     r = np.random.default_rng(semente)
@@ -120,7 +120,8 @@ def textura_relva_fina(n=1024, metros=8.0, semente=7):
     ponta = np.where(idf >= 0, 0.94 + 0.12 * al, 1.0)
     verde = np.array([0.36, 0.48, 0.20])
     amarelo = np.array([0.55, 0.56, 0.30])
-    t = verde * (0.92 + 0.16 * g0)[..., None]
+    # manchas suaves de 1,5–3 m (relva mais e menos regada, pisada): de longe é isto que se vê, não o grão
+    t = verde * (0.86 + 0.28 * g0)[..., None]
     t = t * tom_t[..., None] * (tom_f * ponta)[..., None]
     # claros secos: manchas largas e suaves, puxadas para o amarelo sem saltos
     claro = np.clip((g1 - 0.62) / 0.25, 0, 1) * 0.45
