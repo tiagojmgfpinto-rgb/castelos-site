@@ -648,3 +648,312 @@ def lancis(linhas, xs, ys, Z, pai=None, nome="Lancis", material="lancil", cor=(0
     if elemento:
         ob["elemento"] = elemento
     return ob, round(float(total), 1)
+
+
+def _corda(poli, p, ang, alcance=20.0):
+    """Troço da reta por `p` com o ângulo `ang` dentro de `poli` que contém `p` (ou None)."""
+    d = np.array([np.cos(ang), np.sin(ang)])
+    ln = shapely.LineString([p - d * alcance, p + d * alcance])
+    corte = poli.intersection(ln)
+    pt = shapely.Point(p)
+    for g in getattr(corte, "geoms", [corte]):
+        if isinstance(g, shapely.LineString) and g.distance(pt) < 1e-6:
+            return g
+    return None
+
+
+def passadeiras(centros, asfalto, xs, ys, Z, pai=None, nome="Passadeiras", largura=4.0, faixa=0.5, folga=0.35,
+                cor=(0.84, 0.84, 0.80), elemento="caminhos", sobre=0.03, dentro=None, maximo=5.5):
+    """Passadeiras de peões em barras (14 dez. 2026, pedido do Tiago: "quero ver linhas, passadeiras onde existam"),
+    só nos sítios onde a ortofoto as mostra (`centros`, [(x, y)] ou [(x, y, rumo em graus)] traçados à mão nas
+    quadrículas). Sem rumo, a travessia segue o rumo mais curto através do `asfalto`; tem `folga` m livre junto a cada
+    bordo e no máximo `maximo` m centrados no ponto traçado (o asfalto vai de fachada a fachada e inclui passeios);
+    as barras têm `faixa` m de largo, `faixa` m de intervalo, e `largura` m ao longo da rua (norma: 0,5 m e 4 m).
+    Ficam `sobre` m acima do chão do MDT (Z na grelha xs, ys); com `dentro` (o disco), as barras que saem dele não
+    entram. Devolve (objeto, [{centro, rumo_graus, comprimento_m,
+    barras}])."""
+    import bpy
+    from scipy.interpolate import RegularGridInterpolator
+    from .materiais import MATS, material as _material
+    if "marca_estrada" not in MATS:
+        _material("marca_estrada", cor, 0.6)
+    zi = RegularGridInterpolator((ys, xs), Z, bounds_error=False, fill_value=None)
+    V, Fs, info = [], [], []
+    for c in centros:
+        p = np.asarray(c[:2], float)
+        rumos = np.radians([c[2]]) if len(c) > 2 else np.radians(np.arange(0, 180, 2))
+        cordas = [(a, _corda(asfalto, p, a)) for a in rumos]
+        cordas = [(a, g) for a, g in cordas if g is not None]
+        if not cordas:
+            continue
+        a, g = min(cordas, key=lambda t: t[1].length)
+        d = np.array([np.cos(a), np.sin(a)])           # rumo da travessia
+        e = np.array([-d[1], d[0]])                    # ao longo da rua
+        s0, s1 = sorted(float(np.dot(np.asarray(q) - p, d)) for q in g.coords[:2])
+        s0, s1 = max(s0 + folga, -maximo / 2), min(s1 - folga, maximo / 2)
+        n = int((s1 - s0 + faixa) // (2 * faixa))
+        if n < 2:
+            continue
+        ini = (s0 + s1) / 2 - (n * 2 - 1) * faixa / 2   # barras centradas na rua
+        feitas = 0
+        for i in range(n):
+            a0 = ini + 2 * i * faixa
+            cantos = [p + d * u + e * w for u, w in ((a0, -largura / 2), (a0 + faixa, -largura / 2),
+                                                      (a0 + faixa, largura / 2), (a0, largura / 2))]
+            if dentro is not None and not all(dentro.contains(shapely.Point(q)) for q in cantos):
+                continue
+            k = len(V)
+            for q in cantos:
+                V.append((float(q[0]), float(q[1]), float(zi([[q[1], q[0]]])[0]) + sobre))
+            Fs.append((k, k + 1, k + 2, k + 3))
+            feitas += 1
+        if feitas:
+            info.append({"centro": [round(float(p[0]), 1), round(float(p[1]), 1)],
+                         "rumo_graus": round(float(np.degrees(a)), 0), "comprimento_m": round(s1 - s0, 1),
+                         "barras": feitas})
+    if not Fs:
+        return None, info
+    me = bpy.data.meshes.new(nome)
+    me.from_pydata(V, [], Fs)
+    me.materials.append(MATS["marca_estrada"])
+    ob = bpy.data.objects.new(nome, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.parent = pai
+    if elemento:
+        ob["elemento"] = elemento
+    return ob, info
+
+
+# ---------------------------------------------------------------- cor local da ortofoto
+
+def orto_cena(pasta):
+    """dados/orto.jpg em cor linear (0–1), com o seu enquadramento na cena: (imagem, x0, y1, px por metro), onde x0 é
+    o bordo poente e y1 o bordo norte (linha 0 da imagem). Usa dados/orto.json (meio, centro) se existir, senão o meio
+    de dados/lidar.npz à volta da origem (como kit.quadricula)."""
+    import json
+    from pathlib import Path
+    from PIL import Image
+    pasta = Path(pasta)
+    meta = json.loads((pasta / "dados" / "orto.json").read_text()) if (pasta / "dados" / "orto.json").exists() else {}
+    meio = meta.get("meio") or float(np.load(pasta / "dados" / "lidar.npz")["meio"])
+    cx, cy = meta.get("centro", (0.0, 0.0))
+    im = np.asarray(Image.open(pasta / "dados" / "orto.jpg").convert("RGB"), np.float32) / 255.0
+    im = np.where(im <= 0.04045, im / 12.92, ((im + 0.055) / 1.055) ** 2.4)
+    return im, cx - meio, cy + meio, im.shape[1] / (2 * meio)
+
+
+def cor_orto(obs, pasta, classes, forca=0.8, sigma_m=0.8, limites=(0.55, 1.6), excluir=("rocha",)):
+    """Chão "pela ortofoto" (pedido do Tiago, 14 dez. 2026: "baseia as tuas texturas em ortofotomapas"), sem a colar:
+    cada classe continua com a sua textura nítida e a cor média da PALETA, mas a cor por vértice passa a seguir a
+    ortofoto, como razão entre a cor do sítio (alisada a `sigma_m` m) e a mediana da classe na ortofoto. Assim um
+    quintal mais verde, um passeio mais claro ou uma rua mais escura ficam como na fotografia. As sombras (píxeis
+    escuros e azulados, mais as copas) não contam: tomam a cor do vizinho ao sol mais próximo. `forca` mistura a razão
+    com 1; `limites` corta-a por canal. Muda o atributo "Col" dos objetos `obs` ({classe: objeto}), menos `excluir`."""
+    im, x0, y1, k = orto_cena(pasta)
+    lum = im.mean(2)
+    azul = im[..., 2] - (im[..., 0] + im[..., 1]) / 2
+    som = (lum < np.percentile(lum, 18)) & (azul > -0.01)
+    # telhados que a maqueta não tem (laranja-avermelhados) também não dão a cor ao chão
+    som |= (im[..., 0] - im[..., 1] > 0.06) & (im[..., 0] > im[..., 2] * 1.6)
+    if som.any() and not som.all():
+        _, (ri, ci) = ndi.distance_transform_edt(som, return_indices=True)
+        im = im[ri, ci]
+    s = sigma_m * k
+    lis = np.stack([ndi.gaussian_filter(im[..., c], s, mode="nearest") for c in range(3)], -1)
+    H, W = lum.shape
+    Yi, Xi = np.mgrid[0:H, 0:W]
+    out = {}
+    for nome, ob in obs.items():
+        if nome in excluir or nome not in classes or ob is None:
+            continue
+        g = classes[nome]
+        # mediana da classe na ortofoto (amostra de até 40 mil píxeis dentro do polígono, sem as sombras)
+        xa, ya = x0 + (Xi[::4, ::4] + 0.5) / k, y1 - (Yi[::4, ::4] + 0.5) / k
+        m = shapely.contains_xy(g, xa, ya) & ~som[::4, ::4]
+        if m.sum() < 50:
+            continue
+        med = np.median(im[::4, ::4][m], axis=0)
+        me = ob.data
+        V = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", V)
+        V = V.reshape(-1, 3)
+        c_ = np.clip(((V[:, 0] - x0) * k).astype(int), 0, W - 1)
+        r_ = np.clip(((y1 - V[:, 1]) * k).astype(int), 0, H - 1)
+        raz = np.clip(lis[r_, c_] / np.maximum(med, 1e-4), *limites)
+        raz = 1 + forca * (raz - 1)
+        ca = me.color_attributes.get("Col")
+        if ca is None:
+            continue
+        cor = np.empty(len(me.vertices) * 4, np.float32)
+        ca.data.foreach_get("color", cor)
+        cor = cor.reshape(-1, 4)
+        cor[:, :3] *= raz
+        ca.data.foreach_set("color", cor.ravel())
+        out[nome] = [round(float(v), 3) for v in med]
+    return out
+
+
+def quintais_pela_orto(pasta, classes, zona, alvo=("erva", "terra", "saibro"), verde_min=0.01, copa_m=1.5,
+                       raio=3, area_min=4.0):
+    """Chão entre as casas pela ortofoto (14 dez. 2026; o Tiago: "as ruas não se entendem"): dentro de `zona` (a vila
+    à volta das casas), o que as classes `alvo` tinham (bege de erva e terra, em quadrados de 1 m, que se lia como
+    mais ruas) passa a sair da ortofoto e do LiDAR, píxel a píxel (0,5 m): debaixo de copas (classes 3–5 a mais de
+    `copa_m` m) mato de jardim, verde relva de quintal, castanho terra de horta, claro e neutro pátio calcetado
+    ("calcada"); as sombras tomam a classe do vizinho ao sol. Filtro de maioria de
+    `raio` células e polígonos alisados. Ruas, passeios e o resto do chão ficam como estavam. Devolve as classes."""
+    from pathlib import Path
+    lid = np.load(Path(pasta) / "dados" / "lidar.npz")
+    xs, ys, passo = _chao.grelha(lid)
+    mdt, mds, cls = lid["mdt"] / 100.0, lid["mds"] / 100.0, lid["classe"]
+    o = _chao._orto(pasta, len(xs), len(ys))
+    verde = o[..., 1] - (o[..., 0] + o[..., 2]) / 2
+    copa = (cls >= 3) & (cls <= 5) & (mds - mdt > copa_m)
+    nomes = ["calcada", "relva", "mato", "terra"]
+    lum = o.mean(2)
+    sat = o.max(2) - o.min(2)
+    quente = o[..., 0] - o[..., 2]
+    # sombra (escura e azulada) = −2: toma a classe do vizinho ao sol mais próximo
+    rot = np.full(mdt.shape, -2, int)
+    rot[(lum > 0.5) & (sat < 0.07)] = 0                       # pátio claro e neutro
+    rot[(quente > 0.03) & (lum < 0.62)] = 3                   # horta ou terreno seco (castanho)
+    rot[verde > verde_min] = 1                                # quintal verde
+    rot[copa] = 2                                             # árvores de jardim
+    rot[(cls == 6) & (mds - mdt > 2.0)] = 0                   # telhado do LiDAR: debaixo da casa, pátio neutro (não terra)
+    sol = rot != -2
+    if sol.any() and not sol.all():
+        _, (ri, ci) = ndi.distance_transform_edt(~sol, return_indices=True)
+        rot = rot[ri, ci]
+    fix = lambda g: shapely.set_precision(shapely.make_valid(g), 0.01)  # noqa: E731 (as classes vêm de muitas operações)
+    classes = {n: fix(g) for n, g in classes.items()}
+    alvo_g = fix(shapely.union_all([classes[n] for n in alvo if n in classes]).intersection(fix(zona)))
+    if alvo_g.is_empty:
+        return classes
+    X, Y = np.meshgrid(xs, ys)
+    dentro = shapely.contains_xy(alvo_g.buffer(passo), X, Y)
+    rot = _chao.maioria(np.where(dentro, rot, -1), len(nomes), raio=raio)
+    rot[~dentro] = -1
+    novos = _chao.raster_para_poligonos(rot, xs[0], ys[0], passo, nomes, area_min=area_min, simplificar=0.25, alisar=0.5)
+    novos = {n: fix(g) for n, g in novos.items()}
+    P = _chao._so_poligonos
+    out = {n: P(g.difference(alvo_g)) for n, g in classes.items()}
+    for n in nomes:
+        g = P(novos.get(n, shapely.Polygon()).intersection(alvo_g))
+        out[n] = P(out.get(n, shapely.Polygon()).union(g))
+    # o que sobrar (bordos) fica pátio
+    resto = alvo_g.difference(shapely.union_all([novos.get(n, shapely.Polygon()) for n in nomes]))
+    out["calcada"] = P(out["calcada"].union(P(resto)))
+    return {n: g for n, g in out.items() if not g.is_empty}
+
+
+# ---------------------------------------------------------------- solo pela ortofoto (modelo do castillos.site)
+
+def textura_solo_orto(pasta, raio, px=2048, copa_m=None, clarear=0.75, tom=(1.12, 1.0, 0.80), sat=1.15):
+    """Textura do solo natural à maneira do castillos.site (pedido do Tiago, 14 dez. 2026: "e se for como é no
+    castillos.site?"): a ortofoto recortada ao quadrado do disco (±`raio` m), em sRGB, linha 0 = sul (para a UV de
+    cima). Tira o que não é chão: os telhados do LiDAR (classe 6) e, se `copa_m`, as copas acima de `copa_m` m tomam a
+    cor do chão vizinho mais próximo; as sombras (escuras e azuladas) clareiam até `clarear` da luminância do vizinho
+    ao sol; por fim tira o azul da neblina (`tom`, `sat`). Devolve (imagem px×px×3, x0, y0, lado)."""
+    from pathlib import Path
+    from PIL import Image
+    pasta = Path(pasta)
+    im, X0, Y1, k = orto_cena(pasta)                       # linear, norte em cima
+    lid = np.load(pasta / "dados" / "lidar.npz")
+    xs, ys, passo = _chao.grelha(lid)
+    H, W = im.shape[:2]
+    # máscaras do LiDAR à resolução da ortofoto (linha 0 = norte)
+    Yi, Xi = np.mgrid[0:H, 0:W]
+    xa, ya = X0 + (Xi + 0.5) / k, Y1 - (Yi + 0.5) / k
+    ci = np.clip(np.round((xa - xs[0]) / passo).astype(int), 0, len(xs) - 1)
+    ri = np.clip(np.round((ya - ys[0]) / passo).astype(int), 0, len(ys) - 1)
+    alt = (lid["mds"] - lid["mdt"]) / 100.0
+    cls = lid["classe"]
+    tira = (cls[ri, ci] == 6) & (alt[ri, ci] > 2.0)
+    if copa_m is not None:
+        tira |= (cls[ri, ci] >= 3) & (cls[ri, ci] <= 5) & (alt[ri, ci] > copa_m)
+    tira = ndi.binary_dilation(tira, iterations=2)
+    if tira.any() and not tira.all():
+        # convolução normalizada em várias escalas (sem os borrões em Voronoi do vizinho mais próximo):
+        # cada buraco toma a média alisada do chão à volta, da escala fina à larga
+        ok = (~tira).astype(np.float32)
+        cheio = im.copy()
+        falta = tira.copy()
+        for sig in (0.8, 2.0, 5.0, 12.0, 30.0):
+            s = sig * k
+            num = np.stack([ndi.gaussian_filter(im[..., c] * ok, s) for c in range(3)], 2)
+            den = ndi.gaussian_filter(ok, s)[..., None]
+            pega = falta & (den[..., 0] > 0.15)
+            cheio[pega] = (num / np.maximum(den, 1e-6))[pega]
+            falta &= ~pega
+        if falta.any():
+            _, (a, b) = ndi.distance_transform_edt(falta, return_indices=True)
+            cheio[falta] = cheio[a, b][falta]
+        im = np.where(tira[..., None], cheio, im)
+    # sombras: escuras face ao chão à volta (25 m) ou azuladas e escuras. Tomam a cor do chão ao sol mais perto
+    # (convolução normalizada, 2–8 m) e só guardam o pormenor fino da própria sombra (razão à média local, ±20 %),
+    # para não ficarem manchas azuis nem cinzentas onde o visor já desenha a sombra das casas e das árvores
+    lum = im.mean(2)
+    azul = im[..., 2] - (im[..., 0] + im[..., 1]) / 2
+    med = ndi.median_filter(lum[::4, ::4], size=max(3, int(25 * k / 4)))
+    med = ndi.zoom(med, (H / med.shape[0], W / med.shape[1]), order=1)[:H, :W]
+    som = ((lum < 0.62 * med) | ((lum < np.percentile(lum, 30)) & (azul > 0.0))) & ~tira
+    som = ndi.binary_closing(ndi.binary_opening(som, iterations=1), iterations=2)
+    if som.any() and not som.all():
+        ok = (~som & ~tira).astype(np.float32)
+        viz = im.copy()
+        falta = som.copy()
+        for sig in (2.0, 4.0, 8.0, 20.0):
+            sg = sig * k
+            num = np.stack([ndi.gaussian_filter(im[..., c] * ok, sg) for c in range(3)], 2)
+            den = ndi.gaussian_filter(ok, sg)[..., None]
+            pega = falta & (den[..., 0] > 0.2)
+            viz[pega] = (num / np.maximum(den, 1e-6))[pega]
+            falta &= ~pega
+        detalhe = np.clip(lum / np.maximum(ndi.gaussian_filter(lum, 1.0 * k), 1e-3), 0.8, 1.2)[..., None]
+        alvo = viz * (clarear + (1 - clarear) * 0.85) * detalhe
+        sm = np.clip(ndi.gaussian_filter(som.astype(np.float32), 0.6 * k), 0, 1)[..., None]
+        im = im * (1 - sm) + alvo * sm
+    # equilíbrio de cor: a ortofoto aérea vem azulada pela neblina (no disco de Penela, B/média 1,20 nos claros);
+    # como albedo sob a luz do visor fica cinzento-azulado. Ganhos por canal para a razão `tom` (chão seco quente,
+    # entre o neutro e a paleta das classes), com a mesma luminância média, e saturação `sat`
+    lum = im.mean(2)
+    claros = lum > np.percentile(lum, 40)
+    razao = im[claros].mean(0) / im[claros].mean()
+    im = im * (np.asarray(tom, np.float32) / razao)
+    cinz = im.mean(2, keepdims=True)
+    im = np.clip(cinz + (im - cinz) * sat, 0, None)
+    # recorte ao quadrado do disco e passagem a sRGB, linha 0 = sul
+    l, r = int((-raio - X0) * k), int((raio - X0) * k)
+    t, b = int((Y1 - raio) * k), int((Y1 + raio) * k)
+    im = np.clip(im[t:b, l:r], 0, 1)
+    srgb = np.where(im <= 0.0031308, im * 12.92, 1.055 * im ** (1 / 2.4) - 0.055)
+    out = np.asarray(Image.fromarray((srgb * 255).astype(np.uint8)).resize((px, px), Image.LANCZOS), np.float32) / 255
+    return out[::-1].copy(), -raio, -raio, 2 * raio
+
+
+def solo_orto(obs, pasta, raio, nomes=("relva", "erva", "mato", "terra", "saibro"), px=2048, rug=0.95, **kw):
+    """Troca o material dos objetos do chão natural `nomes` ({classe: objeto} de solo.objetos) por um só material
+    "chao_solo" com a ortofoto limpa (textura_solo_orto) e UV de cima no quadrado do disco. As ruas, calçadas, lajes e
+    rocha continuam peças nítidas com as suas texturas. A cor por vértice dos objetos fica (variação larga ±5 %).
+    No visor, o grão fino (detalheChao) vai por cima, como no castillos.site. Devolve o nome do material."""
+    from .materiais import MATS, material
+    from .texturas import imagem
+    if "chao_solo" not in MATS:
+        t, x0, y0, L = textura_solo_orto(pasta, raio, px=px, **kw)
+        material("chao_solo", (1, 1, 1), rug, imagem("chao_solo", t), vcor=True)
+    else:
+        x0, y0, L = -raio, -raio, 2 * raio
+    for nome in nomes:
+        ob = obs.get(nome)
+        if ob is None:
+            continue
+        me = ob.data
+        me.materials.clear()
+        me.materials.append(MATS["chao_solo"])
+        V = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", V)
+        V = V.reshape(-1, 3)
+        lv = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get("vertex_index", lv)
+        uv = np.stack([(V[lv, 0] - x0) / L, (V[lv, 1] - y0) / L], 1)
+        me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
+    return "chao_solo"

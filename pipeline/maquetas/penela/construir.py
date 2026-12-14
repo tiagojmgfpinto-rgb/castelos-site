@@ -482,7 +482,17 @@ def construir_terreno():
     # lancis de calcário entre o asfalto e a calçada ou o lajeado (fotografia aérea T03 do Tiago: a estrada tem bordo claro)
     _lin = solo.linhas_lancil(classes, [("asfalto", "calcada"), ("asfalto", "lajeado")], dentro=chao.disco(RAIO - 0.8))
     _, MEDIDAS["lancis_m"] = solo.lancis(_lin, xs, xs, Z, pai=GRUPOS["Terreno"], cor=(0.70, 0.68, 0.63))
+    # passadeiras (14 dez. 2026, pedido do Tiago): só as que a ortofoto de 2025 mostra, traçadas nas quadrículas
+    # (a 25 cm/px). Linhas de eixo não há nas ruas da vila; as "linhas" claras da estrada a NE são lancis, não tinta
+    _, MEDIDAS["passadeiras"] = solo.passadeiras(
+        [(-120.0, 8.5),     # rua E–O a norte da vila
+         (-150.0, -6.2, 35.0),  # saída SO da rotunda: rumo pela ortofoto, mas fica no bordo do disco e não entra
+         (-127.0, -33.5),   # rua em diagonal para SE, junto à rotunda
+         (-98.5, -78.5)],   # rua N–S do meio da vila (a de mais a sul, em (-92; -122,5), fica fora do disco)
+        classes["asfalto"], xs, xs, Z, pai=GRUPOS["Terreno"], dentro=chao.disco(RAIO - 0.8))
     ob_b.name = "Brecha_Desaparecidas"
+    # solo natural à maneira do castillos.site (14 dez. 2026): a ortofoto limpa por base, as ruas e calçadas por cima
+    MEDIDAS["solo_orto"] = solo.solo_orto(obs, AQUI, RAIO)
     for n in ("asfalto", "calcada", "lajeado", "saibro", "escadas"):
         if n in obs:
             obs[n]["elemento"] = "caminhos"

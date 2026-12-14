@@ -29,6 +29,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { aplicarGrao, COM_GRAO } from '/detalheChao.js';
 
 const q = new URLSearchParams(location.search);
 const W = +q.get('w') || 1200, H = +q.get('h') || 800;
@@ -93,6 +94,8 @@ function preparar(scene, solDados) {
     // como no visor (Maqueta.tsx): filtro anisotrópico 8 nas texturas
     for (const mat of (Array.isArray(o.material) ? o.material : [o.material])) {
       for (const t of [mat.map, mat.normalMap, mat.roughnessMap]) if (t && t.anisotropy < 8) { t.anisotropy = 8; t.needsUpdate = true; }
+      // como no visor: grão do chão nas maquetas com "detalheChao" no JSON
+      if (q.get('grao') && COM_GRAO(mat.name)) { const g = JSON.parse(q.get('grao')); aplicarGrao(mat, 8, typeof g === 'object' ? g : {}); }
     }
   });
   const monumento = new THREE.Box3();

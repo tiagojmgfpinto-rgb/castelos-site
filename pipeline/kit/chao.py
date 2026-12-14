@@ -295,6 +295,35 @@ def alinhar_osm(linha, mascara, procura=20.0, troco=40.0, meia=2.0, minimo=0.35)
     return shapely.LineString(co + np.stack([dx, dy], 1))
 
 
+def sala_da_rua(pasta, linhas, meia=5.0, casa_m=1.5, verde_min=0.025, abrir=2, area_min=4.0, alisar=0.3):
+    """O espaço da rua entre as casas (14 dez. 2026, Penela: "as ruas não se entendem"): à volta de cada eixo do OSM
+    (`linhas`), até `meia` m para cada lado, os píxeis do LiDAR (0,5 m) que não são edifício (classe 6 acima de
+    `casa_m` m, alargado uma célula), nem verde na ortofoto, ligados ao eixo. A rua vai assim de fachada a fachada,
+    em vez de uma faixa de largura fixa que deixa tiras de chão entre a rua e as casas. Devolve um (Multi)Polygon."""
+    pasta = Path(pasta)
+    lid = np.load(pasta / "dados" / "lidar.npz")
+    xs, ys, passo = grelha(lid)
+    alt = (lid["mds"] - lid["mdt"]) / 100.0
+    cls = lid["classe"]
+    casa = ndi.binary_closing((cls == 6) & (alt > casa_m), iterations=1)
+    copa = (cls >= 3) & (cls <= 5) & (alt > 2.5)
+    o = _orto(pasta, len(xs), len(ys))
+    verde = (o[..., 1] - (o[..., 0] + o[..., 2]) / 2 > verde_min) & ~copa
+    livre = ~ndi.binary_dilation(casa, iterations=1) & ~verde
+    X, Y = np.meshgrid(xs, ys)
+    sala = np.zeros_like(livre)
+    for ln in linhas:
+        ln = shapely.LineString(ln) if not isinstance(ln, shapely.LineString) else ln
+        perto = shapely.contains_xy(ln.buffer(meia), X, Y) & livre
+        lab, _ = ndi.label(perto)
+        fica = np.unique(lab[shapely.contains_xy(ln.buffer(1.0), X, Y) & perto])
+        sala |= np.isin(lab, fica[fica > 0])
+    sala = ndi.binary_opening(sala, iterations=abrir)
+    rot = np.where(sala, 0, -1)
+    return raster_para_poligonos(rot, xs[0], ys[0], passo, ["rua"], area_min=area_min, simplificar=0.25,
+                                 alisar=alisar).get("rua", shapely.Polygon())
+
+
 def pela_classe(zona, *nomes):
     """Para as correções: a parte da `zona` que a proposta (ou as correções anteriores) deu como `nomes`. Serve para
     trocar o chão não verde de uma zona (erva, saibro) por calçada ou asfalto, com a fronteira da ortofoto."""

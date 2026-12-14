@@ -55,6 +55,8 @@ export interface DadosMaqueta {
   sol?: [number, number, number];
   /** Distância mínima da câmara ao alvo, em metros (por omissão 22); menor nas maquetas pequenas. */
   distanciaMinima?: number;
+  /** Grão fino por cima do solo natural (material "chao_solo"), como no castillos.site. */
+  detalheChao?: boolean | { escalas?: [number, number]; forca?: number; fade?: [number, number] };
   elementos: ElementoMaqueta[];
   /** Épocas históricas, da mais antiga para a mais recente; a época atual ("Hoje") é implícita. */
   epocas?: EpocaMaqueta[];

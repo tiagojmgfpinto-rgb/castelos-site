@@ -42,6 +42,9 @@ def osm_linha(i):
     return [tuple(ll(c)) for c in F["caminhos"][i]["geometria"]["coordinates"]]
 
 
+SALA = chao.sala_da_rua(AQUI, [osm_linha(i) for i, f in enumerate(F["caminhos"])
+                               if f["classe"] in ("residential", "unknown", "service")])
+
 CORRECOES = [
     # ruas e caminhos do OSM, com a largura medida na ortofoto (quadrículas de 40 m)
     *[("asfalto", chao.faixa(osm_linha(i), 5.0, "round"), f"rua do OSM n.º {i} (residential), 5 m")
@@ -51,6 +54,11 @@ CORRECOES = [
     *[("asfalto", chao.faixa(osm_linha(i), 4.0, "round"), f"serventia do OSM n.º {i}, 4 m") for i in (40,)],
     ("asfalto", chao.faixa(osm_linha(65), 5.5, "round"),
      "Rua do Sol (estrada da encosta nascente e norte): asfalto com linhas brancas nas bermas (Google Maps), c. 5,5 m"),
+    # o espaço da rua de fachada a fachada (14 dez. 2026, Tiago: "as ruas não se entendem"; nas vistas ficavam tiras de
+    # terra e erva entre o asfalto de 5 m e as casas): o chão não verde entre as casas do LiDAR ao longo das ruas do
+    # OSM passa a asfalto; a calçada e as lajes que a ortofoto mostra ficam
+    ("asfalto", chao.pela_classe(SALA, "terra", "saibro", "erva"),
+     "espaço da rua entre as casas (LiDAR classe 6) ao longo das ruas do OSM, até 5 m do eixo, sem verde na ortofoto"),
     *[("calcada", chao.faixa(osm_linha(i), 2.5, "round"), f"escadas do OSM n.º {i}") for i, f in enumerate(F["caminhos"])
       if f["classe"] == "steps"],
     *[("terra", chao.faixa(osm_linha(i), 1.6, "round"), f"carreiro do OSM n.º {i} (encosta, no mato)") for i in (52, 53, 54, 68)],
