@@ -35,6 +35,7 @@ from kit.materiais import material as material_kit  # noqa: E402  (com mapa de n
 from kit.arquitetura import piramide, barra  # noqa: E402
 from kit import passagens  # noqa: E402
 from kit import chao, chao_blender  # noqa: E402
+from kit import solo  # noqa: E402  (14 dez. 2026: texturas finas do chão, bordos alisados, lancis)
 
 # cores médias do chão, por classe, medidas nas fotografias de Penela (Google Maps, mai. 2022 e 2023): calçada e
 # lajes de calcário claro, saibro bege-claro, relva de primavera verde-amarelada
@@ -458,6 +459,9 @@ def construir_terreno():
         MEDIDAS["erva_para_mato_m2"] = round(float(_em.area), 1)
         classes["erva"] = classes["erva"].difference(_enc)
         classes["mato"] = classes.get("mato", shapely.Polygon()).union(_em)
+    # 14 dez. 2026 (o Tiago: "problema nas texturas do chão, estradas, passeios, arruamentos e jardins"): os bordos das
+    # classes vinham da grelha de 0,5 m em dentes; alisam-se (kit.solo.alisar, ≤ 0,5 m), sem mexer nas formas da obra
+    classes = solo.alisar(classes, shapely.union_all(list(classes.values())))
     # ruas, calçadas e lajes não ondulam com o ruído do MDT (pedras, carros, muretes): alisa-se o Z debaixo delas
     Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("asfalto", "calcada", "lajeado", "saibro")], sigma=1.2)
     Z = largo_porta_vila(S_, D_, Z)  # o alisamento não volta a subir o chão diante da porta
@@ -470,9 +474,14 @@ def construir_terreno():
     BRECHA_Q = shapely.Polygon([c_ - u_ * L_ / 2 - w_ * 5, c_ + u_ * L_ / 2 - w_ * 5, c_ + u_ * L_ / 2 + w_ * 5,
                                 c_ - u_ * L_ / 2 + w_ * 5])
     pecas = chao.malhas(classes, xs, Z, raio=RAIO, recorte=falesia.union(BRECHA_Q).union(ROCHEDO["pegada"]).union(CISTERNA))
-    obs = chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
-    ob_b = chao_blender.objetos(chao.malhas({"calcada": BRECHA_Q}, xs, Z, recorte=falesia), pai=GRUPOS["Brecha_Desaparecidas"],
-                                elemento="brecha", paleta=PALETA_CHAO)["calcada"]
+    # 14 dez. 2026: texturas finas do kit (relva rasa, erva, terra e saibro com seixos, asfalto com brita e fissuras,
+    # calçada de cubos), com a mesma PALETA medida nas fotografias
+    obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    ob_b = solo.objetos(chao.malhas({"calcada": BRECHA_Q}, xs, Z, recorte=falesia), pai=GRUPOS["Brecha_Desaparecidas"],
+                        elemento="brecha", paleta=PALETA_CHAO)["calcada"]
+    # lancis de calcário entre o asfalto e a calçada ou o lajeado (fotografia aérea T03 do Tiago: a estrada tem bordo claro)
+    _lin = solo.linhas_lancil(classes, [("asfalto", "calcada"), ("asfalto", "lajeado")], dentro=chao.disco(RAIO - 0.8))
+    _, MEDIDAS["lancis_m"] = solo.lancis(_lin, xs, xs, Z, pai=GRUPOS["Terreno"], cor=(0.70, 0.68, 0.63))
     ob_b.name = "Brecha_Desaparecidas"
     for n in ("asfalto", "calcada", "lajeado", "saibro", "escadas"):
         if n in obs:

@@ -26,7 +26,7 @@ from .chao_blender import PALETA_BASE, pfbm as _pf
 from .geometria import normais
 
 __all__ = ["textura_relva_fina", "textura_erva_fina", "textura_terra_fina", "textura_saibro_fino",
-           "textura_granito_solo", "textura_calcada_fiadas", "textura_leque", "textura_lajeado_fino",
+           "textura_granito_solo", "textura_asfalto_fino", "textura_calcada_fiadas", "textura_leque", "textura_lajeado_fino",
            "textura_mato_fino", "textura_lajes_retas", "textura_guia", "TEXTURAS", "PALETA_SOLO", "materiais", "objetos", "alisar", "relevo_rocha",
            "pontos_densos"]
 
@@ -100,42 +100,35 @@ def _grao(n, rng, sigma=0.6):
 # ---------------------------------------------------------------- texturas (cor de média 1, altura)
 
 def textura_relva_fina(n=1024, metros=8.0, semente=7):
-    """Relva aparada: manchas largas (1–3 m) de verde mais escuro e mais claro, tufos de 15–30 cm em cúpula (escala 1),
-    folhas como traços de 2–5 cm (escala 2), manchas de trevo (verde mais azulado, folhinhas redondas) e claros
-    amarelados com terra à vista. Devolve (cor de média 1, altura)."""
+    """Relva rasa (revisão de 14 dez. 2026: o Tiago achou o chão falso; a versão de 9 dez. tinha tufos de 22 cm em
+    cúpula com ±16 % de tom e relevo forte, que de longe faziam um camuflado de manchas claras): folhas como traços de
+    2–5 cm (o grão que se vê de perto), tom quase igual de tufo para tufo (±5 %), variação suave de 2–4 m (±8 %),
+    poucos claros secos e pouca terra à vista, relevo baixo. Desvio do tom c. 10 % (era 28 %).
+    Devolve (cor de média 1, altura)."""
     r = np.random.default_rng(semente)
     m_px = n / metros
-    g0 = _pf(n, max(2, int(metros / 2)), semente, 4)
-    g1 = _pf(n, max(3, int(metros)), semente + 1, 4)
-    # escala 1: tufos
-    nt = int((metros / 0.22) ** 2)
+    g0 = _pf(n, max(2, int(metros / 3)), semente, 4)
+    g1 = _pf(n, max(3, int(metros / 1.5)), semente + 1, 4)
+    # tufos: só um tom muito ligeiro, sem cúpula (a cúpula com o mapa de normais é que fazia o camuflado)
+    nt = int((metros / 0.18) ** 2)
     idt, dt, _ = _voronoi(n, r.uniform(0, n, (nt, 2)))
-    rt = 0.13 * m_px
-    cupula = np.clip(1 - dt / rt, 0, 1) ** 0.7
-    tom_t = ndi.gaussian_filter(r.lognormal(0, 0.16, nt)[idt], 0.02 * m_px, mode="wrap")
-    cupula = ndi.gaussian_filter(cupula, 0.015 * m_px, mode="wrap")
-    # escala 2: folhas
-    nf = int(n * n / 7)
-    idf, al = _tracos(n, nf, (0.02 * m_px, 0.05 * m_px), r.uniform(0, math.pi), 1.2, r)
-    tom_f = np.where(idf >= 0, r.lognormal(0, 0.22, nf)[np.maximum(idf, 0)], 0.85)
-    ponta = np.where(idf >= 0, 0.92 + 0.16 * al, 1.0)
+    tom_t = ndi.gaussian_filter(r.lognormal(0, 0.05, nt)[idt], 0.03 * m_px, mode="wrap")
+    # folhas
+    nf = int(n * n / 6)
+    idf, al = _tracos(n, nf, (0.02 * m_px, 0.05 * m_px), r.uniform(0, math.pi), 1.3, r)
+    tom_f = np.where(idf >= 0, r.lognormal(0, 0.12, nf)[np.maximum(idf, 0)], 0.80)
+    ponta = np.where(idf >= 0, 0.94 + 0.12 * al, 1.0)
     verde = np.array([0.36, 0.48, 0.20])
-    amarelo = np.array([0.62, 0.60, 0.32])
-    t = verde * (0.75 + 0.5 * g0)[..., None]
-    t = t * (tom_t * (0.80 + 0.30 * cupula))[..., None] * (tom_f * ponta)[..., None]
-    # trevos: manchas de 0,3–1 m, folhinhas redondas de 1 cm
-    trevo = np.clip((_pf(n, max(4, int(metros * 1.5)), semente + 3, 3) - 0.62) / 0.06, 0, 1)
-    ids, cs, _ = _seixos(n, int(n * n / 140), (0.006 * m_px, 0.012 * m_px), r, achatado=0.9)
-    folha_t = (ids >= 0) * trevo
-    c_trevo = np.array([0.24, 0.40, 0.20])[None, None] * (0.8 + 0.35 * cs)[..., None]
-    t = t * (1 - folha_t[..., None]) + c_trevo * folha_t[..., None]
-    # claros: relva seca e terra à vista
-    claro = np.clip((g1 - 0.72) / 0.08, 0, 1)
-    seco = claro * np.clip(0.6 + 0.6 * (tom_f - 1), 0, 1)
-    t = t * (1 - seco[..., None]) + amarelo * (0.85 + 0.3 * g0)[..., None] * seco[..., None]
-    terra = (claro > 0.6) & (idf < 0) & (r.random((n, n)) < 0.5)
-    t = np.where(terra[..., None], np.array([0.42, 0.36, 0.27]), t)
-    alt = 0.55 * cupula + 0.25 * (idf >= 0) * (0.6 + 0.4 * al) + 0.15 * folha_t - 0.35 * claro + 0.2 * g0
+    amarelo = np.array([0.55, 0.56, 0.30])
+    t = verde * (0.92 + 0.16 * g0)[..., None]
+    t = t * tom_t[..., None] * (tom_f * ponta)[..., None]
+    # claros secos: manchas largas e suaves, puxadas para o amarelo sem saltos
+    claro = np.clip((g1 - 0.62) / 0.25, 0, 1) * 0.45
+    t = t * (1 - claro[..., None]) + (amarelo * (tom_f * ponta)[..., None]) * claro[..., None]
+    # um pouco de terra entre as folhas só nos claros mais fortes
+    terra = (claro > 0.35) & (idf < 0) & (r.random((n, n)) < 0.25)
+    t = np.where(terra[..., None], np.array([0.40, 0.36, 0.27]), t)
+    alt = 0.35 * (idf >= 0) * (0.6 + 0.4 * al) + 0.15 * g0 - 0.1 * claro
     return _neutra(t), alt
 
 
@@ -146,9 +139,9 @@ def textura_erva_fina(n=1024, metros=8.0, semente=19):
     m_px = n / metros
     mist = _pf(n, max(3, int(metros * 0.8)), semente, 4)
     g0 = _pf(n, max(2, int(metros / 2)), semente + 1, 4)
-    verde = np.array([0.38, 0.46, 0.22])
-    palha = np.array([0.70, 0.63, 0.40])
-    terra = np.array([0.46, 0.40, 0.30])
+    verde = np.array([0.42, 0.48, 0.26])
+    palha = np.array([0.64, 0.59, 0.40])
+    terra = np.array([0.52, 0.46, 0.34])  # 14 dez. 2026: verde, palha e terra mais próximos (era ruído forte)
     t = terra * (0.85 + 0.3 * g0)[..., None] * np.ones((n, n, 3))
     alt = np.zeros((n, n)) + 0.1 * g0
     for camada, (num, cmp_, frac_seco) in enumerate(((n * n // 9, (0.04, 0.08), 0.25), (n * n // 14, (0.06, 0.12), 0.6))):
@@ -156,7 +149,7 @@ def textura_erva_fina(n=1024, metros=8.0, semente=19):
         tem = idf >= 0
         p_seco = np.clip(frac_seco + (mist - 0.5) * 1.6, 0, 1)
         seco = r.random(num)[np.maximum(idf, 0)] < p_seco
-        tom = r.lognormal(0, 0.15, num)[np.maximum(idf, 0)] * (0.85 + 0.25 * al)
+        tom = r.lognormal(0, 0.09, num)[np.maximum(idf, 0)] * (0.85 + 0.25 * al)
         c = np.where(seco[..., None], palha, verde) * tom[..., None]
         t = np.where(tem[..., None], c, t)
         alt = np.where(tem, 0.4 + 0.3 * camada + 0.3 * al, alt)
@@ -164,20 +157,22 @@ def textura_erva_fina(n=1024, metros=8.0, semente=19):
 
 
 def textura_mato_fino(n=1024, metros=8.0, semente=11):
-    """Mato e silvado debaixo das copas: folhas pequenas escuras em montes de 0,3–0,8 m, com sombra entre eles.
-    Devolve (cor de média 1, altura)."""
+    """Mato e silvado: folhas pequenas escuras em montes de 0,3–0,8 m. Revisão de 14 dez. 2026: as folhas claras e as
+    sombras fortes entre montes faziam pintas claras de camuflado; agora o contraste fica em ±10 % e a sombra entre
+    montes é leve. Devolve (cor de média 1, altura)."""
     r = np.random.default_rng(semente)
     m_px = n / metros
     nm = int((metros / 0.45) ** 2)
     idm, dm, _ = _voronoi(n, r.uniform(0, n, (nm, 2)))
     raio_m = (0.22 + 0.16 * _pf(n, max(4, int(metros * 2)), semente + 1, 3)) * m_px
-    monte = ndi.gaussian_filter(np.clip(1 - dm / raio_m, 0, 1), 0.03 * m_px, mode="wrap")
+    monte = ndi.gaussian_filter(np.clip(1 - dm / raio_m, 0, 1), 0.05 * m_px, mode="wrap")
     ids, cs, luz = _seixos(n, int(n * n / 40), (0.012 * m_px, 0.025 * m_px), r, achatado=0.6)
-    tom = r.lognormal(0, 0.18, int(n * n / 40))[np.maximum(ids, 0)]
-    t = np.array([0.26, 0.33, 0.17]) * (0.55 + 0.6 * monte)[..., None]
-    t = np.where((ids >= 0)[..., None], t * (tom * (0.9 + 0.2 * luz))[..., None], t * 0.6)
-    t = t * ndi.gaussian_filter(r.lognormal(0, 0.10, nm)[idm], 0.08 * m_px, mode="wrap")[..., None]
-    alt = 0.7 * monte + 0.3 * cs
+    tom = r.lognormal(0, 0.08, int(n * n / 40))[np.maximum(ids, 0)]
+    g0 = _pf(n, max(2, int(metros / 2)), semente + 2, 4)
+    t = np.array([0.26, 0.33, 0.17]) * ((0.86 + 0.18 * monte) * (0.92 + 0.16 * g0))[..., None]
+    t = np.where((ids >= 0)[..., None], t * (tom * (0.96 + 0.08 * luz))[..., None], t * 0.88)
+    t = t * ndi.gaussian_filter(r.lognormal(0, 0.05, nm)[idm], 0.08 * m_px, mode="wrap")[..., None]
+    alt = 0.4 * monte + 0.2 * cs
     return _neutra(t), alt
 
 
@@ -251,6 +246,30 @@ def textura_granito_solo(n=1024, metros=6.0, semente=71, musgo=True):
         mg = np.clip(mg, 0, 0.75)
         t = t * (1 - mg[..., None]) + np.array([0.34, 0.36, 0.26])[None, None] * mg[..., None]
     alt = 0.6 * m2 + 0.35 * grao + 0.6 * m1 + 0.25 * (cr > 0.93) - 0.25 * (cr < 0.08) - 1.0 * fen
+    return _neutra(t), alt
+
+
+def textura_asfalto_fino(n=1024, metros=6.0, semente=83):
+    """Asfalto gasto (14 dez. 2026; antes era um cinzento liso): brita miúda clara e escura (3–8 mm) que dá o grão,
+    manchas largas de 1–4 m (±9 %; sem remendos retangulares, que repetidos fazem xadrez), e poucas fissuras finas escuras ramificadas.
+    Devolve (cor de média 1, altura)."""
+    r = np.random.default_rng(semente)
+    m_px = n / metros
+    g0 = _pf(n, max(2, int(metros / 2)), semente, 4)
+    g1 = _pf(n, max(4, int(metros * 2)), semente + 1, 3)
+    gr = _grao(n, r, 0.5)
+    t = np.ones((n, n)) * (0.91 + 0.18 * g0) * (0.95 + 0.10 * g1) * (1 + 0.06 * gr)
+    # brita: pintas de 3–8 mm, umas mais claras (granito) e outras mais escuras (betume)
+    nb = int(n * n / 90)
+    ids, cup, luz = _seixos(n, nb, (0.0015 * m_px + 0.6, 0.004 * m_px + 0.8), r, achatado=0.8)
+    tom = np.where(r.random(nb) < 0.6, r.uniform(1.12, 1.35, nb), r.uniform(0.70, 0.85, nb))[np.maximum(ids, 0)]
+    t = np.where(ids >= 0, t * tom, t)
+    # fissuras: cristas de ruído (|ruído − 0,5| pequeno) só em parte da imagem
+    f = _pf(n, max(4, int(metros * 1.2)), semente + 5, 3)
+    fis = np.clip(1 - np.abs(f - 0.5) / 0.004, 0, 1) * (_pf(n, 3, semente + 6, 2) > 0.68)
+    t = t * (1 - 0.35 * fis)
+    t = t[..., None] * np.array([1.0, 1.0, 1.02])
+    alt = 0.4 * g0 + 0.25 * gr + 0.5 * (ids >= 0) * cup - 0.8 * fis
     return _neutra(t), alt
 
 
@@ -427,9 +446,9 @@ def textura_guia(n=512, metros=3.6, semente=47):
 # classe -> (função, metros por repetição, px da cor, px do mapa de normais, força do relevo, força da normal no material).
 # Os px são o que cabe no GLB (Melgaço 0.7: c. +1,3 MB em todo o chão); a paleta pode pedir mais ("px", "px_normal").
 TEXTURAS = {
-    "relva": (textura_relva_fina, 8.0, 1024, 512, 3.0, 0.8),
-    "erva": (textura_erva_fina, 8.0, 512, 512, 3.0, 0.8),
-    "mato": (textura_mato_fino, 8.0, 512, 256, 3.0, 0.8),
+    "relva": (textura_relva_fina, 8.0, 1024, 512, 1.2, 0.5),
+    "erva": (textura_erva_fina, 8.0, 512, 512, 2.0, 0.6),
+    "mato": (textura_mato_fino, 8.0, 512, 256, 1.5, 0.5),
     "terra": (textura_terra_fina, 6.0, 512, 512, 4.0, 0.8),
     "saibro": (textura_saibro_fino, 6.0, 512, 512, 4.0, 0.7),
     "rocha": (textura_granito_solo, 6.0, 512, 512, 5.0, 1.0),
@@ -440,6 +459,8 @@ TEXTURAS = {
     # dez. 2026 (Melgaço 0.8): lajes retangulares dos passeios e largos, e as guias ao longo das casas
     "lajes_retas": (textura_lajes_retas, 3.6, 1024, 512, 4.0, 0.9),
     "guia": (textura_guia, 3.6, 512, 512, 4.0, 0.9),
+    # 14 dez. 2026: asfalto com grão (antes só o cinzento quase liso do kit.chao_blender)
+    "asfalto": (textura_asfalto_fino, 6.0, 1024, 512, 2.0, 0.6),
 }
 
 # cores de partida (sRGB); a maqueta muda-as pela PALETA medida nas fotografias do sítio
@@ -558,3 +579,71 @@ def relevo_rocha(xs, ys, Z, rocha, exagero=1.4, rugosidade=0.10, orla=0.8, sigma
     bossa = (fbm(X, Y, 1.6, semente) - 0.35) * 2 * rugosidade
     Zn = Z + w * ((exagero - 1) * res + np.clip(bossa, -0.3 * rugosidade, rugosidade))
     return Zn, pontos_densos(xs, ys, rocha)
+
+
+# ---------------------------------------------------------------- lancis
+
+def linhas_lancil(classes, pares, dentro=None, minimo=1.0):
+    """Fronteiras onde leva lancil: para cada par (a, b) de classes (ex. ("asfalto", "calcada")), as linhas de
+    kit.chao.lancis, cortadas por `dentro` (o disco um pouco recolhido) e unidas. Devolve [LineString]."""
+    lin = []
+    for a, b in pares:
+        for li in _chao.lancis(classes, a, b):
+            g = li.intersection(dentro) if dentro is not None else li
+            lin += [p for p in shapely.get_parts(g) if p.geom_type == "LineString"]
+    if not lin:
+        return []
+    return [g for g in shapely.get_parts(shapely.line_merge(shapely.union_all(lin))) if g.length >= minimo]
+
+
+def lancis(linhas, xs, ys, Z, pai=None, nome="Lancis", material="lancil", cor=(0.64, 0.62, 0.57), largura=0.15,
+           altura=0.10, elemento="caminhos"):
+    """Lancis em volume (14 dez. 2026, generaliza o da Porta de Baixo de Melgaço 0.8): tiras contínuas de `largura` m,
+    `altura` m acima do chão do MDT (Z na grelha xs, ys), com as duas faces de lado até 0,1 m abaixo do chão. Material
+    `material` (cor de granito por omissão), UV ao longo do lancil. Devolve o objeto (ou None) e o comprimento total."""
+    import bpy
+    from scipy.interpolate import RegularGridInterpolator
+    from .materiais import MATS, material as _material
+    if material not in MATS:
+        _material(material, cor, 0.85)
+    zi = RegularGridInterpolator((ys, xs), Z, bounds_error=False, fill_value=None)
+    V, Fs, UV = [], [], []
+    total = 0.0
+    for li in linhas:
+        co = shapely.get_coordinates(shapely.segmentize(li.simplify(0.08), 0.6))
+        if len(co) < 2:
+            continue
+        t = np.array([co[min(i + 1, len(co) - 1)] - co[max(i - 1, 0)] for i in range(len(co))])
+        t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-9
+        nrm = np.stack([-t[:, 1], t[:, 0]], 1)
+        e, d = co - nrm * largura / 2, co + nrm * largura / 2
+        ze = zi(np.stack([e[:, 1], e[:, 0]], 1))
+        zd = zi(np.stack([d[:, 1], d[:, 0]], 1))
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(co, axis=0), axis=1))])
+        for i in range(len(co) - 1):
+            quads = [
+                ([*e[i], ze[i] + altura], [*e[i + 1], ze[i + 1] + altura], [*d[i + 1], zd[i + 1] + altura], [*d[i], zd[i] + altura]),
+                ([*e[i], ze[i] - 0.1], [*e[i + 1], ze[i + 1] - 0.1], [*e[i + 1], ze[i + 1] + altura], [*e[i], ze[i] + altura]),
+                ([*d[i + 1], zd[i + 1] - 0.1], [*d[i], zd[i] - 0.1], [*d[i], zd[i] + altura], [*d[i + 1], zd[i + 1] + altura]),
+            ]
+            for q in quads:
+                k = len(V)
+                V += q
+                Fs.append((k, k + 1, k + 2, k + 3))
+                UV += [(s[i], 0), (s[i + 1], 0), (s[i + 1], 0.25), (s[i], 0.25)]
+        total += li.length
+    if not Fs:
+        return None, 0.0
+    me = bpy.data.meshes.new(nome)
+    me.from_pydata([tuple(map(float, v)) for v in V], [], Fs)
+    uv = me.uv_layers.new(name="UVMap")
+    for f in me.polygons:
+        for li_, vi in zip(f.loop_indices, f.vertices):
+            uv.data[li_].uv = UV[vi]
+    me.materials.append(MATS[material])
+    ob = bpy.data.objects.new(nome, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.parent = pai
+    if elemento:
+        ob["elemento"] = elemento
+    return ob, round(float(total), 1)

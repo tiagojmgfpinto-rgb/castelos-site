@@ -29,42 +29,43 @@
  "terreno_picos_tirados": 139,
  "calcada_largo_porta_vila_m2": 492.4,
  "erva_para_mato_m2": 5334.3,
+ "lancis_m": 48.0,
  "chao": {
   "asfalto": {
-   "area_m2": 6511.7,
-   "triangulos": 16861
+   "area_m2": 6512.3,
+   "triangulos": 16930
   },
   "calcada": {
-   "area_m2": 2819.2,
-   "triangulos": 6459
+   "area_m2": 2819.5,
+   "triangulos": 6445
   },
   "lajeado": {
    "area_m2": 337.5,
-   "triangulos": 760
+   "triangulos": 767
   },
   "saibro": {
-   "area_m2": 1351.7,
-   "triangulos": 3879
+   "area_m2": 1348.8,
+   "triangulos": 3975
   },
   "terra": {
-   "area_m2": 701.7,
-   "triangulos": 2749
+   "area_m2": 703.2,
+   "triangulos": 2821
   },
   "rocha": {
-   "area_m2": 1608.8,
-   "triangulos": 3812
+   "area_m2": 1607.2,
+   "triangulos": 3856
   },
   "relva": {
-   "area_m2": 4550.5,
-   "triangulos": 11137
+   "area_m2": 4549.4,
+   "triangulos": 11171
   },
   "erva": {
-   "area_m2": 18869.7,
-   "triangulos": 46069
+   "area_m2": 18879.3,
+   "triangulos": 46458
   },
   "mato": {
-   "area_m2": 33931.7,
-   "triangulos": 75022
+   "area_m2": 33923.3,
+   "triangulos": 75284
   }
  },
  "pano_norte": {
@@ -285,7 +286,7 @@
  "ciprestes": 3,
  "vegetacao": {
   "arvores": 574,
-  "encolhidas": 17,
+  "encolhidas": 18,
   "retiradas": 65
  },
  "sujidade_faces": 72125,
