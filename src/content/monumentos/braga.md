@@ -18,7 +18,7 @@ classificacao:
 altitude: 191
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-12-08T23:50:00Z"
+adicionado: "2026-12-14T08:00:00Z"
 prioritario: false
 
 subtitulo: "Torre de menagem de D. Dinis, o que resta do castelo de Braga"

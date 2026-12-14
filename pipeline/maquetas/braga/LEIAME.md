@@ -1,6 +1,6 @@
 # Maqueta 3D da Torre de Menagem de Braga (estado atual)
 
-Versão 0.8, **provisória** (refeita com o sistema de maquetas a 7 dez. 2026, nota 9,0; a 8 dez., volta 3: torre sineira da Lapa sobre o torreão do castelo e telha de canudo com relevo no telhado da menagem, nota 9,0. Condições, voltas e revisões em `/mnt/project-files/refs/braga/`). Só a torre, com o largo à volta e as casas vizinhas em volumes simples (quadrado de 44 m). Gerada por código, à escala 1:1 e georreferenciada: origem no centro da torre (41,551322, −8,423892), x para este e y para norte em PT-TM06, cotas = altitudes.
+Versão 0.9, **provisória** (a 14 dez., voltas 4 e 5: texturas do solo, telha e árvores do kit, cubos com musgo mais escuros, nota 9,0; refeita com o sistema de maquetas a 7 dez. 2026, nota 9,0; a 8 dez., volta 3: torre sineira da Lapa sobre o torreão do castelo e telha de canudo com relevo no telhado da menagem, nota 9,0. Condições, voltas e revisões em `/mnt/project-files/refs/braga/`). Só a torre, com o largo à volta e as casas vizinhas em volumes simples (quadrado de 44 m). Gerada por código, à escala 1:1 e georreferenciada: origem no centro da torre (41,551322, −8,423892), x para este e y para norte em PT-TM06, cotas = altitudes.
 
 ## Como reconstruir
 

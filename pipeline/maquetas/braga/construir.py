@@ -37,6 +37,8 @@ from kit.cena import uv_mundo  # noqa: E402
 from kit.materiais import MATS, malha_rapida, material  # noqa: E402
 from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
 from kit.silhares import textura_silhares  # noqa: E402
+from kit import solo, arvores as kit_arvores  # noqa: E402  (volta 4: chão fino e folhagem do kit, dez. 2026)
+from kit.telhas import textura_telha_canudo  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
@@ -329,56 +331,8 @@ def fbm_ciclico(n, g0, semente, oit=4):
     return s / tot
 
 
-def textura_telha(cor, n=1024, canais=7, fiadas=8, semente=11, liquen=0.10, sujidade=0.35, escura=0.04,
-                  liquen_cor=(0.70, 0.68, 0.58)):
-    """Telha de canudo para 3 m por imagem (uv_telha: u ao longo do beirado, v a subir a pendente). Em cada passo
-    (3/canais m) um cobertor convexo (centrado em u' = 0) e um canal côncavo (em u' = 0,5), fiadas de 3/fiadas m
-    desencontradas por coluna; cada telha com o seu tom, sombra no encontro do cobertor com o canal e debaixo do bico
-    da telha de cima, terra nos canais e líquen em manchas. Devolve (cor, altura); a média da cor fica na cor dada."""
-    rr = np.random.default_rng(semente)
-    yy, xx = np.mgrid[0:n, 0:n] / n
-    uu = xx * canais
-    # cobertores: coluna k centrada em u = k; canais: coluna k centrada em u = k + 0,5
-    kc = np.round(uu).astype(int) % canais
-    kk = np.floor(uu).astype(int) % canais
-    xc = uu - np.round(uu)  # -0,5..0,5 em torno do eixo do cobertor
-    desl_c, desl_k = rr.uniform(0, 1, canais), rr.uniform(0, 1, canais)
-    larg = 0.29
-    em_cob = np.abs(xc) < larg
-    col = np.where(em_cob, kc, kk + canais)
-    vv = yy * fiadas + np.where(em_cob, desl_c[kc], desl_k[kk])
-    fil = np.floor(vv).astype(int) % fiadas
-    vp = vv - np.floor(vv)  # 0 no bico (em baixo), 1 debaixo da telha de cima
-    jit = rr.uniform(-0.03, 0.03, (2 * canais, fiadas))[col, fil]
-    lg = larg * (1.0 - 0.10 * vp)  # o cobertor estreita para cima
-    x = np.clip((xc + jit) / lg, -1, 1)
-    em_cob = np.abs(xc + jit) < lg
-    xk = np.clip((np.abs(xc) - larg) / (0.5 - larg), 0, 1)  # 0 na borda do cobertor, 1 no fundo do canal
-    nz = np.sqrt(np.clip(1 - x * x, 0, 1))
-    alt = np.where(em_cob, 0.35 + 0.55 * nz, 0.30 - 0.20 * np.sin(np.pi / 2 * xk)) + 0.12 * vp
-    luz_cob = 0.80 + 0.30 * nz - 0.16 * x - 0.35 * np.clip((np.abs(x) - 0.82) / 0.18, 0, 1)
-    luz_can = 0.68 + 0.10 * xk - 0.25 * np.clip(1 - xk / 0.25, 0, 1)
-    luz = np.where(em_cob, luz_cob, luz_can)
-    sombra = 1 - np.where(em_cob, 0.35, 0.25) * np.clip((vp - 0.84) / 0.16, 0, 1) ** 1.4
-    bico = 1 + 0.12 * np.clip(1 - vp / 0.06, 0, 1) * em_cob
-    # tom de cada telha: sobretudo claro/escuro, pouca mudança de matiz; algumas mais escuras (trocadas)
-    val = np.exp(rr.normal(0, 0.10, (2 * canais, fiadas)))
-    mat = 1 + rr.normal(0, 0.025, (2 * canais, fiadas, 3))
-    val[rr.random((2 * canais, fiadas)) < escura] *= 0.72
-    f = (val[col, fil] * luz * sombra * bico)[..., None] * mat[col, fil]
-    g1 = fbm_ciclico(n, 8, semente + 1)
-    g2 = fbm_ciclico(n, 32, semente + 2)
-    suj = np.clip((g1 - 0.42) / 0.25, 0, 1) * sujidade * np.where(em_cob, 0.5, 1.0)
-    f = f * (1 - suj[..., None] * np.array([0.42, 0.40, 0.38]))
-    g3 = fbm_ciclico(n, 64, semente + 3)
-    lq = np.clip((g3 * (0.7 + 0.6 * g2) - (1 - liquen) * 0.95) / 0.06, 0, 1) * np.where(em_cob, 1.0, 0.5)
-    tex = np.array(cor)[None, None] * f
-    tex = tex * (1 - 0.55 * lq[..., None]) + np.array(liquen_cor)[None, None] * 0.55 * lq[..., None]
-    grao = fbm_ciclico(n, 256, semente + 4, oit=2)
-    tex = tex * (0.95 + 0.10 * grao)[..., None]
-    tex = tex * (np.array(cor) / tex.reshape(-1, 3).mean(0))[None, None]
-    return np.clip(tex, 0, 1), alt + 0.02 * grao
-
+# volta 4: a textura_telha local (cópia da de Guimarães) passou a ser a do kit (kit.telhas.textura_telha_canudo, igual)
+textura_telha = textura_telha_canudo
 
 
 # ---------------------------------------------------------------- cena
@@ -512,6 +466,8 @@ material("lapa_vermelho", (0.36, 0.10, 0.08), 0.85)   # vermelho escuro e baço 
 # cume e espigões com telhas de cumeeira em meia cana (cumeeira() de Guimarães), de outro tom.
 TEL_P = 0.20            # passo dos canudos (M08: 0,18-0,22 m)
 TEL_H = (0.012, 0.060)  # altura da casca acima da água: canal e cobertor (G25: relevo até 0,06 m)
+BEIR_D = 0.20           # volta 4 (L15): a fiada de baixo do beirado duplo fica à vista 0,20 m
+BEIR_F = 0.40           # e com a onda a 40 % (a fiada de cima, com o bico, fica 1 a 3,5 cm mais alta)
 COR_TELHA = (0.96, 0.635, 0.56)   # volta 3: medido #aa8b80 na V17 com (0.80, 0.585, 0.53); alvo #bd9285
 COR_CUME = (0.72, 0.50, 0.44)
 TEX_TEL, ALT_TEL = textura_telha(COR_TELHA, n=1024, canais=15, fiadas=7, semente=17, liquen=0.04, sujidade=0.30)  # líquen 0,04: menos telhas brancas (L15)
@@ -563,21 +519,43 @@ def telhas(ri, rv, z0, z1):
             p = W(*(a2 + e * s + ni * r))
             return np.array([p[0], p[1], z0 + r * tg]) + N * hh
 
+        def tira(i, r0a, r0b, r1a, r1b, fh):
+            """Faixa da casca entre r0 e r1 (por extremo do troço i), com a onda a fh × h."""
+            sa, sb = ss[i], ss[i + 1]
+            pa0, pb0 = Q(sa, r0a, h[i] * fh), Q(sb, r0b, h[i + 1] * fh)
+            pa1, pb1 = Q(sa, r1a, h[i] * fh), Q(sb, r1b, h[i + 1] * fh)
+            ua, ub = sa / 3.0, sb / 3.0
+            v0a, v0b, v1a, v1b = r0a / cs / 3.0, r0b / cs / 3.0, r1a / cs / 3.0, r1b / cs / 3.0
+            na, nb = nv[i], nv[i + 1]
+            da, db = r1a - r0a, r1b - r0b
+            if da < 1e-6 and db < 1e-6:
+                return
+            if da < 1e-6:
+                add([pa0, pb0, pb1], [(ua, v0a), (ub, v0b), (ub, v1b)], 0, [na, nb, nb])
+            elif db < 1e-6:
+                add([pa0, pb0, pa1], [(ua, v0a), (ub, v0b), (ua, v1a)], 0, [na, nb, na])
+            else:
+                add([pa0, pb0, pb1, pa1], [(ua, v0a), (ub, v0b), (ub, v1b), (ua, v1a)], 0, [na, nb, nb, na])
+
+        # volta 4 (L15, revisão 3 n.º 2): beirado de telha dupla. A primeira fiada (a de baixo) fica à vista nos primeiros
+        # BEIR_D m, rebaixada (onda a 55 %); a segunda fiada começa BEIR_D m acima, com o seu bico (rebordo) à frente. O beiral
+        # encosta ao parapeito, por isso a fiada dupla sobe a pendente em vez de sair para fora; o relevo não passa de 0,06 m (G25).
         for i in range(ns):
             sa, sb = ss[i], ss[i + 1]
-            pa0, pb0 = Q(sa, 0, h[i]), Q(sb, 0, h[i + 1])
-            pa1, pb1 = Q(sa, rm[i], h[i]), Q(sb, rm[i + 1], h[i + 1])
+            ra, rb = min(BEIR_D, rm[i]), min(BEIR_D, rm[i + 1])
+            tira(i, 0.0, 0.0, ra, rb, BEIR_F)
+            tira(i, ra, rb, rm[i], rm[i + 1], 1.0)
             ua, ub = sa / 3.0, sb / 3.0
-            va, vb = rm[i] / cs / 3.0, rm[i + 1] / cs / 3.0
-            na, nb = nv[i], nv[i + 1]
-            if rm[i] < 1e-6:
-                add([pa0, pb0, pb1], [(ua, 0), (ub, 0), (ub, vb)], 0, [na, nb, nb])
-            elif rm[i + 1] < 1e-6:
-                add([pa0, pb0, pa1], [(ua, 0), (ub, 0), (ua, va)], 0, [na, nb, na])
-            else:
-                add([pa0, pb0, pb1, pa1], [(ua, 0), (ub, 0), (ub, vb), (ua, va)], 0, [na, nb, nb, na])
-            # rebordo do beirado: a onda vista de frente, até 4 cm abaixo da água
-            add([pa0 - N * (h[i] + 0.04), pb0 - N * (h[i + 1] + 0.04), pb0, pa0], [(ua, -0.02), (ub, -0.02), (ub, 0), (ua, 0)], 0)
+            pa0, pb0 = Q(sa, 0, h[i] * BEIR_F), Q(sb, 0, h[i + 1] * BEIR_F)
+            # rebordo da fiada de baixo: a onda vista de frente, até 4 cm abaixo da água
+            add([pa0 - N * (h[i] * BEIR_F + 0.04), pb0 - N * (h[i + 1] * BEIR_F + 0.04), pb0, pa0],
+                [(ua, -0.02), (ub, -0.02), (ub, 0), (ua, 0)], 0)
+            # bico da fiada de cima, de pé sobre a de baixo (só onde a faixa de baixo tem a largura toda)
+            if ra >= BEIR_D - 1e-6 and rb >= BEIR_D - 1e-6:
+                qa0, qb0 = Q(sa, BEIR_D, h[i] * BEIR_F), Q(sb, BEIR_D, h[i + 1] * BEIR_F)
+                qa1, qb1 = Q(sa, BEIR_D, h[i]), Q(sb, BEIR_D, h[i + 1])
+                vq = BEIR_D / cs / 3.0
+                add([qa0, qb0, qb1, qa1], [(ua, vq - 0.015), (ub, vq - 0.015), (ub, vq), (ua, vq)], 0)
 
     def cume(a, b, r=0.15):
         a, b = np.asarray(a, float), np.asarray(b, float)
@@ -1495,12 +1473,12 @@ TAMPAS = [(-6.0, 24.5, 0.90, 0.65, False), (-15.5, 27.0, 0.90, 0.65, False), (-2
 TEXC = 6.0  # metros por imagem nas texturas do chão (1024 px: 5,9 mm por píxel; com 2048 px o GLB passava dos 6 MB)
 PALETA_CHAO = {
     "lajeado": {"cor": (1, 1, 1), "metros": TEXC},   # M03 #828283 (fotos 24 e 05)
-    "calcada": {"cor": (1, 1, 1), "metros": TEXC},   # cubos claros da praça a norte (foto 25)
-    "musgo": {"cor": (1, 1, 1), "metros": TEXC},     # M04 #6b7061 (fotos 24 e 25)
+    "calcada": {"cor": (1, 1, 1), "metros": 3.0},    # cubos claros da praça a norte (foto 25); volta 4: 3 m por imagem
+    "musgo": {"cor": (1, 1, 1), "metros": 4.0},      # M04 #6b7061 (fotos 24 e 25); volta 4: 4 m por imagem
 }
 COR_LAJE = (0.55, 0.555, 0.57)    # afinadas na vitrina (cores medidas: autoexame)
 COR_CUBO_CLARO = (0.80, 0.80, 0.78)
-COR_CUBO_MUSGO = (0.72, 0.74, 0.69)  # volta 2: mais claro, para compensar as juntas mais largas (M04)
+COR_CUBO_MUSGO = (0.56, 0.59, 0.51)  # volta 5 (revisão 4, V10): c. 20 de luminosidade abaixo da volta 4 (0,68/0,70/0,65), M04
 COR_MUSGO = (0.33, 0.44, 0.21)    # volta 2 (G16): musgo mais verde e saturado (foto 24), afinado na vitrina (M04)
 
 
@@ -1592,32 +1570,42 @@ def textura_chao(tipo, n=1024, metros=TEXC):
         manchas = _fbm_p(n, 13, base=int(metros * 3))
         t = t * (1 - 0.10 * np.clip((manchas - 0.6) * 4, 0, 1))[..., None]
         erva = (_fbm_p(n, 14, base=int(metros * 4)) > 0.62) & junta
-        t = np.where(junta[..., None], base * 0.45, t)
+        t = t * (1 - 0.16 * np.exp(-dist / 0.03))[..., None]          # volta 4: arestas gastas e sujas (como o kit.solo)
+        t = np.where(junta[..., None], base * 0.40, t)
+        musgo_j = (_fbm_p(n, 17, base=int(metros * 2)) > 0.50) & (dist < 0.02) & ~junta   # musgo a orlar as juntas (foto 24)
+        t = np.where(musgo_j[..., None], t * 0.6 + np.array(COR_MUSGO) * 0.4, t)
         t = np.where(erva[..., None], np.array(COR_MUSGO) * 1.1, t)
-        rel = np.clip(dist / 0.02, 0, 1) * (~junta)
+        rel = np.sqrt(np.clip(dist / 0.03, 0, 1)) * (~junta) - 0.3 * junta
     elif tipo == "musgo":
-        cel, dist, k = _fiadas(n, metros, (0.085, 0.105), (0.08, 0.12), 22, jitter=0.006)
-        tom = np.exp(r.normal(0, 0.10, k))[cel]
-        # volta 2 (G16): juntas mais largas (1,4 cm) e escuras, para os cubos se lerem também em ângulo rasante, e musgo mais
-        # contínuo (cobre mais e com mais força)
-        junta = dist < 0.014
+        # volta 4 (pedido do Tiago de 9 dez. 2026): os cubos são os da calçada do kit (kit.solo.textura_calcada_fiadas: cubos
+        # de granito irregulares, fiadas onduladas, cada cubo com o seu tom, topo abaulado e arestas gastas), a 4 m por imagem
+        # (24 px por cubo de 9,5 cm, antes 15), e por cima o musgo de Braga: verde nas juntas e em manchas (fotos 24, 25)
+        tk, ak = solo.textura_calcada_fiadas(n=n, metros=metros, lado=0.095, semente=31)
+        # juntas de musgo largas (c. 2,3 cm: a areia do kit, 1,2 cm, e as arestas gastas), como na volta 2: com juntas finas
+        # os cubos esborratavam-se ao longe (mipmaps) e o campo lia-se cinzento liso (V10)
+        junta = ak < 0.62
         base = np.array(COR_CUBO_MUSGO)
-        t = base * (tom * (0.88 + 0.2 * grao) * (0.92 + 0.16 * larga))[..., None]
+        t = tk * base * (0.94 + 0.12 * larga)[..., None]
         musgo = _fbm_p(n, 15, base=int(metros * 2))
         cob = np.clip((musgo - 0.45) * 2.5, 0, 1)[..., None]           # manchas de musgo por cima dos cubos
-        t = t * (1 - 0.30 * cob) + np.array(COR_MUSGO) * 0.30 * cob
-        t = np.where(junta[..., None], np.array(COR_MUSGO) * (0.62 + 0.35 * grao)[..., None], t)
-        rel = np.clip(dist / 0.015, 0, 1) * (~junta)
+        cob = np.clip((musgo - 0.38) * 2.2, 0, 1)[..., None]           # volta 5: mais musgo (verde da 0.8, foto 24)
+        t = t * (1 - 0.45 * cob) + np.array(COR_MUSGO) * 0.45 * cob
+        borda = (ak < 0.35) & ~junta                                     # o musgo sobe um pouco às arestas dos cubos
+        t = np.where((borda & (musgo > 0.40))[..., None], t * 0.55 + np.array(COR_MUSGO) * 0.45, t)
+        t = np.where(junta[..., None], np.array(COR_MUSGO) * (0.45 + 0.30 * grao)[..., None], t)  # volta 5: junta escura
+        rel = np.clip(ak, -0.4, 1.2)
+        return np.clip(t, 0, 1), ndi.gaussian_filter(rel, 0.6, mode="wrap")
     else:
-        cel, dist, k = _fiadas(n, metros, (0.06, 0.085), (0.055, 0.10), 23, jitter=0.010)
-        tom = np.exp(r.normal(0, 0.06, k))[cel]
-        junta = dist < 0.006
+        # volta 4: cubos claros e pequenos da praça a norte (foto 25 em primeiro plano) com a calçada do kit
+        tk, ak = solo.textura_calcada_fiadas(n=n, metros=metros, lado=0.075, semente=33)
+        junta = ak < -0.15
         base = np.array(COR_CUBO_CLARO)
-        t = base * (tom * (0.92 + 0.14 * grao) * (0.95 + 0.10 * larga))[..., None]
-        musgo = (_fbm_p(n, 16, base=int(metros * 3)) > 0.66) & junta
-        t = np.where(junta[..., None], base * 0.58, t)
+        t = tk * base * (0.95 + 0.10 * larga)[..., None]
+        musgo = (_fbm_p(n, 16, base=int(metros * 3)) > 0.52) & junta   # volta 5 (V04): c. 15 % das juntas com erva (antes 0,66)
+        t = np.where(junta[..., None], base * 0.50, t)
         t = np.where(musgo[..., None], np.array(COR_MUSGO) * 1.4, t)
-        rel = np.clip(dist / 0.012, 0, 1) * (~junta)
+        rel = np.clip(ak, -0.4, 1.2)
+        return np.clip(t, 0, 1), ndi.gaussian_filter(rel, 0.6, mode="wrap")
     return np.clip(t, 0, 1), ndi.gaussian_filter(rel.astype(float), 0.8, mode="wrap")
 
 
@@ -1626,9 +1614,12 @@ def materiais_chao():
         chave = f"chao_{nome}"
         if chave in MATS:
             continue
-        t, a_ = textura_chao(nome)
-        _material(chave, (1, 1, 1), 0.95, imagem(chave, t), vcor=True, normal=imagem(f"{chave}_n", normais(_meia(a_), TEXC * 0.6)), forca=0.7)
-        MATS[chave]["metros"] = TEXC
+        mt = PALETA_CHAO[nome]["metros"]
+        t, a_ = textura_chao(nome, metros=mt)
+        # volta 4: relevo dos cubos mais forte (0,9, como no kit.solo), para as juntas se lerem de lado
+        forca, rel = (0.7, mt * 0.6) if nome == "lajeado" else (0.9, 4.0)
+        _material(chave, (1, 1, 1), 0.95, imagem(chave, t), vcor=True, normal=imagem(f"{chave}_n", normais(_meia(a_), rel)), forca=forca)
+        MATS[chave]["metros"] = mt
     if "ferro_tampa" not in MATS:
         _material("ferro_tampa", (0.30, 0.30, 0.31), 0.6)
         _material("ferro_ferrugem", (0.22, 0.18, 0.15), 0.7)
@@ -1739,9 +1730,9 @@ def construir_terreno(casas):
     materiais_chao()
     pecas = chao.malhas(classes, xs, Z, raio=RAIO)
     obs = chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
-    for o in obs.values():
+    for nome_, o in obs.items():
         o["elemento"] = "caminhos"
-        uv_chao(o)
+        uv_chao(o, PALETA_CHAO.get(nome_, {}).get("metros", TEXC))
     MEDIDAS["chao"] = {n: {"area_m2": round(float(g.area), 1)} for n, g in classes.items()}
     lancis(classes, Z, xs, casas)
     tampas(Z, xs)
@@ -1849,55 +1840,96 @@ def dist_torre(xy):
     return np.hypot(du, dv)
 
 
-def _ramo(V, Fc, C, a, b, r0, r1, cor, k=7):
+def _ramo(V, Fc, C, a, b, r0, r1, cor, k=7, U=None, v0=0.0, ru=None):
+    """Troço de ramo (tronco de cone). Com U (volta 4), vértices da costura duplicados e UV da casca: u à volta (c. 0,45 m
+    por imagem), v ao longo do ramo a partir de v0 (1,5 m por imagem); devolve o v do fim."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     ax = unit(b - a)
     p1 = unit(np.cross(ax, [0, 0, 1]) if abs(ax[2]) < 0.99 else np.array([1.0, 0, 0]))
     p2 = np.cross(ax, p1)
     i0 = len(V)
-    for j in range(k):
+    kk = k + 1 if U is not None else k
+    v1 = v0 + float(np.linalg.norm(b - a)) / CASCA_M[1]
+    if ru is None:  # repetições à volta: as mesmas em todos os troços de uma curva (os vértices das juntas coincidem)
+        ru = max(1, round(2 * math.pi * max(r0, 0.05) / CASCA_M[0]))
+    for j in range(kk):
         ang = 2 * math.pi * j / k
         o = p1 * math.cos(ang) + p2 * math.sin(ang)
         V.append(tuple(a + o * r0))
         V.append(tuple(b + o * r1))
+        if U is not None:
+            U.append((ru * j / k, v0))
+            U.append((ru * j / k, v1))
     for j in range(k):
-        jj = (j + 1) % k
+        jj = j + 1 if U is not None else (j + 1) % k
         Fc.append([i0 + 2 * j, i0 + 2 * jj, i0 + 2 * jj + 1, i0 + 2 * j + 1])
     Fc.append([i0 + 2 * j + 1 for j in range(k)])  # tampa de cima
-    C.extend([cor] * (2 * k))
+    C.extend([cor] * (2 * kk))
+    return v1
 
 
-def _curva(V, Fc, C, a, b, ctrl, r0, r1, cor, n=4, k=7):
+def _curva(V, Fc, C, a, b, ctrl, r0, r1, cor, n=4, k=7, U=None, v0=0.0):
     """Ramo curvo (volta 2, G14): curva de Bézier quadrática de a a b com o ponto de controlo ctrl, em n troços."""
     a, b, ctrl = (np.asarray(x, float) for x in (a, b, ctrl))
     ts = np.linspace(0, 1, n + 1)
     pts = [(1 - t) ** 2 * a + 2 * (1 - t) * t * ctrl + t ** 2 * b for t in ts]
+    ru = max(1, round(2 * math.pi * max(r0, 0.05) / CASCA_M[0]))
     for i in range(n):
-        _ramo(V, Fc, C, pts[i], pts[i + 1], r0 + (r1 - r0) * ts[i], r0 + (r1 - r0) * ts[i + 1], cor, k=k)
+        v0 = _ramo(V, Fc, C, pts[i], pts[i + 1], r0 + (r1 - r0) * ts[i], r0 + (r1 - r0) * ts[i + 1], cor, k=k, U=U, v0=v0, ru=ru)
+    return v0
 
 
-def textura_folhagem(n=1024):
-    """Folhagem da tília (RGBA): tufos de folhas em verde de verão com claros e escuros e recortes (alpha) entre tufos."""
-    r = np.random.default_rng(77)
-    yy, xx = np.mgrid[0:n, 0:n // 2]
-    g1 = fbm(xx * 2.0, yy * 1.0, n / 28, 5)
-    g2 = fbm(xx * 2.0, yy * 1.0, n / 90, 9)
-    folha = (0.55 * g1 + 0.45 * g2)
-    alfa = folha > 0.50   # volta 2 (G14): copa mais densa, como no ref.glb e nas fotos de verão (até à volta 1, > 0,59: esqueleto)
-    base = np.array([0.27, 0.36, 0.16])
-    t = base * (0.70 + 0.55 * g2)[..., None] * (0.85 + 0.3 * g1)[..., None]
-    t = np.where((r.random(t.shape[:2]) > 0.96)[..., None], t * 1.25, t)
-    return np.clip(np.concatenate([t, alfa[..., None].astype(float)], 2), 0, 1)
+# Casca da tília (volta 4, pedido do Tiago de 9 dez. 2026): até aqui o tronco e os braços eram só cor por vértice, lisos. Agora
+# têm uma textura de casca (fissuras verticais estreitas e cristas achatadas, como a casca velha da tília, e manchas de líquen),
+# de média 1, multiplicada pela cor por vértice (musgo verde-escuro no tronco e nos braços grossos, casca nos ramos: foto 25).
+CASCA_M = (0.45, 1.5)   # metros por imagem: à volta e ao longo do ramo
+CASCA_MEDIA = 0.70
+
+
+def textura_casca(n=512):
+    r = np.random.default_rng(83)
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    # cristas: ruído esticado ao longo do ramo (eixo v = linhas da imagem), com fissuras onde ele cai
+    g = _fbm_p(n, 84, base=3, oit=4)
+    est = ndi.gaussian_filter(_fbm_p(n, 85, base=14, oit=3), (n / 30, 0.8), mode="wrap")  # esticado ao longo de v
+    est = (est - est.min()) / (est.max() - est.min())
+    fiss = np.clip((0.42 - est) / 0.12, 0, 1)
+    liquen = np.clip((_fbm_p(n, 86, base=5) - 0.62) * 5, 0, 1)
+    t = np.ones((n, n, 3)) * (0.92 + 0.22 * g)[..., None] * (1 - 0.55 * fiss)[..., None]
+    t = t * (1 - 0.5 * liquen[..., None]) + np.array([1.35, 1.40, 1.15]) * 0.5 * liquen[..., None]
+    t = t * (CASCA_MEDIA / t.reshape(-1, 3).mean(0))   # média CASCA_MEDIA (a cor por vértice divide-se por ela)
+    alt = 1 - fiss + 0.15 * g
+    return np.clip(t, 0, 1), alt
+
+
+COR_TILIA = (0.27, 0.36, 0.16)   # verde de verão da tília (média da textura de folhagem até à volta 3)
+
+
+TILIA_DENS = 0.38   # volta 5: 0,38 (era 0,32: copa compacta, revisão 4). Vazios da folhagem (o kit usa 0,46; com a casca dupla da copa via-se o céu em pintas brancas)
 
 
 def material_copa():
-    mt = bpy.data.materials.new("arvore_copa")
+    """Volta 4: a folhagem da tília passa a ser a do kit (kit.arvores.textura_folhagem: folhas de 4-8 cm em tufos de 20-40 cm,
+    cada folha com o seu tom e mais clara de um lado, folhas de trás escuras e vazios entre tufos), c. 2 m por imagem, com menos
+    vazios (TILIA_DENS). Até à volta 3 era um ruído fractal recortado a 3 x 2 repetições na copa inteira (c. 12 m por imagem:
+    manchas, não folhas). Os nós são os do kit.arvores.material_folhagem; o nome é o do kit, para a árvore pequena do LiDAR
+    (kit.arvores.plantar) usar o mesmo material."""
+    nome = "arvore_copa_folhosa"
+    if nome in MATS:
+        return MATS[nome]
+    mt = bpy.data.materials.new(nome)
     mt.use_nodes = True
     nt = mt.node_tree
     bsdf = nt.nodes["Principled BSDF"]
-    arr = textura_folhagem()
+    arr = kit_arvores.textura_folhagem("folhosa", n=512, cor=COR_TILIA, densidade=TILIA_DENS)
+    # volta 5 (revisão 4): a copa lia-se como uma sebe de um só verde; três tons em manchas de c. 0,7 m (desvio c. 15 %
+    # na luminosidade), uns mais claros e amarelados, outros mais escuros
+    mancha = _fbm_p(512, 41, base=3)
+    k = (0.85 + 0.30 * mancha)[..., None]
+    arr[..., :3] = np.clip(arr[..., :3] * k * np.where(mancha > 0.6, 1.0, 0.0)[..., None] * np.array([1.06, 1.04, 0.90])
+                           + arr[..., :3] * k * np.where(mancha > 0.6, 0.0, 1.0)[..., None], 0, 1)
     h, w, _ = arr.shape
-    img = bpy.data.images.new("arvore_copa", w, h, alpha=True)
+    img = bpy.data.images.new(nome, w, h, alpha=True)
     img.pixels.foreach_set(arr.astype(np.float32).ravel())
     img.file_format = "PNG"
     img.pack()
@@ -1912,19 +1944,27 @@ def material_copa():
     nt.links.new(ti.outputs["Color"], mix.inputs[6])
     nt.links.new(va.outputs["Color"], mix.inputs[7])
     nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
-    mat_ = nt.nodes.new("ShaderNodeMath")
-    mat_.operation = "GREATER_THAN"
-    mat_.inputs[1].default_value = 0.5
-    nt.links.new(ti.outputs["Alpha"], mat_.inputs[0])
-    nt.links.new(mat_.outputs[0], bsdf.inputs["Alpha"])
+    gt = nt.nodes.new("ShaderNodeMath")
+    gt.operation = "GREATER_THAN"
+    gt.inputs[1].default_value = 0.5
+    nt.links.new(ti.outputs["Alpha"], gt.inputs[0])
+    nt.links.new(gt.outputs[0], bsdf.inputs["Alpha"])
     bsdf.inputs["Roughness"].default_value = 0.9
     mt.use_backface_culling = False
     try:
         mt.surface_render_method = "DITHERED"
     except Exception:
         pass
-    MATS["arvore_copa"] = mt
+    MATS[nome] = mt
     return mt
+
+
+def material_casca():
+    if "arvore_casca" not in MATS:
+        t, a_ = textura_casca()
+        material("arvore_casca", (1, 1, 1), 0.95, imagem("arvore_casca", t), vcor=True,
+                 normal=imagem("arvore_casca_n", normais(a_, 3.0)), forca=0.9)
+    return MATS["arvore_casca"]
 
 
 def arvore_grande(V, Fc, C, casas):
@@ -1934,12 +1974,14 @@ def arvore_grande(V, Fc, C, casas):
     zt = float(cota(t[0], t[1]))
     cen = W(*ARV_COPA)
     zc = zt + 11.0
-    tronco = (0.075, 0.090, 0.045)  # musgo verde-escuro no tronco (foto 25); cores por vértice em linear
-    casca = (0.13, 0.115, 0.09)
+    # musgo verde-escuro no tronco (foto 25); cores por vértice em linear, a dividir pela média da textura da casca (volta 4)
+    tronco = tuple(c / CASCA_MEDIA for c in (0.075, 0.090, 0.045))
+    casca = tuple(c / CASCA_MEDIA for c in (0.13, 0.115, 0.09))
+    V, Fc, C, U = [], [], [], []   # volta 4: a tília vai para um objeto próprio, com UV da casca
     z_ram = zt + 4.3
     # volta 2 (G14): tronco de c. 0,8 m de diâmetro na base (foto 25), um pouco torto
     _curva(V, Fc, C, (t[0], t[1], zt - 0.3), (t[0] + 0.15, t[1] + 0.10, z_ram + 0.3), (t[0] - 0.12, t[1] + 0.05, zt + 2.0),
-           0.40, 0.30, tronco, n=3, k=12)
+           0.40, 0.30, tronco, n=3, k=12, U=U)
     # cinco braços em candelabro, a abrir do topo do tronco para a periferia da copa (mais para NO, para longe da torre)
     alvos = []
     for k_ in range(5):
@@ -1957,21 +1999,21 @@ def arvore_grande(V, Fc, C, casas):
         jo = np.array([t[0] + dxy[0] * 1.4, t[1] + dxy[1] * 1.4, z_ram + 0.9 + 0.3 * (k_ % 2)])
         # volta 2 (G14): braços curvos (Bézier): saem quase na horizontal e curvam para cima, em candelabro
         t0 = np.array([t[0] + 0.15, t[1] + 0.10, z_ram])
-        _curva(V, Fc, C, t0, jo, t0 + np.array([dxy[0] * 1.1, dxy[1] * 1.1, 0.15]), 0.24, 0.17, tronco, n=3)
+        _curva(V, Fc, C, t0, jo, t0 + np.array([dxy[0] * 1.1, dxy[1] * 1.1, 0.15]), 0.24, 0.17, tronco, n=3, U=U)
         _curva(V, Fc, C, jo, (q[0], q[1], pz), jo + np.array([dxy[0] * 0.6, dxy[1] * 0.6, 0.4 * (pz - jo[2])]) + np.array([0, 0, 0.3]),
-               0.17, 0.08, casca, n=4)
+               0.17, 0.08, casca, n=4, U=U)
         # ramos finos por cima de cada braço, a subir em leque
         for j in range(4):
             a_ = math.radians(90 * j + 30)
             e = np.array([q[0] + 1.6 * math.cos(a_), q[1] + 1.6 * math.sin(a_), pz + 2.6])
             if dist_torre(e[None, :2])[0] < ARV_FOLGA + 0.6:
                 continue
-            _ramo(V, Fc, C, (q[0], q[1], pz - 0.1), e, 0.07, 0.03, casca, k=5)
+            _ramo(V, Fc, C, (q[0], q[1], pz - 0.1), e, 0.07, 0.03, casca, k=5, U=U)
         for j in range(2):  # ramos que saem do joelho
             a_ = math.atan2(dxy[1], dxy[0]) + (0.9 if j else -0.9)
             e = np.array([jo[0] + 1.8 * math.cos(a_), jo[1] + 1.8 * math.sin(a_), jo[2] + 2.4])
             if dist_torre(e[None, :2])[0] >= ARV_FOLGA + 0.6:
-                _ramo(V, Fc, C, jo, e, 0.08, 0.035, casca, k=5)
+                _ramo(V, Fc, C, jo, e, 0.08, 0.035, casca, k=5, U=U)
     # copa: uma malha (icosfera deformada por ruído largo), com a base um pouco achatada
     v0, f0 = _icosfera(4)
     nrm = v0 / np.linalg.norm(v0, axis=1, keepdims=True)
@@ -2008,20 +2050,38 @@ def arvore_grande(V, Fc, C, casas):
     uvl = me.uv_layers.new(name="UVMap")
     lv_ = np.empty(len(me.loops), np.int32)
     me.loops.foreach_get("vertex_index", lv_)
-    uvv = np.stack([lon[lv_] * 3.0, lat[lv_] * 2.0], 1)
+    # volta 4: a folhagem do kit cobre c. 2 m por imagem: 16 repetições à volta (perímetro c. 36 m) e 7 de baixo a cima
+    KU, KV = 16.0, 7.0
+    uvv = np.stack([lon[lv_] * KU, lat[lv_] * KV], 1)
     # costura da longitude: cada face com u contínuo
     lt = np.empty(len(me.polygons), np.int32)
     me.polygons.foreach_get("loop_total", lt)
     for pi, pg in enumerate(me.polygons):
         ls = list(pg.loop_indices)
         us = uvv[ls, 0]
-        if us.max() - us.min() > 1.5:
-            uvv[ls, 0] = np.where(us < 1.5, us + 3.0, us)
+        if us.max() - us.min() > KU / 2:
+            uvv[ls, 0] = np.where(us < KU / 2, us + KU, us)
     uvl.data.foreach_set("uv", uvv.astype(np.float32).ravel())
     at = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     at.data.foreach_set("color", np.concatenate([Cc, np.ones((len(Cc), 1))], 1).astype(np.float32).ravel())
     me.shade_smooth()
     ob = bpy.data.objects.new("arvores_copa", me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob["elemento"] = "vegetacao"
+    ob.parent = GRUPOS["Vegetacao"]
+    # tronco, braços e ramos da tília. O nome ordena-o antes de "arvores_copa" no glTF: o tecnico.py lê os nós ao contrário e
+    # agrupa as peças de cada árvore a partir da primeira que encontra; a partir de um ramo solto (raio 1 m) não chega à copa
+    me_t = bpy.data.meshes.new("arvores_casca_tilia")
+    me_t.from_pydata(V, [], Fc)
+    me_t.update()
+    me_t.materials.append(material_casca())
+    lv_ = np.empty(len(me_t.loops), np.int32)
+    me_t.loops.foreach_get("vertex_index", lv_)
+    me_t.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(U, np.float32)[lv_].ravel())
+    at = me_t.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    at.data.foreach_set("color", np.concatenate([np.array(C), np.ones((len(C), 1))], 1).astype(np.float32).ravel())
+    me_t.shade_smooth()
+    ob = bpy.data.objects.new("arvores_casca_tilia", me_t)
     bpy.context.scene.collection.objects.link(ob)
     ob["elemento"] = "vegetacao"
     ob.parent = GRUPOS["Vegetacao"]
@@ -2057,10 +2117,10 @@ def construir_arvores(casas):
     hs = ndi.gaussian_filter(np.where(veg, h, 0.0), 1.2)
     topo = (hs == ndi.maximum_filter(hs, size=17)) & veg & (hs > 3.0)
     lab, k = ndi.label(topo)
-    V, Fc, C = [], [], []
-    v0, f0 = _icosfera()
-    t, zt = arvore_grande(V, Fc, C, casas)
-    n = 1
+    t, zt = arvore_grande(None, None, None, casas)
+    # volta 4: as outras árvores do LiDAR com o kit (kit.arvores.plantar: tronco, ramos e tufos de folhagem recortada); até à
+    # volta 3 eram três icosferas lisas de cor por vértice sobre um pau
+    lista = []
     for (r, c) in ndi.center_of_mass(topo, lab, range(1, k + 1)):
         r, c = int(round(r)), int(round(c))
         x, y = LXS[c], LXS[r]
@@ -2069,38 +2129,12 @@ def construir_arvores(casas):
         if dist_torre(np.array([[x, y]]))[0] < 6.0:
             continue  # pontos do alto da torre classificados como vegetação
         zt_, zc = MDT[r, c], MDS[r, c]
-        alt = zc - zt_
         rad = float(np.clip(np.sqrt(veg[max(r - 12, 0):r + 13, max(c - 12, 0):c + 13].sum() * 0.25 / math.pi), 1.2, 4.0))
-        for (dx, dy, dz, s) in ((0, 0, -0.35, 1.0), (0.4, 0.2, -0.5, 0.7), (-0.35, -0.3, -0.55, 0.7)):
-            b = len(V)
-            pts = (v0 + rng.normal(0, 0.06, v0.shape)) * np.array([rad * s, rad * s, alt * 0.30 * s]) + np.array([x + dx * rad, y + dy * rad, zc + dz * alt * 0.45])
-            V.extend(map(tuple, pts))
-            Fc.extend([[b + i for i in fa] for fa in f0])
-            tt = np.clip((pts[:, 2] - zt_) / alt, 0, 1)
-            C.extend(map(tuple, np.array([0.22, 0.32, 0.14])[None, :] * (0.55 + 0.5 * tt)[:, None]))
-        b = len(V)
-        for j in range(6):
-            a = 2 * math.pi * j / 6
-            V.append((x + 0.15 * math.cos(a), y + 0.15 * math.sin(a), zt_ - 0.2))
-            V.append((x + 0.10 * math.cos(a), y + 0.10 * math.sin(a), zc - alt * 0.45))
-        for j in range(6):
-            jj = (j + 1) % 6
-            Fc.append([b + 2 * j, b + 2 * jj, b + 2 * jj + 1, b + 2 * j + 1])
-        C.extend([(0.36, 0.30, 0.24)] * 12)
-        n += 1
+        lista.append({"x": float(x), "y": float(y), "z": float(zt_), "h": float(zc - zt_), "raio": rad, "tipo": "folhosa"})
+    res = kit_arvores.plantar(lista, pai=GRUPOS["Vegetacao"], nome="arvores_lidar", semente=4)
+    n = 1 + res["plantadas"]
     print("árvores", n)
     MEDIDAS["arvores"] = n
-    me = bpy.data.meshes.new("arvores")
-    me.from_pydata(V, [], Fc)
-    me.update()
-    me.materials.append(MATS["arvore"])
-    at = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-    at.data.foreach_set("color", np.concatenate([np.array(C), np.ones((len(C), 1))], 1).astype(np.float32).ravel())
-    me.shade_smooth()
-    ob = bpy.data.objects.new("arvores", me)
-    bpy.context.scene.collection.objects.link(ob)
-    ob["elemento"] = "vegetacao"
-    ob.parent = GRUPOS["Vegetacao"]
     banco_arvore(t, zt)
 
 
