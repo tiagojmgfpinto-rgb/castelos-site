@@ -2,7 +2,7 @@
   "monumento": "melgaco",
   "titulo": "Castelo e muralha de Melgaço",
   "variante": "estado-atual",
-  "versao": "0.7",
+  "versao": "0.8",
   "data": "2026-12-09",
   "origem": {
     "lat": 42.114413,
@@ -46,7 +46,8 @@
     "A pedra é desenhada silhar a silhar, com o tom de cada pedra e o grão de uma fotografia de granito: cantaria em fiadas de 0,28 a 0,35 m na torre e de 0,32 a 0,45 m na cerca e na muralha, como nas fotografias, com líquenes brancos e negros e manchas de líquen laranja; as faces sul e nascente da torre (ao sol) são douradas-ocre e as do norte e poente cinzento-escuras. As cores foram medidas em duas fotografias a pleno sol e conferidas com a luz do visor. A face nascente da torre não tem fotografia de frente. O chão é feito de classes com materiais nítidos (relvado, erva, arvoredo, calçada e lajes de granito, rocha), com as fronteiras tiradas do ortofotomapa e do LiDAR e corrigidas à mão; os afloramentos de granito do pátio seguem o relevo do MDT. As ruas são todas de calçada de granito: sem o Street View não se confirmou se alguma tem asfalto.",
     "As casas à volta são volumes simples, num só cinzento, para dar a escala sem tirar destaque ao monumento (plantas do OSM e, onde faltam, manchas de edifícios do LiDAR; cornija e cume medidos no MDS). As árvores estão nas posições do LiDAR (julho, com folha), com a altura e o raio da copa medidos; tiraram-se as que caíam sobre o monumento.",
     "Desde a 0.7, o chão, a telha e as árvores têm texturas procedimentais mais finas, iguais para todas as maquetas: a relva tem tufos, folhas, trevos e claros, a calçada é de cubos de granito irregulares em fiadas, os afloramentos do pátio são granito com relevo (o do MDT, um pouco acentuado) e os bordos entre classes são curvas suaves em vez de degraus da grelha de 50 cm; o telhado da torre é de telha de canudo com relevo e cumeeiras; as árvores têm tronco, ramos e copa de folhagem recortada, e as copas estreitas são ciprestes. São texturas desenhadas, não fotografias do sítio: as cores médias são as medidas nas fotografias, o desenho é genérico. Os dois ciprestes da fotografia da Porta de Baixo ficam já na borda da base e não entram.",
-    "O Google Street View não estava acessível a partir desta sessão; a conferência foi feita com as fotografias enviadas, o ortofotomapa de 2021 e o geoportal da Câmara."
+    "O Google Street View não estava acessível a partir desta sessão; a conferência foi feita com as fotografias enviadas, o ortofotomapa de 2021 e o geoportal da Câmara.",
+    "Ruas (0.8): a largura de cada rua foi medida no LiDAR (o vão entre telhados de edifícios, a cada metro, mais 0,35 m de cada lado debaixo dos beirados) e as casas foram recortadas por ela; onde os telhados se tocam por cima da rua, a largura é a mínima da classe (2,4 m). Os cubos de granito, as guias de lajes ao longo das casas, as lajes dos passeios e do terreiro e o lancil seguem as fotografias da ruela de calçada e da Porta de Baixo; o desenho das juntas é procedimental, não pedra a pedra."
   ],
   "distancia": 150,
   "distanciaMinima": 12,

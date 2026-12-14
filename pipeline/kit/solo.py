@@ -27,7 +27,7 @@ from .geometria import normais
 
 __all__ = ["textura_relva_fina", "textura_erva_fina", "textura_terra_fina", "textura_saibro_fino",
            "textura_granito_solo", "textura_calcada_fiadas", "textura_leque", "textura_lajeado_fino",
-           "textura_mato_fino", "TEXTURAS", "PALETA_SOLO", "materiais", "objetos", "alisar", "relevo_rocha",
+           "textura_mato_fino", "textura_lajes_retas", "textura_guia", "TEXTURAS", "PALETA_SOLO", "materiais", "objetos", "alisar", "relevo_rocha",
            "pontos_densos"]
 
 
@@ -382,6 +382,48 @@ def textura_lajeado_fino(n=1024, metros=6.0, semente=37):
     return _neutra(t), alt
 
 
+def textura_lajes_retas(n=1024, metros=3.6, largura=0.45, comp=(0.55, 1.05), semente=43):
+    """Lajes retangulares de granito em fiadas (0.8 de Melgaço, fotos 57 e 68): fiadas de `largura` m (a textura tem
+    um número inteiro delas, a primeira junta em v = 0, para as guias de uma laje só ficarem certas), lajes de
+    `comp` m de comprimento desencontradas de fiada para fiada, cada uma com o seu tom e grão, arestas gastas e juntas
+    finas de argamassa escura. Devolve (cor de média 1, altura)."""
+    r = np.random.default_rng(semente)
+    m_px = n / metros
+    filas = max(1, int(round(metros / largura)))
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    hf = n / filas
+    fila = np.clip((yy // hf).astype(int), 0, filas - 1)
+    dy = np.minimum(yy - fila * hf, (fila + 1) * hf - yy)
+    ident = np.zeros((n, n), np.int64)
+    dx = np.zeros((n, n))
+    for i in range(filas):
+        m = fila == i
+        k = max(1, int(round(metros / r.uniform(*comp))))
+        cs = r.uniform(0.8, 1.25, k)
+        xb = np.concatenate([[0], np.cumsum(cs / cs.sum() * n)])
+        x = np.mod(xx[m] - r.uniform(0, n), n)
+        col = np.clip(np.searchsorted(xb, x, side="right") - 1, 0, k - 1)
+        dx[m] = np.minimum(x - xb[col], xb[col + 1] - x)
+        ident[m] = i * 1000 + col
+    d = np.minimum(dx, dy)
+    nl = ident.max() + 1
+    tom = r.lognormal(0, 0.07, nl)[ident]
+    quente = r.normal(0, 0.005, (nl, 3))[ident]
+    g = _pf(n, max(4, int(metros * 3)), semente + 1, 4)
+    gr = _grao(n, r, 0.6)
+    t = (tom * (0.92 + 0.16 * g) * (1 + 0.06 * gr))[..., None] * (1 + quente)
+    t = t * (1 - 0.14 * np.exp(-d / (0.02 * m_px)))[..., None]
+    junta = d < 0.007 * m_px
+    t = np.where(junta[..., None], np.array([0.30, 0.29, 0.27]) * float(np.mean(tom)), t)
+    alt = np.sqrt(np.clip(d / (0.02 * m_px), 0, 1)) * (0.9 + 0.2 * tom) - 0.4 * junta + 0.04 * gr + 0.1 * g
+    return _neutra(t), alt
+
+
+def textura_guia(n=512, metros=3.6, semente=47):
+    """Guias de lajes de 0,45 m (textura_lajes_retas com fiadas de 0,45 m e lajes de 0,7–1,2 m)."""
+    return textura_lajes_retas(n=n, metros=metros, largura=0.45, comp=(0.7, 1.2), semente=semente)
+
+
 # classe -> (função, metros por repetição, px da cor, px do mapa de normais, força do relevo, força da normal no material).
 # Os px são o que cabe no GLB (Melgaço 0.7: c. +1,3 MB em todo o chão); a paleta pode pedir mais ("px", "px_normal").
 TEXTURAS = {
@@ -395,6 +437,9 @@ TEXTURAS = {
     "escadas": (textura_calcada_fiadas, 4.0, 1024, 512, 4.0, 0.9),
     "calcada_leque": (textura_leque, 3.2, 1024, 512, 4.0, 0.9),
     "lajeado": (textura_lajeado_fino, 6.0, 512, 512, 4.0, 0.9),
+    # dez. 2026 (Melgaço 0.8): lajes retangulares dos passeios e largos, e as guias ao longo das casas
+    "lajes_retas": (textura_lajes_retas, 3.6, 1024, 512, 4.0, 0.9),
+    "guia": (textura_guia, 3.6, 512, 512, 4.0, 0.9),
 }
 
 # cores de partida (sRGB); a maqueta muda-as pela PALETA medida nas fotografias do sítio

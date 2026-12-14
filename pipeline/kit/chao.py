@@ -544,15 +544,16 @@ def malhas_adaptativas(classes, xs, ys, Z, dominio, tol=0.15, nivel_max=4, segme
     return out
 
 
-def aplanar(xs, Z, geoms, sigma=1.5, margem=1.0):
+def aplanar(xs, Z, geoms, sigma=1.5, margem=1.0, ys=None):
     """Alisa o terreno debaixo do chão pavimentado (ruas, calçadas, lajes): o MDT de 0,5 m tem o ruído das pedras,
     carros e muretes, e uma calçada não ondula. Dentro de `geoms` o Z passa a ser o Z filtrado (gaussiano de
-    `sigma` m), com transição de `margem` m para fora. Devolve a grelha nova."""
+    `sigma` m), com transição de `margem` m para fora. `ys` (opcional, dez. 2026): as ordenadas, quando a grelha não
+    é quadrada (sem elas, ys = xs, como antes). Devolve a grelha nova."""
     p = float(xs[1] - xs[0])
     g = shapely.union_all([x for x in geoms if x is not None and not x.is_empty])
     if g.is_empty:
         return Z
-    X, Y = np.meshgrid(xs, xs)
+    X, Y = np.meshgrid(xs, xs if ys is None else ys)
     d = shapely.distance(g, shapely.points(X.ravel(), Y.ravel())).reshape(X.shape)
     peso = np.clip(1 - d / max(margem, 1e-6), 0, 1)
     Zs = ndi.gaussian_filter(Z, sigma / p, mode="nearest")

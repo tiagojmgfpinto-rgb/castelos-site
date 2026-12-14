@@ -320,9 +320,17 @@ material("relva", (1, 1, 1), 0.95, imagem("relva", TEX), normal=imagem("relva_n"
 TEX, ALT = textura_foto("rock_01", n=512, metros=2.0, cor=(0.66, 0.65, 0.61), contraste=1.2, liquen=0.12, semente=25)
 material("rocha", (1, 1, 1), 0.85, imagem("rocha", TEX), normal=imagem("rocha_n", normais(ALT, 2.0)), forca=0.6)
 # chão por classes (chao.py -> dados/chao.json; kit/chao_blender.py): granito do Minho, mais cinzento do que o da Beira
+# 0.8 (pedido do Tiago, 9 dez. 2026: «não consigo perceber as ruas nem os passeios. a pedra do chão»): os cubos
+# das ruas passam ao cinzento do granito molhado de sombra da foto 57 (c. #57585a na foto, a meia-luz; na 0.7 eram
+# quase brancos), as guias e os passeios ficam de lajes retangulares mais claras e quentes (fotos 57 e 68), para a
+# rua se ler entre as guias
 PALETA_CHAO = {
-    "calcada": {"cor": (0.63, 0.62, 0.58)},
-    "lajeado": {"cor": (0.70, 0.68, 0.63)},
+    # revisão (0.8): cubos de c. 13 cm (a textura de 4,8 m em vez de 4 m), guias cinzento-granito e não bege, o
+    # terreiro e os passeios menos brancos
+    "calcada": {"cor": (0.43, 0.425, 0.405), "metros": 4.8},
+    "escadas": {"cor": (0.50, 0.49, 0.46), "metros": 4.8},
+    "lajeado": {"cor": (0.565, 0.555, 0.525), "textura": "lajes_retas", "metros": 3.6},
+    "guia": {"cor": (0.60, 0.59, 0.56), "textura": "guia", "metros": 3.6},
     "saibro": {"cor": (0.76, 0.71, 0.61)},
     "relva": {"cor": (0.44, 0.52, 0.30)},
     "erva": {"cor": (0.60, 0.58, 0.40)},
@@ -1464,10 +1472,19 @@ def construir_terreno():
     # afloramentos do pátio com o relevo do MDT (todos os nós da grelha dentro deles e o relevo um pouco acentuado)
     # e as texturas finas do kit (relva com tufos, folhas e trevos, calçada de cubos irregulares, granito com
     # relevo, lajeado), com a mesma PALETA
-    classes = solo.alisar(classes, shapely.union_all(list(classes.values())))
+    # 0.8: as guias (lajes ao longo das casas) mandam sobre a calçada quando o alisamento as sobrepõe
+    ordem = [c_ for c_ in chao.PRIORIDADE if c_ != "calcada"]
+    ordem.insert(ordem.index("lajeado"), "guia")
+    ordem.insert(ordem.index("guia") + 1, "calcada")
+    classes = solo.alisar(classes, shapely.union_all(list(classes.values())), ordem=ordem)
     Z, extra = solo.relevo_rocha(xs, ys, Z, classes.get("rocha"), exagero=1.25, rugosidade=0.08)
+    # 0.8: as ruas, as guias e os passeios não ondulam com o ruído do MDT (carros, pedras, muretes): o Z debaixo
+    # deles é o Z alisado (gaussiano de 1,2 m), com 1 m de transição; as escadas ficam como estão
+    Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("calcada", "guia", "lajeado")], sigma=1.2, ys=ys)
     pecas = chao.malhas_adaptativas(classes, xs, ys, Z, DISCO, pontos_extra=extra)
-    solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    ruas_ao_longo(obs)
+    lancis_porta_baixo(classes, xs, ys, Z)
     MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}
                        for k, g in classes.items()}
     MEDIDAS["terreno"] = {"vertices": int(sum(len(v) for v, _ in pecas.values())),
@@ -1489,6 +1506,108 @@ def construir_terreno():
         m.face([(a[0], a[1], zb), (b[0], b[1], zb), b, a], 0)
     m.face([(a[0], a[1], zb) for a in borda[::-1]], 0)
     m.objeto("base", None, GRUPOS["Terreno"], uv=None)
+
+
+# ---------------------------------------------------------------- 0.8: ruas e passeios
+
+RUAS = json.loads((AQUI / "dados" / "ruas.json").read_text())["ruas"]
+
+
+def corredores_ruas():
+    """Os corredores das ruas medidas no LiDAR (ruas.py), para abrir as ruas nas casas."""
+    sys.path.insert(0, str(AQUI))
+    from ruas import corredor
+    return shapely.union_all([corredor(r) for r in RUAS])
+
+
+def ruas_ao_longo(obs):
+    """0.8: as fiadas de cubos atravessam a rua (foto 57) e as lajes das guias e dos passeios correm ao longo dela.
+    UV por face pela rua medida mais perto (até 8 m do eixo): na calçada e nas escadas u de través e v ao longo; nas
+    guias u ao longo e v a contar do bordo da laje (a fiada de 0,45 m da textura cai certa na faixa); no lajeado u ao
+    longo e v de través. Mais longe fica o UV do mundo."""
+    linhas = [shapely.LineString(r["eixo"]) for r in RUAS if len(r["eixo"]) >= 2]
+    larg = [np.array(r["largura"]) for r in RUAS if len(r["eixo"]) >= 2]
+    arv = shapely.STRtree(linhas)
+    for nome, ob in obs.items():
+        if nome not in ("calcada", "escadas", "guia", "lajeado"):
+            continue
+        m = PALETA_CHAO[nome].get("metros", 4.0)
+        me = ob.data
+        V = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", V)
+        V = V.reshape(-1, 3)
+        lv = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get("vertex_index", lv)
+        nf = len(me.polygons)
+        if len(lv) != nf * 3:
+            continue
+        cen = V[lv].reshape(nf, 3, 3).mean(1)[:, :2]
+        idx, dist = arv.query_nearest(shapely.points(cen[:, 0], cen[:, 1]), return_distance=True, all_matches=False)
+        uv = (V[lv, :2] / m).astype(np.float64)
+        alcance = 8.0 if nome != "lajeado" else 3.0
+        for k, i in zip(idx[0], idx[1]):
+            if dist[k] > alcance:
+                continue
+            L = linhas[i]
+            pt = shapely.Point(*cen[k])
+            s0 = L.project(pt)
+            a = np.array(L.interpolate(max(s0 - 1.0, 0)).coords[0])
+            b = np.array(L.interpolate(min(s0 + 1.0, L.length)).coords[0])
+            t = unit(b - a)
+            n = np.array([-t[1], t[0]])
+            o = np.array(L.interpolate(s0).coords[0])
+            hw = float(larg[i][min(int(s0), len(larg[i]) - 1)]) / 2
+            lado = 1.0 if np.dot(cen[k] - o, n) >= 0 else -1.0
+            for j in range(3):
+                q = V[lv[k * 3 + j], :2] - o
+                u_, v_ = s0 + float(np.dot(q, t)), float(np.dot(q, n))
+                if nome == "guia":  # v = distância ao bordo de dentro da guia
+                    uv[k * 3 + j] = (u_ / m, (lado * v_ - (hw - 0.45)) / m)
+                elif nome == "lajeado":
+                    uv[k * 3 + j] = (u_ / m, v_ / m)
+                else:
+                    uv[k * 3 + j] = (v_ / m, u_ / m)
+        me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
+    MEDIDAS["ruas"] = {"ruas_medidas": len(linhas), "uv_ao_longo": sorted(n_ for n_ in obs if n_ in
+                                                                          ("calcada", "escadas", "guia", "lajeado"))}
+
+
+material("lancil", (0.64, 0.62, 0.57), 0.85)
+
+
+def lancis_porta_baixo(classes, xs, ys, Z):
+    """0.8: o lancil de granito entre a rua de cubos e o passeio de lajes, no largo à frente da Porta de Baixo (foto
+    68: lancil claro de c. 15 cm, a rua mais baixa): tiras contínuas de 0,16 m de largo e 0,10 m acima do chão ao
+    longo de toda a fronteira calçada | lajeado (o largo da porta, o terreiro e os passeios; revisão: o lancil não
+    pode parar a meio do passeio)."""
+    from scipy.interpolate import RegularGridInterpolator
+    zi = RegularGridInterpolator((ys, xs), Z, bounds_error=False, fill_value=None)
+    perto = DISCO.buffer(-0.8)
+    lin = []
+    for li in chao.lancis(classes, "calcada", "lajeado"):
+        g = li.intersection(perto)
+        lin += [p_ for p_ in shapely.get_parts(g) if p_.geom_type == "LineString"]
+    lin = shapely.get_parts(shapely.line_merge(shapely.union_all(lin))) if lin else []
+    m = Malha(["lancil"])
+    total = 0.0
+    larg, alt = 0.16, 0.10
+    for li in lin:
+        if li.length < 1.0:
+            continue
+        co = shapely.get_coordinates(shapely.segmentize(li.simplify(0.08), 0.6))
+        t = np.array([unit(co[min(i + 1, len(co) - 1)] - co[max(i - 1, 0)]) for i in range(len(co))])
+        nrm = np.stack([-t[:, 1], t[:, 0]], 1)
+        e, d = co - nrm * larg / 2, co + nrm * larg / 2
+        ze = zi(np.stack([e[:, 1], e[:, 0]], 1))
+        zd = zi(np.stack([d[:, 1], d[:, 0]], 1))
+        for i in range(len(co) - 1):
+            m.face([(*e[i], ze[i] + alt), (*e[i + 1], ze[i + 1] + alt), (*d[i + 1], zd[i + 1] + alt), (*d[i], zd[i] + alt)])
+            m.face([(*e[i], ze[i] - 0.1), (*e[i + 1], ze[i + 1] - 0.1), (*e[i + 1], ze[i + 1] + alt), (*e[i], ze[i] + alt)])
+            m.face([(*d[i + 1], zd[i + 1] - 0.1), (*d[i], zd[i] - 0.1), (*d[i], zd[i] + alt), (*d[i + 1], zd[i + 1] + alt)])
+        total += li.length
+    if m.f:
+        m.objeto("Lancis", "caminhos", GRUPOS["Terreno"], uv=1.0)
+    MEDIDAS.setdefault("ruas", {})["lancis_m"] = round(total, 1)
 
 
 def monumento_pl():
@@ -1517,7 +1636,7 @@ def casas_lidar(mon, osm):
     lab = np.where(ed, lab[ii, jj], 0)
     tr = Affine(LP, 0, LX0 - LP / 2, 0, LP, LY0 - LP / 2)
     out = []
-    excl = shapely.union_all([mon.buffer(0.8), osm.buffer(0.6)])
+    excl = shapely.union_all([mon.buffer(0.8), osm.buffer(0.6), RUAS_C])
     caixa = DISCO.buffer(-0.3)
     for geo, val in features.shapes(lab.astype(np.int32), mask=lab > 0, transform=tr):
         p = shapely.geometry.shape(geo).buffer(0)
@@ -1590,9 +1709,14 @@ RECUO_PB = shapely.Polygon([PB_O + PB_T * s_ + PB_N * d_ for s_, d_ in
                             ((PB_S0 - 3.0, 8.0), (PB_S0 + 0.1, 8.0), (PB_S0 + 0.1, -PB_PROF - 3.0), (PB_S0 - 3.0, -PB_PROF - 3.0))])
 
 
+# 0.8 (pedido do Tiago sobre as ruas): as casas não entram nas ruas medidas no LiDAR (ruas.py). Na 0.7 as manchas
+# da classe 6 juntavam as casas dos dois lados das ruelas por cima dos beirados e tapavam a Rua Direita.
+RUAS_C = corredores_ruas()
+
+
 def construir_envolvente(mon):
-    """Casas à volta em volumes simples: plantas do OSM e, onde o OSM não as tem, do LiDAR; recortadas pela maqueta
-    e pelo monumento; cornija e cume medidos no MDS, telhado de águas por recuo da planta. Um só cinzento."""
+    """Casas à volta em volumes simples: plantas do OSM e, onde o OSM não as tem, do LiDAR; recortadas pela maqueta,
+    pelo monumento e pelas ruas; cornija e cume medidos no MDS, telhado de águas por recuo da planta. Um só cinzento."""
     caixa = DISCO.buffer(-0.3)
     m = Malha(["cinza_viz"])
     plantas = []
@@ -1605,7 +1729,7 @@ def construir_envolvente(mon):
         g = g.buffer(0)
         if g.intersection(mon).area > 0.5 * g.area:
             continue  # a torre, a cerca e a muralha também estão no OSM como edifícios
-        g = g.intersection(caixa).difference(mon).difference(RECUO_PB)
+        g = g.intersection(caixa).difference(mon).difference(RECUO_PB).difference(RUAS_C)
         for p in (g.geoms if g.geom_type in ("MultiPolygon", "GeometryCollection") else [g]):
             if p.geom_type == "Polygon" and p.area >= 6:
                 plantas.append(p.simplify(0.3))
