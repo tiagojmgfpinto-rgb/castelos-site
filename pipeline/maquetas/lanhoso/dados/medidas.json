@@ -69,37 +69,37 @@
  },
  "chao": {
   "asfalto": {
-   "area_m2": 2.8,
+   "area_m2": 3.0,
    "triangulos": 0
   },
   "calcada": {
-   "area_m2": 264.9,
-   "triangulos": 416
+   "area_m2": 265.2,
+   "triangulos": 429
   },
   "saibro": {
-   "area_m2": 6.3,
-   "triangulos": 110
+   "area_m2": 6.0,
+   "triangulos": 89
   },
   "terra": {
-   "area_m2": 377.5,
-   "triangulos": 1340
+   "area_m2": 383.7,
+   "triangulos": 1573
   },
   "rocha": {
-   "area_m2": 8383.4,
-   "triangulos": 24237
+   "area_m2": 8390.8,
+   "triangulos": 25362
   },
   "erva": {
-   "area_m2": 1568.6,
-   "triangulos": 3607
+   "area_m2": 1563.5,
+   "triangulos": 4052
   },
   "mato": {
-   "area_m2": 5010.2,
-   "triangulos": 17259
+   "area_m2": 5001.0,
+   "triangulos": 18170
   }
  },
  "terreno": {
-  "vertices": 26961,
-  "triangulos": 46969
+  "vertices": 29786,
+  "triangulos": 49675
  },
  "casas": {
   "total": 1,
