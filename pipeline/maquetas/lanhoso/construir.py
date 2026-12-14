@@ -526,14 +526,10 @@ TEX = TEX * (1 - _w1) + np.clip(TEX * 0.45 + np.array([0.55, 0.55, 0.50]), 0, 1)
 TEX = TEX * (1 - 0.5 * _w2)
 material("penedo", (1, 1, 1), 0.9, imagem("penedo", TEX), normal=imagem("penedo_n", normais(ALT, 2.0)), forca=0.6, vcor=True)
 # chão por classes (chao.py -> dados/chao.json; kit/chao_blender.py). A rocha (o terreiro e o granito nu do monte,
-# M07 #A8A29F) tem textura fotográfica própria (rock_01 em mosaico, 6 m por repetição, com fendas e líquen), feita
-# antes para o kit não a substituir pela de ruído
-TEX, ALT = textura_foto("rock_01", n=1024, metros=6.0, cor=(0.645, 0.625, 0.605), contraste=1.25, saturacao=0.25,
-                        liquen=0.06, liquen_cor=(0.82, 0.82, 0.76), mosaico=1.5, semente=27)
-TEX = TL._media(TL.escorrencias(TEX), tuple(TEX.reshape(-1, 3).mean(0)))   # dez. 2026: riscas de água e fendas
-material("chao_rocha", (1, 1, 1), 0.85, imagem("chao_rocha", TEX), normal=imagem("chao_rocha_n", normais(ALT, 2.0)),
-         forca=0.7, vcor=True)
-MATS["chao_rocha"]["metros"] = 6.0
+# M07 #A8A29F) tinha textura fotográfica própria (rock_01 em mosaico, com escorrências); 14 dez. 2026 (o Tiago:
+# "problema nas texturas do chão"): no chão as costuras do mosaico viam-se como linhas curvas e as escorrências como
+# estrias todas no mesmo sentido. Passa ao granito do kit (kit.solo.textura_granito_solo: cristais, diaclases, líquen
+# e musgo nas fendas), com a mesma cor média M07 da PALETA_CHAO
 PALETA_CHAO = {
     "rocha": {"cor": (0.645, 0.625, 0.605), "metros": 6.0},
     "relva": {"cor": (0.44, 0.52, 0.28)},
@@ -545,8 +541,7 @@ PALETA_CHAO = {
     "asfalto": {"cor": (0.34, 0.34, 0.35)},
 }
 # dez. 2026 (texturas do solo): relva, erva, mato, terra, saibro e calçada com as texturas finas do kit
-# (kit/solo.py, criadas por solo.objetos com as cores da PALETA_CHAO). A rocha fica com a textura fotográfica
-# acima (rock_01 com escorrências, medida contra M07), que o solo.materiais não substitui
+# (kit/solo.py, criadas por solo.objetos com as cores da PALETA_CHAO); a rocha também, desde 14 dez. 2026
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)       # casas vizinhas: um só cinzento claro
 material("base", (0.33, 0.26, 0.20), 0.95)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)   # troncos e ramos
