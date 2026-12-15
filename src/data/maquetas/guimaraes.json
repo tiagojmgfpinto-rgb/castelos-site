@@ -2,8 +2,9 @@
   "monumento": "guimaraes",
   "titulo": "Castelo de Guimarães",
   "variante": "estado-atual",
-  "versao": "0.14.3",
-  "data": "2026-12-07",
+  "versao": "0.15",
+  "data": "2026-12-15",
+  "detalheChao": true,
   "sol": [0.5, 0.7, 0.5],
   "origem": {
     "lat": 41.447926,

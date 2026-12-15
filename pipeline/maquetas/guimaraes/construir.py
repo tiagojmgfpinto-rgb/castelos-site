@@ -622,6 +622,12 @@ def construir_terreno():
     Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("asfalto", "calcada", "lajeado", "saibro")], sigma=1.2)
     pecas = chao.malhas(classes, xs, Z, raio=RAIO)
     obs = chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    # 0.15 (15 dez. 2026, Tiago: "faz isso nas restantes", depois de Penela 0.13): o chão natural (relva, erva, mato,
+    # terra) à maneira do castillos.site, a ortofoto de 2025 a 25 cm (ortofoto.py) limpa por base, com as copas como na
+    # ortofoto; a relva leva a cor da paleta (as fotografias mostram o monte verde), com o desenho da ortofoto. Ruas,
+    # calçadas, lajes, saibro dos carreiros e rocha continuam peças nítidas, com as marcas e passadeiras de antes
+    MEDIDAS["solo_orto"] = solo.solo_orto(obs, AQUI, RAIO, nomes=("relva", "erva", "mato", "terra"), copas_ficam=True,
+                                          tingir={"relva": PALETA_CHAO["relva"]["cor"]})
     for n in ("asfalto", "calcada", "lajeado", "saibro", "escadas"):
         if n in obs:
             obs[n]["elemento"] = "caminhos"
