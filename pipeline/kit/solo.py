@@ -930,6 +930,15 @@ def textura_solo_orto(pasta, raio, px=2048, copa_m=None, clarear=0.75, tom=(1.12
     im = im * (np.asarray(tom, np.float32) / razao)
     cinz = im.mean(2, keepdims=True)
     im = np.clip(cinz + (im - cinz) * sat, 0, None)
+    if copa_px.any():
+        # as copas que ficam vêm azuladas da ortofoto: tomam um verde-oliva de sombra de árvore com a mesma luminância
+        # (no máximo 0,08 linear), para o chão debaixo das árvores do modelo não ficar azul-petróleo
+        oliva = np.array([0.30, 0.34, 0.20], np.float32) ** 2.2
+        oliva = oliva / oliva.mean()
+        verde = np.minimum(im.mean(2, keepdims=True), 0.08) * oliva
+        sc = ndi.binary_erosion(copa_px, iterations=1)
+        sc = np.clip(ndi.gaussian_filter(sc.astype(np.float32), 0.3 * k), 0, 1)[..., None]
+        im = im * (1 - sc) + verde * sc
     # recorte ao quadrado do disco e passagem a sRGB, linha 0 = sul
     cx, cy = centro
     l, r = int((cx - raio - X0) * k), int((cx + raio - X0) * k)
