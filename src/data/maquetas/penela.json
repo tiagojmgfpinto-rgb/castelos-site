@@ -2,8 +2,9 @@
   "monumento": "penela",
   "titulo": "Castelo de Penela",
   "variante": "estado-atual",
-  "versao": "0.12",
-  "data": "2026-12-02",
+  "versao": "0.13",
+  "data": "2026-12-15",
+  "detalheChao": true,
   "origem": {
     "lat": 40.031162,
     "lon": -8.389862,

@@ -53,13 +53,22 @@ async function abrir(w, h) {
     else if (u.startsWith('/draco/')) f = path.join(REPO, 'public/draco', u.slice(7));
     else if (u.startsWith('/glb/')) f = glb;
     else if (u === '/luz.json') f = path.join(REPO, 'src/data/luz.json');
+    else if (u === '/detalheChao.js') {
+      // o grão do chão do visor (src/components/maqueta/detalheChao.ts), passado a JS na hora
+      const ts = (await import('typescript')).default;
+      const fonte = fs.readFileSync(path.join(REPO, 'src/components/maqueta/detalheChao.ts'), 'utf8');
+      const js = ts.transpileModule(fonte, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
+      await rt.fulfill({ body: js, contentType: 'text/javascript' });
+      return;
+    }
     else f = path.join(AQUI, u);
     const ct = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : f.endsWith('.json') ? 'application/json' : f.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream';
     try { await rt.fulfill({ body: fs.readFileSync(f), contentType: ct }); } catch { await rt.fulfill({ status: 404 }); }
   });
   p.on('pageerror', (e) => console.error('ERRO na página:', e.message));
   const sol = dados.sol ? dados.sol.join(',') : '';
-  await p.goto(`http://vitrina/vitrina.html?m=${m}&w=${w}&h=${h}${sol ? `&sol=${sol}` : ''}`);
+  const grao = dados.detalheChao ? `&grao=${encodeURIComponent(JSON.stringify(dados.detalheChao))}` : '';
+  await p.goto(`http://vitrina/vitrina.html?m=${m}&w=${w}&h=${h}${sol ? `&sol=${sol}` : ''}${grao}`);
   await p.waitForFunction(() => window.pronto || window.erro, null, { timeout: 600000 });
   const erro = await p.evaluate(() => window.erro);
   if (erro) throw new Error(erro);
