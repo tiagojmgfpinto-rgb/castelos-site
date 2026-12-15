@@ -735,10 +735,15 @@ def orto_cena(pasta):
     from PIL import Image
     pasta = Path(pasta)
     meta = json.loads((pasta / "dados" / "orto.json").read_text()) if (pasta / "dados" / "orto.json").exists() else {}
-    meio = meta.get("meio") or float(np.load(pasta / "dados" / "lidar.npz")["meio"])
-    cx, cy = meta.get("centro", (0.0, 0.0))
     im = np.asarray(Image.open(pasta / "dados" / "orto.jpg").convert("RGB"), np.float32) / 255.0
     im = np.where(im <= 0.04045, im / 12.92, ((im + 0.055) / 1.055) ** 2.4)
+    lid = np.load(pasta / "dados" / "lidar.npz")
+    if "meio" not in meta and "meio" not in lid.files:
+        # grelha fora do centro (Melgaço, Lanhoso: x0, y0): a ortofoto cobre a grelha do LiDAR (como chao._orto)
+        xs, ys, passo = _chao.grelha(lid)
+        return im, xs[0] - passo / 2, ys[-1] + passo / 2, im.shape[1] / (len(xs) * passo)
+    meio = meta.get("meio") or float(lid["meio"])
+    cx, cy = meta.get("centro", (0.0, 0.0))
     return im, cx - meio, cy + meio, im.shape[1] / (2 * meio)
 
 
@@ -847,7 +852,8 @@ def quintais_pela_orto(pasta, classes, zona, alvo=("erva", "terra", "saibro"), v
 
 # ---------------------------------------------------------------- solo pela ortofoto (modelo do castillos.site)
 
-def textura_solo_orto(pasta, raio, px=2048, copa_m=None, clarear=0.75, tom=(1.12, 1.0, 0.80), sat=1.15):
+def textura_solo_orto(pasta, raio, px=2048, copa_m=None, clarear=0.75, tom=(1.12, 1.0, 0.80), sat=1.15,
+                      centro=(0.0, 0.0)):
     """Textura do solo natural à maneira do castillos.site (pedido do Tiago, 14 dez. 2026: "e se for como é no
     castillos.site?"): a ortofoto recortada ao quadrado do disco (±`raio` m), em sRGB, linha 0 = sul (para a UV de
     cima). Tira o que não é chão: os telhados do LiDAR (classe 6) e, se `copa_m`, as copas acima de `copa_m` m tomam a
@@ -922,15 +928,21 @@ def textura_solo_orto(pasta, raio, px=2048, copa_m=None, clarear=0.75, tom=(1.12
     cinz = im.mean(2, keepdims=True)
     im = np.clip(cinz + (im - cinz) * sat, 0, None)
     # recorte ao quadrado do disco e passagem a sRGB, linha 0 = sul
-    l, r = int((-raio - X0) * k), int((raio - X0) * k)
-    t, b = int((Y1 - raio) * k), int((Y1 + raio) * k)
+    cx, cy = centro
+    l, r = int((cx - raio - X0) * k), int((cx + raio - X0) * k)
+    t, b = int((Y1 - cy - raio) * k), int((Y1 - cy + raio) * k)
+    if l < 0 or t < 0 or r > W or b > H:          # o quadrado do disco sai da ortofoto: borda com o pixel do bordo
+        pad = max(-l, -t, r - W, b - H, 0)
+        im = np.pad(im, ((pad, pad), (pad, pad), (0, 0)), mode="edge")
+        l, r, t, b = l + pad, r + pad, t + pad, b + pad
     im = np.clip(im[t:b, l:r], 0, 1)
     srgb = np.where(im <= 0.0031308, im * 12.92, 1.055 * im ** (1 / 2.4) - 0.055)
     out = np.asarray(Image.fromarray((srgb * 255).astype(np.uint8)).resize((px, px), Image.LANCZOS), np.float32) / 255
-    return out[::-1].copy(), -raio, -raio, 2 * raio
+    return out[::-1].copy(), cx - raio, cy - raio, 2 * raio
 
 
-def solo_orto(obs, pasta, raio, nomes=("relva", "erva", "mato", "terra", "saibro"), px=2048, rug=0.95, **kw):
+def solo_orto(obs, pasta, raio, nomes=("relva", "erva", "mato", "terra", "saibro"), px=2048, rug=0.95,
+              centro=(0.0, 0.0), **kw):
     """Troca o material dos objetos do chão natural `nomes` ({classe: objeto} de solo.objetos) por um só material
     "chao_solo" com a ortofoto limpa (textura_solo_orto) e UV de cima no quadrado do disco. As ruas, calçadas, lajes e
     rocha continuam peças nítidas com as suas texturas. A cor por vértice dos objetos fica (variação larga ±5 %).
@@ -938,10 +950,10 @@ def solo_orto(obs, pasta, raio, nomes=("relva", "erva", "mato", "terra", "saibro
     from .materiais import MATS, material
     from .texturas import imagem
     if "chao_solo" not in MATS:
-        t, x0, y0, L = textura_solo_orto(pasta, raio, px=px, **kw)
+        t, x0, y0, L = textura_solo_orto(pasta, raio, px=px, centro=centro, **kw)
         material("chao_solo", (1, 1, 1), rug, imagem("chao_solo", t), vcor=True)
     else:
-        x0, y0, L = -raio, -raio, 2 * raio
+        x0, y0, L = centro[0] - raio, centro[1] - raio, 2 * raio
     for nome in nomes:
         ob = obs.get(nome)
         if ob is None:
