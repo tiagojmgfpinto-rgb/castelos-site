@@ -1483,6 +1483,12 @@ def construir_terreno():
     Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("calcada", "guia", "lajeado")], sigma=1.2, ys=ys)
     pecas = chao.malhas_adaptativas(classes, xs, ys, Z, DISCO, pontos_extra=extra)
     obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    # 0.10 (15 dez. 2026, Tiago: "faz isso nas restantes", depois de Penela 0.13): o chão natural (relva, erva, mato)
+    # à maneira do castillos.site, a ortofoto limpa por base; as ruas de granito, guias e lajes continuam peças nítidas.
+    # Passadeiras e linhas não há: as ruas da vila são de cubos de granito (ortofoto de 2025)
+    # o pátio relvado (G16, fotografias de inverno) fica verde: a relva leva a cor da paleta, com o desenho da ortofoto
+    MEDIDAS["solo_orto"] = solo.solo_orto(obs, AQUI, BASE_R, centro=BASE_C,
+                                          tingir={"relva": PALETA_CHAO["relva"]["cor"]})
     ruas_ao_longo(obs)
     lancis_porta_baixo(classes, xs, ys, Z)
     MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}

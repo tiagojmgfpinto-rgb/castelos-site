@@ -853,7 +853,7 @@ def quintais_pela_orto(pasta, classes, zona, alvo=("erva", "terra", "saibro"), v
 # ---------------------------------------------------------------- solo pela ortofoto (modelo do castillos.site)
 
 def textura_solo_orto(pasta, raio, px=2048, copa_m=None, clarear=0.75, tom=(1.12, 1.0, 0.80), sat=1.15,
-                      centro=(0.0, 0.0)):
+                      centro=(0.0, 0.0), copas_ficam=False):
     """Textura do solo natural à maneira do castillos.site (pedido do Tiago, 14 dez. 2026: "e se for como é no
     castillos.site?"): a ortofoto recortada ao quadrado do disco (±`raio` m), em sRGB, linha 0 = sul (para a UV de
     cima). Tira o que não é chão: os telhados do LiDAR (classe 6) e, se `copa_m`, as copas acima de `copa_m` m tomam a
@@ -877,6 +877,9 @@ def textura_solo_orto(pasta, raio, px=2048, copa_m=None, clarear=0.75, tom=(1.12
     if copa_m is not None:
         tira |= (cls[ri, ci] >= 3) & (cls[ri, ci] <= 5) & (alt[ri, ci] > copa_m)
     tira = ndi.binary_dilation(tira, iterations=2)
+    # com `copas_ficam`, as copas do LiDAR (3–5, acima de 2 m) não contam como sombra: ficam verde-escuras como na
+    # ortofoto, em vez de cinzento malhado (Guimarães: o parque é quase todo arvoredo)
+    copa_px = ((cls[ri, ci] >= 3) & (cls[ri, ci] <= 5) & (alt[ri, ci] > 2.0)) if copas_ficam else np.zeros_like(tira)
     if tira.any() and not tira.all():
         # convolução normalizada em várias escalas (sem os borrões em Voronoi do vizinho mais próximo):
         # cada buraco toma a média alisada do chão à volta, da escala fina à larga
@@ -901,10 +904,10 @@ def textura_solo_orto(pasta, raio, px=2048, copa_m=None, clarear=0.75, tom=(1.12
     azul = im[..., 2] - (im[..., 0] + im[..., 1]) / 2
     med = ndi.median_filter(lum[::4, ::4], size=max(3, int(25 * k / 4)))
     med = ndi.zoom(med, (H / med.shape[0], W / med.shape[1]), order=1)[:H, :W]
-    som = ((lum < 0.62 * med) | ((lum < np.percentile(lum, 30)) & (azul > 0.0))) & ~tira
+    som = ((lum < 0.62 * med) | ((lum < np.percentile(lum, 30)) & (azul > 0.0))) & ~tira & ~copa_px
     som = ndi.binary_closing(ndi.binary_opening(som, iterations=1), iterations=2)
     if som.any() and not som.all():
-        ok = (~som & ~tira).astype(np.float32)
+        ok = (~som & ~tira & ~copa_px).astype(np.float32)
         viz = im.copy()
         falta = som.copy()
         for sig in (2.0, 4.0, 8.0, 20.0):
@@ -942,18 +945,19 @@ def textura_solo_orto(pasta, raio, px=2048, copa_m=None, clarear=0.75, tom=(1.12
 
 
 def solo_orto(obs, pasta, raio, nomes=("relva", "erva", "mato", "terra", "saibro"), px=2048, rug=0.95,
-              centro=(0.0, 0.0), **kw):
+              centro=(0.0, 0.0), tingir=None, **kw):
     """Troca o material dos objetos do chão natural `nomes` ({classe: objeto} de solo.objetos) por um só material
     "chao_solo" com a ortofoto limpa (textura_solo_orto) e UV de cima no quadrado do disco. As ruas, calçadas, lajes e
     rocha continuam peças nítidas com as suas texturas. A cor por vértice dos objetos fica (variação larga ±5 %).
-    No visor, o grão fino (detalheChao) vai por cima, como no castillos.site. Devolve o nome do material."""
+    No visor, o grão fino (detalheChao) vai por cima, como no castillos.site. `tingir` ({classe: cor sRGB}) leva a
+    média dessa classe à cor dada pela cor por vértice, ficando o desenho da ortofoto (Melgaço: o pátio relvado das
+    condições, G16, que a ortofoto de verão mostra seco). Devolve o nome do material."""
     from .materiais import MATS, material
     from .texturas import imagem
+    t, x0, y0, L = textura_solo_orto(pasta, raio, px=px, centro=centro, **kw)
     if "chao_solo" not in MATS:
-        t, x0, y0, L = textura_solo_orto(pasta, raio, px=px, centro=centro, **kw)
         material("chao_solo", (1, 1, 1), rug, imagem("chao_solo", t), vcor=True)
-    else:
-        x0, y0, L = centro[0] - raio, centro[1] - raio, 2 * raio
+    tl = t ** 2.2
     for nome in nomes:
         ob = obs.get(nome)
         if ob is None:
@@ -968,4 +972,16 @@ def solo_orto(obs, pasta, raio, nomes=("relva", "erva", "mato", "terra", "saibro
         me.loops.foreach_get("vertex_index", lv)
         uv = np.stack([(V[lv, 0] - x0) / L, (V[lv, 1] - y0) / L], 1)
         me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
+        if tingir and nome in tingir:
+            n = tl.shape[0]
+            vu = np.clip(((V[:, 0] - x0) / L * n).astype(int), 0, n - 1)
+            vv = np.clip(((V[:, 1] - y0) / L * n).astype(int), 0, n - 1)
+            media = tl[vv, vu].mean(0)
+            ganho = np.clip(np.asarray(tingir[nome], float) ** 2.2 / np.maximum(media, 1e-4), 0.4, 2.5)
+            ca = me.color_attributes["Col"]
+            C = np.empty(len(ca.data) * 4, np.float32)
+            ca.data.foreach_get("color", C)
+            C = C.reshape(-1, 4)
+            C[:, :3] *= ganho
+            ca.data.foreach_set("color", C.ravel())
     return "chao_solo"
