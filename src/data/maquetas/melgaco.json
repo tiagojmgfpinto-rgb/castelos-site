@@ -2,8 +2,9 @@
   "monumento": "melgaco",
   "titulo": "Castelo e muralha de Melgaço",
   "variante": "estado-atual",
-  "versao": "0.9",
-  "data": "2026-12-09",
+  "versao": "0.10",
+  "data": "2026-12-15",
+  "detalheChao": true,
   "origem": {
     "lat": 42.114413,
     "lon": -8.25979,
