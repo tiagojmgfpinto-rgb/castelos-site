@@ -538,7 +538,9 @@ def torre():
     for i in range(4):  # topo do parapeito entre os merlões (soleira das ameias)
         a, b, c, d = q_out[i], q_out[(i + 1) % 4], q_in[(i + 1) % 4], q_in[i]
         m.face([(*a, Z_AMEIA), (*b, Z_AMEIA), (*c, Z_AMEIA), (*d, Z_AMEIA)], 1)
-        m.face([(*d, Z_ADARVE_T), (*c, Z_ADARVE_T), (*c, Z_AMEIA), (*d, Z_AMEIA)], 0)
+        # face de dentro do parapeito até ao pé da torre (parede com espessura, não se vê): antes parava no adarve e o
+        # anel do parapeito ficava solto por cima do vazio da torre (técnico: a flutuar; volta 1, 16 dez. 2026)
+        m.face([(*d, z0), (*c, z0), (*c, Z_AMEIA), (*d, Z_AMEIA)], 0)
     pos, _ = merloes_pos()
     for nome, f in FACES.items():
         for sa, sb in pos[1:-1]:
@@ -553,7 +555,7 @@ def torre():
             base = base[::-1]
         merlao_cunhal(m, base, c, nuv)
     # telhado de quatro águas por dentro do parapeito
-    rt = r - 0.05
+    rt = r - 0.01  # o beiral encosta à face de dentro do parapeito (antes 5 cm de folga: a flutuar)
     beiral = [W(-rt, -rt), W(rt, -rt), W(rt, rt), W(-rt, rt)]
     m.piramide(beiral, Z_BEIRAL, Z_CUME, 5)
     m.face([(*p, Z_BEIRAL - 0.02) for p in beiral[::-1]], 1)
@@ -957,12 +959,14 @@ def porta_norte():
     L_T = 2.5                                # tabuleiro (= altura do rebaixo menos a soleira)
     for sb in (-0.72, 0.72):
         m.caixa_face(f, sb - 0.11, sb + 0.11, -0.02, 0.005, z_b - 0.13, z_b + 0.13, "sombra", topo=False)
-        m.caixa_face(f, sb - 0.08, sb + 0.08, -0.6, 1.6, z_b - 0.09, z_b + 0.09, "madeira", fundo=True)
+        # metidos 0,3 m no muro (antes 0,6: a ponta de dentro ficava a mais de 0,4 m de tudo; técnico, volta 1)
+        m.caixa_face(f, sb - 0.08, sb + 0.08, -0.3, 1.6, z_b - 0.09, z_b + 0.09, "madeira", fundo=True)
         m.barra(f.p(sb, 1.52, z_b - 0.09), f.p(sb * 1.15, L_T - 0.08, soleira + 0.12), 0.018, "ferro", k=4)
     # sem grade no vão: na foto 184 (V05, G05) o arco está aberto e vê-se a rocha do pátio (volta 1, 16 dez. 2026)
     # fosso por baixo do tabuleiro, com as paredes de cantaria, e o tabuleiro de pranchas baixado sobre ele
     F0, F1, FD = -1.0, 1.0, chao_f - 1.1
-    m.face([f.p(F0, 0.0, FD), f.p(F1, 0.0, FD), f.p(F1, L_T + 0.1, FD), f.p(F0, L_T + 0.1, FD)][::-1], "sombra")
+    # sem face de fundo: o terreno rebaixado é o fundo (classe terra, construir_terreno); a face "sombra" ficava 0,2–0,6 m
+    # por baixo do MDT nos cantos e coplanar com ele no meio (técnico: enterrada; volta 1, 16 dez. 2026)
     for sf in (F0, F1):
         m.face([f.p(sf, 0.0, FD), f.p(sf, L_T + 0.1, FD), f.p(sf, L_T + 0.1, chao_f), f.p(sf, 0.0, chao_f)][:: 1 if sf < 0 else -1], "cantaria_lisa")
     m.face([f.p(F0, L_T + 0.1, FD), f.p(F1, L_T + 0.1, FD), f.p(F1, L_T + 0.1, chao_f), f.p(F0, L_T + 0.1, chao_f)][::-1], "cantaria_lisa")
@@ -1139,8 +1143,9 @@ def guarita(m, c, z0, dir_fora, r=0.62, alt=2.1):
         q0, q1 = p - tt * w, p + tt * w
         m.face([(*q0, z_a), (*q1, z_a), (*q1, z_b), (*q0, z_b)], 1)
     # gárgula de pedra por baixo, para fora (fotografia)
-    pg = c + dfo * (r * 0.4)
-    m.barra((*pg, z0 - 0.75), (*(pg + dfo * 0.75), z0 - 0.85), 0.11, 0, k=6)
+    # nasce no eixo da mísula (metida na pedra) e cai só 3 cm: antes começava a 0,25 m do eixo e descia 10 cm, e a
+    # ponta solta ficava a mais de 0,4 m de tudo (técnico: a flutuar; volta 1, 16 dez. 2026)
+    m.barra((*c, z0 - 0.80), (*(c + dfo * (r * 0.4 + 0.75)), z0 - 0.83), 0.11, 0, k=6)
 
 
 def guaritas():
@@ -1385,7 +1390,9 @@ def espigueiro(m, e, i):
         s0, s1 = (lb - 0.2, lb) if topo > 0 else (-lb, -lb + 0.2)
         m.caixa_face(f, s0, s1, -wb, wb, z_sol, z_beir, G)
         sf = s1 if topo > 0 else s0
-        pts = [(-wb - 0.02, z_beir), (wb + 0.02, z_beir), (0.0, cume - 0.05)]
+        # topo das empenas 1 cm por baixo da face de baixo do telhado (antes ficava uma fresta de 0,05–0,15 m)
+        z_e = cume - (wb + 0.02) * math.tan(math.radians(27)) - 0.01
+        pts = [(-wb - 0.02, z_e), (wb + 0.02, z_e), (0.0, cume - 0.01)]
         for sx in (s0, s1):
             m.face([(*f.xy(sx, d), z) for d, z in (pts if (sx == s1) == (topo > 0) else pts[::-1])], G)
         for (d1_, z1_), (d2_, z2_) in ((pts[1], pts[2]), (pts[2], pts[0])):
@@ -1413,6 +1420,14 @@ def espigueiro(m, e, i):
         for k_ in range(4):
             p, q = k_, (k_ + 1) % 4
             m.face([a[p], a[q], b[q], b[p]], LJ)
+        # forro por baixo do beiral, da aba do telhado à padieira (z_beir = cota da aba): fecha a fresta de 0,15 m
+        # entre o telhado e o muro e assenta o telhado (técnico: a flutuar; volta 1, 16 dez. 2026)
+        # (1 cm por baixo da aba e 1 cm para lá dela: o teste do tecnico.py só liga peças por arestas de duas faces, e a
+        # aresta da aba já tem três; assim a aba assenta no forro e o forro na padieira)
+        ea, eb = f.p(lb + ot + 0.01, lado * (wb + ov + 0.01), z_b - 0.01), f.p(-lb - ot - 0.01, lado * (wb + ov + 0.01), z_b - 0.01)
+        ia, ib = f.p(lb - 0.05, lado * (wb - 0.03), z_b + 0.01), f.p(-lb + 0.05, lado * (wb - 0.03), z_b + 0.01)
+        q = [eb, ea, ia, ib] if lado > 0 else [ea, eb, ib, ia]
+        m.face(q, LJ)  # virada para baixo
     m.caixa_face(f, -lb - ot - 0.02, lb + ot + 0.02, -0.08, 0.08, cume + esp - 0.02, cume + esp + 0.08, G)  # cumeeira
     # cruz num topo e pináculo no outro
     zc_ = cume + esp + 0.08
@@ -1554,6 +1569,8 @@ def construir_terreno(esp):
     no_patio = shapely.contains(patio, pts)
     mi_[no_patio] = 1
     mi_[no_patio & (rl > 0.12)] = 2
+    # fundo do fosso da Porta Norte: terra (volta 1, 16 dez. 2026)
+    mi_[shapely.contains(shapely.Polygon([F_PN.xy(-1.0, 0.0), F_PN.xy(1.0, 0.0), F_PN.xy(1.0, 2.6), F_PN.xy(-1.0, 2.6)]).buffer(0.2), pts)] = 3
     ob.data.polygons.foreach_set("material_index", mi_)
     uv_mundo(ob, 2.0)
     m = Malha(["base"])
