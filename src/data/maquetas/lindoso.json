@@ -2,8 +2,8 @@
   "monumento": "lindoso",
   "titulo": "Castelo de Lindoso e espigueiros",
   "variante": "estado-atual",
-  "versao": "0.9 provisória",
-  "data": "2026-11-16",
+  "versao": "0.10",
+  "data": "2026-12-17",
   "origem": {
     "lat": 41.867167,
     "lon": -8.199305,
@@ -15,7 +15,7 @@
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "orto": {
-      "titulo": "DGT, Ortofotomapa 2021, 25 cm (CC BY 4.0). Conferência da planta, dos telhados, do pátio e do monte dos espigueiros.",
+      "titulo": "DGT, Ortofotomapa 2025, 25 cm (CC BY 4.0). Solo natural da maqueta (limpo das sombras, telhados e árvores e tingido para junho) e conferência da planta, dos telhados, do pátio e da eira.",
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "geoportal": {
@@ -44,7 +44,9 @@
     "Espigueiros: 63 (62 com a planta do OSM e os restantes do LiDAR), com o comprimento, a largura, a orientação e a altura do cume medidos. Os pés, as mesas, as grades de madeira, as empenas, a porta em arco, o telhado de lajes, a cruz e o pináculo são iguais em todos e seguem as fotografias; o número de pés e de esteios depende do comprimento. As portas foram postas, alternadamente, num topo ou no outro. Alguns espigueiros fora da área da maqueta ou escondidos por árvores podem faltar.",
     "A pedra: cantaria pseudo-isódoma de granito cinzento-claro, de juntas estreitas, em fiadas deitadas na torre e na cerca medieval, desenhada silhar a silhar; alvenaria mais miúda na muralha abaluartada, granito liquenado nos espigueiros. O pátio é relvado; o monte tem erva verde e afloramentos de granito onde o MDT e o ortofotomapa os mostram.",
     "As casas à volta são volumes simples, num só cinzento, para dar a escala sem tirar destaque ao castelo e aos espigueiros (plantas do OSM e, onde faltam, do LiDAR; cornija e cume medidos no MDS). As árvores estão nas posições do LiDAR (julho), com copas esquemáticas.",
-    "O Google Street View não chega ao interior do castelo nem à eira; a conferência foi feita com as fotografias enviadas, o ortofotomapa de 2021 e a imagem de satélite da plataforma do Município de Ponte da Barca."
+    "O Google Street View não chega ao interior do castelo nem à eira; a conferência foi feita com as fotografias enviadas, os ortofotomapas de 2021 e 2025 e a imagem de satélite da plataforma do Município de Ponte da Barca.",
+    "Base redonda de 112 m de raio, com o centro a 42 m a poente e 58 m a sul da torre, para levar o castelo, os 63 espigueiros e o largo do cruzeiro. Fora da grelha do LiDAR antiga (a poente de x −130 m e a sul de y −160 m) o relevo vem da nuvem de pontos da mesma folha (média dos pontos de solo em células de 50 cm), não do MDT oficial.",
+    "Chão: o solo natural (o monte de erva à volta do castelo e da eira, e o mato debaixo das árvores) é o ortofotomapa de 2025 limpo das sombras, dos telhados e das copas, à maneira do castillos.site, e tingido para junho (verde-oliva com manchas douradas, como nas fotografias de drone de junho de 2023): a fotografia aérea é de verão, com a erva seca. Por cima, desenhados à mão sobre o ortofotomapa: o asfalto da estrada a noroeste (com a linha central) e da estrada a nascente e sueste, o caminho cinzento a norte e a poente, a calçada do largo do cruzeiro e das ruas a sul, a laje comprida e o saibro da eira e a rocha à vista onde o ortofotomapa a mostra. No pátio e nas lices não há ortofotomapa: relva rala, terra clara e afloramentos. Nas encostas com mais de 40° a textura é de erva, para a fotografia não esticar."
   ],
   "distancia": 170,
   "distanciaMinima": 12,
@@ -333,8 +335,8 @@
       "grupo": "Terreno",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "O relevo do LiDAR, com o pátio relvado, as lices, o monte de erva com os afloramentos de granito e as ruas.",
-      "medidas": "MDT de 50 cm (LiDAR 2025), com os terraplenos dos baluartes do MDS.",
+      "descricao": "O relevo do LiDAR numa base redonda: o monte de erva de junho a partir do ortofotomapa de 2025 limpo, o pátio e as lices de relva rala com terra e afloramentos, a eira com o saibro, as lajes e a rocha à vista, o largo do cruzeiro em calçada e as estradas.",
+      "medidas": "MDT de 50 cm (LiDAR 2025), com os terraplenos dos baluartes do MDS; base de 112 m de raio.",
       "fontes": [
         "lidar",
         "orto",
@@ -362,7 +364,7 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "baixa",
-      "descricao": "As árvores à volta do castelo e da eira, nas posições e com as alturas do LiDAR; copas esquemáticas.",
+      "descricao": "As árvores à volta do castelo e da eira, nas posições e com as alturas do LiDAR, com tronco, ramos e copa de folhagem; nenhuma copa toca nos muros, na torre, no museu ou nos espigueiros.",
       "medidas": "LiDAR 2025 (julho).",
       "fontes": [
         "lidar",

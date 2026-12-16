@@ -417,6 +417,7 @@ material("verde_viz", (0.48, 0.54, 0.38), 0.95)
 material("hera", (0.13, 0.24, 0.09), 0.9)
 material("chapa", (0.30, 0.31, 0.32), 0.55)
 material("asfalto", (0.33, 0.33, 0.34), 0.95)
+material("tinta_estrada", (0.90, 0.90, 0.87), 0.6)  # linha central da estrada a NO
 # casas vizinhas: um só cinzento claro, sem cor nem textura, para o destaque ficar todo no castelo e nos espigueiros
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
 material("base", (0.33, 0.26, 0.20), 0.95)
@@ -719,6 +720,7 @@ def muros():
                     a0 = tuple(np.asarray(a, float) + off[ka] * TALUDE * max(za1 - za0, 0.0))
                     b0 = tuple(np.asarray(b, float) + off[kb] * TALUDE * max(zb1 - zb0, 0.0))
             mm[med].face([(*a0, za0), (*b0, zb0), (*b, zb1), (*a, za1)], 0 if med else 1)
+    MEDIDAS["muros_pontes"] = pontes_muros(mm[False])
     ob = mm[True].objeto("cerca_medieval", "cerca", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
     guardas_adarve()
     mm[False].objeto("muralha_abaluartada", "baluartes", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
@@ -726,6 +728,46 @@ def muros():
                         "topo_max": round(max(max(a["topo"]) for r in MUR for a in r["aneis"]), 2),
                         "topo_em_degraus": dict(DEGRAUS)}
     return ob
+
+
+def pontes_muros(m, maximo=1.6):
+    """Volta 1 do sistema (ponto de controlo, item 5): o tracar.py traça a muralha abaluartada em manchas soltas e,
+    entre manchas vizinhas, ficavam fendas de 0,2–1,6 m de alto a baixo (na V01 os panos SE e S pareciam blocos
+    soltos; nas fotos 024, 079 e 081 são contínuos). Cada fenda leva um troço de muro: a lente entre as duas manchas
+    (cada uma alargada de metade da fenda e 0,15 m), do chão de fora ao topo mais baixo das duas junto à fenda, em
+    alvenaria. O traçado não muda: só se fecha o que está entre manchas a menos de `maximo` m."""
+    pols = [(r, poligono_muro(r).buffer(0)) for r in MUR]
+    n = 0
+    feitas = []
+    for i in range(len(pols)):
+        for j in range(i + 1, len(pols)):
+            (ra, pa), (rb, pb) = pols[i], pols[j]
+            d = pa.distance(pb)
+            if d <= 0.02 or d > maximo:
+                continue
+            lente = pa.buffer(d / 2 + 0.15).intersection(pb.buffer(d / 2 + 0.15))
+            lente = max(shapely.get_parts(lente), key=lambda g: g.area) if not lente.is_empty else lente
+            if lente.is_empty or lente.area < 0.05:
+                continue
+            lente = lente.simplify(0.05)
+            c = np.array(lente.centroid.coords[0])
+
+            def topo_perto(r):
+                cs = np.array(r["aneis"][0]["contorno"])
+                zt = np.array(r["aneis"][0]["topo"])
+                dd = np.hypot(cs[:, 0] - c[0], cs[:, 1] - c[1])
+                return float(zt[np.argsort(dd)[:2]].min())
+            zt = min(topo_perto(ra), topo_perto(rb))
+            base = np.array(lente.exterior.coords)[:-1]
+            if not shapely.Polygon(base).exterior.is_ccw:
+                base = base[::-1]
+            z0 = float(min(cota(*q) for q in base)) - 0.6
+            if zt - z0 < 1.0:
+                continue
+            m.prisma([tuple(q) for q in base], z0, zt, 1, topo=True, mat_topo=2)
+            feitas.append({"entre": [ra["id"], rb["id"]], "fenda_m": round(d, 2), "topo": round(zt, 2)})
+            n += 1
+    return feitas
 
 
 BORDO_ADARVE = []
@@ -1501,10 +1543,150 @@ def monumento_pl():
                               shapely.Polygon(TORRE_DA_PORTA).buffer(0.5)])
 
 
+# ---------------------------------------------------------------- chão (volta 1 do sistema, 17 dez. 2026)
+# Base redonda (G20; regra do Tiago): disco de raio BASE_R à volta de BASE_C, do castelo aos espigueiros e ao largo
+# do cruzeiro (o mesmo de chao.py). Chão por classes (dados/chao.json, chao.py): o solo natural (erva e mato) é a
+# ortofoto DGT 2025 limpa à maneira do castillos.site (aprovado pelo Tiago a 14 dez. 2026), tingida para junho
+# (G21); por cima, nítidos, o asfalto, o caminho cinzento ("betao"), a calçada do largo, a laje e o saibro da eira,
+# a rocha à vista e, dentro do castelo, a relva rala, a terra e a rocha do pátio (G12; nunca a ortofoto).
+BASE_C = (-42.0, -58.0)
+BASE_R = 112.0
+DISCO = shapely.Point(BASE_C).buffer(BASE_R, quad_segs=90)
+# cores sRGB das classes nítidas: medidas nas fotografias de junho (M06 saibro #cfb897 na V11, M07 relva rala do
+# pátio #8c8960 na V04; calçada e laje do granito claro do largo, fotos 018 e 039) e afinadas na vitrina
+PALETA_CHAO = {
+    "relva": {"cor": (0.55, 0.54, 0.36)},
+    "terra": {"cor": (0.70, 0.64, 0.52)},
+    "saibro": {"cor": (0.80, 0.71, 0.58)},
+    "rocha": {"cor": (0.64, 0.62, 0.58)},
+    "calcada": {"cor": (0.62, 0.60, 0.56), "metros": 4.8},
+    "lajeado": {"cor": (0.58, 0.57, 0.54), "textura": "lajes_retas", "metros": 3.6},
+    "asfalto": {"cor": (0.40, 0.40, 0.41)},
+    "betao": {"cor": (0.64, 0.63, 0.60), "textura": "asfalto"},
+    "erva": {"cor": (0.50, 0.51, 0.31)},
+    "mato": {"cor": (0.30, 0.36, 0.21)},
+}
+# junho (G21): verde-oliva das fotografias de drone de junho de 2023 (018, 024: mediana da erva #7c804c) com manchas
+# douradas (#b4a07a, as zonas mais claras e secas da ortofoto de verão); nunca o bege-palha nem o verde-vivo liso
+JUNHO_VERDE = np.array([0.49, 0.51, 0.30])
+JUNHO_DOURADO = np.array([0.70, 0.62, 0.45])
+
+
+def textura_junho(t):
+    """A ortofoto limpa (sRGB, 0–1) de verão passa a junho: cada píxel toma a cor entre o verde-oliva e o dourado
+    conforme é escuro/verde ou claro/seco na ortofoto, com manchas largas (fbm de 12 m) e o desenho fino do píxel
+    (a sua luminância contra a média local de 1,5 m). As copas (escuras) ficam como estão."""
+    n = t.shape[0]
+    k = n / (2 * BASE_R)                     # píxeis por metro
+    lum = t.mean(2)
+    loc = ndi.gaussian_filter(lum, 1.5 * k)
+    detalhe = np.clip(lum / np.maximum(loc, 1e-3), 0.75, 1.25)
+    larga = ndi.gaussian_filter(lum, 6.0 * k)
+    yy, xx = np.mgrid[0:n, 0:n] / k
+    manchas = fbm(xx + 300.0, yy + 300.0, 12.0, 77)
+    s = np.clip(0.10 + 0.95 * (larga - 0.55) / 0.30 + 0.45 * (manchas - 0.5), 0.0, 0.85)
+    cor = JUNHO_VERDE[None, None] * (1 - s[..., None]) + JUNHO_DOURADO[None, None] * s[..., None]
+    novo = np.clip(cor * detalhe[..., None], 0, 1)
+    w = np.clip((lum - 0.22) / 0.15, 0, 1)[..., None]     # copas e sombras de árvore ficam
+    return t * (1 - w) + novo * w
+
+
+def solo_junho(obs, nomes=("erva", "mato")):
+    """kit.solo.solo_orto com a textura passada a junho e, nas encostas a mais de 40°, sem a ortofoto esticada:
+    a UV de cima estica 1/cos do declive (1,3× a 40°, 2× a 60°). Essas faces (c. 3 % do solo natural: taludes
+    das estradas a E e a NO, a encosta a SE do castelo) levam a erva fina do kit com UV ao longo da encosta e a cor
+    média da ortofoto de junho à volta. Devolve medidas."""
+    from kit import solo
+    t, x0, y0, L = solo.textura_solo_orto(AQUI, BASE_R, px=2048, centro=BASE_C, copas_ficam=True)
+    t = textura_junho(t)
+    material("chao_solo", (1, 1, 1), 0.95, imagem("chao_solo", t), vcor=True)
+    tl = t ** 2.2
+    n = tl.shape[0]
+    med = {}
+    # encosta: erva fina do kit (média 1) com a cor média do solo de junho
+    media = tl.reshape(-1, 3)[tl.reshape(-1, 3).mean(1) > 0.05].mean(0)
+    cor_enc = tuple(float(c) for c in media ** (1 / 2.2))
+    solo.materiais({"encosta": {"cor": cor_enc, "textura": "erva"}}, classes={"encosta"})
+    m_enc = MATS["chao_encosta"]
+    for nome in nomes:
+        ob = obs.get(nome)
+        if ob is None:
+            continue
+        me = ob.data
+        me.materials.clear()
+        me.materials.append(MATS["chao_solo"])
+        me.materials.append(m_enc)
+        V = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", V)
+        V = V.reshape(-1, 3)
+        lv = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get("vertex_index", lv)
+        uv = np.stack([(V[lv, 0] - x0) / L, (V[lv, 1] - y0) / L], 1)
+        nf = len(me.polygons)
+        nr = np.empty(nf * 3, np.float32)
+        me.polygons.foreach_get("normal", nr)
+        nr = nr.reshape(-1, 3)
+        lt = np.empty(nf, np.int32)
+        me.polygons.foreach_get("loop_total", lt)
+        pol = np.repeat(np.arange(nf), lt)
+        ingreme = nr[:, 2] < math.cos(math.radians(40))
+        mi = ingreme.astype(np.int32)
+        me.polygons.foreach_set("material_index", mi)
+        # UV ao longo da encosta: u na horizontal da face, v a subir por ela (metros / tamanho da textura)
+        mt = float(MATS["chao_encosta"].get("metros", 8.0))
+        sel = ingreme[pol]
+        if sel.any():
+            nn = nr[pol[sel]]
+            hz = np.stack([-nn[:, 1], nn[:, 0]], 1)
+            hz /= np.maximum(np.linalg.norm(hz, axis=1), 1e-6)[:, None]
+            P = V[lv[sel]]
+            u = (P[:, 0] * hz[:, 0] + P[:, 1] * hz[:, 1]) / mt
+            cosd = np.clip(nn[:, 2], 0.05, 1)
+            sind = np.sqrt(1 - cosd ** 2)
+            v = P[:, 2] / np.maximum(sind, 0.3) / mt
+            uv[sel] = np.stack([u, v], 1)
+        me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
+        med[nome] = {"faces": int(nf), "encosta_40": int(ingreme.sum()),
+                     "area_encosta_m2": round(float(sum(me.polygons[i].area for i in np.where(ingreme)[0])), 1)}
+    med["cor_encosta"] = [round(c, 3) for c in cor_enc]
+    med["textura"] = "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) passada a junho (textura_junho)"
+    return med
+
+
+def marcas_estrada(Zi):
+    """Linha central branca descontínua na estrada a NO (a única que a ortofoto mostra pintada; G20): traços de 3 m
+    com 6 m de intervalo, 12 cm de largura, 2 cm acima do asfalto. Passadeiras não há a 100 m do castelo."""
+    m = Malha(["tinta_estrada"])
+    n = 0
+    dentro = DISCO.buffer(-1.0)
+    for f in F["caminhos"]:
+        if f["classe"] != "primary" or f["geometria"]["type"] != "LineString":
+            continue
+        L = shapely.LineString(f["geometria"]["coordinates"]).intersection(dentro)
+        for p in shapely.get_parts(L):
+            if p.geom_type != "LineString" or p.length < 4:
+                continue
+            s = 1.0
+            while s + 3.0 < p.length:
+                a = np.array(p.interpolate(s).coords[0])
+                b = np.array(p.interpolate(s + 3.0).coords[0])
+                t = unit(b - a)
+                nn = np.array([-t[1], t[0]]) * 0.06
+                q = [a - nn, b - nn, b + nn, a + nn]
+                m.face([(x, y, float(Zi(x, y)) + 0.02) for x, y in q], 0)
+                n += 1
+                s += 9.0
+    if n:
+        m.objeto("Chao_marcas", "caminhos", GRUPOS["Terreno"], uv=None, recalc=False)
+    return n
+
+
 def construir_terreno(esp):
-    passo = 0.5
-    xs = np.arange(X0, X1 + 1e-6, passo)
-    ys = np.arange(Y0, Y1 + 1e-6, passo)
+    from kit import chao, solo
+    from scipy.interpolate import RegularGridInterpolator
+    passo = LP
+    xs = LX0 + passo * np.arange(MDT.shape[1])
+    ys = LY0 + passo * np.arange(MDT.shape[0])
     X, Y = np.meshgrid(xs, ys)
     Z = cota(X, Y)
     pts_all = shapely.points(X.ravel(), Y.ravel())
@@ -1536,51 +1718,48 @@ def construir_terreno(esp):
     # largo empedrado à frente do tabuleiro, ao nível dele (foto 184; volta 1: na posição nova o MDT subia por cima da ponta)
     largo = shapely.Polygon([F_PN.xy(-2.2, 2.6), F_PN.xy(2.2, 2.6), F_PN.xy(3.0, 7.0), F_PN.xy(-3.0, 7.0)])
     Z = np.where(shapely.contains(largo, pts_all).reshape(X.shape), np.minimum(Z, MEDIDAS["porta_norte"]["chao_fora"]), Z)
-    ny, nx = X.shape
-    V = np.stack([X.ravel(), Y.ravel(), Z.ravel()], 1)
-    idx = np.arange(ny * nx).reshape(ny, nx)
-    Fq = np.stack([idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel()], 1)
-    mats = ["erva", "relva", "rocha", "terra", "asfalto", "calcada", "terreiro"]
-    ob = malha_rapida("Terreno", V, Fq, mats[0], GRUPOS["Terreno"], "terreno")
-    for mt in mats[1:]:
-        ob.data.materials.append(MATS[mt])
-    cx = V[Fq].mean(1)
-    pts = shapely.points(cx[:, 0], cx[:, 1])
-    mi_ = np.zeros(len(Fq), np.int32)
-    ci = np.clip(((cx[:, 0] - OX0) / OP).astype(int), 0, ORTO.shape[1] - 1)
-    ri = np.clip(((OY1 - cx[:, 1]) / OP).astype(int), 0, ORTO.shape[0] - 1)
-    o = ndi.uniform_filter(ORTO, size=(7, 7, 1))[ri, ci]
-    verde = (o[:, 1] > o[:, 0] * 1.03) & (o[:, 1] > o[:, 2] * 1.08)
-    sat = o.max(1) - o.min(1)
-    cinza = (sat < 0.07) & (o.mean(1) > 0.38)
-    # afloramentos de granito: relevo local positivo do MDT ou pedra cinzenta no ortofotomapa
-    rel = ndi.gaussian_filter(MDT - ndi.gaussian_filter(MDT, 3.0), 0.7)
-    rl = amostra(rel, LX0, LY0, LP, cx[:, 0], cx[:, 1])
-    mi_[verde] = 1
-    # só os afloramentos claros: com o limiar baixo o monte ficava salpicado de cinzento
-    mi_[ndi.binary_opening(((rl > 0.22) | (cinza & (rl > 0.12))).reshape(ny - 1, nx - 1)).ravel()] = 2
-    asf, trilho = caminhos()
-    if not trilho.is_empty:
-        mi_[shapely.contains(trilho, pts)] = 3
-    if not asf.is_empty:
-        mi_[shapely.contains(asf, pts)] = 4
-    # pátio do castelo: relvado (fotografias de drone), com os afloramentos
-    patio = shapely.Polygon(PATIO)
-    no_patio = shapely.contains(patio, pts)
-    mi_[no_patio] = 1
-    mi_[no_patio & (rl > 0.12)] = 2
-    # fundo do fosso da Porta Norte: terra (volta 1, 16 dez. 2026)
-    mi_[shapely.contains(shapely.Polygon([F_PN.xy(-1.0, 0.0), F_PN.xy(1.0, 0.0), F_PN.xy(1.0, 2.6), F_PN.xy(-1.0, 2.6)]).buffer(0.2), pts)] = 3
-    ob.data.polygons.foreach_set("material_index", mi_)
-    uv_mundo(ob, 2.0)
+
+    classes = chao.ler(AQUI / "dados" / "chao.json")
+    # o fundo do fosso da Porta Norte é terra (volta 1, 16 dez. 2026)
+    for k_ in list(classes):
+        classes[k_] = classes[k_].difference(fosso)
+    classes["terra"] = classes.get("terra", shapely.Polygon()).union(fosso)
+    ordem = list(chao.PRIORIDADE)
+    ordem.insert(ordem.index("asfalto") + 1, "betao")
+    classes = solo.alisar(classes, DISCO, ordem=ordem)
+    Z, extra = solo.relevo_rocha(xs, ys, Z, classes.get("rocha"), exagero=1.2, rugosidade=0.06)
+    Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("asfalto", "betao", "calcada", "lajeado")], sigma=1.2, ys=ys)
+    pecas = chao.malhas_adaptativas(classes, xs, ys, Z, DISCO, pontos_extra=extra)
+    obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    MEDIDAS["solo_orto"] = solo_junho(obs)
+    for n in ("asfalto", "betao", "calcada", "lajeado"):
+        if n in obs:
+            obs[n]["elemento"] = "caminhos"
+    zi = RegularGridInterpolator((ys, xs), Z, bounds_error=False, fill_value=None)
+    Zi = lambda x, y: zi([[y, x]])[0]  # noqa: E731
+    # lancis de granito entre a estrada e o largo do cruzeiro (foto 039: o largo tem bordo de pedra)
+    lin = solo.linhas_lancil(classes, [("asfalto", "calcada")], dentro=DISCO.buffer(-0.5), minimo=2.0)
+    _, MEDIDAS["lancis_m"] = solo.lancis(lin, xs, ys, Z, pai=GRUPOS["Terreno"], cor=(0.66, 0.64, 0.60))
+    MEDIDAS["marcas_eixo"] = marcas_estrada(Zi)
+    MEDIDAS["passadeiras"] = 0
+    MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}
+                       for k, g in classes.items()}
+    MEDIDAS["terreno"] = {"plataformas_m2": round(float(plat.sum()) * passo * passo), "base": {"centro": list(BASE_C), "raio": BASE_R},
+                          "triangulos": int(sum(len(f) for _, f in pecas.values()))}
+    print("  chão por classes:", MEDIDAS["terreno"]["triangulos"], "triângulos")
+    # base redonda: lado e fundo, com a cota da grelha Z no contorno do disco
     m = Malha(["base"])
     zb = float(Z.min()) - 1.5
-    borda = [(X[0, i], Y[0, i], Z[0, i]) for i in range(nx)] + [(X[i, -1], Y[i, -1], Z[i, -1]) for i in range(1, ny)] + \
-            [(X[-1, i], Y[-1, i], Z[-1, i]) for i in range(nx - 2, -1, -1)] + [(X[i, 0], Y[i, 0], Z[i, 0]) for i in range(ny - 2, 0, -1)]
+    anel = np.array(shapely.segmentize(DISCO.exterior, 1.0).coords)[:-1]
+    za = zi(np.stack([anel[:, 1], anel[:, 0]], 1))
+    borda = [(float(a[0]), float(a[1]), float(z)) for a, z in zip(anel, za)]
+    if not DISCO.exterior.is_ccw:
+        borda = borda[::-1]
     for a, b in zip(borda, borda[1:] + borda[:1]):
         m.face([(a[0], a[1], zb), (b[0], b[1], zb), b, a], 0)
-    m.objeto("base", None, GRUPOS["Terreno"], uv=None)
-    MEDIDAS["terreno"] = {"plataformas_m2": round(float(plat.sum()) * passo * passo)}
+    m.face([(a[0], a[1], zb) for a in borda[::-1]], 0)
+    m.objeto("Base", None, GRUPOS["Terreno"], uv=None, recalc=False)
+    return Zi
 
 
 # o pátio, por dentro da cerca medieval (relvado)
@@ -1602,7 +1781,7 @@ def casas_lidar(mon, osm):
     tr = Affine(LP, 0, LX0 - LP / 2, 0, LP, LY0 - LP / 2)
     out = []
     excl = shapely.union_all([mon.buffer(0.8), osm.buffer(0.6)])
-    caixa = shapely.box(X0 + 0.3, Y0 + 0.3, X1 - 0.3, Y1 - 0.3)
+    caixa = DISCO.buffer(-0.3)  # base redonda: nenhuma casa fora da peana
     for geo, val in features.shapes(lab.astype(np.int32), mask=lab > 0, transform=tr):
         p = shapely.geometry.shape(geo).buffer(0)
         p = p.intersection(caixa).difference(excl)
@@ -1671,7 +1850,7 @@ def _casa(m, p):
 def construir_envolvente(mon, esp_pl):
     """Casas à volta em volumes simples: plantas do OSM e, onde o OSM não as tem, do LiDAR; recortadas pela maqueta
     e pelo monumento; cornija e cume medidos no MDS, telhado de águas por recuo da planta. Um só cinzento."""
-    caixa = shapely.box(X0 + 0.3, Y0 + 0.3, X1 - 0.3, Y1 - 0.3)
+    caixa = DISCO.buffer(-0.3)  # base redonda: nenhuma casa fora da peana
     m = Malha(["cinza_viz"])
     plantas = []
     tirar = shapely.union_all([mon, esp_pl])
@@ -1698,73 +1877,34 @@ def construir_envolvente(mon, esp_pl):
 
 
 def construir_arvores(mon):
-    """Árvores: máximos locais da vegetação (classes 3 a 5) dentro da maqueta, fora do monumento; copas
-    esquemáticas."""
+    """Árvores do LiDAR (máximos locais da vegetação, classes 3 a 5), dentro da base redonda e fora do monumento, com
+    tronco, ramos e copa de folhagem recortada (kit.arvores, volta 1 do sistema: antes eram bolas lisas). Com a
+    Obra, cada copa encolhe até ficar a ≥ 0,3 m das muralhas, da torre, do museu e dos espigueiros, ou não se
+    planta (G19)."""
+    from kit import arvores
     h = MDS - MDT
     veg = (CLS >= 3) & (CLS <= 5) & (h > 2.0)
     veg = ndi.binary_opening(veg, iterations=1)
     hs = ndi.gaussian_filter(np.where(veg, h, 0.0), 1.2)
     topo = (hs == ndi.maximum_filter(hs, size=13)) & veg & (hs > 3.0)
     lab, k = ndi.label(topo)
-    V, Fc, C = [], [], []
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
-    v0 = np.array([x.co[:] for x in bm.verts])
-    f0 = [[x.index for x in fa.verts] for fa in bm.faces]
-    bm.free()
     mon_l = mon.buffer(1.0)
-    # nenhuma copa entra nos muros nem passa da borda da maqueta (auditoria de novembro de 2026: 4 copas
-    # tocavam nos muros e 2 pendiam fora do terreno)
-    obra = Obra(excluir=("Terreno", "terreno", "base", "Base", "arvores"))
-    n = 0
+    dentro = DISCO.buffer(-1.5)
+    lista = []
     for (r, c) in ndi.center_of_mass(topo, lab, range(1, k + 1)):
         r, c = int(round(r)), int(round(c))
         x, y = LX0 + c * LP, LY0 + r * LP
-        if not (X0 + 2 < x < X1 - 2 and Y0 + 2 < y < Y1 - 2):
-            continue
-        if mon_l.contains(shapely.Point(x, y)):
-            continue  # pontos de vegetação sobre o monumento (muros com ervas, a torre): não são árvores
-        zt, zc = MDT[r, c], MDS[r, c]
-        alt = zc - zt
+        if not dentro.contains(shapely.Point(x, y)) or mon_l.contains(shapely.Point(x, y)):
+            continue  # fora da peana, ou vegetação sobre o monumento (muros com ervas, a torre): não são árvores
+        zt, zc = float(MDT[r, c]), float(MDS[r, c])
         rad = float(np.clip(np.sqrt(veg[max(r - 10, 0):r + 11, max(c - 10, 0):c + 11].sum() * 0.25 / math.pi), 1.3, 5.5))
-        rad = min(rad, (min(x - X0, X1 - x, y - Y0, Y1 - y) - 0.3) / 1.1)
-        fo = obra.folga([(x, y, zc - alt * f) for f in (0.15, 0.35, 0.55)])
-        if fo < rad * 1.1 + 0.15:
-            rad = (fo - 0.15) / 1.1
-        if rad < 1.0 or obra.folga([(x, y, zt + 0.5), (x, y, zc - alt * 0.45)]) < 0.35:
-            continue
-        for (dx, dy, dz, s) in ((0, 0, -0.35, 1.0), (0.4, 0.2, -0.5, 0.7), (-0.35, -0.3, -0.55, 0.7), (0.1, -0.4, -0.3, 0.6)):
-            b = len(V)
-            pts = (v0 + rng.normal(0, 0.06, v0.shape)) * np.array([rad * s, rad * s, alt * 0.30 * s]) + np.array([x + dx * rad, y + dy * rad, zc + dz * alt * 0.45])
-            V.extend(map(tuple, pts))
-            Fc.extend([[b + i for i in fa] for fa in f0])
-            tt = np.clip((pts[:, 2] - zt) / alt, 0, 1)
-            C.extend(map(tuple, np.array([0.22, 0.32, 0.14])[None, :] * (0.55 + 0.5 * tt)[:, None]))
-        b = len(V)
-        for j in range(6):
-            a = 2 * math.pi * j / 6
-            V.append((x + 0.22 * math.cos(a), y + 0.22 * math.sin(a), zt - 0.2))
-            V.append((x + 0.16 * math.cos(a), y + 0.16 * math.sin(a), zc - alt * 0.45))
-        for j in range(6):
-            jj = (j + 1) % 6
-            Fc.append([b + 2 * j, b + 2 * jj, b + 2 * jj + 1, b + 2 * j + 1])
-        C.extend([(0.36, 0.30, 0.24)] * 12)
-        n += 1
-    print("árvores", n)
-    MEDIDAS["arvores"] = n
-    if not V:
-        return
-    me = bpy.data.meshes.new("arvores")
-    me.from_pydata(V, [], Fc)
-    me.update()
-    me.materials.append(MATS["arvore"])
-    at = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-    at.data.foreach_set("color", np.concatenate([np.array(C), np.ones((len(C), 1))], 1).astype(np.float32).ravel())
-    me.shade_smooth()
-    ob = bpy.data.objects.new("arvores", me)
-    bpy.context.scene.collection.objects.link(ob)
-    ob["elemento"] = "vegetacao"
-    ob.parent = GRUPOS["Vegetacao"]
+        rad = min(rad, dentro.exterior.distance(shapely.Point(x, y)) + 1.2)
+        lista.append({"x": x, "y": y, "z": zt, "h": zc - zt, "raio": rad})
+    obra = Obra(excluir=("Terreno", "Base", "Vegetacao", "Chao_", "Lancis", "arvores"))
+    res = arvores.plantar(lista, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores", semente=12)
+    print("árvores", res["plantadas"], "retiradas", res["retiradas"], "encolhidas", res["encolhidas"])
+    MEDIDAS["arvores"] = {"plantadas": res["plantadas"], "retiradas": res["retiradas"], "encolhidas": res["encolhidas"],
+                          "triangulos": res["triangulos"]}
 
 
 # ---------------------------------------------------------------- construção
