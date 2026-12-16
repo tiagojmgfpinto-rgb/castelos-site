@@ -386,7 +386,11 @@ material("grade_esp", (1, 1, 1), 0.9, imagem("grade_esp", TEX), normal=imagem("g
 TEX, ALT = textura_lajes()
 material("lajes_esp", (1, 1, 1), 0.95, imagem("lajes_esp", TEX), normal=imagem("lajes_esp_n", normais(ALT, 2.0)), forca=0.8)
 material("cantaria_lisa", (0.60, 0.585, 0.55), 0.85)
-material("intradorso", (0.34, 0.33, 0.31), 0.95)
+# intradorso (abóbada da passagem sul e fundos dos vãos): silhares escuros com musgo (L08, foto 088), não um cinzento liso
+TEX, ALT = textura_silhares(n=768, metros=6.0, fiada=(0.35, 0.55), comp=(0.5, 0.9), cor=(0.40, 0.41, 0.34), desvio=0.12,
+                            paleta=PAL_LINDOSO, junta_m=0.010, junta_cor=(0.20, 0.21, 0.17), liquen=0.30,
+                            escorrencias=0.5, semente=95)
+material("intradorso", (1, 1, 1), 0.95, imagem("intradorso", TEX), normal=imagem("intradorso_n", normais(ALT, 3.0)), forca=0.8)
 material("sombra", (0.06, 0.055, 0.05), 1.0)
 material("madeira", (0.30, 0.22, 0.15), 0.8)
 material("madeira_verde", (0.16, 0.30, 0.22), 0.7)   # portadas da janela da torre (fotografia)

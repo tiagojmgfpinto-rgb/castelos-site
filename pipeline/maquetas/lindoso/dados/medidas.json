@@ -941,14 +941,14 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 31972,
-   "encosta_40": 4141,
-   "area_encosta_m2": 2084.3
+   "faces": 32019,
+   "encosta_40": 4162,
+   "area_encosta_m2": 2088.0
   },
   "mato": {
-   "faces": 11816,
-   "encosta_40": 2625,
-   "area_encosta_m2": 1145.4
+   "faces": 11820,
+   "encosta_40": 2623,
+   "area_encosta_m2": 1145.0
   },
   "cor_encosta": [
    0.414,
@@ -963,7 +963,7 @@
  "chao": {
   "asfalto": {
    "area_m2": 911.1,
-   "triangulos": 720
+   "triangulos": 730
   },
   "betao": {
    "area_m2": 1284.9,
@@ -974,32 +974,32 @@
    "triangulos": 1386
   },
   "lajeado": {
-   "area_m2": 88.8,
-   "triangulos": 48
+   "area_m2": 88.9,
+   "triangulos": 56
   },
   "saibro": {
-   "area_m2": 866.2,
-   "triangulos": 1681
+   "area_m2": 866.3,
+   "triangulos": 1688
   },
   "terra": {
-   "area_m2": 57.2,
-   "triangulos": 301
+   "area_m2": 50.3,
+   "triangulos": 275
   },
   "rocha": {
-   "area_m2": 328.5,
-   "triangulos": 2982
+   "area_m2": 378.6,
+   "triangulos": 3512
   },
   "relva": {
-   "area_m2": 3117.0,
-   "triangulos": 7012
+   "area_m2": 3073.6,
+   "triangulos": 7326
   },
   "erva": {
-   "area_m2": 25648.4,
-   "triangulos": 31972
+   "area_m2": 25648.9,
+   "triangulos": 32019
   },
   "mato": {
-   "area_m2": 4882.9,
-   "triangulos": 11816
+   "area_m2": 4882.4,
+   "triangulos": 11820
   }
  },
  "terreno": {
@@ -1011,7 +1011,7 @@
    ],
    "raio": 112.0
   },
-  "triangulos": 59078
+  "triangulos": 59972
  },
  "casas": {
   "total": 65,
