@@ -677,9 +677,34 @@ def talude_offsets(pol):
             if np.linalg.norm(b) < 1e-6:
                 b = n1
             b = unit(b)
-            esc = 1.0 / max(float(np.dot(b, n1)), 0.5)
+            esc = 1.0 / max(float(np.dot(b, n1)), 0.77)   # volta 2: até 1,3 (antes 2: bicos nos ângulos agudos)
             out[_chave_v(p1)] = b * sinal * esc
-    return out
+    # volta 2 (lista 5, G10): o topo_degraus parte as arestas onde o topo muda de nível, e esses vértices novos não
+    # tinham desvio, por isso só c. 20 panos levavam talude e os outros ficavam a prumo ao lado (facetas). Agora um
+    # vértice a meio de uma aresta leva a normal dessa aresta.
+    segs = []
+    for ring in [pol.exterior] + list(pol.interiors):
+        c = np.array(ring.coords)
+        for i in range(len(c) - 1):
+            e = unit(c[i + 1] - c[i])
+            segs.append((c[i], c[i + 1], np.array([e[1], -e[0]])))
+    return out, segs
+
+
+def desvio_talude(off, q):
+    """Desvio do pé do talude no vértice q (os do contorno, ou a normal da aresta onde q está)."""
+    k = _chave_v(q)
+    if k in off[0]:
+        return off[0][k]
+    q = np.asarray(q, float)
+    best, nb = 1e9, None
+    for p0, p1, nn in off[1]:
+        d_ = p1 - p0
+        tt = float(np.clip(np.dot(q - p0, d_) / max(np.dot(d_, d_), 1e-12), 0, 1))
+        dist = float(np.linalg.norm(p0 + d_ * tt - q))
+        if dist < best:
+            best, nb = dist, nn
+    return nb if best < 0.05 else None
 
 
 BALUARTE_SO = ("m09", "m14", "m17")   # pedaços do baluarte SO que o tracar.py marca como cerca (topo > 465,8 m)
@@ -793,16 +818,16 @@ def muros():
             if fora and not med:
                 # panos em talude na muralha abaluartada (G10, fotos 044, 079, 081; volta 1, 16 dez. 2026): o pé sai
                 # para fora TALUDE m por metro de altura; o topo fica no traçado do LiDAR
-                ka, kb = _chave_v(a), _chave_v(b)
-                if ka in off and kb in off:
-                    a0 = tuple(np.asarray(a, float) + off[ka] * TALUDE * max(za1 - za0, 0.0))
-                    b0 = tuple(np.asarray(b, float) + off[kb] * TALUDE * max(zb1 - zb0, 0.0))
+                oa_, ob_ = desvio_talude(off, a), desvio_talude(off, b)
+                if oa_ is not None and ob_ is not None and pol.area > 12.0:   # volta 2: pedaços pequenos a prumo
+                    a0 = tuple(np.asarray(a, float) + oa_ * TALUDE * max(za1 - za0, 0.0))
+                    b0 = tuple(np.asarray(b, float) + ob_ * TALUDE * max(zb1 - zb0, 0.0))
             mat_ = 0 if med else 1
             if med and fora and _alvenaria_cerca(pol, a, b):
                 mat_ = 1
             mm[med].face([(*a0, za0), (*b0, zb0), (*b, zb1), (*a, za1)], mat_)
             if fora and not med and a0 is not a and b0 is not b:
-                cordao.append((np.asarray(a, float), np.asarray(b, float), za1, zb1, off[_chave_v(a)], off[_chave_v(b)], pol))
+                cordao.append((np.asarray(a, float), np.asarray(b, float), za1, zb1, oa_, ob_, pol))
     MEDIDAS["muros_pontes"] = pontes_muros(mm[False])
     MEDIDAS["cordao_m"] = cordao_pedra(cordao)
     ob = mm[True].objeto("cerca_medieval", "cerca", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
@@ -1250,7 +1275,7 @@ def postigo():
         a_, b_ = -r_ + k_ * lt_ + 0.005, -r_ + (k_ + 1) * lt_ - 0.005
         za_ = zc_ + math.sqrt(max(r_ ** 2 - a_ ** 2, 0.0)) - 0.01
         zb_ = zc_ + math.sqrt(max(r_ ** 2 - b_ ** 2, 0.0)) - 0.01
-        q_ = [f.xy(a_, 0.015), f.xy(b_, 0.015), f.xy(b_, 0.06), f.xy(a_, 0.06)]
+        q_ = [f.xy(a_, 0.035), f.xy(b_, 0.035), f.xy(b_, 0.065), f.xy(a_, 0.065)]
         zz_ = [za_, zb_, zb_, za_]
         if not shapely.Polygon(q_).exterior.is_ccw:
             q_ = q_[::-1]                        # [A1, B1, B0, A0]: as cotas ficam na mesma ordem
