@@ -498,7 +498,8 @@ PORTAS = {
                       folhas=((0.31, 0.50, 0.48), 40)),
     "porta_fonte": dict(pano="cerca_nascente", depois_de=("porta_sol", 7.0), arco="reto", largura=1.1, nascenca=1.9,
                         corredor=1.4, fora=1.0, dentro=1.0, rampa=0.2, folhas=((0.46, 0.43, 0.38), 0)),
-    "porta_recintos": dict(pano="muro_recintos", ponto=(-2.0, 22.1), arco="pleno", largura=1.4, nascenca=1.6, aduelas=11,
+    # Refazer 1.0 (condições G02, foto 30 com escala): vão de c. 1,25 m e fecho a c. 2,45 m (antes 1,4 x 2,3 m)
+    "porta_recintos": dict(pano="muro_recintos", ponto=(-2.0, 22.1), arco="pleno", largura=1.25, nascenca=1.82, aduelas=11,
                            corredor=1.8, fora=1.0, dentro=1.0, rampa=0.2),
     "porta_traicao": dict(pano="castelo_norte", ponto=(-7.4, 65.5), arco="pleno", largura=1.6, nascenca=1.8, aduelas=9,
                           misulas=True, corredor=2.2, fora=0.6, dentro=4.0, rampa=0.25, folhas=((0.18, 0.31, 0.27), 75)),
@@ -569,7 +570,7 @@ def degraus(topo, salto=0.45):
     return out
 
 
-def parede(m, linha, esp, topo, fora, dentro_, mat=0, mat_topo=3, fechada=False, escalonar=True):
+def parede(m, linha, esp, topo, fora, dentro_, mat=0, mat_topo=3, fechada=False, escalonar=True, teto=None, piso=None):
     """Pano de muralha arruinado ao longo da linha central (o exterior fica à direita): faces de cantaria
     até ao topo medido, sem parapeito nem ameias (SIPA: sem remate superior), e coroamento de lajes em
     patamares. Os panos descem 1,5 m abaixo do terreno para não ficarem no ar."""
@@ -579,6 +580,10 @@ def parede(m, linha, esp, topo, fora, dentro_, mat=0, mat_topo=3, fechada=False,
     ze = np.minimum(fora, topo - 0.5) - 1.5
     zi = np.minimum(dentro_, topo - 0.5) - 1.5
     a = degraus(topo) if escalonar else topo
+    if teto is not None:  # patamares medidos nas fotografias (Porta do Sol, muro entre recintos)
+        a = np.minimum(a, teto)
+    if piso is not None:
+        a = np.maximum(a, piso)
     # sequência de (vértice, cota do topo); num degrau o vértice repete-se com as duas cotas
     # sem escalonar, o coroamento corre em rampa de vértice a vértice (revisão do perito, P1-14: antes cada
     # vértice fazia um degrau e o topo dos troços baixos saía em escadinha)
@@ -901,6 +906,30 @@ for pid, d_ in PORTAS.items():
     PONTOS_PORTA[pid] = (i, p, t, n_, sole)
 
 
+# Troço da Porta do Sol (refazer 1.0, fotografias 21, 22, 39, 41, 51 e 79): por cima do vão o pano fica só c. 0,8 m
+# acima do fecho do arco e sobe para norte em degraus de uma fiada (c. 0,45 m por 0,9 m) por cima do penedo; para sul
+# desce aos patamares medidos. O MDS dá ali 1021,5 m porque apanha o penedo encostado ao pano (o topo mede-se num raio
+# de 1 m), por isso o teto vem das fotografias e não do LiDAR.
+TETO = {}
+_i, _p, _t, _n, _sole = PONTOS_PORTA["porta_sol"]
+_lin = MEDIDOS["cerca_nascente"][0]
+_ss = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(_lin, axis=0), axis=1))])
+_ds = np.abs(_ss - _ss[_i])
+TETO["cerca_nascente"] = _sole + 3.6 + 0.45 * np.floor(np.clip(_ds - 1.6, 0, None) / 0.9 + 1e-6)
+MEDIDAS["teto_porta_sol"] = {"acima_da_soleira": 3.6, "degrau": [0.45, 0.9], "meia_largura": 1.6}
+# Muro entre recintos (condição G02, foto 30 com a escala do vão): o troço sobre a porta é um patamar mais alto,
+# de x = -5,4 a x = +1,2 a 1032,65 m (3,75 m acima da soleira); a poente fica 0,7 m mais baixo (1031,95) e a
+# nascente 0,25 m (1032,4, só como teto: daí para nascente o pano desce aos patamares medidos no MDS).
+PISO = {}
+_xm = MEDIDOS["muro_recintos"][0][:, 0]
+_sol_r = PONTOS_PORTA["porta_recintos"][4]
+_sobre = (_xm >= -5.4) & (_xm <= 1.2)
+TETO["muro_recintos"] = np.where(_xm < -5.4, _sol_r + 3.05, np.where(_sobre, _sol_r + 3.75, _sol_r + 3.5))
+PISO["muro_recintos"] = np.where(_sobre, _sol_r + 3.75, -1e3)
+MEDIDAS["patamares_muro_recintos"] = {"sobre_a_porta": [-5.4, 1.2, round(float(_sol_r + 3.75 + ZREF), 2)],
+                                      "poente": round(float(_sol_r + 3.05 + ZREF), 2), "nascente_max": round(float(_sol_r + 3.5 + ZREF), 2)}
+
+
 def abrir_portas(X, Y, Z):
     """Corredor diante de cada porta, dos dois lados do pano: patamar à cota da soleira e depois rampa até ao
     terreno; os lados descem em talude. Só rebaixa (a rocha e o chão que tapavam os vãos saem do caminho)."""
@@ -1020,12 +1049,14 @@ for s_, d_ in PANOS.items():
             n_pen += 1
     if s_ in ASSENTES:
         MEDIDAS[s_]["interrupcoes_penedo"] = n_pen
-    trocos = cortar_vaos(lin, [topo, fora, dentro_], cortes)
+    teto = TETO.get(s_, np.full(len(lin), 1e3))
+    piso = PISO.get(s_, np.full(len(lin), -1e3))
+    trocos = cortar_vaos(lin, [topo, fora, dentro_, teto, piso], cortes)
     # os troços baixos entre os penedos acompanham o chão; os panos altos sobem em patamares
     ln_ = shapely.LineString(lin)
     pontas = []
     for tr in trocos:
-        a_ = parede(m, *tr[:1], esp, *tr[1:], mat=0, mat_topo=1, escalonar=not d_.get("baixo", False))[2]
+        a_ = parede(m, tr[0], esp, tr[1], tr[2], tr[3], mat=0, mat_topo=1, escalonar=not d_.get("baixo", False), teto=tr[4], piso=tr[5])[2]
         s_a, s_b = (ln_.project(shapely.Point(*tr[0][q])) for q in (0, -1))
         pontas.append((s_a, s_b, float(a_[0]), float(a_[-1])))
     for pid, c, h in vaos:
@@ -1034,6 +1065,19 @@ for s_, d_ in PANOS.items():
         TOPO_VAO[pid] = min(antes[3], depois[2])
     grupo = GRUPOS["Castelo"] if d_["elemento"] == "castelo" else GRUPOS["Cerca"]
     m.objeto(s_.title(), d_["elemento"], ["pedra", "coroamento"], grupo)
+
+# Refazer 1.0 (bug de estrutura; fotografias aéreas 03 e 73): entre a ponta do reduto e o início do pano nascente
+# ficava uma fresta vertical aberta de cima a baixo; agora um troço de muro liga as duas pontas, à cota da mais baixa.
+_ra, _er, _tr, _fr = MEDIDOS["reduto"][0], MEDIDOS["reduto"][1], MEDIDOS["reduto"][2], MEDIDOS["reduto"][3]
+_pl, _ep, _tp, _fp = MEDIDOS["cerca_nascente"][0], MEDIDOS["cerca_nascente"][1], MEDIDOS["cerca_nascente"][2], MEDIDOS["cerca_nascente"][3]
+_q = [desvio(_ra, -_er / 2)[-1], desvio(_pl, -_ep / 2)[0], desvio(_pl, _ep / 2)[0], desvio(_ra, _er / 2)[-1]]
+_q = _q if area(np.array(_q)) > 0 else _q[::-1]
+m = Malha()
+_z1 = float(min(_tr[-1], _tp[0]))
+m.prisma(_q, float(min(_fr[-1], _fp[0])) - 1.5, _z1, 0, topo=False)
+m.face([(*c_, _z1) for c_ in _q], 1)
+m.objeto("Cerca_Juncao_Reduto", "cerca", ["pedra", "coroamento"], GRUPOS["Cerca"])
+MEDIDAS["juncao_reduto"] = {"largura": round(float(np.linalg.norm(_q[0] - _q[1])), 2), "topo": round(_z1 + ZREF, 2)}
 
 print("portas…")
 
@@ -1128,11 +1172,49 @@ for pid, d_ in PORTAS.items():
     if "folhas" in d_:
         _, abertura = d_["folhas"]
         folhas(m, p, t, n_, esp, w, sole, zs, tipo_d, abertura, 4, 5)
-    MEDIDAS[pid] = {"soleira": sole + ZREF, "topo_muralha": float(topo[i] + ZREF),
-                    "acima_da_soleira": float(topo[i] - sole), "vao": w, "fecho": float(topo_arco - sole),
+    MEDIDAS[pid] = {"soleira": sole + ZREF, "topo_muralha": float(z_top + ZREF),
+                    "acima_da_soleira": float(z_top - sole), "vao": w, "fecho": float(topo_arco - sole),
                     "atravessa": float(esp)}
     mats_ = ["pedra", "coroamento", "cantaria", "trilho", "madeira_" + pid if "folhas" in d_ else "ferro", "ferro"]
     m.objeto(pid.title(), pid, mats_, GRUPOS["Portas"])  # um objeto por porta (placa e clique)
+
+print("passadiço da Porta do Sol…")
+# Refazer 1.0 (condições G06 e L06; fotografias 21, 22, 39, 41, 51 e 79): diante da Porta do Sol, por fora, um
+# passadiço de lajes de c. 1,6 m de largura encostado ao pé do pano, que desce para sul em lanços de 1 m (c. 12 cm
+# cada), com um muro de suporte de pedra do lado de fora, c. 0,8 m acima das lajes, até encontrar o terreno.
+i, p, t, n_, sole = PONTOS_PORTA["porta_sol"]
+lin, esp = MEDIDOS["cerca_nascente"][:2]
+ss = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+
+
+def no_eixo(s_):
+    return np.array([np.interp(s_, ss, lin[:, 0]), np.interp(s_, ss, lin[:, 1])])
+
+
+m = Malha()
+LARG_P, ESP_MS, ALT_MS, DECL_P = 1.6, 0.5, 0.8, 0.12
+e = esp / 2 + 0.01
+s_ = ss[i] + 0.8
+lancos = 0
+while lancos < 18:
+    pa, pb = no_eixo(s_), no_eixo(s_ - 1.0)
+    T = unit(pa - pb)
+    nn = np.array([T[1], -T[0]])  # para fora (à direita do pano, que corre de sul para norte)
+    z_l = sole - DECL_P * max(0.0, ss[i] - s_)
+    for d0, d1, z1 in ((e, e + LARG_P, z_l), (e + LARG_P, e + LARG_P + ESP_MS, z_l + ALT_MS)):
+        q = [pb + nn * d0, pa + nn * d0, pa + nn * d1, pb + nn * d1]
+        q = q if area(np.array(q)) > 0 else q[::-1]
+        z0 = float(min(cota_t(*np.array(q).T))) - 1.0
+        m.prisma(q, z0, z1, 0, topo=False)
+        m.face([(*c_, z1) for c_ in q], 1)
+    chao_ = float(np.min(cota_t(*np.array([pb + nn * e, pb + nn * (e + LARG_P)]).T)))
+    lancos += 1
+    s_ -= 1.0
+    if z_l - chao_ < 0.3 and lancos > 3:
+        break
+MEDIDAS["passadico_sol"] = {"lancos": lancos, "largura": LARG_P, "desce": round(DECL_P * (lancos - 1), 2),
+                            "muro_de_suporte": ALT_MS}
+ob_ = m.objeto("Passadico_Sol", "porta_sol", ["pedra", "coroamento"], GRUPOS["Portas"])
 
 print("escada da porta norte…")
 # Escada metálica com guarda que sobe ao portal norte (SIPA: o acesso pela porta norte "acaba numa escada
@@ -1421,6 +1503,8 @@ for r_, c_ in zip(rr, cc):
     cor = np.array((0.36, 0.42, 0.22) if rng.random() < 0.7 else (0.46, 0.46, 0.26)) * (0.9 + 0.2 * rng.random())
     b_ = len(mv)
     jit = rng.normal(0, 0.08, ico0.shape)
+    if min(np.hypot(x - q_[1][0], y - q_[1][1]) for q_ in PONTOS_PORTA.values()) < 4.0:
+        continue  # refazer 1.0: nenhuma moita à frente das portas (depois do sorteio, para não mudar as outras)
     pts = (ico0 + jit) * np.array([raio_, raio_, h / 2]) + np.array([x, y, z + h / 2 - 0.1])
     mv.extend(map(tuple, pts))
     mf.extend([[b_ + i for i in fa] for fa in ico0f])

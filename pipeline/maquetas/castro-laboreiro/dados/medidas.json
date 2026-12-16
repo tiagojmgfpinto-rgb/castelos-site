@@ -92,6 +92,23 @@
   ],
   "interrupcoes_penedo": 1
  },
+ "teto_porta_sol": {
+  "acima_da_soleira": 3.6,
+  "degrau": [
+   0.5,
+   0.9
+  ],
+  "meia_largura": 1.6
+ },
+ "patamares_muro_recintos": {
+  "sobre_a_porta": [
+   -5.4,
+   1.2,
+   1032.7
+  ],
+  "poente": 1032.0,
+  "nascente_max": 1032.4
+ },
  "reduto": {
   "topo": 1021.3,
   "planta": [
@@ -133,37 +150,47 @@
    "triangulos": 114591
   }
  },
+ "juncao_reduto": {
+  "largura": 1.1,
+  "topo": 1020.2
+ },
  "porta_sol": {
   "soleira": 1016.9,
-  "topo_muralha": 1021.8,
-  "acima_da_soleira": 4.9,
+  "topo_muralha": 1020.5,
+  "acima_da_soleira": 3.6,
   "vao": 1.1,
   "fecho": 2.8,
   "atravessa": 2.0
  },
  "porta_fonte": {
   "soleira": 1017.9,
-  "topo_muralha": 1022.0,
-  "acima_da_soleira": 4.1,
+  "topo_muralha": 1021.8,
+  "acima_da_soleira": 3.9,
   "vao": 1.1,
   "fecho": 1.9,
   "atravessa": 2.0
  },
  "porta_recintos": {
   "soleira": 1028.9,
-  "topo_muralha": 1032.6,
-  "acima_da_soleira": 3.7,
-  "vao": 1.4,
-  "fecho": 2.3,
+  "topo_muralha": 1032.7,
+  "acima_da_soleira": 3.8,
+  "vao": 1.2,
+  "fecho": 2.4,
   "atravessa": 1.7
  },
  "porta_traicao": {
   "soleira": 1027.7,
-  "topo_muralha": 1031.3,
-  "acima_da_soleira": 3.6,
+  "topo_muralha": 1030.8,
+  "acima_da_soleira": 3.1,
   "vao": 1.6,
   "fecho": 2.6,
   "atravessa": 1.7
+ },
+ "passadico_sol": {
+  "lancos": 8,
+  "largura": 1.6,
+  "desce": 0.8,
+  "muro_de_suporte": 0.8
  },
  "escada_norte": {
   "lanco": 2.0,
@@ -191,7 +218,7 @@
   "arvores": 327,
   "sobreiros": 80,
   "castanheiros": 247,
-  "moitas": 762,
+  "moitas": 760,
   "encolhidas": 3,
   "retiradas": 0
  },
