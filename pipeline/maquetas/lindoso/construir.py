@@ -35,6 +35,7 @@ import bpy  # noqa: I001 (o bpy tem de vir antes do bmesh)
 import bmesh
 import numpy as np
 import shapely
+import shapely.ops
 from PIL import Image
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
@@ -359,7 +360,8 @@ TEX, ALT = textura_silhares(n=1536, metros=6.0, fiada=(0.38, 0.60), comp=(0.6, 1
                             escorrencias=0.35, semente=91)
 material("cantaria_torre", (1, 1, 1), 0.9, imagem("cantaria_torre", TEX), normal=imagem("cantaria_torre_n", normais(ALT, 4.0)),
          forca=0.8, escala=0.5, vcor=True)
-TEX, ALT = textura_silhares(n=1536, metros=6.0, fiada=(0.40, 0.70), comp=(0.6, 1.4), cor=(0.71, 0.695, 0.65), desvio=0.12,
+# cerca medieval: mais quente e um pouco mais clara que a torre (M02 #b6aa98, fotos 180 e 189 ao sol da tarde)
+TEX, ALT = textura_silhares(n=1536, metros=6.0, fiada=(0.40, 0.70), comp=(0.6, 1.4), cor=(0.77, 0.73, 0.65), desvio=0.12,
                             paleta=PAL_LINDOSO, junta_m=0.008, junta_cor=(0.36, 0.35, 0.33), liquen=0.15,
                             escorrencias=0.35, irregular=0.02, semente=92)
 material("ferro_guarda", (0.62, 0.64, 0.64), 0.45)  # guardas galvanizadas do adarve (#9fa3a4)
@@ -374,7 +376,8 @@ TEX, ALT = textura_silhares(n=1536, metros=6.0, fiada=(0.5, 0.9), comp=(0.6, 1.1
                             paleta=PAL_LINDOSO, liquen=0.15, irregular=0.06, semente=94)
 material("muro_topo", (1, 1, 1), 0.95, imagem("muro_topo", TEX), normal=imagem("muro_topo_n", normais(ALT, 3.5)), forca=1.0, escala=0.5, vcor=True)
 # espigueiros: granito mais claro e liso (cantaria fina dos esteios, das mesas e das empenas), muito liquenado
-PAL_E = np.array([(0.660, 0.650, 0.615), (0.700, 0.690, 0.660), (0.590, 0.580, 0.555), (0.640, 0.615, 0.560)])
+# volta 1 do sistema (17 dez. 2026): mais claro e menos amarelo (M05 #a19a97, fotos 138 e 149; a vitrina dava #6c665c)
+PAL_E = np.array([(0.800, 0.775, 0.760), (0.845, 0.820, 0.805), (0.720, 0.700, 0.690), (0.780, 0.750, 0.720)])
 TEX, ALT = textura_cantaria(n=512, metros=3.0, semente=1700, fiada=(0.5, 0.9), comp=(0.8, 2.0), liquen=0.62, paleta=PAL_E,
                             prob=[0.4, 0.25, 0.2, 0.15], junta_m=0.004, var=(0.95, 1.05), liq_forca=0.5)
 material("granito_esp", (1, 1, 1), 0.9, imagem("granito_esp", TEX), normal=imagem("granito_esp_n", normais(ALT, 2.0)), forca=0.5, escala=1.0, vcor=True)
@@ -389,7 +392,7 @@ material("madeira", (0.30, 0.22, 0.15), 0.8)
 material("madeira_verde", (0.16, 0.30, 0.22), 0.7)   # portadas da janela da torre (fotografia)
 material("madeira_porta", (0.35, 0.16, 0.14), 0.7)   # portas do museu (#5a2a24)
 material("porta_sul", (0.44, 0.45, 0.53), 0.75)   # folhas da porta sul: pintura gasta azul-acinzentada (#6f7486, fotografias)
-material("ferro", (0.16, 0.16, 0.17), 0.5)
+material("ferro", (0.30, 0.30, 0.31), 0.5)  # volta 1: ferro pintado cinzento (G22: nada abaixo de #3A3A3A)
 material("reboco", (0.90, 0.89, 0.86), 0.9)
 material("vidro", (0.20, 0.25, 0.28), 0.15)
 material("caixilho", (0.48, 0.17, 0.14), 0.6)   # caixilhos e aro da porta do museu (#7a2a24)
@@ -400,8 +403,10 @@ _vg.surface_render_method = "BLENDED"
 material("metal", (0.38, 0.39, 0.40), 0.5)
 material("bandeira_verde", (0.0, 0.40, 0.18), 0.8)
 material("bandeira_vermelha", (0.80, 0.08, 0.10), 0.8)
-TEX, ALT = textura_telha()
-material("telha", (1, 1, 1), 0.8, imagem("telha", TEX * np.array([0.80, 0.46, 0.31])), normal=imagem("telha_n", normais(ALT, 2.0)), forca=0.6)
+# telha de canudo do kit (kit.telhas, volta 1 do sistema): canudos ao longo da pendente, líquen; cor de M04
+# (#d38567, fotos 024 e 091), afinada na vitrina
+from kit import telhas  # noqa: E402
+telhas.material_telha("telha", (0.86, 0.50, 0.36))
 TEX, ALT = textura_cubos()
 material("calcada", (1, 1, 1), 0.92, imagem("calcada", TEX), normal=imagem("calcada_n", normais(ALT, 1.5)), forca=0.5)
 TEX, ALT = textura_relva()
@@ -561,6 +566,7 @@ def torre():
     m.piramide(beiral, Z_BEIRAL, Z_CUME, 5)
     m.face([(*p, Z_BEIRAL - 0.02) for p in beiral[::-1]], 1)
     ob = m.objeto("torre_menagem", "torre", GRUPOS["Torre"], uv=3.0, vcor=patine_torre)
+    telhas.uv_pendente(ob, ("telha",), prefixo=False)
     MEDIDAS["torre"] = {"lado": 2 * A, "azimute_faces": [ROT_TORRE, (ROT_TORRE + 90) % 360], "chao": CHAO_T,
                         "soleira_ameias": Z_AMEIA, "pontas_merloes": Z_PONTA, "cume_telhado": Z_CUME,
                         "altura_sse": round(Z_PONTA - CHAO_T["SSE"], 2), "merloes_por_face": N_MERL}
@@ -745,12 +751,23 @@ def pontes_muros(m, maximo=1.6):
             d = pa.distance(pb)
             if d <= 0.02 or d > maximo:
                 continue
-            lente = pa.buffer(d / 2 + 0.15).intersection(pb.buffer(d / 2 + 0.15))
-            lente = max(shapely.get_parts(lente), key=lambda g: g.area) if not lente.is_empty else lente
-            if lente.is_empty or lente.area < 0.05:
+            # o vão entre as duas manchas: fecho morfológico da união (raio de metade da fenda + 0,6 m), só
+            # perto do sítio onde estão mais perto uma da outra (os topos que se olham, não o pano inteiro)
+            pa_, pb_ = shapely.ops.nearest_points(pa, pb)
+            meio = shapely.Point((pa_.x + pb_.x) / 2, (pa_.y + pb_.y) / 2)
+            uni = pa.union(pb)
+            r_ = d / 2 + 0.6
+            vao_ = uni.buffer(r_, join_style="mitre").buffer(-r_, join_style="mitre").difference(uni)
+            vao_ = vao_.intersection(meio.buffer(d / 2 + 2.5))
+            partes = [g for g in shapely.get_parts(vao_) if g.area > 0.02 and g.distance(meio) < 0.3]
+            if not partes:  # manchas que se tocam de esquina: a lente entre as duas, alargadas de meia fenda
+                partes = [pa.buffer(d / 2 + 0.15).intersection(pb.buffer(d / 2 + 0.15))]
+            lente = shapely.union_all(partes).buffer(0.12, join_style="mitre").difference(
+                uni.buffer(-0.25)).simplify(0.03)
+            lente = max(shapely.get_parts(lente), key=lambda g: g.area)
+            if lente.area < 0.05:
                 continue
-            lente = lente.simplify(0.05)
-            c = np.array(lente.centroid.coords[0])
+            c = np.array(meio.coords[0])
 
             def topo_perto(r):
                 cs = np.array(r["aneis"][0]["contorno"])
@@ -1325,7 +1342,8 @@ def museu():
             p = a_ + (b_ - a_) * (s / L)
             m.barra((*p, chao + 0.3), (*p, zt - 0.35), 0.03, 5, k=4)
     out["galeria"] = {"chao": round(chao, 2), "cobertura": round(zt, 2)}
-    m.objeto("museu", "museu", GRUPOS["Museu"], uv=2.0)
+    ob_m = m.objeto("museu", "museu", GRUPOS["Museu"], uv=2.0)
+    telhas.uv_pendente(ob_m, ("telha",), prefixo=False)
     MEDIDAS["museu"] = out
 
 
@@ -1555,21 +1573,21 @@ DISCO = shapely.Point(BASE_C).buffer(BASE_R, quad_segs=90)
 # cores sRGB das classes nítidas: medidas nas fotografias de junho (M06 saibro #cfb897 na V11, M07 relva rala do
 # pátio #8c8960 na V04; calçada e laje do granito claro do largo, fotos 018 e 039) e afinadas na vitrina
 PALETA_CHAO = {
-    "relva": {"cor": (0.55, 0.54, 0.36)},
+    "relva": {"cor": (0.47, 0.47, 0.27)},
     "terra": {"cor": (0.70, 0.64, 0.52)},
-    "saibro": {"cor": (0.80, 0.71, 0.58)},
+    "saibro": {"cor": (0.92, 0.79, 0.63)},
     "rocha": {"cor": (0.64, 0.62, 0.58)},
     "calcada": {"cor": (0.62, 0.60, 0.56), "metros": 4.8},
     "lajeado": {"cor": (0.58, 0.57, 0.54), "textura": "lajes_retas", "metros": 3.6},
-    "asfalto": {"cor": (0.40, 0.40, 0.41)},
+    "asfalto": {"cor": (0.50, 0.50, 0.50)},  # gasto e claro (foto 018)
     "betao": {"cor": (0.64, 0.63, 0.60), "textura": "asfalto"},
     "erva": {"cor": (0.50, 0.51, 0.31)},
     "mato": {"cor": (0.30, 0.36, 0.21)},
 }
 # junho (G21): verde-oliva das fotografias de drone de junho de 2023 (018, 024: mediana da erva #7c804c) com manchas
 # douradas (#b4a07a, as zonas mais claras e secas da ortofoto de verão); nunca o bege-palha nem o verde-vivo liso
-JUNHO_VERDE = np.array([0.49, 0.51, 0.30])
-JUNHO_DOURADO = np.array([0.70, 0.62, 0.45])
+JUNHO_VERDE = np.array([0.40, 0.44, 0.19])
+JUNHO_DOURADO = np.array([0.62, 0.55, 0.33])
 
 
 def textura_junho(t):
@@ -1584,7 +1602,7 @@ def textura_junho(t):
     larga = ndi.gaussian_filter(lum, 6.0 * k)
     yy, xx = np.mgrid[0:n, 0:n] / k
     manchas = fbm(xx + 300.0, yy + 300.0, 12.0, 77)
-    s = np.clip(0.10 + 0.95 * (larga - 0.55) / 0.30 + 0.45 * (manchas - 0.5), 0.0, 0.85)
+    s = np.clip(0.05 + 0.80 * (larga - 0.60) / 0.30 + 0.40 * (manchas - 0.5), 0.0, 0.75)
     cor = JUNHO_VERDE[None, None] * (1 - s[..., None]) + JUNHO_DOURADO[None, None] * s[..., None]
     novo = np.clip(cor * detalhe[..., None], 0, 1)
     w = np.clip((lum - 0.22) / 0.15, 0, 1)[..., None]     # copas e sombras de árvore ficam

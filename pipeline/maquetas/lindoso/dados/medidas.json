@@ -1,4 +1,110 @@
 {
+ "muros_pontes": [
+  {
+   "entre": [
+    "m00",
+    "m04"
+   ],
+   "fenda_m": 0.24,
+   "topo": 463.32
+  },
+  {
+   "entre": [
+    "m01",
+    "m04"
+   ],
+   "fenda_m": 1.03,
+   "topo": 463.8
+  },
+  {
+   "entre": [
+    "m03",
+    "m07"
+   ],
+   "fenda_m": 1.03,
+   "topo": 463.92
+  },
+  {
+   "entre": [
+    "m04",
+    "m07"
+   ],
+   "fenda_m": 0.76,
+   "topo": 463.79
+  },
+  {
+   "entre": [
+    "m04",
+    "m12"
+   ],
+   "fenda_m": 1.36,
+   "topo": 463.9
+  },
+  {
+   "entre": [
+    "m05",
+    "m12"
+   ],
+   "fenda_m": 0.69,
+   "topo": 464.95
+  },
+  {
+   "entre": [
+    "m05",
+    "m13"
+   ],
+   "fenda_m": 1.51,
+   "topo": 463.79
+  },
+  {
+   "entre": [
+    "m08",
+    "m10"
+   ],
+   "fenda_m": 0.17,
+   "topo": 464.29
+  },
+  {
+   "entre": [
+    "m09",
+    "m14"
+   ],
+   "fenda_m": 1.02,
+   "topo": 466.6
+  },
+  {
+   "entre": [
+    "m10",
+    "m11"
+   ],
+   "fenda_m": 0.5,
+   "topo": 463.84
+  },
+  {
+   "entre": [
+    "m11",
+    "m13"
+   ],
+   "fenda_m": 0.6,
+   "topo": 463.73
+  },
+  {
+   "entre": [
+    "m12",
+    "m17"
+   ],
+   "fenda_m": 1.58,
+   "topo": 464.95
+  },
+  {
+   "entre": [
+    "m14",
+    "m17"
+   ],
+   "fenda_m": 0.6,
+   "topo": 466.3
+  }
+ ],
  "guardas_adarve": {
   "comprimento_m": 106.7,
   "troços": 20
@@ -833,14 +939,90 @@
   ],
   "topo": 454.83
  },
+ "solo_orto": {
+  "erva": {
+   "faces": 31972,
+   "encosta_40": 4141,
+   "area_encosta_m2": 2084.3
+  },
+  "mato": {
+   "faces": 11816,
+   "encosta_40": 2625,
+   "area_encosta_m2": 1145.4
+  },
+  "cor_encosta": [
+   0.414,
+   0.447,
+   0.204
+  ],
+  "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) passada a junho (textura_junho)"
+ },
+ "lancis_m": 35.4,
+ "marcas_eixo": 0,
+ "passadeiras": 0,
+ "chao": {
+  "asfalto": {
+   "area_m2": 911.1,
+   "triangulos": 720
+  },
+  "betao": {
+   "area_m2": 1284.9,
+   "triangulos": 1160
+  },
+  "calcada": {
+   "area_m2": 2221.2,
+   "triangulos": 1386
+  },
+  "lajeado": {
+   "area_m2": 88.8,
+   "triangulos": 48
+  },
+  "saibro": {
+   "area_m2": 866.2,
+   "triangulos": 1681
+  },
+  "terra": {
+   "area_m2": 57.2,
+   "triangulos": 301
+  },
+  "rocha": {
+   "area_m2": 328.5,
+   "triangulos": 2982
+  },
+  "relva": {
+   "area_m2": 3117.0,
+   "triangulos": 7012
+  },
+  "erva": {
+   "area_m2": 25648.4,
+   "triangulos": 31972
+  },
+  "mato": {
+   "area_m2": 4882.9,
+   "triangulos": 11816
+  }
+ },
  "terreno": {
-  "plataformas_m2": 102
+  "plataformas_m2": 102,
+  "base": {
+   "centro": [
+    -42.0,
+    -58.0
+   ],
+   "raio": 112.0
+  },
+  "triangulos": 59078
  },
  "casas": {
-  "total": 57,
-  "osm": 56
+  "total": 65,
+  "osm": 64
  },
- "arvores": 75,
+ "arvores": {
+  "plantadas": 58,
+  "retiradas": 4,
+  "encolhidas": 15,
+  "triangulos": 32874
+ },
  "ancoras": {
   "torre": [
    0.0,

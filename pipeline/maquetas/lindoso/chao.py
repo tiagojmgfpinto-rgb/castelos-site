@@ -87,6 +87,8 @@ EIRA = chao.poligono([(-78, -58), (-62, -48), (-40, -50), (-22, -55), (-5, -60),
                       (18, -112), (-5, -112), (-25, -108), (-45, -114), (-62, -106), (-75, -96), (-82, -80)])
 # a laje comprida no meio da eira (ortofoto: retângulo cinzento orientado NNO-SSE, c. 4 × 21 m)
 LAJE_EIRA = chao.poligono([(-37.6, -73.0), (-33.6, -71.0), (-26.4, -89.6), (-30.4, -91.6)])
+# encosta a S e SE do castelo, até à eira e à estrada a nascente
+ENCOSTA_S = chao.poligono([(-40, -32), (10, -38), (35, -45), (40, -60), (22, -75), (10, -95), (-5, -62), (-40, -50)])
 # largo do cruzeiro (cubos de granito claros; cruzeiro em (12,5, −117,6)) e o largo de lajes a SO dele
 LARGO = chao.poligono([(-4, -101), (8, -102.5), (21, -103), (22.5, -112), (21.5, -132), (19, -140), (9, -150), (-10, -150),
                        (-10, -138), (0, -128), (4, -121), (-2, -112)])
@@ -104,8 +106,10 @@ def proposta():
     rot[sai] = ix["saibro"]
     # rocha à vista: cinzenta (pouco saturada: as lajes da eira têm sat < 0,06 e lum 0,5–0,75; o saibro sat > 0,1), na eira e na encosta à volta
     # do castelo, sem copas nem casas
-    perto = shapely.contains_xy(EIRA.union(CASTELO.buffer(35)), X, Y)
-    roc = perto & (SAT < 0.065) & (LUM > 0.40) & (LUM < 0.80) & ~COPA & ~(CLS == 6) & (VERDE < 0.02)
+    # (só na eira e na encosta a S e SE do castelo, entre a cerca e a eira, onde as fotos 018 e 024 mostram
+    # penedos; a N e a E os cinzentos da ortofoto são caminhos, quintais e sombras)
+    perto = shapely.contains_xy(EIRA.union(ENCOSTA_S), X, Y)
+    roc = perto & (SAT < 0.065) & (LUM > 0.46) & (LUM < 0.80) & ~COPA & ~(CLS == 6) & (VERDE < 0.02)
     roc = ndi.binary_opening(ndi.binary_closing(roc, iterations=1), iterations=2)
     lab, k = ndi.label(roc)
     if k:
@@ -120,7 +124,7 @@ def proposta():
     ter = ndi.binary_opening(ter, iterations=1)
     rot[ter] = ix["terra"]
     rel = ndi.gaussian_filter(MDT - ndi.gaussian_filter(MDT, 3.0), 0.7)
-    rp = no_patio & (rel > 0.16)
+    rp = no_patio & ((rel > 0.10) | ((SAT < 0.05) & (LUM > 0.5) & (LUM < 0.75)))  # relevo ou laje cinzenta
     rp = ndi.binary_opening(rp, iterations=1)
     rot[rp] = ix["rocha"]
     rot = chao.maioria(rot, len(nomes), raio=1)
