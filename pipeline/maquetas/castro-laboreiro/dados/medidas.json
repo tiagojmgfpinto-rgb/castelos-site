@@ -103,8 +103,13 @@
  "patamares_muro_recintos": {
   "sobre_a_porta": [
    -5.4,
-   1.2,
+   6.4,
    1032.7
+  ],
+  "degrau_nascente": [
+   6.4,
+   9.3,
+   1032.4
   ],
   "poente": 1032.0,
   "nascente_max": 1032.4
@@ -123,32 +128,47 @@
   ],
   "acima_do_recinto": 4.3
  },
+ "penedo_porta_sol": {
+  "acima_da_soleira_max": 5.6
+ },
  "terreno": {
   "vertices": 106745,
-  "faces_rocha": 26627,
+  "faces_rocha": 26786,
   "faces": 106008
+ },
+ "solo_orto": {
+  "material": "chao_solo",
+  "area_m2": 1881.5,
+  "inclinacao_max": 32
  },
  "chao": {
   "terra": {
-   "area_m2": 705.5,
-   "triangulos": 6220
+   "area_m2": 706.0,
+   "triangulos": 6872
   },
   "rocha": {
-   "area_m2": 2953.8,
-   "triangulos": 12727
+   "area_m2": 2953.7,
+   "triangulos": 16606
   },
   "relva": {
-   "area_m2": 1043.9,
-   "triangulos": 9561
+   "area_m2": 1043.5,
+   "triangulos": 9858
   },
   "erva": {
-   "area_m2": 7865.3,
-   "triangulos": 32695
+   "area_m2": 7863.4,
+   "triangulos": 41130
   },
   "mato": {
-   "area_m2": 14020.4,
-   "triangulos": 114591
+   "area_m2": 14021.9,
+   "triangulos": 116741
   }
+ },
+ "pedras_de_bordo": {
+  "pecas": 329,
+  "altura": [
+   0.1,
+   0.2
+  ]
  },
  "juncao_reduto": {
   "largura": 1.1,
@@ -160,15 +180,39 @@
   "acima_da_soleira": 3.6,
   "vao": 1.1,
   "fecho": 2.8,
-  "atravessa": 2.0
+  "atravessa": 2.0,
+  "centro": [
+   6.9,
+   -55.0
+  ],
+  "tangente": [
+   0.6,
+   0.8
+  ],
+  "normal_fora": [
+   0.8,
+   -0.6
+  ]
  },
  "porta_fonte": {
   "soleira": 1017.9,
-  "topo_muralha": 1021.8,
-  "acima_da_soleira": 3.9,
+  "topo_muralha": 1021.1,
+  "acima_da_soleira": 3.2,
   "vao": 1.1,
   "fecho": 1.9,
-  "atravessa": 2.0
+  "atravessa": 2.0,
+  "centro": [
+   10.6,
+   -48.6
+  ],
+  "tangente": [
+   0.4,
+   0.9
+  ],
+  "normal_fora": [
+   0.9,
+   -0.4
+  ]
  },
  "porta_recintos": {
   "soleira": 1028.9,
@@ -176,7 +220,19 @@
   "acima_da_soleira": 3.8,
   "vao": 1.2,
   "fecho": 2.4,
-  "atravessa": 1.7
+  "atravessa": 1.7,
+  "centro": [
+   -2.0,
+   21.5
+  ],
+  "tangente": [
+   1.0,
+   0.0
+  ],
+  "normal_fora": [
+   0.0,
+   -1.0
+  ]
  },
  "porta_traicao": {
   "soleira": 1027.7,
@@ -184,7 +240,19 @@
   "acima_da_soleira": 3.1,
   "vao": 1.6,
   "fecho": 2.6,
-  "atravessa": 1.7
+  "atravessa": 1.7,
+  "centro": [
+   -7.0,
+   65.1
+  ],
+  "tangente": [
+   -1.0,
+   0.0
+  ],
+  "normal_fora": [
+   0.0,
+   1.0
+  ]
  },
  "passadico_sol": {
   "lancos": 8,
@@ -215,12 +283,16 @@
   "desvio_do_pe_da_escada": 0.2
  },
  "vegetacao": {
-  "arvores": 327,
-  "sobreiros": 80,
-  "castanheiros": 247,
-  "moitas": 760,
-  "encolhidas": 3,
-  "retiradas": 0
+  "arvores": 272,
+  "sobreiros": 56,
+  "castanheiros": 216,
+  "moitas": 751,
+  "encolhidas": 0,
+  "retiradas": 0,
+  "recinto": 0,
+  "perto_dos_panos": 2,
+  "peana": 0,
+  "degrau": 53
  },
  "ancoras": {
   "castelo": [
