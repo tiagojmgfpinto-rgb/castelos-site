@@ -639,6 +639,33 @@ DEGRAUS = {}
 POL_MUROS = shapely.union_all([poligono_muro(r).buffer(0) for r in MUR])
 
 
+TALUDE = 0.18  # c. 10° de inclinação dos panos dos baluartes
+
+
+def _chave_v(q):
+    return (round(float(q[0]), 2), round(float(q[1]), 2))
+
+
+def talude_offsets(pol):
+    """Direção para fora em cada vértice da planta (bissetriz em esquadria, limitada), para o pé do talude."""
+    out = {}
+    pol = shapely.geometry.polygon.orient(pol, 1.0)
+    for ring, sinal in [(pol.exterior, 1.0)] + [(r, 1.0) for r in pol.interiors]:
+        c = np.array(ring.coords)[:-1]
+        n = len(c)
+        for i in range(n):
+            p0, p1, p2 = c[i - 1], c[i], c[(i + 1) % n]
+            e1, e2 = unit(p1 - p0), unit(p2 - p1)
+            n1, n2 = np.array([e1[1], -e1[0]]), np.array([e2[1], -e2[0]])  # para fora (anel CCW; buracos CW)
+            b = n1 + n2
+            if np.linalg.norm(b) < 1e-6:
+                b = n1
+            b = unit(b)
+            esc = 1.0 / max(float(np.dot(b, n1)), 0.5)
+            out[_chave_v(p1)] = b * sinal * esc
+    return out
+
+
 def muros():
     """Os muros como o LiDAR os mede: topo triangulado (Delaunay restringida à planta) com a cota medida em cada
     vértice, em degraus a prumo onde o nível muda (degraus.py: sem rampas nem panos inclinados), faces a prumo até
@@ -664,6 +691,8 @@ def muros():
             mm[med].face([(x, y, z) for (x, y), z in zip(cs, zt)], 2)
         if med:
             c_med = np.array(shapely.Polygon(pol.exterior).centroid.coords[0])
+        else:
+            off = talude_offsets(pol)
         for a, b, za0, zb0, za1, zb1, fora in paredes:
             if med and fora:  # bordo de dentro do adarve (face virada ao pátio, com queda de mais de 1,2 m)
                 a_, b_ = np.asarray(a, float), np.asarray(b, float)
@@ -679,7 +708,15 @@ def muros():
             if fora:
                 za0 = min(za0, cota(*a)) - 0.6
                 zb0 = min(zb0, cota(*b)) - 0.6
-            mm[med].face([(*a, za0), (*b, zb0), (*b, zb1), (*a, za1)], 0 if med else 1)
+            a0, b0 = a, b
+            if fora and not med:
+                # panos em talude na muralha abaluartada (G10, fotos 044, 079, 081; volta 1, 16 dez. 2026): o pé sai
+                # para fora TALUDE m por metro de altura; o topo fica no traçado do LiDAR
+                ka, kb = _chave_v(a), _chave_v(b)
+                if ka in off and kb in off:
+                    a0 = tuple(np.asarray(a, float) + off[ka] * TALUDE * max(za1 - za0, 0.0))
+                    b0 = tuple(np.asarray(b, float) + off[kb] * TALUDE * max(zb1 - zb0, 0.0))
+            mm[med].face([(*a0, za0), (*b0, zb0), (*b, zb1), (*a, za1)], 0 if med else 1)
     ob = mm[True].objeto("cerca_medieval", "cerca", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
     guardas_adarve()
     mm[False].objeto("muralha_abaluartada", "baluartes", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
@@ -733,7 +770,9 @@ def guardas_adarve():
             comp += L
     # escada de pedra (degraus em consola de 0,9 m, espelho de 0,2 m) a subir ao adarve, encostada ao bordo mais perto
     # do ponto que o perito marcou (GLB x 16, z -24,5)
-    alvo = np.array([16.0, -24.5])
+    # Volta 1 (16 dez. 2026): com o alvo em (16, -24,5) a escada descia por dentro do arco interior da porta sul (V08,
+    # G08); na foto 091 (V04) sobe ao longo da cerca nascente, com o pé a sul e o topo a norte, longe do arco
+    alvo = np.array([18.0, -14.0])
     if BORDO_ADARVE:
         a, b, za, zb, nr = min(BORDO_ADARVE, key=lambda e: np.linalg.norm((e[0] + e[1]) / 2 - alvo))
         t_ = unit(b - a)
@@ -855,31 +894,23 @@ def torre_porta():
     # brasão em relevo na aduela de fecho (alçado de L. Fontes: escudo de c. 0,5 × 0,6 m)
     z_fecho = chao_f + hf
     m.caixa_face(f, -0.25, 0.25, 0.0, 0.1, z_fecho + 0.05, z_fecho + 0.65, 4)
-    # arco de dentro: aduelas e grade de ferro de barras verticais
+    # arco de dentro: aduelas, sem grade (foto 088, V08: a passagem está livre do lado do pátio)
     fi = Plano(f.xy(0.0, -prof), -t, -f.n)
     aduelas(m, fi, 0.0, wd, chao_d, chao_d + hd, 0.38, 0.03, n=13)
-    zc_d = chao_d + hd - wd / 2
-    for sx in np.arange(-wd / 2 + 0.15, wd / 2 - 0.1, 0.16):
-        ztop_b = zc_d + math.sqrt(max((wd / 2) ** 2 - sx ** 2, 0.0)) - 0.03
-        m.caixa_face(f, sx - 0.012, sx + 0.012, -prof + 0.12, -prof + 0.145, chao_d, ztop_b, 6)
-    for zz in (chao_d + 0.15, chao_d + 1.1, zc_d):
-        m.caixa_face(f, -wd / 2 + 0.02, wd / 2 - 0.02, -prof + 0.10, -prof + 0.165, zz, zz + 0.05, 6)
-    # portas de duas folhas fechadas, de tábuas, com ferragens, recuadas 0,35 m da face de fora
-    for lado, metade in ((1, arco_f[:k + 1]), (-1, arco_f[k:][::-1])):
-        lim = wf / 2 - 0.02
-        arco_l = [(lado * min(lado * s_, lim), z_ - 0.02) for s_, z_ in metade]
-        arco_l[-1] = (lado * 0.005, arco_l[-1][1])  # o fecho, no eixo
-        pts_ = [(lado * 0.005, chao_f + 0.02), (lado * lim, chao_f + 0.02)] + arco_l
-        A_ = [f.p(s_, -0.35, z_) for s_, z_ in pts_]
-        B_ = [f.p(s_, -0.43, z_) for s_, z_ in pts_]
-        m.face(A_, 5)
-        m.face(B_[::-1], 5)
-        for ii in range(len(A_)):
-            jj = (ii + 1) % len(A_)
-            m.face([A_[ii], A_[jj], B_[jj], B_[ii]], 5)
-        for zz in (chao_f + 0.4, chao_f + 1.3, chao_f + 2.2):
-            sa_, sb_ = sorted((lado * 0.03, lado * (wf / 2 - 0.06)))
-            m.caixa_face(f, sa_, sb_, -0.36, -0.33, zz, zz + 0.07, 6)
+    # grade de ferro de quadrícula no extremo de fora da passagem (foto 088, V08, G08; L08): um portão retangular de
+    # duas folhas, recuado 1,0 m da face de fora, de 3 m de alto; vê-se o arco quebrado de fora através dela. Antes eram portas de tábuas fechadas (volta 1, 16 dez. 2026).
+    dg = -1.0
+    tt = -dg / prof
+    wg = wf + (wd - wf) * tt - 0.04                      # largura da passagem a essa profundidade
+    zg0 = chao_f + (chao_d - chao_f) * tt
+    zg1 = zg0 + 3.0                                      # na foto 088 a grade é retangular, c. 1,4 vezes mais alta do que larga,
+    #                                                      metida num caixilho de cantaria; os cantos de cima entram na abóbada
+    for sx in np.arange(-wg / 2, wg / 2 + 1e-6, wg / 14):  # prumos a c. 0,16 m e o caixilho
+        e_ = 0.025 if abs(abs(sx) - wg / 2) < 1e-6 or abs(sx) < 1e-6 else 0.008
+        m.caixa_face(f, sx - e_, sx + e_, dg - 0.02, dg + 0.02, zg0, zg1, 6)
+    for zz in np.arange(zg0, zg1 + 1e-6, (zg1 - zg0) / 14):  # travessas
+        e_ = 0.025 if abs(zz - zg0) < 1e-6 or abs(zz - zg1) < 1e-3 else 0.008
+        m.caixa_face(f, -wg / 2, wg / 2, dg - 0.015, dg + 0.015, zz - e_, zz + e_, 6)
     m.objeto("torre_porta", "porta_sul", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
     MEDIDAS["torre_porta"] = {"topo": round(z_topo, 2), "topo_cerca_na_porta": round(z_bl, 2), "vao": [wf, hf],
                               "vao_dentro": [wd, hd], "passagem": round(prof, 2), "chao_fora": chao_f, "chao_dentro": chao_d}
@@ -899,8 +930,13 @@ def porta_norte():
     f = Plano(c + n * meia, t, n=n)
     s0, s1 = PORTA_NORTE["s0"], PORTA_NORTE["s1"]
     blk = shapely.Polygon([f.xy(s0, 0), f.xy(s1, 0), f.xy(s1, -2 * meia), f.xy(s0, -2 * meia)])
-    z_topo = max(topo_em(blk.buffer(-0.2), 85), 464.0)
-    chao_f, chao_d = 461.0, 461.8
+    # topo do bloco: 466,2 m (condições, LiDAR); na posição nova a planta cai sobre a passagem e a hera, que o LiDAR sem
+    # vegetação não mede (volta 1, 16 dez. 2026)
+    z_topo = max(topo_em(blk.buffer(-0.2), 85), 466.2)
+    # chão de fora e de dentro do MDT na posição nova (volta 1): antes 461,0 e 461,8 fixos, e o terreno (461,8 m à frente)
+    # tapava o tabuleiro
+    chao_f = round(float(cota(*f.xy(0.0, 3.3))), 2)
+    chao_d = max(chao_f + 0.1, round(float(cota(*f.xy(0.0, -2 * meia - 1.0))), 2))
     soleira = chao_f + 0.25
     W_V, H_V = 1.5, 2.4                      # vão
     R0, R1, H_R, P_R = -0.95, 0.95, 2.65, 0.18  # rebaixo da levadiça (largura, altura, fundo)
@@ -923,14 +959,7 @@ def porta_norte():
         m.caixa_face(f, sb - 0.11, sb + 0.11, -0.02, 0.005, z_b - 0.13, z_b + 0.13, "sombra", topo=False)
         m.caixa_face(f, sb - 0.08, sb + 0.08, -0.6, 1.6, z_b - 0.09, z_b + 0.09, "madeira", fundo=True)
         m.barra(f.p(sb, 1.52, z_b - 0.09), f.p(sb * 1.15, L_T - 0.08, soleira + 0.12), 0.018, "ferro", k=4)
-    # grade de ferro no vão, recuada 0,3 m
-    r = W_V / 2
-    zc = soleira + H_V - r
-    for sg in np.arange(-r + 0.1, r - 0.05, 0.14):
-        ztop = zc + math.sqrt(max(r * r - sg * sg, 0)) - 0.03
-        m.barra(fr.p(sg, -0.3, soleira + 0.02), fr.p(sg, -0.3, ztop), 0.012, "ferro", k=4)
-    for z in (soleira + 0.15, soleira + 1.2, zc):
-        m.barra(fr.p(-r + 0.02, -0.3, z), fr.p(r - 0.02, -0.3, z), 0.02, "ferro", k=4)
+    # sem grade no vão: na foto 184 (V05, G05) o arco está aberto e vê-se a rocha do pátio (volta 1, 16 dez. 2026)
     # fosso por baixo do tabuleiro, com as paredes de cantaria, e o tabuleiro de pranchas baixado sobre ele
     F0, F1, FD = -1.0, 1.0, chao_f - 1.1
     m.face([f.p(F0, 0.0, FD), f.p(F1, 0.0, FD), f.p(F1, L_T + 0.1, FD), f.p(F0, L_T + 0.1, FD)][::-1], "sombra")
@@ -1046,6 +1075,14 @@ def postigo():
     for zz in (1.0, 0.55):
         m.barra(f.p(0.7, D0 + Wr - 0.03, z_p + zz), f.p(p0, D0 + Wr - 0.03, z_p + zz), 0.018, "ferro", k=4)
         m.barra(f.p(p0, D0 + Wr - 0.03, z_p + zz), f.p(p1, D0 + Wr - 0.03, z_fim + zz), 0.018, "ferro", k=4)
+    # três mísulas (canhoeiras) de pedra junto ao topo da face de fora (foto 180, V07, G07; volta 1, 16 dez. 2026):
+    # blocos de 0,45 × 0,5 m que saem 0,5 m, a c. 1,3 m abaixo do adarve, a meio do pano, longe da torre
+    for sm in (5.6, 6.5, 7.4):
+        q = face_muro(o + t * sm, nrm) - nrm * 0.02
+        z_m = 468.0 - 1.3
+        base = [q - t * 0.22, q + t * 0.22, q + t * 0.22 + nrm * 0.5, q - t * 0.22 + nrm * 0.5]
+        a2 = sum(base[i][0] * base[(i + 1) % 4][1] - base[(i + 1) % 4][0] * base[i][1] for i in range(4))
+        m.prisma(base if a2 > 0 else base[::-1], z_m - 0.5, z_m, "muro_medieval", fundo=True)
     m.objeto("postigo", "postigo", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
     MEDIDAS["postigo"] = {"centro": [round(float(o[0]), 2), round(float(o[1]), 2)], "chao": round(ch, 2), "vao": [w, h],
                           "rampa_m": L}
@@ -1113,7 +1150,12 @@ def guaritas():
     vs = np.concatenate([np.array(a["contorno"]) for r in MUR for a in r["aneis"]])
     ts = np.concatenate([np.array(a["topo"]) for r in MUR for a in r["aneis"]])
     kd = cKDTree(vs)
-    for c, dfo in (((19.8, -30.2), (0.7, -0.7)), ((-31.0, 3.0), (-1.0, 0.25))):
+    # Volta 1 (16 dez. 2026, G10): também nas pontas dos baluartes SO, SE e NE (fotos V01/024, V09/079, 041, 081,
+    # 043; pontas lidas na ortofoto 2025 sobre o traçado do LiDAR)
+    # A do cunhal da porta sul vai para o canto SO da massa a nascente, encostada ao arco (fotos 054 e 112: c. 2,5 m do
+    # eixo do arco; G09); antes estava no canto SE, a 6 m (volta 1, 16 dez. 2026)
+    for c, dfo in (((15.9, -30.6), (-0.6, -0.8)), ((-31.0, 3.0), (-1.0, 0.25)), ((-14.6, -47.0), (-0.3, -1.0)),
+                   ((28.8, -41.0), (0.6, -0.8)), ((37.0, -1.6), (1.0, 0.1))):
         # assenta no vértice do muro mais próximo do cunhal, recuada 0,35 m para dentro; cota do topo medido
         _, j = kd.query(c)
         c = vs[j] - unit(dfo) * 0.35
@@ -1395,6 +1437,33 @@ def espigueiros():
     return lst
 
 
+CRUZEIRO = (12.5, -117.6)  # centro dos degraus na ortofoto 2025 (plataforma quadrada com a sombra longa para nascente)
+
+
+def cruzeiro():
+    """Cruzeiro do largo a sul da eira (fotos 039 e 225; G24, volta 1, 16 dez. 2026): quatro degraus quadrados de
+    granito (o de baixo com c. 3,2 m de lado, espelhos de 0,25 m), o plinto, a coluna e a cruz, c. 5,6 m ao todo."""
+    c = np.array(CRUZEIRO)
+    a = math.radians(30.0)  # alinhado com a rua (ortofoto)
+    t = np.array([math.sin(a), math.cos(a)]); n = np.array([-t[1], t[0]])
+    def quadrado(h):
+        return [c + t * sx * h + n * sy * h for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    m = Malha(["granito_esp"])
+    z = float(np.min(cota(*np.array(quadrado(1.6)).T))) - 0.1
+    for k in range(4):
+        m.prisma(orientar_ccw(quadrado(1.6 - 0.3 * k)), z + 0.25 * k - (0.3 if k == 0 else 0.0), z + 0.25 * (k + 1), 0)
+    z += 1.0
+    m.prisma(orientar_ccw(quadrado(0.38)), z, z + 1.15, 0)            # plinto
+    z += 1.15
+    m.prisma(orientar_ccw(quadrado(0.16)), z, z + 3.0, 0)             # coluna
+    z += 3.0
+    m.prisma(orientar_ccw(quadrado(0.09)), z, z + 0.75, 0)            # haste da cruz
+    m.prisma(orientar_ccw([c + t * sx * 0.34 + n * sy * 0.09 for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]),
+             z + 0.38, z + 0.56, 0)                                      # braços
+    m.objeto("cruzeiro", "espigueiros", GRUPOS["Espigueiros"], uv=1.5, vcor=patine_esp)
+    MEDIDAS["cruzeiro"] = {"centro": list(CRUZEIRO), "topo": round(z + 0.75, 2)}
+
+
 # ---------------------------------------------------------------- terreno e envolvente
 
 def caminhos():
@@ -1449,6 +1518,9 @@ def construir_terreno(esp):
     # fosso da ponte levadiça, à frente da Porta Norte (o tabuleiro está por cima)
     fosso = shapely.Polygon([F_PN.xy(-1.0, 0.0), F_PN.xy(1.0, 0.0), F_PN.xy(1.0, 2.6), F_PN.xy(-1.0, 2.6)]).buffer(0.2)
     Z = np.where(shapely.contains(fosso, pts_all).reshape(X.shape), np.minimum(Z, MEDIDAS["porta_norte"]["levadica"]["fosso_fundo"]), Z)
+    # largo empedrado à frente do tabuleiro, ao nível dele (foto 184; volta 1: na posição nova o MDT subia por cima da ponta)
+    largo = shapely.Polygon([F_PN.xy(-2.2, 2.6), F_PN.xy(2.2, 2.6), F_PN.xy(3.0, 7.0), F_PN.xy(-3.0, 7.0)])
+    Z = np.where(shapely.contains(largo, pts_all).reshape(X.shape), np.minimum(Z, MEDIDAS["porta_norte"]["chao_fora"]), Z)
     ny, nx = X.shape
     V = np.stack([X.ravel(), Y.ravel(), Z.ravel()], 1)
     idx = np.arange(ny * nx).reshape(ny, nx)
@@ -1695,7 +1767,9 @@ print("museu…")
 museu()
 print("espigueiros…")
 ESP = espigueiros()
-ESP_PL = shapely.union_all([shapely.Point(e["c"]).buffer(max(e["L"], 3.0) / 2 + 1.0) for e in ESP]) if ESP else shapely.Polygon()
+cruzeiro()
+ESP_PL = shapely.union_all([shapely.Point(e["c"]).buffer(max(e["L"], 3.0) / 2 + 1.0) for e in ESP]
+                           + [shapely.Point(CRUZEIRO).buffer(2.5)]) if ESP else shapely.Polygon()
 print("terreno…")
 construir_terreno(ESP)
 print("envolvente…")

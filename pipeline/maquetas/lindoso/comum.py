@@ -29,7 +29,12 @@ EIXO_PORTA_SUL = 13.0  # x do eixo da passagem
 # (fotografia da porta com a torre por trás); eixo da cortina a 60°, centro do bloco no eixo do muro
 # O vão (1,5 × 2,4 m) abre-se num rebaixo para a ponte levadiça; o muro segue dos dois lados (fotografia e
 # Street View: a sudoeste da porta está coberto de hera, que o LiDAR classifica como vegetação)
-PORTA_NORTE = {"c": (-0.95, 10.4), "az": 60.0, "s0": -1.1, "s1": 1.1, "meia": 0.9}
+# Volta 1 do sistema (16 dez. 2026): as fotos 184 e d0492f83, tiradas no eixo da porta (tabuleiro de frente), põem o
+# arco no eixo da torre (u = -0,7 a +0,2 m), e o LiDAR sem vegetação tem a passagem (chão a 461,8 m de lado a lado)
+# em u = 0 a 1 m e o bloco de pedra a 466,9 m em u = 2 a 4,5 m, que é o cubelo à esquerda da porta nas fotos. A porta
+# passa de u = 3,66 para u = 0,3 m (3,35 m para OSO ao longo da cortina); a distância à face NNO fica (centro do
+# bloco a 4,5 m, face de fora com o arco a 5,4 m: G24).
+PORTA_NORTE = {"c": (-3.98, 8.94), "az": 60.0, "s0": -1.1, "s1": 1.1, "meia": 0.9}
 
 
 def _bloco(c, az, s0, s1, meia, folga=0.15):
@@ -59,7 +64,7 @@ def _faixa(c, az, s0, s1, d0, d1):
 # - a cortina a sudoeste da Porta Norte, coberta de hera (só no MDS, com todas as classes); topo = MDS menos a hera;
 # - o troço noroeste da cerca medieval, do cunhal oeste da torre ao cunhal noroeste: por dentro encosta-lhe o
 #   telhado do museu (467,3 m), por isso não se destaca no top-hat; face de fora medida no LiDAR (parapeito a 468 m).
-CORTINA_PN_SO = _faixa(PORTA_NORTE["c"], PORTA_NORTE["az"], -12.0, PORTA_NORTE["s0"] - 0.15, -1.0, 1.0)
+CORTINA_PN_SO = _faixa(PORTA_NORTE["c"], PORTA_NORTE["az"], -8.65, PORTA_NORTE["s0"] - 0.15, -1.0, 1.0)  # ponta poente onde estava
 CERCA_NO_FORA = [(-7.0, 2.6), (-9.5, 1.3), (-12.2, -0.6), (-13.6, -1.9), (-16.6, -4.1)]
 # - o troço da muralha a sul do cunhal sudoeste da cerca (x c. -14,5, y -40 a -45): o LiDAR mede-o (classe 6, topo
 #   466,1–466,5 m) e a ortofoto mostra-o contínuo, mas fica no limite entre a cerca e os baluartes e o traçado
