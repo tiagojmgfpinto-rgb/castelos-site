@@ -878,13 +878,46 @@ def construir_terreno():
     rochas_px = shapely.union_all(shapely.box(X[Ir, Jr], Y[Ir, Jr], X[Ir, Jr] + passo, Y[Ir, Jr] + passo))
     rochas = shapely.union_all([_solo._alisar_pol(p_, 3, 0.03) for p_ in shapely.get_parts(rochas_px)
                                 if p_.area > 0.2]).buffer(0)
+    # chão por classes, recortado onde ficam os afloramentos (o mesmo polígono, para não haver fendas)
+    classes = chao.ler(AQUI / "dados" / "chao.json")
+    # volta 1 completa: bordos sem escadinha (kit.solo.alisar) e as texturas finas do kit (kit/solo.py)
+    classes = _solo.alisar(classes, shapely.union_all(list(classes.values())))
+    # Volta 2 (revisão 1, item 3, G11): a classe "rocha" do chao.json (declive > 48° e lajes claras) ia para um objeto
+    # Chao_rocha com a UV de cima, que esticava a textura em listas verticais nas encostas a pique (X05). Passa toda para
+    # os Afloramentos, que têm a UV pela face dominante (uv_mundo, caixa=True).
+    rocha_cl = classes.pop("rocha", shapely.Polygon())
+    rochas = shapely.union_all([rochas, rocha_cl]).buffer(0)
+    # Volta 2 (item 1): as manchas da grelha de 0,5 m (e as da classe rocha) ainda tinham degraus em escada nas aéreas.
+    # Fecho de 0,45 m (enche os cantos reentrantes e as frestas, nunca tira rocha) e três cortes de Chaikin (arredondam
+    # os cantos salientes): orla de rocha corrida, nítida, sem escadinha.
+    rochas = rochas.buffer(0.45, quad_segs=4).buffer(-0.45, quad_segs=4)
+    rochas = shapely.union_all([_solo._alisar_pol(p_, 3, 0.03) for p_ in shapely.get_parts(rochas)
+                                if p_.area > 0.2]).buffer(0)
+    # Volta 2 (item 1, G11/V04): sem a laje lisa por cima do trilho e da erva à frente do muro entre recintos
+    # (x −3 a +6, 10 a 20 m a S do muro); o trilho da foto 30 (chao.py) fica aberto, a 0,15 m da rocha que fica junto
+    # à porta; as três lajes baixas do chao.py ficam (vieram na classe rocha).
+    # a O do trilho, entre a laje tirada e o pé do muro, a foto 30 tem erva e não rocha: sai também (fica a rocha a
+    # menos de 1,7 m do muro e a do penedo a O, x < −9)
+    laje_v04 = shapely.union_all([shapely.box(-3.5, 1.0, 6.5, 13.0), shapely.box(-9.0, 12.0, -2.4, 19.8)])
+    # o corte não pode deixar a rocha com arestas direitas: contorno com ±0,5 m de ruído e alisado (Chaikin)
+    _c = np.asarray(shapely.segmentize(laje_v04, 0.4).exterior.coords)[:-1]
+    _d = 0.5 * (2 * fbm(_c[:, 0] * 1.0, _c[:, 1] * 1.0, 2.5, 91) - 1)
+    _cc = _c.mean(0)
+    _r = _c - _cc
+    _c = _c + _r / np.maximum(np.linalg.norm(_r, axis=1, keepdims=True), 1e-6) * _d[:, None]
+    laje_v04 = _solo._alisar_pol(shapely.Polygon(np.vstack([_c, _c[:1]])).buffer(0), 3, 0.03).buffer(0)
+    trilho_v04 = classes.get("terra", shapely.Polygon()).intersection(shapely.box(-8.0, -1.5, 8.0, 20.9)).buffer(0.15)
+    lajes_v04 = rocha_cl.intersection(shapely.box(-8.0, -1.5, 5.5, 20.9))  # as lajes da foto 30 (chao.py)
+    rochas = shapely.union_all([rochas.difference(laje_v04).difference(trilho_v04), lajes_v04]).buffer(0)
+    rochas = shapely.union_all([p_ for p_ in shapely.get_parts(rochas) if p_.area > 0.2])
     Vr, Fr = chao.malhas({"rocha": rochas}, xs, Z, raio=RAIO - passo * 0.6)["rocha"]
-    cor_g = np.zeros(X.shape + (3,))
-    cor_g[usados] = cor_lin
-    gi = np.clip(np.round((Vr[:, 1] + RAIO) / passo).astype(int), 0, X.shape[0] - 1)
-    gj = np.clip(np.round((Vr[:, 0] + RAIO) / passo).astype(int), 0, X.shape[1] - 1)
-    ok_ = usados[gi, gj]
-    cor_v = np.where(ok_[:, None], cor_g[gi, gj], np.array([0.6, 0.6, 0.59]) ** 2.2)
+    # Volta 2 (item 1 e 3, G11): a cor por vértice dos Afloramentos vinha da grelha de 0,5 m com a rocha "suave"
+    # misturada com a erva (orla borrada e amarelada, xadrez de 0,5 m) e com fissuras pela curvatura de cada coluna da
+    # grelha (listas verticais nas faces a pique, X02). Agora é só o tom do granito, com variação larga (6 a 14 m) num
+    # ruído em 3D, calculada em cada vértice da malha: a orla da rocha fica nítida e o grão vem da textura (rock_01).
+    xr, yr, zr = Vr[:, 0], Vr[:, 1], Vr[:, 2]
+    v_ = (0.85 + 0.26 * fbm(xr + 0.6 * zr, yr - 0.5 * zr, 9.0, 5)) * (0.94 + 0.12 * fbm(xr - 0.4 * zr, yr + 0.7 * zr, 4.0, 6))
+    cor_v = (np.array([0.47, 0.475, 0.485]) * v_[:, None]).clip(0, 1) ** 2.2
     obs = {}
     me = bpy.data.meshes.new("afloramentos")
     me.from_pydata(Vr.tolist(), [], Fr.tolist())
@@ -894,37 +927,21 @@ def construir_terreno():
     me.color_attributes.active_color = ca
     me.shade_smooth()
     ob = novo_objeto("Afloramentos", me, "afloramentos", mat="granito", pai=GRUPOS["Afloramentos"])
-    uv_mundo(ob, 4.0, caixa=True)
+    ob.data.materials.clear()
+    ob.data.materials.append(MATS["rocha_aflora"])
+    uv_mundo(ob, 8.0, caixa=True)
     obs["Afloramentos"] = ob
-    # chão por classes, recortado onde ficam os afloramentos (o mesmo polígono, para não haver fendas)
-    classes = chao.ler(AQUI / "dados" / "chao.json")
-    # volta 1 completa: bordos sem escadinha (kit.solo.alisar) e as texturas finas do kit (kit/solo.py)
-    classes = _solo.alisar(classes, shapely.union_all(list(classes.values())))
     pecas = chao.malhas(classes, xs, Z, raio=RAIO - passo * 0.6, recorte=rochas)
-    # G11 (aprovado a 14 dez. 2026): fora do recinto o solo natural leva a ortofoto limpa à maneira do castillos.site
-    # (kit.solo.solo_orto), mas só onde o chão é pouco inclinado (< 32°): nas encostas a pique a UV de cima esticava
-    # a ortofoto em listras (em Lanhoso ficou de fora por isso). Dentro do recinto e nas encostas, as texturas finas
-    # do kit com a cor medida (PALETA_CHAO: M03 erva seca, M04 terra).
-    rec = recinto().buffer(1.5)
-    orto_p, fino_p = {}, {}
-    for nome, (V_, F_) in pecas.items():
-        if nome not in ("erva", "relva", "mato"):
-            fino_p[nome] = (V_, F_)
-            continue
-        T_ = V_[F_]
-        nz = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0])
-        nz = np.abs(nz[:, 2]) / np.maximum(np.linalg.norm(nz, axis=1), 1e-9)
-        cen = T_.mean(1)
-        fora_ = (~shapely.contains_xy(rec, cen[:, 0], cen[:, 1])) & (nz > math.cos(math.radians(32)))
-        for alvo_, sel_ in ((orto_p, fora_), (fino_p, ~fora_)):
-            if sel_.any():
-                u_, inv_ = np.unique(F_[sel_].ravel(), return_inverse=True)
-                alvo_[nome] = (V_[u_], inv_.reshape(-1, 3))
-    obs_c = _solo.objetos(fino_p, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
-    obs_o = _solo.objetos(orto_p, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO, prefixo="Chao_orto")
-    MEDIDAS["solo_orto"] = {"material": _solo.solo_orto(obs_o, AQUI, RAIO, copa_m=2.0),
-                            "area_m2": round(float(sum(_area_tri(*orto_p[n_]) for n_ in orto_p)), 1),
-                            "inclinacao_max": 32}
+    # Volta 2 (revisão 1, item 2, G11): o solo da ortofoto (kit.solo.solo_orto, volta 1) fazia manchas brancas fora do
+    # recinto (V01, V03, G_topo: as sombras clareadas e as copas tiradas tomavam o tom das lajes claras), onde as fotos
+    # têm mato escuro e rocha cinzenta. Sai, como em Lanhoso: todo o chão vai por classes com as texturas finas do kit e
+    # a cor medida (PALETA_CHAO: M03 erva seca, M04 terra).
+    obs_c = _solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    MEDIDAS["solo_orto"] = None
+    for nome_, ob_ in obs_c.items():
+        uv_chao_caixa(ob_, _KMATS_SOLO[f"chao_{nome_}"]["metros"])
+    if "erva" in obs_c:
+        tufos_erva(obs_c["erva"])
     if "terra" in obs_c:
         obs_c["terra"]["elemento"] = "caminhos"
     MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(chao.disco(RAIO)).area), 1),
@@ -991,6 +1008,82 @@ COR_CANTARIA = (0.72, 0.71, 0.68)   # aduelas mais claras do que o pano (fotos 3
 from kit import solo as _solo  # noqa: E402
 _TEX_ADARVE, _ALT_ADARVE = _solo.textura_saibro_fino(n=1024, metros=6.0)
 _TEX_ADARVE = _TEX_ADARVE * np.array((0.76, 0.72, 0.64))
+from kit.materiais import MATS as _KMATS_SOLO  # noqa: E402
+
+
+def textura_erva_tufos(n=1024, metros=8.0, semente=19):
+    """Volta 2 (revisão 1, item 1, G11/V04): a erva seca lia-se como areia rosada lisa. Parte da erva fina do kit
+    (traços de 5–12 cm, verde e palha) e junta-lhe tufos: manchas de 0,3–1,2 m mais verdes e mais escuras (a erva viva
+    na base dos tufos), claros de palha e alguma terra à vista, como na foto 30. Média 1 por canal (a cor é a da
+    PALETA_CHAO, M03). Só nesta maqueta: o kit não muda."""
+    t, alt = _solo.textura_erva_fina(n=n, metros=metros, semente=semente)
+    from kit.chao_blender import pfbm as _pf_
+    m_px = n / metros
+    tufo = _pf_(n, max(4, int(metros * 1.6)), semente + 40, 3)          # manchas de c. 0,6 m
+    largo = _pf_(n, max(2, int(metros / 2.5)), semente + 41, 3)          # manchas de 2–3 m
+    verde = np.clip((tufo - 0.50) / 0.12, 0, 1) * np.clip((largo - 0.30) / 0.3, 0.4, 1)
+    seco = np.clip((0.42 - tufo) / 0.12, 0, 1)
+    t = t * (1 - 0.8 * verde[..., None]) + t * np.array([0.72, 0.88, 0.62]) * 0.8 * verde[..., None]
+    t = t * (1 - 0.35 * seco[..., None]) + t * np.array([1.10, 1.05, 0.95]) * 0.35 * seco[..., None]
+    t = t * (0.90 + 0.20 * largo)[..., None]
+    alt = alt + 0.4 * verde - 0.2 * seco
+    del m_px
+    return np.clip(t / t.reshape(-1, 3).mean(0), 0, 2.5), alt
+
+
+_solo.TEXTURAS["erva_tufos"] = (textura_erva_tufos, 8.0, 1024, 512, 2.2, 0.7)
+PALETA_CHAO["erva"]["textura"] = "erva_tufos"
+
+
+def uv_chao_caixa(ob, metros):
+    """Volta 2 (revisão 1, itens 2 e 3, G11): a UV de cima do kit (chao_blender.objetos) esticava a textura nas
+    encostas a pique (o mato da encosta poente às listas, X05). Nas faces com inclinação > 50° a UV passa a ser a
+    projeção pelo eixo horizontal dominante da normal (como a dos Afloramentos); nas outras fica a de cima."""
+    me = ob.data
+    nv = len(me.vertices)
+    co = np.empty(nv * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    lv = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", lv)
+    nf = len(me.polygons)
+    nrm = np.empty(nf * 3, np.float32)
+    me.polygons.foreach_get("normal", nrm)
+    nrm = nrm.reshape(-1, 3)
+    ls = np.empty(nf, np.int32)
+    me.polygons.foreach_get("loop_start", ls)
+    lt = np.empty(nf, np.int32)
+    me.polygons.foreach_get("loop_total", lt)
+    face_de_loop = np.repeat(np.arange(nf), lt)
+    n_ = nrm[face_de_loop]
+    p_ = co[lv]
+    uv = p_[:, :2].copy()
+    ingreme = np.abs(n_[:, 2]) < math.cos(math.radians(50))
+    ex = ingreme & (np.abs(n_[:, 0]) >= np.abs(n_[:, 1]))
+    ey = ingreme & ~ex
+    uv[ex] = p_[ex][:, [1, 2]]
+    uv[ey] = p_[ey][:, [0, 2]]
+    me.uv_layers[0].data.foreach_set("uv", (uv / metros).astype(np.float32).ravel())
+    return int(ingreme.sum())
+
+
+def tufos_erva(ob):
+    """Volta 2 (item 1): variação larga da erva seca (±8 % em manchas de 3–6 m, mais verde ou mais palha), por cima da
+    de ±5 % do kit, para o recinto não ficar de um tom só."""
+    me = ob.data
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    g = fbm(co[:, 0], co[:, 1], 4.5, 77)
+    ganho = np.stack([0.94 + 0.12 * g, 0.97 + 0.06 * g, 0.92 + 0.14 * g], 1) ** 2.2
+    ca = me.color_attributes["Col"]
+    C = np.empty(len(ca.data) * 4, np.float32)
+    ca.data.foreach_get("color", C)
+    C = C.reshape(-1, 4)
+    C[:, :3] *= ganho[:len(C)] if len(C) == len(co) else 1.0
+    ca.data.foreach_set("color", C.ravel())
+
+
 # Pedra: silhares desenhados um a um (kit.silhares, com o grão da foto de granito rock_01 da Poly Haven, CC0;
 # créditos em medidas.json "texturas_foto"). Revisão do perito (13 nov.): a foto dava blocos miúdos com manchas
 # azul-esbranquiçadas e repetia-se a cada 2,5 m. O real são silhares almofadados de arestas boleadas, em fiadas
@@ -1017,6 +1110,14 @@ TEX_GRANITO, _ALT_GRANITO = textura_foto("rock_01", n=1024, metros=4.0, cor=(0.8
                                          saturacao=0.15, liquen=0.10, liquen_cor=(0.95, 0.97, 0.92), semente=112)
 material("granito", (1, 1, 1), 0.9, imagem("granito", TEX_GRANITO), vcor=True,
          normal=imagem("granito_normal", normais(_ALT_GRANITO, 6.0)), forca=0.8)
+# Volta 2 (revisão 1, itens 1 e 3, G11): rocha dos Afloramentos com o granito procedimental do kit
+# (kit.solo.textura_granito_solo: cristais, manchas de meteorização, diaclases, líquen claro e negro, musgo nas fendas),
+# 8 m por repetição (com a foto a 4 m a repetição lia-se em xadrez nas aéreas, V01, e de perto era quase lisa, V04).
+# UV pela face dominante; o tom vem da cor por vértice (M02).
+TEX_ROCHA, _ALT_ROCHA = _solo.textura_granito_solo(n=1024, metros=8.0, semente=71)
+TEX_ROCHA = np.clip(TEX_ROCHA * 0.82, 0, 1)
+material("rocha_aflora", (1, 1, 1), 0.9, imagem("rocha_aflora", TEX_ROCHA), vcor=True,
+         normal=imagem("rocha_aflora_normal", normais(_ALT_ROCHA, 6.0)), forca=0.8)
 # Aduelas, ombreiras e cunhais (G16): granito de grão (rock_01) mais claro do que o pano, sem juntas desenhadas (cada
 # peça é um volume próprio)
 material("cantaria", (1, 1, 1), 0.9, imagem("cantaria", np.clip(TEX_GRANITO * np.array(COR_CANTARIA) / 0.86, 0, 1)),
@@ -1211,12 +1312,15 @@ def chao_sob(x, y, raio):
     ys_ = np.r_[y, y + 0.7 * raio * np.sin(a_)]
     return float(cota_t(xs_, ys_).min())
 
-def pedras_de_bordo(segmentos, nome, larg=(0.30, 0.45), comp=(0.40, 0.85), alt=(0.10, 0.24)):
+def pedras_de_bordo(segmentos, nome, larg=(0.28, 0.45), comp=(0.30, 0.70), alt=(0.10, 0.20)):
     """Ponto de controlo, item 2 (foto 23): pedras soltas e irregulares dos dois lados do caminho de ronda, com o
     saibro ao meio (o caminho livre fica com c. 1,2–1,4 m). Na foto são blocos arredondados, baixos e quase
     encostados uns aos outros, de alturas desiguais: lidos de longe fazem uma orla corrida, nunca dentes. Cada pedra
     é um bolo de 8 lados (planta oval torta) com a parte de cima mais estreita e arredondada; sem parapeito (G03).
-    Sorteio próprio, para não mudar o das árvores."""
+    Sorteio próprio, para não mudar o das árvores.
+    Volta 2 (revisão 1, item 4, G03; X12 contra a foto 23): eram cubos arredondados, iguais e afastados. Agora são
+    lajes baixas (0,10–0,20 m) de 0,3–0,7 m, de planta quase retangular (superelipse) com os cantos tortos (±18 %),
+    um pouco rodadas (±10°), cara de cima chata e inclinada, folga de 0–4 cm entre pedras."""
     r_ = np.random.default_rng(77)
     mb = Malha()
     n_p = 0
@@ -1235,14 +1339,18 @@ def pedras_de_bordo(segmentos, nome, larg=(0.30, 0.45), comp=(0.40, 0.85), alt=(
                 lg = r_.uniform(*larg)
                 h_ = r_.uniform(*alt)
                 z_ = a0 + (a1 - a0) * (s0 + c_ / 2) / L_
-                cen = p0 + u_ * (s0 + c_ / 2) + w_ * (0.02 + lg / 2 + r_.normal(0, 0.03))
-                raio_ = 1.0 + r_.normal(0, 0.12, k_)
-                anel = lambda f, z: [(*(cen + u_ * np.cos(t) * c_ / 2 * f * rr + w_ * np.sin(t) * lg / 2 * f * rr), z)
+                cen = p0 + u_ * (s0 + c_ / 2) + w_ * (0.02 + lg / 2 + r_.normal(0, 0.015))
+                raio_ = (np.abs(np.cos(ang)) ** 4 + np.abs(np.sin(ang)) ** 4) ** -0.25 * (1.0 + r_.normal(0, 0.09, k_).clip(-0.18, 0.18))
+                rot_ = r_.normal(0, 0.09)
+                ur_ = u_ * np.cos(rot_) + w_ * np.sin(rot_)
+                wr_ = w_ * np.cos(rot_) - u_ * np.sin(rot_)
+                anel = lambda f, z: [(*(cen + ur_ * np.cos(t) * c_ / 2 * f * rr / 1.12 + wr_ * np.sin(t) * lg / 2 * f * rr / 1.12), z)
                                      for t, rr in zip(ang, raio_)]
-                z_top = z_ + h_ * (1 + r_.normal(0, 0.15, k_))
+                inc_ = r_.normal(0, 0.03, 2)
+                z_top = z_ + h_ + inc_[0] * np.cos(ang) + inc_[1] * np.sin(ang) + r_.normal(0, 0.012, k_)
                 anel0 = anel(1.0, z_ - 0.06)
                 anel1 = [(x, y, z_ + 0.75 * (zt - z_)) for (x, y, _), zt in zip(anel(1.0, 0), z_top)]
-                anel2 = [(x, y, zt) for (x, y, _), zt in zip(anel(0.82, 0), z_top)]
+                anel2 = [(x, y, zt) for (x, y, _), zt in zip(anel(0.92, 0), z_top)]
                 for A, B in ((anel0, anel1), (anel1, anel2)):
                     for i in range(k_):
                         j = (i + 1) % k_
@@ -1251,7 +1359,7 @@ def pedras_de_bordo(segmentos, nome, larg=(0.30, 0.45), comp=(0.40, 0.85), alt=(
                 for i in range(k_):
                     mb.face([anel2[i], anel2[(i + 1) % k_], topo_c], 0)
                 n_p += 1
-                s0 += c_ + r_.uniform(0.0, 0.07)
+                s0 += c_ + r_.uniform(0.0, 0.04)
     mb.objeto(nome.title() + "_Bordos", "cerca", ["pedras_bordo"], GRUPOS["Cerca"], uv=4.0, liso=True)
     MEDIDAS["pedras_de_bordo"] = {"pecas": n_p, "altura": list(alt)}
 

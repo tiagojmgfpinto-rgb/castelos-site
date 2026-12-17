@@ -136,31 +136,23 @@
   "faces_rocha": 26786,
   "faces": 106008
  },
- "solo_orto": {
-  "material": "chao_solo",
-  "area_m2": 1881.5,
-  "inclinacao_max": 32
- },
+ "solo_orto": null,
  "chao": {
   "terra": {
-   "area_m2": 706.0,
-   "triangulos": 6872
-  },
-  "rocha": {
-   "area_m2": 2953.7,
-   "triangulos": 16606
+   "area_m2": 686.4,
+   "triangulos": 6891
   },
   "relva": {
-   "area_m2": 1043.5,
-   "triangulos": 9858
+   "area_m2": 1042.7,
+   "triangulos": 9899
   },
   "erva": {
-   "area_m2": 7863.4,
-   "triangulos": 41130
+   "area_m2": 7875.4,
+   "triangulos": 41339
   },
   "mato": {
    "area_m2": 14021.9,
-   "triangulos": 116741
+   "triangulos": 117086
   }
  },
  "pedras_de_bordo": {
