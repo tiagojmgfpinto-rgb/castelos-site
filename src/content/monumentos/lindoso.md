@@ -18,7 +18,7 @@ classificacao:
 altitude: 462
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-10-26T14:52:00Z"
+adicionado: "2026-12-17T04:11:00Z"
 prioritario: true
 
 subtitulo: "Castelo medieval de fronteira envolvido por uma fortificação abaluartada, sobre a eira dos espigueiros"

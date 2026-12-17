@@ -1,4 +1,111 @@
 {
+ "muros_pontes": [
+  {
+   "entre": [
+    "m00",
+    "m04"
+   ],
+   "fenda_m": 0.24,
+   "topo": 463.32
+  },
+  {
+   "entre": [
+    "m01",
+    "m04"
+   ],
+   "fenda_m": 1.03,
+   "topo": 463.8
+  },
+  {
+   "entre": [
+    "m03",
+    "m07"
+   ],
+   "fenda_m": 1.03,
+   "topo": 463.92
+  },
+  {
+   "entre": [
+    "m04",
+    "m07"
+   ],
+   "fenda_m": 0.76,
+   "topo": 463.79
+  },
+  {
+   "entre": [
+    "m04",
+    "m12"
+   ],
+   "fenda_m": 1.36,
+   "topo": 463.9
+  },
+  {
+   "entre": [
+    "m05",
+    "m12"
+   ],
+   "fenda_m": 0.69,
+   "topo": 464.95
+  },
+  {
+   "entre": [
+    "m05",
+    "m13"
+   ],
+   "fenda_m": 1.51,
+   "topo": 463.79
+  },
+  {
+   "entre": [
+    "m08",
+    "m10"
+   ],
+   "fenda_m": 0.17,
+   "topo": 464.29
+  },
+  {
+   "entre": [
+    "m09",
+    "m14"
+   ],
+   "fenda_m": 1.02,
+   "topo": 466.6
+  },
+  {
+   "entre": [
+    "m10",
+    "m11"
+   ],
+   "fenda_m": 0.5,
+   "topo": 463.84
+  },
+  {
+   "entre": [
+    "m11",
+    "m13"
+   ],
+   "fenda_m": 0.6,
+   "topo": 463.73
+  },
+  {
+   "entre": [
+    "m12",
+    "m17"
+   ],
+   "fenda_m": 1.58,
+   "topo": 464.95
+  },
+  {
+   "entre": [
+    "m14",
+    "m17"
+   ],
+   "fenda_m": 0.6,
+   "topo": 466.3
+  }
+ ],
+ "cordao_m": 196.8,
  "guardas_adarve": {
   "comprimento_m": 106.7,
   "troços": 20
@@ -46,20 +153,24 @@
   "chao_dentro": 461.7
  },
  "porta_norte": {
-  "topo": 466.22,
+  "topo": 466.2,
   "vao": [
    1.5,
    2.4
   ],
-  "chao_fora": 461.0,
-  "chao_dentro": 461.8,
+  "chao_fora": 461.48,
+  "chao_dentro": 461.87,
   "levadica": {
    "tabuleiro": [
     1.8,
     2.5
    ],
-   "fosso_fundo": 459.9
+   "fosso_fundo": 460.38
   }
+ },
+ "pedras_patio": {
+  "afloramentos": 2,
+  "lajes": 10
  },
  "postigo": {
   "centro": [
@@ -86,14 +197,29 @@
  },
  "guaritas": [
   [
-   19.13,
-   -29.63,
+   16.59,
+   -30.6,
    471.14
   ],
   [
    -29.28,
    2.8,
    463.89
+  ],
+  [
+   -13.78,
+   -46.28,
+   466.75
+  ],
+  [
+   27.41,
+   -38.84,
+   463.94
+  ],
+  [
+   38.03,
+   -0.91,
+   463.31
   ]
  ],
  "museu": {
@@ -811,14 +937,114 @@
    }
   ]
  },
+ "cruzeiro": {
+  "centro": [
+   12.5,
+   -117.6
+  ],
+  "topo": 454.83
+ },
+ "solo_orto": {
+  "erva": {
+   "faces": 31618,
+   "encosta_40": 4141,
+   "area_encosta_m2": 2087.1
+  },
+  "mato": {
+   "faces": 11862,
+   "encosta_40": 2641,
+   "area_encosta_m2": 1146.4
+  },
+  "cor_encosta": [
+   0.397,
+   0.462,
+   0.199
+  ],
+  "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) passada a junho (textura_junho)"
+ },
+ "lancis_m": 35.3,
+ "marcas_eixo": 0,
+ "passadeiras": 0,
+ "chao": {
+  "asfalto": {
+   "area_m2": 911.2,
+   "triangulos": 726
+  },
+  "betao": {
+   "area_m2": 1284.9,
+   "triangulos": 1158
+  },
+  "calcada": {
+   "area_m2": 2221.2,
+   "triangulos": 1386
+  },
+  "lajeado": {
+   "area_m2": 88.8,
+   "triangulos": 49
+  },
+  "saibro": {
+   "area_m2": 608.7,
+   "triangulos": 1197
+  },
+  "terra": {
+   "area_m2": 77.2,
+   "triangulos": 693
+  },
+  "rocha": {
+   "area_m2": 325.1,
+   "triangulos": 2917
+  },
+  "relva": {
+   "area_m2": 3100.0,
+   "triangulos": 7309
+  },
+  "erva": {
+   "area_m2": 25905.3,
+   "triangulos": 31618
+  },
+  "mato": {
+   "area_m2": 4883.6,
+   "triangulos": 11862
+  }
+ },
  "terreno": {
-  "plataformas_m2": 102
+  "plataformas_m2": 102,
+  "base": {
+   "centro": [
+    -42.0,
+    -58.0
+   ],
+   "raio": 112.0
+  },
+  "triangulos": 58915
  },
+ "canhoes": [
+  [
+   -12.49,
+   -41.97,
+   464.95
+  ],
+  [
+   23.51,
+   -33.64,
+   462.36
+  ],
+  [
+   32.06,
+   -1.51,
+   460.74
+  ]
+ ],
  "casas": {
-  "total": 57,
-  "osm": 56
+  "total": 65,
+  "osm": 64
  },
- "arvores": 75,
+ "arvores": {
+  "plantadas": 58,
+  "retiradas": 4,
+  "encolhidas": 15,
+  "triangulos": 32874
+ },
  "ancoras": {
   "torre": [
    0.0,
@@ -841,9 +1067,9 @@
    30.4
   ],
   "porta_norte": [
-   -1.8,
+   -4.8,
    467.2,
-   -11.9
+   -10.4
   ],
   "postigo": [
    -8.3,
@@ -851,9 +1077,9 @@
    -1.8
   ],
   "guaritas": [
-   19.1,
+   16.6,
    474.5,
-   29.6
+   30.6
   ],
   "baluartes": [
    32.0,
