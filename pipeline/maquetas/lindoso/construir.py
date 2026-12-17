@@ -395,6 +395,7 @@ material("sombra", (0.06, 0.055, 0.05), 1.0)
 material("madeira", (0.30, 0.22, 0.15), 0.8)
 # tabuleiro da Porta Norte: pranchas velhas, cinzento-claras ao sol (L14 #cebfac, fotos 182 e 184; volta 2)
 material("tabuleiro", (0.70, 0.66, 0.60), 0.9)
+material("cordao", (0.68, 0.66, 0.62), 0.9)   # cordão da muralha abaluartada (granito claro; volta 2)
 material("folha_traicao", (0.353, 0.227, 0.196), 0.8)   # folha da porta da traição (#5a3a32, foto 180, G06; volta 2)
 material("madeira_verde", (0.16, 0.30, 0.22), 0.7)   # portadas da janela da torre (fotografia)
 material("madeira_porta", (0.35, 0.16, 0.14), 0.7)   # portas do museu (#5a2a24)
@@ -727,11 +728,11 @@ def _alvenaria_cerca(pol, a, b):
 
 
 def cordao_pedra(segs, abaixo=0.9):
-    """Cordão de pedra da muralha abaluartada (G10, fotos 044, 081, 082; volta 2, lista 5): toro de c. 0,26 m de
-    alto, saliente 0,12 m do talude, a `abaixo` m do topo, nos panos de fora com mais de 2,5 m de queda e virados
+    """Cordão de pedra da muralha abaluartada (G10, fotos 044, 081, 082; volta 2, lista 5): toro de c. 0,2 m de
+    alto, saliente 0,09 m do talude, a `abaixo` m do topo, nos panos de fora com mais de 2,5 m de queda e virados
     para fora do castelo. Segue o talude vértice a vértice (o mesmo desvio que o pé do pano)."""
-    m = Malha(["cantaria_lisa"])
-    perfil = [(-0.03, -0.13), (0.07, -0.11), (0.12, -0.04), (0.12, 0.04), (0.07, 0.11), (-0.03, 0.13)]
+    m = Malha(["cordao"])
+    perfil = [(-0.03, -0.10), (0.05, -0.08), (0.09, -0.03), (0.09, 0.03), (0.05, 0.08), (-0.03, 0.10)]
     usados = []
     for a, b, za, zb, oa, ob, pol in segs:
         mid = (a + b) / 2
@@ -743,6 +744,8 @@ def cordao_pedra(segs, abaixo=0.9):
             continue
         if min(za, zb) - float(cota(*(mid + nr * 1.5))) < 2.5:
             continue
+        if np.linalg.norm(mid - np.array(PORTA_NORTE["c"])) < 12.0:
+            continue   # sem cordão no revelim e na cortina da Porta Norte (fotos 066, 182: panos lisos)
         usados.append((a, b, za, zb, oa, ob))
     cont = {}
     for a, b, *_ in usados:
@@ -763,7 +766,7 @@ def cordao_pedra(segs, abaixo=0.9):
             m.face(rb)
         tot += float(np.linalg.norm(b - a))
     if usados:
-        ob_ = m.objeto("cordao", "baluartes", GRUPOS["Muralhas"], uv=1.5, vcor=patine_muro)
+        ob_ = m.objeto("cordao", "baluartes", GRUPOS["Muralhas"], uv=0, vcor=patine_muro)   # sem textura: sem UV
         ob_.data.shade_smooth()
         ob_.data.set_sharp_from_angle(angle=math.radians(50))
     return round(tot, 1)
@@ -1036,15 +1039,15 @@ def torre_porta():
                                     anel_f[ii][1] + (anel_d[ii][1] - anel_f[ii][1]) * tt)
             m.face([P_(t0, i), P_(t0, i + 1), P_(t1, i + 1), P_(t1, i)], 2 if 0 < i < len(anel_f) - 2 else 0)
     # chão de terra batida com duas lajes, rente ao pátio (foto 088, V08, G08; volta 2, lista 10: antes cubos e um
-    # degrau): o chão da passagem continua 1,2 m para dentro do pátio, a descer até 3 cm abaixo do MDT, para o terreno
+    # degrau): o chão da passagem continua 0,8 m para dentro do pátio, a descer até 12 cm abaixo do MDT, para o terreno
     # o cobrir sem degrau; o alicerce tapa o rasgo das faces
     def _ccw(q, zq):
         return (q[::-1], zq[::-1]) if not shapely.Polygon(q).exterior.is_ccw else (q, zq)
     q, zq = _ccw([f.xy(-wf / 2, 0.0), f.xy(wf / 2, 0.0), f.xy(wd / 2, -prof), f.xy(-wd / 2, -prof)],
                  [chao_f, chao_f, chao_d, chao_d])
     m.prisma(q, zb, zq, 3)
-    z_ap = [min(chao_d, float(cota(*f.xy(s_, -prof - 1.2))) - 0.03) for s_ in (wd / 2, -wd / 2)]
-    q, zq = _ccw([f.xy(-wd / 2, -prof), f.xy(wd / 2, -prof), f.xy(wd / 2, -prof - 1.2), f.xy(-wd / 2, -prof - 1.2)],
+    z_ap = [min(chao_d, float(cota(*f.xy(s_, -prof - 0.8))) - 0.12) for s_ in (wd / 2, -wd / 2)]
+    q, zq = _ccw([f.xy(-wd / 2, -prof), f.xy(wd / 2, -prof), f.xy(wd / 2, -prof - 0.8), f.xy(-wd / 2, -prof - 0.8)],
                  [chao_d, chao_d, z_ap[0], z_ap[1]])
     m.prisma(q, zb, zq, 3)
 
@@ -1745,7 +1748,7 @@ PALETA_CHAO = {
 }
 # junho (G21): verde-oliva das fotografias de drone de junho de 2023 (018, 024: mediana da erva #7c804c) com manchas
 # douradas (#b4a07a, as zonas mais claras e secas da ortofoto de verão); nunca o bege-palha nem o verde-vivo liso
-JUNHO_VERDE = np.array([0.40, 0.44, 0.19])
+JUNHO_VERDE = np.array([0.39, 0.46, 0.19])   # volta 2 (lista 7, G21): c. 12 % mais verde, menos dourado
 JUNHO_DOURADO = np.array([0.62, 0.55, 0.33])
 
 
@@ -1761,7 +1764,7 @@ def textura_junho(t):
     larga = ndi.gaussian_filter(lum, 6.0 * k)
     yy, xx = np.mgrid[0:n, 0:n] / k
     manchas = fbm(xx + 300.0, yy + 300.0, 12.0, 77)
-    s = np.clip(0.05 + 0.80 * (larga - 0.60) / 0.30 + 0.40 * (manchas - 0.5), 0.0, 0.75)
+    s = 0.85 * np.clip(0.80 * (larga - 0.62) / 0.30 + 0.40 * (manchas - 0.5), 0.0, 0.72)
     cor = JUNHO_VERDE[None, None] * (1 - s[..., None]) + JUNHO_DOURADO[None, None] * s[..., None]
     novo = np.clip(cor * detalhe[..., None], 0, 1)
     w = np.clip((lum - 0.22) / 0.15, 0, 1)[..., None]     # copas e sombras de árvore ficam
@@ -2084,6 +2087,66 @@ def construir_arvores(mon):
                           "triangulos": res["triangulos"]}
 
 
+def pedras_patio():
+    """Pátio (G12, foto 091 e V04; volta 2, lista 6 e L12): em vez de manchas redondas de rocha no chão, 3
+    afloramentos de granito de contorno irregular nos sítios onde o MDT tem relevo local e a ortofoto 2025 pedra
+    (os mesmos da classe rocha da volta 1, que o chao.py deixou de pôr no pátio), em domo baixo de 0,3–0,6 m, e 10
+    lajes soltas de 0,6–1,5 m, achatadas e um pouco inclinadas com o chão, longe da torre, do museu e dos muros."""
+    rr = np.random.default_rng(2112)
+    mt = Malha(["rocha", "muro_topo"])
+    patio = shapely.Polygon(PATIO)
+    livre = patio.difference(shapely.union_all([
+        shapely.Polygon([W(-A - 1.4, -A - 1.4), W(A + 1.4, -A - 1.4), W(A + 1.4, A + 1.4), W(-A - 1.4, A + 1.4)]),
+        shapely.union_all([shapely.Polygon(p) for p in (ALA_OESTE, ALA_SUL, CORREDOR)]).buffer(1.2),
+        POL_MUROS.buffer(1.3), shapely.box(9.0, -30.0, 20.0, -17.0)]))   # escada de pedra junto ao arco da porta sul
+
+    def contorno(c, r, k, irr):
+        ang = np.sort(rr.uniform(0, 2 * math.pi, k))
+        rad = r * (1 - irr + 2 * irr * rr.random(k))
+        return [np.array(c) + rad[i] * np.array([math.cos(ang[i]), math.sin(ang[i])]) for i in range(k)]
+
+    afl = [((9.6, -9.6), 1.6, 0.55), ((-2.3, -7.0), 1.0, 0.35), ((5.5, -13.8), 1.2, 0.4)]
+    n_afl = 0
+    for c, r, h in afl:
+        if not livre.buffer(0.3).contains(shapely.Point(c).buffer(r * 0.8)):
+            continue
+        ext = contorno(c, r, 11, 0.32)
+        if not shapely.Polygon(ext).is_valid:
+            continue
+        mid = [np.array(c) + (q - np.array(c)) * 0.62 for q in ext]
+        zb = [float(cota(*q)) - 0.25 for q in ext]
+        ze = [float(cota(*q)) + 0.06 for q in ext]
+        zm = [float(cota(*q)) + h * (0.65 + 0.3 * rr.random()) for q in mid]
+        zt = float(cota(*c)) + h
+        k = len(ext)
+        for i in range(k):
+            j = (i + 1) % k
+            mt.face([(*ext[i], zb[i]), (*ext[j], zb[j]), (*ext[j], ze[j]), (*ext[i], ze[i])], 0)
+            mt.face([(*ext[i], ze[i]), (*ext[j], ze[j]), (*mid[j], zm[j]), (*mid[i], zm[i])], 0)
+            mt.face([(*mid[i], zm[i]), (*mid[j], zm[j]), (c[0], c[1], zt)], 0)
+        n_afl += 1
+    lajes = []
+    tent = 0
+    while len(lajes) < 10 and tent < 4000:
+        tent += 1
+        b = livre.bounds
+        c = (rr.uniform(b[0], b[2]), rr.uniform(b[1], b[3]))
+        r = rr.uniform(0.35, 0.75)
+        ext = contorno(c, r, 7, 0.25)
+        pg = shapely.Polygon(ext)
+        if not pg.is_valid or not livre.contains(pg) or any(pg.distance(o) < 1.2 for o in lajes):
+            continue
+        if any(shapely.Point(a[0]).distance(pg) < a[1] + 0.6 for a in afl):
+            continue
+        lajes.append(pg)
+        if not pg.exterior.is_ccw:
+            ext = ext[::-1]
+        h = rr.uniform(0.05, 0.10)
+        mt.prisma([tuple(q) for q in ext], [float(cota(*q)) - 0.10 for q in ext], [float(cota(*q)) + h for q in ext], 1)
+    mt.objeto("pedras_patio", "patio", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
+    MEDIDAS["pedras_patio"] = {"afloramentos": n_afl, "lajes": len(lajes)}
+
+
 # ---------------------------------------------------------------- construção
 
 print("muros…")
@@ -2094,6 +2157,7 @@ bandeira()
 F_PORTA, Z_PORTA = torre_porta()
 F_PN = porta_norte()
 hera()
+pedras_patio()
 PG_O, PG_Z = postigo()
 porta_cerca_sul()
 guaritas()

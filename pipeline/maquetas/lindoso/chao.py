@@ -18,7 +18,7 @@ Base redonda (G20): disco de raio RAIO à volta de CENTRO, do castelo aos espigu
   - rocha: as lajes de granito à vista da eira e da encosta, só onde a ortofoto as mostra (cinzentas, pouco
     saturadas, nem claras de saibro nem escuras de sombra, ≥ 6 m²; ponto de controlo da volta 1, item 5);
   - dentro do castelo (pátio e lices, nunca a ortofoto: G20): relva rala (M07), terra clara onde a ortofoto do pátio
-    é clara e sem verde (G12) e rocha onde o MDT tem relevo local (afloramentos do pátio).
+    é clara e sem verde (G12); os afloramentos e as lajes do pátio são peças do construir.py (volta 2).
 
     python pipeline/maquetas/lindoso/chao.py
 """
@@ -101,7 +101,8 @@ def proposta():
     rot[COPA] = ix["mato"]
     dentro_eira = shapely.contains_xy(EIRA, X, Y)
     # saibro: claro e sem verde, dentro da eira
-    sai = dentro_eira & (LUM > 0.68) & (SAT > 0.08) & (VERDE < 0.012) & ~COPA
+    # volta 2 (lista 7, G21): saibro só na eira dos espigueiros (y < −62), não no chão claro junto às casas a NO
+    sai = dentro_eira & (Y < -62.0) & (LUM > 0.68) & (SAT > 0.08) & (VERDE < 0.012) & ~COPA
     sai = ndi.binary_opening(ndi.binary_closing(sai, iterations=1), iterations=2)
     rot[sai] = ix["saibro"]
     # rocha à vista: cinzenta (pouco saturada: as lajes da eira têm sat < 0,06 e lum 0,5–0,75; o saibro sat > 0,1), na eira e na encosta à volta
@@ -126,7 +127,9 @@ def proposta():
     rel = ndi.gaussian_filter(MDT - ndi.gaussian_filter(MDT, 3.0), 0.7)
     rp = no_patio & ((rel > 0.10) | ((SAT < 0.05) & (LUM > 0.5) & (LUM < 0.75)))  # relevo ou laje cinzenta
     rp = ndi.binary_opening(rp, iterations=1)
-    rot[rp] = ix["rocha"]
+    # volta 2 (lista 6, G12): a rocha do pátio já não é classe do chão (manchas redondas e lisas); os afloramentos e
+    # as lajes são peças (construir.py, pedras_patio), nos mesmos sítios
+    del rp
     rot = chao.maioria(rot, len(nomes), raio=1)
     classes = chao.raster_para_poligonos(rot, XS[0], YS[0], PASSO, nomes, area_min=3.0, simplificar=0.3, alisar=0.6)
     return classes
