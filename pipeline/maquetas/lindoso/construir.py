@@ -714,7 +714,23 @@ def muralha_unida(fecho=0.8):
     tudo = shapely.union_all([pm, pb0])
     fech = tudo.buffer(fecho, join_style="mitre").buffer(-fecho, join_style="mitre")
     excl = shapely.union_all([shapely.Polygon(e) for e in EXCLUIR_MUROS])
-    pb = shapely.union_all([pb0, fech.difference(tudo)]).difference(pm).difference(excl).buffer(0)
+    # manchas que se olham de ponta (o fecho não as liga: a ligação fica mais fina que o raio e a erosão corta-a): um
+    # troço de lados retos, a envolvente convexa das partes de cada mancha a menos de fenda + 0,6 m da outra, só
+    # até 1 m do sítio onde estão mais perto (as pontes da volta 1 eram a lente de dois círculos: o "dente" redondo)
+    todas = [poligono_muro(r).buffer(0) for r in MUR]
+    pontes = []
+    for i in range(len(todas)):
+        for j in range(i + 1, len(todas)):
+            pa, pb_ = todas[i], todas[j]
+            d = pa.distance(pb_)
+            if d <= 0.02 or d > 2 * fecho:
+                continue
+            na, nb = shapely.ops.nearest_points(pa, pb_)
+            perto = shapely.Point((na.x + nb.x) / 2, (na.y + nb.y) / 2).buffer(d / 2 + 1.0)
+            ponte = shapely.union_all([pa.intersection(pb_.buffer(d + 0.6, join_style="mitre")),
+                                       pb_.intersection(pa.buffer(d + 0.6, join_style="mitre"))]).intersection(perto).convex_hull
+            pontes.append(ponte)
+    pb = shapely.union_all([pb0, fech.difference(tudo)] + pontes).difference(pm).difference(excl).buffer(0)
     partes = [g.simplify(0.04) for g in shapely.get_parts(pb) if g.area > 0.5]
     # lados do traçado original, com topo e chão nas pontas (para interpolar)
     segs = []
@@ -754,6 +770,7 @@ def muralha_unida(fecho=0.8):
 ABALUARTADA, POL_MEDIEVAL, POL_EXCL, INFO_UNIDA = muralha_unida()
 POL_MUROS = shapely.union_all([POL_MUROS] + [poligono_muro(r).buffer(0) for r in ABALUARTADA])
 POL_TUDO = shapely.union_all([POL_MUROS, POL_EXCL])
+POL_TRACADA_B = shapely.union_all([poligono_muro(r).buffer(0) for r in MUR if not _medieval(r)])   # sem as fendas fechadas
 
 
 TALUDE = 0.18  # c. 10° de inclinação dos panos dos baluartes
@@ -1488,8 +1505,8 @@ def guaritas():
 
 def canhoes():
     """Três canhões de ferro em reparos de madeira nos terraplenos dos baluartes SO, SE e NE (L06, fotos 042, 043,
-    085; volta 2, lista 9), 3 m ou mais para dentro das guaritas, num sítio plano, apontados para fora. A cota sai do topo construído
-    (raio de cima para baixo nos muros)."""
+    085; volta 2, lista 9), em cima da muralha abaluartada, a 2,5–12 m das guaritas ao longo do pano de fora, junto à
+    aresta e apontados para fora (volta 3). A cota sai do topo construído (raio de cima para baixo nos muros)."""
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     from mathutils import Vector
@@ -1515,28 +1532,74 @@ def canhoes():
     def chao_em(q):
         hit, loc, _n, _i, ob, _m = bpy.context.scene.ray_cast(dg, Vector((float(q[0]), float(q[1]), 500.0)), Vector((0, 0, -1)))
         return (loc.z, ob.name) if hit else (float(cota(*q)), "")
-    for k, dfo in ((2, (-0.3, -1.0)), (3, (0.6, -0.8)), (4, (1.0, 0.1))):
-        d = unit(dfo)
-        n = np.array([-d[1], d[0]])
-        # recua da guarita para dentro até achar um sítio plano (terrapleno ou topo largo) de 2,2 x 1,4 m, fora da
-        # guarita e dos degraus do topo
-        p, z0 = None, None
-        for r_ in np.arange(3.0, 10.0, 0.25):
-            q = np.array(gu[k][:2]) - d * r_
-            pts = [q + d * a_ + n * b_ for a_ in (-0.7, 0.0, 0.7, 1.4) for b_ in (-0.6, 0.0, 0.6)]
+    # Volta 3 (queixa do Tiago, 17 dez.: "os canhões estão em partes baixas"): a procura recuava da guarita para
+    # dentro e caía no fundo dos recintos dos baluartes. Nas fotos 042, 043, 068 e 085 os canhões estão em cima, no
+    # terrapleno junto ao parapeito, apontados para fora. Agora corre-se o pano de fora da muralha abaluartada a partir
+    # da guarita (2,5 a 12 m), e o canhão fica no topo, perpendicular ao pano, com a boca a 0,15 m da aresta, onde o
+    # topo tem largura para o reparo e o cano (plano a 0,12 m) e por fora há mais de 2 m de queda.
+    pols_b = [poligono_muro(r).buffer(0) for r in ABALUARTADA]
+    for k in (2, 3, 4):
+        g0 = np.array(gu[k][:2])
+        cands = []
+        for pol in pols_b:
+            if pol.distance(shapely.Point(*g0)) > 14.0:
+                continue
+            dentro = pol.buffer(-0.12)
+            for anel in [pol.exterior] + list(pol.interiors):
+                for s_ in np.arange(0.0, anel.length, 0.25):
+                    q = np.array(anel.interpolate(s_).coords[0])
+                    dist = float(np.linalg.norm(q - g0))
+                    if not 2.5 < dist < 14.0:
+                        continue
+                    q2 = np.array(anel.interpolate((s_ + 0.3) % anel.length).coords[0])
+                    t_ = unit(q2 - q)
+                    dn = np.array([t_[1], -t_[0]])
+                    if pol.contains(shapely.Point(*(q + dn * 0.3))):
+                        dn = -dn          # dn: para fora do pano
+                    if np.dot(dn, unit(q - CENTRO_CASTELO)) < 0.3 or shapely.LineString(
+                            [tuple(q + dn * 0.5), tuple(q + dn * 30.0)]).intersects(POL_TUDO):
+                        continue          # só panos virados para fora do castelo (nada de muro à frente: não para um recinto)
+                    # 1.º o canhão inteiro em cima (boca a 0,2 m da aresta); se não cabe (topos estreitos do baluarte
+                    # SO), o cano a sair 0,35 m por cima da aresta, como na foto 068 (cano pousado no parapeito)
+                    for modo, recuo, filas, angs in ((0, 1.75, (-0.7, 0.0, 0.7, 1.45), (0, 25, -25, 45, -45)),
+                                                     (1, 1.2, (-0.7, 0.0, 0.7), (0, 25, -25, 45, -45, 60, -60))):
+                        feito = False
+                        for ang in angs:
+                            a_r = math.radians(ang)
+                            d = np.array([dn[0] * math.cos(a_r) - dn[1] * math.sin(a_r), dn[0] * math.sin(a_r) + dn[1] * math.cos(a_r)])
+                            n = np.array([-d[1], d[0]])
+                            p = q - d * recuo / math.cos(a_r)
+                            pts = [p + d * a_ + n * b_ for a_ in filas for b_ in (-0.35, 0.0, 0.35)]
+                            # em cima do traçado do LiDAR (não nas fendas fechadas pela muralha_unida)
+                            if all(dentro.contains(shapely.Point(*x)) and POL_TRACADA_B.contains(shapely.Point(*x)) for x in pts):
+                                cands.append((modo, dist, p, d, n, pts, q, dn))
+                                feito = True
+                                break
+                        if feito:
+                            break
+        cands.sort(key=lambda c: (c[0], c[1]))
+        melhor, reserva = None, None
+        for _modo, dist, p, d, n, pts, q, dn in cands:
             hs = [chao_em(x) for x in pts]
             zz = [h[0] for h in hs]
-            if any(h[1].startswith("guarita") for h in hs) or max(zz) - min(zz) > 0.12:
+            if any(not h[1].startswith("muralha_abaluartada") for h in hs):
                 continue
-            p, z0 = q, max(zz)
-            break
-        if p is None:
+            if max(zz) - float(cota(*(q + dn * 1.5))) < 1.8:
+                continue
+            if max(zz) - min(zz) <= 0.12:
+                melhor = (p, min(zz), d, n)
+                break
+            if reserva is None and max(zz) - min(zz) <= 0.3:
+                reserva = (p, min(zz), d, n)
+        melhor = melhor or reserva
+        if melhor is None:
             continue
+        p, z0, d, n = melhor
         # reparo: caixa de 1,3 x 0,5 m, 0,4 m de alto; rodas de 0,28 m no eixo da frente e de trás
         caixa = [tuple(p + d * a_ + n * b_) for a_, b_ in ((-0.65, -0.25), (0.65, -0.25), (0.65, 0.25), (-0.65, 0.25))]
         if not shapely.Polygon(caixa).exterior.is_ccw:
             caixa = caixa[::-1]
-        m.prisma(caixa, z0, z0 + 0.4, 1, fundo=True)
+        m.prisma(caixa, z0 - 0.03, z0 + 0.4, 1, fundo=True)
         for a_ in (-0.4, 0.4):
             for s_ in (-1, 1):
                 w0 = p + d * a_ + n * s_ * 0.25
