@@ -43,7 +43,7 @@ from scipy.spatial import cKDTree
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
 sys.path.insert(0, str(AQUI))
-from comum import (ALA_OESTE, ALA_SUL, CORREDOR, EIXO_PORTA_SUL, LAT0, LON0, MEIA_TORRE, PASSAGEM_SUL, PORTA_CERCA_SUL,  # noqa: E402
+from comum import (ALA_OESTE, ALA_SUL, CORREDOR, EIXO_PORTA_SUL, EXCLUIR_MUROS, LAT0, LON0, MEIA_TORRE, PASSAGEM_SUL, PORTA_CERCA_SUL,  # noqa: E402
                    PORTA_NORTE, POSTIGO, ROT_TORRE, TORRE_DA_PORTA, ZONA_CASTELO, _bloco)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # pipeline/, para o kit comum
@@ -690,6 +690,70 @@ def poligono_muro(reg):
 
 DEGRAUS = {}
 POL_MUROS = shapely.union_all([poligono_muro(r).buffer(0) for r in MUR])
+BALUARTE_SO = ("m09", "m14", "m17")   # pedaços do baluarte SO que o tracar.py marca como cerca (topo > 465,8 m)
+
+
+def _medieval(reg):
+    if reg["id"] in BALUARTE_SO:
+        return False   # volta 2 (lista 5, G10): faces do baluarte SO em alvenaria, como nas fotos 079 e 024
+    return bool(reg.get("medieval", np.mean(reg["aneis"][0]["topo"]) > ALTO_MEDIEVAL))
+
+
+def muralha_unida(fecho=0.8):
+    """Volta 3 (queixa do Tiago, 17 dez. 2026: "as muralhas parecem quebradas"). O tracar.py traça a muralha
+    abaluartada em 14 manchas e cada uma era um sólido à parte: onde duas se tocavam, os panos de uma entravam na
+    outra (com talude, fatias inclinadas a sair do topo da vizinha), e onde ficava uma fenda de 0,2–1,6 m a volta 1
+    metia uma "ponte" (prisma redondo: o "dente" entre duas paredes). Agora a muralha abaluartada é um sólido só: a
+    união das manchas, com as fendas de menos de 2·`fecho` m fechadas (fecho morfológico, sem a cerca medieval, as
+    portas, a torre e o museu), e o topo de cada vértice tirado do traçado mais perto (cota interpolada no lado do
+    contorno original). O traçado não muda: só se fecha o que as pontes já fechavam."""
+    meds = [poligono_muro(r).buffer(0) for r in MUR if _medieval(r)]
+    bals = [r for r in MUR if not _medieval(r)]
+    pm = shapely.union_all(meds)
+    pb0 = shapely.union_all([poligono_muro(r).buffer(0) for r in bals])
+    tudo = shapely.union_all([pm, pb0])
+    fech = tudo.buffer(fecho, join_style="mitre").buffer(-fecho, join_style="mitre")
+    excl = shapely.union_all([shapely.Polygon(e) for e in EXCLUIR_MUROS])
+    pb = shapely.union_all([pb0, fech.difference(tudo)]).difference(pm).difference(excl).buffer(0)
+    partes = [g.simplify(0.04) for g in shapely.get_parts(pb) if g.area > 0.5]
+    # lados do traçado original, com topo e chão nas pontas (para interpolar)
+    segs = []
+    for r in bals:
+        for a in r["aneis"]:
+            c, t, ch = np.asarray(a["contorno"], float), np.asarray(a["topo"], float), np.asarray(a["chao"], float)
+            for i in range(len(c)):
+                j = (i + 1) % len(c)
+                segs.append((c[i], c[j], t[i], t[j], ch[i], ch[j]))
+    P0 = np.array([s[0] for s in segs])
+    D = np.array([s[1] - s[0] for s in segs])
+    T0, T1 = np.array([s[2] for s in segs]), np.array([s[3] for s in segs])
+    C0, C1 = np.array([s[4] for s in segs]), np.array([s[5] for s in segs])
+
+    def cotas(q):
+        tt = np.clip(np.einsum("ij,ij->i", q - P0, D) / np.maximum(np.einsum("ij,ij->i", D, D), 1e-12), 0, 1)
+        d = np.linalg.norm(P0 + D * tt[:, None] - q, axis=1)
+        k = int(np.argmin(d))
+        f = tt[k]
+        # um lado com degrau (mais de 2,5 m entre as pontas) não se interpola: fica a cota da ponta mais perto
+        zt = T0[k] + f * (T1[k] - T0[k]) if abs(T1[k] - T0[k]) <= 2.5 else (T0[k] if f < 0.5 else T1[k])
+        return float(zt), float(C0[k] + f * (C1[k] - C0[k]))
+    regs = []
+    for i, g in enumerate(partes):
+        g = shapely.geometry.polygon.orient(g, 1.0)
+        aneis = []
+        for ring in [g.exterior] + list(g.interiors):
+            cs = np.array(ring.coords)[:-1]
+            zz = [cotas(q) for q in cs]
+            aneis.append({"contorno": cs.tolist(), "topo": [z[0] for z in zz], "chao": [z[1] for z in zz]})
+        regs.append({"id": f"b{i:02d}", "aneis": aneis, "medieval": False})
+    info = {"manchas": len(bals), "solidos": len(regs), "area_tracada_m2": round(pb0.area, 1),
+            "area_unida_m2": round(sum(g.area for g in partes), 1)}
+    return regs, pm, excl, info
+
+
+ABALUARTADA, POL_MEDIEVAL, POL_EXCL, INFO_UNIDA = muralha_unida()
+POL_MUROS = shapely.union_all([POL_MUROS] + [poligono_muro(r).buffer(0) for r in ABALUARTADA])
+POL_TUDO = shapely.union_all([POL_MUROS, POL_EXCL])
 
 
 TALUDE = 0.18  # c. 10° de inclinação dos panos dos baluartes
@@ -744,7 +808,6 @@ def desvio_talude(off, q):
     return nb if best < 0.05 else None
 
 
-BALUARTE_SO = ("m09", "m14", "m17")   # pedaços do baluarte SO que o tracar.py marca como cerca (topo > 465,8 m)
 CENTRO_CASTELO = np.array([2.0, -8.0])
 
 
@@ -765,12 +828,13 @@ def _alvenaria_cerca(pol, a, b):
 
 def cordao_pedra(segs, abaixo=0.9):
     """Cordão de pedra da muralha abaluartada (G10, fotos 044, 081, 082; volta 2, lista 5): toro de c. 0,2 m de
-    alto, saliente 0,09 m do talude, a `abaixo` m do topo, nos panos de fora com mais de 2,5 m de queda e virados
-    para fora do castelo. Segue o talude vértice a vértice (o mesmo desvio que o pé do pano)."""
+    alto, saliente 0,09 m do pano, a `abaixo` m do topo, nos panos de fora com mais de 2,5 m de queda e virados
+    para fora do castelo. Segue o pano vértice a vértice: em cada ponta, o mesmo pé do talude que o pano usa (volta 3:
+    o pé pode ser mais curto que TALUDE·altura onde o pano não tem espaço, e o cordão acompanha-o)."""
     m = Malha(["cordao"])
     perfil = [(-0.03, -0.10), (0.05, -0.08), (0.09, -0.03), (0.09, 0.03), (0.05, 0.08), (-0.03, 0.10)]
     usados = []
-    for a, b, za, zb, oa, ob, pol in segs:
+    for a, b, za, zb, fa, fb, oa, ob, pol in segs:
         mid = (a + b) / 2
         t_ = unit(b - a)
         nr = np.array([t_[1], -t_[0]])
@@ -782,18 +846,19 @@ def cordao_pedra(segs, abaixo=0.9):
             continue
         if np.linalg.norm(mid - np.array(PORTA_NORTE["c"])) < 12.0:
             continue   # sem cordão no revelim e na cortina da Porta Norte (fotos 066, 182: panos lisos)
-        usados.append((a, b, za, zb, oa, ob))
+        usados.append((a, b, za, zb, fa, fb, oa, ob))
     cont = {}
     for a, b, *_ in usados:
         for q in (a, b):
             cont[_chave_v(q)] = cont.get(_chave_v(q), 0) + 1
     tot = 0.0
-    for a, b, za, zb, oa, ob in usados:
-        def anel(p, z, o):
+    for a, b, za, zb, fa, fb, oa, ob in usados:
+        def anel(p, z, f, o):
+            # f = (pé − topo) em planta por metro de altura; o = direção para fora no vértice
             on = unit(o)
-            c = p + o * TALUDE * abaixo
+            c = p + f * abaixo
             return [(*(c + on * d_), z - abaixo + h_) for d_, h_ in perfil]
-        ra, rb = anel(a, za, oa), anel(b, zb, ob)
+        ra, rb = anel(a, za, fa, oa), anel(b, zb, fb, ob)
         for i in range(len(perfil) - 1):
             m.face([ra[i], rb[i], rb[i + 1], ra[i + 1]])
         if cont[_chave_v(a)] == 1:
@@ -808,19 +873,46 @@ def cordao_pedra(segs, abaixo=0.9):
     return round(tot, 1)
 
 
+PE_TALUDE = {}
+
+
+def pe_talude(off, q, h):
+    """Volta 3: desvio do pé do talude no vértice q (em planta, por metro de altura), o mesmo para os dois panos
+    que lá se encontram (calculado uma vez por vértice: antes cada pano usava a sua altura e os pés não coincidiam,
+    deixando cunhas nos cantos). Sem talude onde o pano encosta à cerca medieval, às portas ou à torre (aí o pano
+    inclinado entrava no outro muro) e encurtado onde o pé ia cair em cima de outro muro (reentrantes estreitos:
+    os panos dos dois lados cruzavam-se)."""
+    k = _chave_v(q)
+    if k in PE_TALUDE:
+        return PE_TALUDE[k]
+    o = desvio_talude(off, q)
+    f = np.zeros(2)
+    pq = shapely.Point(*q)
+    if o is not None and POL_MEDIEVAL.distance(pq) > 0.15 and POL_EXCL.distance(pq) > 0.15 and h > 0.3:
+        s = TALUDE
+        for _ in range(4):
+            pe = np.asarray(q, float) + o * s * h
+            # o pé tem de ficar fora de todos os muros, a c. s·h do pano (num lado reto é exatamente s·h)
+            if POL_TUDO.distance(shapely.Point(*pe)) > 0.6 * s * h:
+                f = o * s
+                break
+            s *= 0.5
+    PE_TALUDE[k] = (f, o if o is not None else np.zeros(2))
+    return PE_TALUDE[k]
+
+
 def muros():
     """Os muros como o LiDAR os mede: topo triangulado (Delaunay restringida à planta) com a cota medida em cada
-    vértice, em degraus a prumo onde o nível muda (degraus.py: sem rampas nem panos inclinados), faces a prumo até
-    abaixo do chão de fora. Dois objetos: a cerca medieval e a muralha abaluartada, que o
-    tracar.py traça à parte (topo acima ou abaixo de 466 m), para o topo não fazer rampas de uma para a outra."""
+    vértice, em degraus a prumo onde o nível muda (degraus.py: sem rampas nem panos inclinados), faces até
+    abaixo do chão de fora. Dois objetos: a cerca medieval (as manchas do tracar.py com topo acima de 466 m) e a
+    muralha abaluartada, que desde a volta 3 é um sólido só (muralha_unida), com os panos de fora em talude."""
     DEGRAUS.clear()
     BORDO_ADARVE.clear()
+    PE_TALUDE.clear()
     mm = {True: Malha(["muro_medieval", "alvenaria", "muro_topo", "erva"]), False: Malha(["muro_medieval", "alvenaria", "muro_topo", "erva"])}
     cordao = []
-    for reg in MUR:
-        med = bool(reg.get("medieval", np.mean(reg["aneis"][0]["topo"]) > ALTO_MEDIEVAL))
-        if reg["id"] in BALUARTE_SO:
-            med = False   # volta 2 (lista 5, G10): faces do baluarte SO em alvenaria, como nas fotos 079 e 024
+    for reg in [r for r in MUR if _medieval(r)] + ABALUARTADA:
+        med = _medieval(reg)
         pol = poligono_muro(reg).buffer(0)
         if pol.geom_type != "Polygon":
             continue
@@ -855,20 +947,19 @@ def muros():
                 zb0 = min(zb0, cota(*b)) - 0.6
             a0, b0 = a, b
             if fora and not med:
-                # panos em talude na muralha abaluartada (G10, fotos 044, 079, 081; volta 1, 16 dez. 2026): o pé sai
-                # para fora TALUDE m por metro de altura; o topo fica no traçado do LiDAR
-                oa_, ob_ = desvio_talude(off, a), desvio_talude(off, b)
-                if oa_ is not None and ob_ is not None and pol.area > 12.0:   # volta 2: pedaços pequenos a prumo
-                    a0 = tuple(np.asarray(a, float) + oa_ * TALUDE * max(za1 - za0, 0.0))
-                    b0 = tuple(np.asarray(b, float) + ob_ * TALUDE * max(zb1 - zb0, 0.0))
+                # panos em talude na muralha abaluartada (G10, fotos 044, 079, 081; volta 1): o pé sai para fora
+                # TALUDE m por metro de altura (ou menos, ver pe_talude); o topo fica no traçado do LiDAR
+                fa, oa_ = pe_talude(off, a, za1 - za0)
+                fb, ob_ = pe_talude(off, b, zb1 - zb0)
+                a0 = tuple(np.asarray(a, float) + fa * max(za1 - za0, 0.0))
+                b0 = tuple(np.asarray(b, float) + fb * max(zb1 - zb0, 0.0))
+                cordao.append((np.asarray(a, float), np.asarray(b, float), za1, zb1, fa, fb, oa_, ob_, pol))
             mat_ = 0 if med else 1
             if med and fora and _alvenaria_cerca(pol, a, b):
                 mat_ = 1
             mm[med].face([(*a0, za0), (*b0, zb0), (*b, zb1), (*a, za1)], mat_)
-            if fora and not med and a0 is not a and b0 is not b:
-                cordao.append((np.asarray(a, float), np.asarray(b, float), za1, zb1, oa_, ob_, pol))
-    MEDIDAS["muros_pontes"] = pontes_muros(mm[False])
-    MEDIDAS["cordao_m"] = cordao_pedra(cordao)
+    MEDIDAS["muralha_unida"] = INFO_UNIDA
+    MEDIDAS["cordao_m"] = cordao_pedra([c for c in cordao if np.linalg.norm(c[6]) > 0 and np.linalg.norm(c[7]) > 0])
     ob = mm[True].objeto("cerca_medieval", "cerca", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
     guardas_adarve()
     ob_b = mm[False].objeto("muralha_abaluartada", "baluartes", GRUPOS["Muralhas"], uv=3.0, vcor=patine_muro)
@@ -880,57 +971,6 @@ def muros():
                         "topo_max": round(max(max(a["topo"]) for r in MUR for a in r["aneis"]), 2),
                         "topo_em_degraus": dict(DEGRAUS)}
     return ob
-
-
-def pontes_muros(m, maximo=1.6):
-    """Volta 1 do sistema (ponto de controlo, item 5): o tracar.py traça a muralha abaluartada em manchas soltas e,
-    entre manchas vizinhas, ficavam fendas de 0,2–1,6 m de alto a baixo (na V01 os panos SE e S pareciam blocos
-    soltos; nas fotos 024, 079 e 081 são contínuos). Cada fenda leva um troço de muro: a lente entre as duas manchas
-    (cada uma alargada de metade da fenda e 0,15 m), do chão de fora ao topo mais baixo das duas junto à fenda, em
-    alvenaria. O traçado não muda: só se fecha o que está entre manchas a menos de `maximo` m."""
-    pols = [(r, poligono_muro(r).buffer(0)) for r in MUR]
-    n = 0
-    feitas = []
-    for i in range(len(pols)):
-        for j in range(i + 1, len(pols)):
-            (ra, pa), (rb, pb) = pols[i], pols[j]
-            d = pa.distance(pb)
-            if d <= 0.02 or d > maximo:
-                continue
-            # o vão entre as duas manchas: fecho morfológico da união (raio de metade da fenda + 0,6 m), só
-            # perto do sítio onde estão mais perto uma da outra (os topos que se olham, não o pano inteiro)
-            pa_, pb_ = shapely.ops.nearest_points(pa, pb)
-            meio = shapely.Point((pa_.x + pb_.x) / 2, (pa_.y + pb_.y) / 2)
-            uni = pa.union(pb)
-            r_ = d / 2 + 0.6
-            vao_ = uni.buffer(r_, join_style="mitre").buffer(-r_, join_style="mitre").difference(uni)
-            vao_ = vao_.intersection(meio.buffer(d / 2 + 2.5))
-            partes = [g for g in shapely.get_parts(vao_) if g.area > 0.02 and g.distance(meio) < 0.3]
-            if not partes:  # manchas que se tocam de esquina: a lente entre as duas, alargadas de meia fenda
-                partes = [pa.buffer(d / 2 + 0.15).intersection(pb.buffer(d / 2 + 0.15))]
-            lente = shapely.union_all(partes).buffer(0.12, join_style="mitre").difference(
-                uni.buffer(-0.25)).simplify(0.03)
-            lente = max(shapely.get_parts(lente), key=lambda g: g.area)
-            if lente.area < 0.05:
-                continue
-            c = np.array(meio.coords[0])
-
-            def topo_perto(r):
-                cs = np.array(r["aneis"][0]["contorno"])
-                zt = np.array(r["aneis"][0]["topo"])
-                dd = np.hypot(cs[:, 0] - c[0], cs[:, 1] - c[1])
-                return float(zt[np.argsort(dd)[:2]].min())
-            zt = min(topo_perto(ra), topo_perto(rb))
-            base = np.array(lente.exterior.coords)[:-1]
-            if not shapely.Polygon(base).exterior.is_ccw:
-                base = base[::-1]
-            z0 = float(min(cota(*q) for q in base)) - 0.6
-            if zt - z0 < 1.0:
-                continue
-            m.prisma([tuple(q) for q in base], z0, zt, 1, topo=True, mat_topo=2)
-            feitas.append({"entre": [ra["id"], rb["id"]], "fenda_m": round(d, 2), "topo": round(zt, 2)})
-            n += 1
-    return feitas
 
 
 BORDO_ADARVE = []
