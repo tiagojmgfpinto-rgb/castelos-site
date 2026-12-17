@@ -647,16 +647,27 @@ def bandeira():
     d = unit(W(-1, 0))
     h0, h1 = 477.9, 478.9
     L = 1.5
-    for z0_, z1_, tp_ in ((Z_ADARVE_T, h0, False), (h0, h1, False), (h1, 479.0, True)):
-        m.cilindro(p, 0.04, z0_, z1_, 0, k=8, topo=tp_)
+    m.cilindro(p, 0.04, Z_ADARVE_T, h0, 0, k=8, topo=False)
+    m.cilindro(p, 0.04, h1, 479.0, 0, k=8, topo=True)
     ang_ = np.linspace(0, 2 * math.pi, 8, endpoint=False)
-    k_ = int(np.argmax(np.cos(ang_) * d[0] + np.sin(ang_) * d[1]))
-    p0_ = np.array([p[0] + 0.04 * math.cos(ang_[k_]), p[1] + 0.04 * math.sin(ang_[k_])])
-    cols = [0.0, 0.01, 0.4 * L, 0.4 * L + 0.01, L]
-    for a, b in zip(cols[:-1], cols[1:]):
-        pa, pb = p0_ + d * a, p0_ + d * b
-        m.face([(*pa, h0), (*pb, h0), (*pb, h1), (*pa, h1)], 0)
-        m.face([(*pa, h1), (*pb, h1), (*pb, h0), (*pa, h0)], 0)
+    rg = [np.array([p[0] + 0.04 * math.cos(t), p[1] + 0.04 * math.sin(t)]) for t in ang_]
+    k_ = int(np.argmax(np.cos(ang_ + math.pi / 8) * d[0] + np.sin(ang_ + math.pi / 8) * d[1]))
+    k1_ = (k_ + 1) % 8
+    # troço do mastro à altura do pano, sem a face entre os vértices k e k+1: o pano sai daí como uma cunha fina (face
+    # da frente presa à aresta k, de trás à aresta k+1, as duas a fechar na ponta), para cada aresta ter duas faces
+    for i in range(8):
+        if i == k_:
+            continue
+        j = (i + 1) % 8
+        m.face([(*rg[i], h0), (*rg[j], h0), (*rg[j], h1), (*rg[i], h1)], 0)
+    cols = [0.0, 0.01, 0.4 * L, 0.4 * L + 0.01]
+    ponta = (rg[k_] + rg[k1_]) / 2 + d * L
+    for base_, sinal in ((rg[k_], 1), (rg[k1_], -1)):
+        vs = [base_ + d * c_ for c_ in cols] + [ponta]
+        for va, vb in zip(vs[:-1], vs[1:]):
+            q = [(*va, h0), (*vb, h0), (*vb, h1), (*va, h1)]
+            m.face(q if sinal > 0 else q[::-1], 0)
+    p0_ = (rg[k_] + rg[k1_]) / 2
 
     def cor(co):
         s_ = (co[:, :2] - p0_) @ d
@@ -1251,6 +1262,12 @@ def hera():
     f = Plano(c + n * 1.0, t, n=n)
     rng = np.random.default_rng(5)
     k = 0
+    from mathutils import Vector
+    bpy.context.view_layer.update()
+    dg_h = bpy.context.evaluated_depsgraph_get()
+    vs_h = np.concatenate([np.array(a["contorno"]) for r in MUR for a in r["aneis"]])
+    ts_h = np.concatenate([np.array(a["topo"]) for r in MUR for a in r["aneis"]])
+    kd_h = cKDTree(vs_h)
     # volta 2 (lista 8 e 9, G19/L05): os tufos param 0,7 m antes do bloco da porta (na vista de N a hera tapava o
     # lado da porta e lia-se como uma árvore à frente dela) e são um verde de hera mais vivo (foto 182, 066)
     for sv in np.arange(-6.8, PORTA_NORTE["s0"] - 0.95, 0.45):
@@ -1258,12 +1275,24 @@ def hera():
         for zv in np.arange(z_t + 0.2, z_t - desce, -0.5):
             if rng.random() < 0.15:
                 continue
-            p_ = f.p(sv + rng.uniform(-0.2, 0.2), 0.05 + 0.15 * rng.random(), zv + rng.uniform(-0.2, 0.2))
+            # volta 2 (técnico): o centro do tufo a 0–8 cm da face (antes 5–20 cm), para o tufo tocar sempre o muro
+            p_ = f.p(sv + rng.uniform(-0.2, 0.2), 0.08 * rng.random(), zv + rng.uniform(-0.2, 0.2))
+            # encostado à face do muro que lá está (raio horizontal de fora para dentro): o pano não está sempre no
+            # plano da porta e um tufo ficava a 0,4 m dele
+            o_ = Vector((p_[0] + n[0] * 3.0, p_[1] + n[1] * 3.0, p_[2]))
+            hit_, loc_, *_ = bpy.context.scene.ray_cast(dg_h, o_, Vector((-n[0], -n[1], 0.0)))
+            if hit_ and (o_ - loc_).length < 4.5:
+                p_ = (loc_.x + n[0] * 0.04, loc_.y + n[1] * 0.04, p_[2])
             _tufo(m, p_, 0.32 + 0.22 * rng.random(), np.array([*n, 0.0]) * 0.55, 0, seed=k)
             k += 1
         for dv in (-0.6, -1.4):
             p_ = f.p(sv + rng.uniform(-0.2, 0.2), dv, z_t + 0.1)
-            _tufo(m, p_, 0.35 + 0.2 * rng.random(), np.array([0, 0, 0.6]), 0, seed=k)
+            r_ = 0.35 + 0.2 * rng.random()
+            # volta 2 (técnico): o tufo de cima assenta no topo do muro onde está (cota do vértice do traçado mais
+            # perto) e só se o sítio cai em cima do muro; antes ia à cota mediana e um ficava 1,6 m no ar
+            if POL_MUROS.buffer(-0.2).contains(shapely.Point(p_[0], p_[1])):
+                _, j_ = kd_h.query(p_[:2])
+                _tufo(m, (p_[0], p_[1], float(ts_h[j_]) + 0.05), r_, np.array([0, 0, 0.6]), 0, seed=k)
             k += 1
     m.objeto("hera_porta_norte", "vegetacao", GRUPOS["Vegetacao"], uv=1.0)
 
@@ -1419,7 +1448,7 @@ def guaritas():
 
 def canhoes():
     """Três canhões de ferro em reparos de madeira nos terraplenos dos baluartes SO, SE e NE (L06, fotos 042, 043,
-    085; volta 2, lista 9), c. 3 m para dentro das guaritas e apontados para fora. A cota sai do topo já construído
+    085; volta 2, lista 9), 3 m ou mais para dentro das guaritas, num sítio plano, apontados para fora. A cota sai do topo construído
     (raio de cima para baixo nos muros)."""
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -1441,15 +1470,28 @@ def canhoes():
             m.face([c0[i], c0[j], c1[j], c1[i]], mat)
         m.face(c0[::-1], mat)
         m.face(c1, mat)
-    for c, dfo in (((-14.6, -47.0), (-0.3, -1.0)), ((28.8, -41.0), (0.6, -0.8)), ((37.0, -1.6), (1.0, 0.1))):
+    gu = MEDIDAS["guaritas"]   # [x, y, z0] na ordem de guaritas(): SE da porta, NO, SO, SE, NE
+
+    def chao_em(q):
+        hit, loc, _n, _i, ob, _m = bpy.context.scene.ray_cast(dg, Vector((float(q[0]), float(q[1]), 500.0)), Vector((0, 0, -1)))
+        return (loc.z, ob.name) if hit else (float(cota(*q)), "")
+    for k, dfo in ((2, (-0.3, -1.0)), (3, (0.6, -0.8)), (4, (1.0, 0.1))):
         d = unit(dfo)
         n = np.array([-d[1], d[0]])
-        p = np.array(c) - d * 3.0
-        zs = []
-        for q in (p, p + d * 0.7, p - d * 0.7, p + n * 0.45, p - n * 0.45):
-            hit, loc, *_ = bpy.context.scene.ray_cast(dg, Vector((float(q[0]), float(q[1]), 500.0)), Vector((0, 0, -1)))
-            zs.append(loc.z if hit else float(cota(*q)))
-        z0 = max(zs)
+        # recua da guarita para dentro até achar um sítio plano (terrapleno ou topo largo) de 2,2 x 1,4 m, fora da
+        # guarita e dos degraus do topo
+        p, z0 = None, None
+        for r_ in np.arange(3.0, 10.0, 0.25):
+            q = np.array(gu[k][:2]) - d * r_
+            pts = [q + d * a_ + n * b_ for a_ in (-0.7, 0.0, 0.7, 1.4) for b_ in (-0.6, 0.0, 0.6)]
+            hs = [chao_em(x) for x in pts]
+            zz = [h[0] for h in hs]
+            if any(h[1].startswith("guarita") for h in hs) or max(zz) - min(zz) > 0.12:
+                continue
+            p, z0 = q, max(zz)
+            break
+        if p is None:
+            continue
         # reparo: caixa de 1,3 x 0,5 m, 0,4 m de alto; rodas de 0,28 m no eixo da frente e de trás
         caixa = [tuple(p + d * a_ + n * b_) for a_, b_ in ((-0.65, -0.25), (0.65, -0.25), (0.65, 0.25), (-0.65, 0.25))]
         if not shapely.Polygon(caixa).exterior.is_ccw:
@@ -2235,7 +2277,6 @@ pedras_patio()
 PG_O, PG_Z = postigo()
 porta_cerca_sul()
 guaritas()
-canhoes()
 print("museu…")
 museu()
 print("espigueiros…")
@@ -2245,6 +2286,7 @@ ESP_PL = shapely.union_all([shapely.Point(e["c"]).buffer(max(e["L"], 3.0) / 2 + 
                            + [shapely.Point(CRUZEIRO).buffer(2.5)]) if ESP else shapely.Polygon()
 print("terreno…")
 construir_terreno(ESP)
+canhoes()   # depois do terreno: a cota dos terraplenos sai do chão já feito (volta 2)
 print("envolvente…")
 MON = monumento_pl()
 construir_envolvente(MON, ESP_PL)
