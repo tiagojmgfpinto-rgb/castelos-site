@@ -38,11 +38,14 @@ from kit import chao, chao_blender  # noqa: E402
 # erva seca dourada no recinto e nas encostas, mato verde-escuro de carqueja e urze, carvalhal a poente, trilhos de
 # terra granítica clara.
 PALETA_CHAO = {
-    "erva": {"cor": (0.72, 0.63, 0.42)},
-    "relva": {"cor": (0.57, 0.58, 0.37)},  # manchas mais verdes da erva, sem o verde de jardim
-    "mato": {"cor": (0.34, 0.38, 0.24)},
-    "terra": {"cor": (0.79, 0.74, 0.64)},  # saibro granítico claro dos trilhos
-    "rocha": {"cor": (0.70, 0.69, 0.65)},
+    # volta 1 completa: cores das condições (M03 erva seca de fim de verão #ba9a77, M04 terra dos caminhos #c2b8a0,
+    # M02 rocha #7f7e7f), afinadas na vitrina (laminas/cores.json); a relva é a erva um pouco mais verde (estação de
+    # referência: verão tardio, G11)
+    "erva": {"cor": (0.80, 0.61, 0.40)},
+    "relva": {"cor": (0.66, 0.60, 0.41)},
+    "mato": {"cor": (0.36, 0.38, 0.25)},
+    "terra": {"cor": (0.82, 0.77, 0.66)},
+    "rocha": {"cor": (0.62, 0.61, 0.60), "metros": 6.0},
 }
 
 AQUI = Path(__file__).resolve().parent
@@ -209,6 +212,9 @@ def novo_objeto(nome, me, elemento, mat="terreno", pai=None):
     return ob
 
 
+LINHAS_UV = []  # (linha do pano, meia espessura + 0,6 m): preenchida depois de medidos os panos
+
+
 def uv_mundo(ob, escala, caixa=False):
     """UV em metros do mundo. Com caixa=True (rocha), projeção pelo eixo dominante da normal, para o grão
     não esticar em riscas nas faces a pique."""
@@ -219,6 +225,28 @@ def uv_mundo(ob, escala, caixa=False):
     for poly in me.polygons:
         n = poly.normal
         ax = max(range(3), key=lambda k: abs(n[k]))
+        lin_ = None
+        if LINHAS_UV and not caixa and abs(n.z) <= 0.7:
+            # Volta 1 completa (G16, sem costuras verticais): com u = x·(−ny) + y·nx cada face de um pano em curva e
+            # o tímpano de cada porta ficavam com a textura desencontrada da vizinha (costuras no recorte de V04);
+            # nas faces paralelas a um pano, u passa a ser a distância medida ao longo da linha do pano.
+            c_ = ob.matrix_world @ poly.center
+            pc = shapely.Point(c_.x, c_.y)
+            for L_, meia in LINHAS_UV:
+                if L_.distance(pc) < meia:
+                    s0 = L_.project(pc)
+                    a_, b_ = L_.interpolate(max(s0 - 0.5, 0)), L_.interpolate(min(s0 + 0.5, L_.length))
+                    tx, ty = b_.x - a_.x, b_.y - a_.y
+                    h_ = math.hypot(tx, ty) or 1.0
+                    if abs(n.x * tx / h_ + n.y * ty / h_) < 0.3:
+                        lin_ = L_
+                        break
+        if lin_ is not None:  # nas pontas da linha (projeção presa) ou na volta de um anel fechado, u salta: aí não
+            cos_ = [ob.matrix_world @ me.vertices[me.loops[li].vertex_index].co for li in poly.loop_indices]
+            us_ = [lin_.project(shapely.Point(q.x, q.y)) for q in cos_]
+            larg_ = max(math.hypot(a.x - b.x, a.y - b.y) for a in cos_ for b in cos_)
+            if abs((max(us_) - min(us_)) - larg_) > 0.05 * larg_ + 0.02:
+                lin_ = None
         for li in poly.loop_indices:
             co = ob.matrix_world @ me.vertices[me.loops[li].vertex_index].co
             if caixa:
@@ -226,6 +254,8 @@ def uv_mundo(ob, escala, caixa=False):
                 uv[li].uv = (uv[li].uv[0] / escala, uv[li].uv[1] / escala)
             elif abs(n.z) > 0.7:
                 uv[li].uv = (co.x / escala, co.y / escala)
+            elif lin_ is not None:  # face ao longo de um pano: u = distância ao longo da linha do pano (contínua)
+                uv[li].uv = (lin_.project(shapely.Point(co.x, co.y)) / escala, co.z / escala)
             else:  # faces verticais: u ao longo da face, para as fiadas não esticarem nos panos oblíquos
                 h = math.hypot(n.x, n.y) or 1.0
                 uv[li].uv = ((co.x * -n.y + co.y * n.x) / h / escala, co.z / escala)
@@ -266,7 +296,7 @@ class Malha:
         q = [c - u * hl - w * hp, c + u * hl - w * hp, c + u * hl + w * hp, c - u * hl + w * hp]
         self.prisma(q, z0, z1, mat, topo=True, fundo=False)
 
-    def objeto(self, nome, elemento, mats, pai=None, uv=3.0, liso=False):
+    def objeto(self, nome, elemento, mats, pai=None, uv=6.4, liso=False):  # 6,4 m = UV_PEDRA (a textura dos silhares)
         me = bpy.data.meshes.new(nome)
         me.from_pydata(self.v, [], self.f)
         me.update()
@@ -338,9 +368,11 @@ def material(nome, cor, rug=0.9, tex=None, vcor=False, normal=None, forca=1.0):
     return mt
 
 
-def aduelas(m, centro, u, normal, largura, soleira, nascenca, mat, quebrado=False, esp=0.5, saliencia=0.06, k=11):
+def aduelas(m, centro, u, normal, largura, soleira, nascenca, mat, quebrado=False, esp=0.5, saliencia=0.06, k=11,
+            r0=0.0):
     """Moldura de cantaria de um vão: k aduelas do arco (pleno ou quebrado) e ombreiras em fiadas
-    alternadas, um pouco salientes da face (normal para fora)."""
+    alternadas, um pouco salientes da face (normal para fora). r0 > 0: só um anel de pedras em arco, a r0 do intradorso
+    (fiada que acompanha o arco por cima das aduelas), sem ombreiras."""
     w = largura / 2
     zn = soleira + nascenca
 
@@ -358,12 +390,14 @@ def aduelas(m, centro, u, normal, largura, soleira, nascenca, mat, quebrado=Fals
     d = normal * saliencia
     for i in range(k):
         t0, t1 = i / k + 0.004, (i + 1) / k - 0.004  # junta fina entre aduelas
-        a0, a1 = ponto(0, t0), ponto(0, t1)
-        b0, b1 = ponto(esp, t0), ponto(esp, t1)
+        a0, a1 = ponto(r0, t0), ponto(r0, t1)
+        b0, b1 = ponto(r0 + esp, t0), ponto(r0 + esp, t1)
         P_ = lambda q: (*(centro + u * q[0] + d), q[1])
         m.face([P_(a0), P_(a1), P_(b1), P_(b0)][::-1], mat)
         for (q0, q1) in ((a0, a1), (b1, b0)):  # espessura da saliência
             m.face([(*(centro + u * q0[0]), q0[1]), (*(centro + u * q1[0]), q1[1]), P_(q1), P_(q0)], mat)
+    if r0 > 0:
+        return
     zs = np.linspace(soleira, zn, max(2, int(round(nascenca / 0.45))) + 1)
     for j in range(len(zs) - 1):  # ombreiras: silhares alternadamente compridos e curtos
         e_ = esp if j % 2 == 0 else esp * 0.6
@@ -498,7 +532,8 @@ PORTAS = {
                       folhas=((0.31, 0.50, 0.48), 40)),
     "porta_fonte": dict(pano="cerca_nascente", depois_de=("porta_sol", 7.0), arco="reto", largura=1.1, nascenca=1.9,
                         corredor=1.4, fora=1.0, dentro=1.0, rampa=0.2, folhas=((0.46, 0.43, 0.38), 0)),
-    "porta_recintos": dict(pano="muro_recintos", ponto=(-2.0, 22.1), arco="pleno", largura=1.4, nascenca=1.6, aduelas=11,
+    # Refazer 1.0 (condições G02, foto 30 com escala): vão de c. 1,25 m e fecho a c. 2,45 m (antes 1,4 x 2,3 m)
+    "porta_recintos": dict(pano="muro_recintos", ponto=(-2.0, 22.1), arco="pleno", largura=1.25, nascenca=1.82, aduelas=11,
                            corredor=1.8, fora=1.0, dentro=1.0, rampa=0.2),
     "porta_traicao": dict(pano="castelo_norte", ponto=(-7.4, 65.5), arco="pleno", largura=1.6, nascenca=1.8, aduelas=9,
                           misulas=True, corredor=2.2, fora=0.6, dentro=4.0, rampa=0.25, folhas=((0.18, 0.31, 0.27), 75)),
@@ -569,7 +604,29 @@ def degraus(topo, salto=0.45):
     return out
 
 
-def parede(m, linha, esp, topo, fora, dentro_, mat=0, mat_topo=3, fechada=False, escalonar=True):
+def degraus_longos(topo, salto=0.6, minimo=8):
+    """Ponto de controlo da volta 1, item 2 (G03; foto 23): no pano E o caminho de ronda corre em patamares longos,
+    de `minimo` vértices (1 m cada) pelo menos, com degrau só onde o topo medido muda `salto` m ou mais. Cada
+    patamar fica à mediana do topo medido nele, por isso as cotas do LiDAR (G14) mantêm-se a ±0,3 m nas pontas e ao
+    meio; um resto final curto junta-se ao patamar anterior."""
+    t_ = np.convolve(np.pad(topo, 2, mode="edge"), np.ones(5) / 5, mode="valid")
+    cortes, i0 = [0], 0
+    for i in range(1, len(t_)):
+        seg = t_[i0:i + 1]
+        if i - i0 >= minimo and abs(t_[i] - np.median(seg[:-1])) >= salto:
+            cortes.append(i)
+            i0 = i
+    cortes.append(len(t_))
+    if len(cortes) > 2 and cortes[-1] - cortes[-2] < minimo:
+        del cortes[-2]
+    out = np.empty_like(topo)
+    for a_, b_ in zip(cortes[:-1], cortes[1:]):
+        out[a_:b_] = np.median(t_[a_:b_])
+    return out
+
+
+def parede(m, linha, esp, topo, fora, dentro_, mat=0, mat_topo=3, fechada=False, escalonar=True, teto=None, piso=None,
+           longos=False, bordos=None):
     """Pano de muralha arruinado ao longo da linha central (o exterior fica à direita): faces de cantaria
     até ao topo medido, sem parapeito nem ameias (SIPA: sem remate superior), e coroamento de lajes em
     patamares. Os panos descem 1,5 m abaixo do terreno para não ficarem no ar."""
@@ -578,7 +635,11 @@ def parede(m, linha, esp, topo, fora, dentro_, mat=0, mat_topo=3, fechada=False,
     n = len(linha)
     ze = np.minimum(fora, topo - 0.5) - 1.5
     zi = np.minimum(dentro_, topo - 0.5) - 1.5
-    a = degraus(topo) if escalonar else topo
+    a = (degraus_longos(topo) if longos else degraus(topo)) if escalonar else topo
+    if teto is not None:  # patamares medidos nas fotografias (Porta do Sol, muro entre recintos)
+        a = np.minimum(a, teto)
+    if piso is not None:
+        a = np.maximum(a, piso)
     # sequência de (vértice, cota do topo); num degrau o vértice repete-se com as duas cotas
     # sem escalonar, o coroamento corre em rampa de vértice a vértice (revisão do perito, P1-14: antes cada
     # vértice fazia um degrau e o topo dos troços baixos saía em escadinha)
@@ -598,6 +659,8 @@ def parede(m, linha, esp, topo, fora, dentro_, mat=0, mat_topo=3, fechada=False,
         m.face([(*ext[i], ze[i]), (*ext[j], ze[j]), (*ext[j], aj), (*ext[i], ai)], mat)
         m.face([(*inn[j], zi[j]), (*inn[i], zi[i]), (*inn[i], ai), (*inn[j], aj)], mat)
         m.face([(*ext[i], ai), (*ext[j], aj), (*inn[j], aj), (*inn[i], ai)], mat_topo)
+        if bordos is not None:
+            bordos.append((ext[i], ext[j], inn[i], inn[j], ai, aj))
         m.face([(*ext[j], ze[j]), (*ext[i], ze[i]), (*inn[i], zi[i]), (*inn[j], zi[j])], mat)
     if not fechada:
         for i in (0, n - 1):
@@ -683,13 +746,70 @@ def rocha_ao_pe(X, Y, Z):
     return Z
 
 
+def penedo_sol(X, Y, Z):
+    """Ponto de controlo da volta 1, item 3 (fotos 21, 22, 39, 41 e 51): a norte da Porta do Sol, por fora, um penedo
+    grande sobe quase até ao topo do pano, que assenta nele. O MDT não o tem (fica debaixo do pano e mal
+    classificado). Aqui a rocha sobe (só sobe) junto à face de fora, de 1,3 m a 10 m a norte do eixo da porta, até
+    0,9 m abaixo do coroamento, e desce para fora em lomba arredondada; fica pintada como afloramento."""
+    i, p, t, n_, sole = PONTOS_PORTA["porta_sol"]
+    lin, esp = MEDIDOS["cerca_nascente"][:2]
+    ss = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    S = (X - p[0]) * t[0] + (Y - p[1]) * t[1]
+    D = (X - p[0]) * n_[0] + (Y - p[1]) * n_[1]
+    sel = (S > 0.8) & (S < 11.0) & (D > esp / 2 - 0.4) & (D < esp / 2 + 7.0)
+    s_, d_ = S[sel], np.maximum(D[sel] - esp / 2, 0.0)
+    teto_s = np.interp(ss[i] + s_, ss, TETO["cerca_nascente"])
+    alto = teto_s - 0.9
+    # sobe de c. 2,2 m acima da soleira junto à ombreira até ao alto, e esbate-se a norte (8–11 m)
+    w_s = np.clip((s_ - 1.3) / 1.2, 0, 1) * np.clip((11.0 - s_) / 3.0, 0, 1)
+    pe = sole + 2.2 + (alto - sole - 2.2) * np.clip((s_ - 1.3) / 2.5, 0, 1)
+    z_ = pe - 0.45 * d_ - 0.10 * d_ ** 2
+    z_ = z_ + 0.25 * (fbm(X[sel] * 1.0, Y[sel] * 1.0, 1.4, 91) - 0.5)
+    zz = Z[sel]
+    alvo = zz + (np.maximum(zz, z_) - zz) * w_s
+    Z = Z.copy()
+    Z[sel] = alvo
+    MEDIDAS["penedo_porta_sol"] = {"acima_da_soleira_max": round(float(np.max(alvo - sole)), 2)}
+    return Z
+
+
+def escada_norte_geom():
+    """Lanço da escada metálica do portal norte: do patamar (1 m) até onde o MDT desce 2,5 m ou mais."""
+    i, p, t, n_, sole = PONTOS_PORTA["porta_traicao"]
+    esp_n = MEDIDOS["castelo_norte"][1]
+    pat0 = p + n_ * (esp_n / 2)
+    ini = pat0 + n_ * 1.0
+    L = 6.0
+    for d in np.arange(0.5, 7.0, 0.25):
+        if cota(*(ini + n_ * d)) <= sole - 2.5:
+            L = float(d)
+            break
+    return pat0, ini, L, float(cota(*(ini + n_ * L))), t, n_, sole
+
+
+def cavar_escada(X, Y, Z):
+    """Volta 1 (técnico, G10: Escada_Norte enterrada 2,8 m na 0.9): o penedo a nascente da escada do portal norte
+    subia acima do lanço e engolia o banzo. Debaixo do patamar e do lanço (e 0,4 m para cada lado) o chão desce para
+    5 cm abaixo dos degraus; fora disso, talude de 2:1. Só rebaixa."""
+    pat0, ini, L, fundo_e, t, n_, sole = escada_norte_geom()
+    S = (X - ini[0]) * t[0] + (Y - ini[1]) * t[1]
+    D = (X - ini[0]) * n_[0] + (Y - ini[1]) * n_[1]
+    lado = np.maximum(np.abs(S) - (1.1 / 2 + 0.4), 0.0)
+    sel = (D > -1.0) & (D < L + 0.3) & (lado < 2.0)
+    linha = np.where(D < 0, sole, sole + (fundo_e - sole) * np.clip(D / L, 0, 1)) - 0.3
+    lim = linha + 2.0 * lado
+    Z = Z.copy()
+    Z[sel] = np.minimum(Z[sel], lim[sel])
+    return Z
+
+
 def construir_terreno():
     passo = 0.5
     n = int(2 * RAIO / passo) + 1
     xs = np.linspace(-RAIO, RAIO, n)
     X, Y = np.meshgrid(xs, xs)
     Z0 = cota(X, Y)
-    Z = abrir_portas(X, Y, rocha_ao_pe(X, Y, rebaixar(X, Y, Z0)))
+    Z = cavar_escada(X, Y, abrir_portas(X, Y, penedo_sol(X, Y, rocha_ao_pe(X, Y, rebaixar(X, Y, Z0)))))
     subida = Z > Z0 + 0.3  # rocha posta à frente dos panos assentes: pinta-se como afloramento
     gy, gx = np.gradient(Z0, passo)
     decl = np.degrees(np.arctan(np.hypot(gx, gy)))
@@ -742,7 +862,7 @@ def construir_terreno():
     rocha = np.maximum(rocha, np.clip((dv - 52) / 10, 0, 1) * np.clip(1 - cob * 2.5, 0, 1))
     rocha = np.maximum(rocha, subida[usados].astype(float))
     rocha = ndi_suave(rocha, usados, X.shape)
-    gran = np.array([0.70, 0.69, 0.65]) * (0.88 + 0.2 * fbm(xv + 0.7 * zv, yv - 0.5 * zv, 3.0, 5))[:, None]
+    gran = np.array([0.47, 0.475, 0.485]) * (0.88 + 0.2 * fbm(xv + 0.7 * zv, yv - 0.5 * zv, 3.0, 5))[:, None]
     gran = gran * (1 - np.clip(cv * 1.6, -0.12, 0.30))[:, None]  # fissuras escuras, lombas claras
     gran = gran * (0.9 + 0.1 * np.clip(lum / 0.75, 0, 1.2))[:, None]
     cor = cor * (1 - rocha[:, None]) + gran * rocha[:, None]
@@ -753,26 +873,79 @@ def construir_terreno():
     # O chão (fora das lajes e penedos) já não se pinta com a cor da ortoimagem (método "metro a metro", 25 nov. 2026):
     # cada classe (erva seca, relva, mato, terra dos trilhos) é um objeto com material nítido, a partir de dados/chao.json
     # (chao.py). As cores por vértice de cima só servem aqui para decidir a rocha e pintar os Afloramentos.
-    for nome, sel, el, mat in (("Afloramentos", rocha_f, "afloramentos", "granito"),):
-        fs = faces[sel]
-        usa, inv = np.unique(fs.ravel(), return_inverse=True)
-        me = bpy.data.meshes.new(nome.lower())
-        me.from_pydata(V[usa].tolist(), [], inv.reshape(-1, 4).tolist())
-        me.update()
-        ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-        ca.data.foreach_set("color", np.hstack([cor_lin[usa], np.ones((len(usa), 1))]).astype(np.float32).ravel())
-        me.color_attributes.active_color = ca
-        me.shade_smooth()
-        ob = novo_objeto(nome, me, el, mat=mat, pai=GRUPOS["Terreno"] if nome == "Terreno" else GRUPOS["Afloramentos"])
-        uv_mundo(ob, 8.0 if nome == "Terreno" else 4.0, caixa=nome != "Terreno")
-        obs[nome] = ob
     MEDIDAS["terreno"] = {"vertices": int(len(V)), "faces_rocha": int(rocha_f.sum()), "faces": int(len(faces))}
-    # chão por classes, recortado onde ficam os afloramentos (as mesmas células, para não haver fendas)
+    # Volta 1 completa (G11, chão por classes nítidas): a orla da rocha vinha das células de 0,5 m da grelha e lia-se
+    # às escadinhas nas aéreas (V01, V03). Agora o contorno das células passa por cortes de Chaikin (kit.solo, como os
+    # bordos das classes) e a rocha é recortada por esse contorno (kit.chao.malhas); o chão das classes é recortado
+    # pelo mesmo polígono, por isso não há fendas. A cor por vértice continua a vir da grelha (vizinho mais próximo).
     Ir, Jr = I[rocha_f], J[rocha_f]
-    rochas = shapely.union_all(shapely.box(X[Ir, Jr], Y[Ir, Jr], X[Ir, Jr] + passo, Y[Ir, Jr] + passo))
+    rochas_px = shapely.union_all(shapely.box(X[Ir, Jr], Y[Ir, Jr], X[Ir, Jr] + passo, Y[Ir, Jr] + passo))
+    rochas = shapely.union_all([_solo._alisar_pol(p_, 3, 0.03) for p_ in shapely.get_parts(rochas_px)
+                                if p_.area > 0.2]).buffer(0)
+    # chão por classes, recortado onde ficam os afloramentos (o mesmo polígono, para não haver fendas)
     classes = chao.ler(AQUI / "dados" / "chao.json")
+    # volta 1 completa: bordos sem escadinha (kit.solo.alisar) e as texturas finas do kit (kit/solo.py)
+    classes = _solo.alisar(classes, shapely.union_all(list(classes.values())))
+    # Volta 2 (revisão 1, item 3, G11): a classe "rocha" do chao.json (declive > 48° e lajes claras) ia para um objeto
+    # Chao_rocha com a UV de cima, que esticava a textura em listas verticais nas encostas a pique (X05). Passa toda para
+    # os Afloramentos, que têm a UV pela face dominante (uv_mundo, caixa=True).
+    rocha_cl = classes.pop("rocha", shapely.Polygon())
+    rochas = shapely.union_all([rochas, rocha_cl]).buffer(0)
+    # Volta 2 (item 1): as manchas da grelha de 0,5 m (e as da classe rocha) ainda tinham degraus em escada nas aéreas.
+    # Fecho de 0,45 m (enche os cantos reentrantes e as frestas, nunca tira rocha) e três cortes de Chaikin (arredondam
+    # os cantos salientes): orla de rocha corrida, nítida, sem escadinha.
+    rochas = rochas.buffer(0.45, quad_segs=4).buffer(-0.45, quad_segs=4)
+    rochas = shapely.union_all([_solo._alisar_pol(p_, 3, 0.03) for p_ in shapely.get_parts(rochas)
+                                if p_.area > 0.2]).buffer(0)
+    # Volta 2 (item 1, G11/V04): sem a laje lisa por cima do trilho e da erva à frente do muro entre recintos
+    # (x −3 a +6, 10 a 20 m a S do muro); o trilho da foto 30 (chao.py) fica aberto, a 0,15 m da rocha que fica junto
+    # à porta; as três lajes baixas do chao.py ficam (vieram na classe rocha).
+    # a O do trilho, entre a laje tirada e o pé do muro, a foto 30 tem erva e não rocha: sai também (fica a rocha a
+    # menos de 1,7 m do muro e a do penedo a O, x < −9)
+    laje_v04 = shapely.union_all([shapely.box(-3.5, 1.0, 6.5, 13.0), shapely.box(-9.0, 12.0, -2.4, 19.8)])
+    # o corte não pode deixar a rocha com arestas direitas: contorno com ±0,5 m de ruído e alisado (Chaikin)
+    _c = np.asarray(shapely.segmentize(laje_v04, 0.4).exterior.coords)[:-1]
+    _d = 0.5 * (2 * fbm(_c[:, 0] * 1.0, _c[:, 1] * 1.0, 2.5, 91) - 1)
+    _cc = _c.mean(0)
+    _r = _c - _cc
+    _c = _c + _r / np.maximum(np.linalg.norm(_r, axis=1, keepdims=True), 1e-6) * _d[:, None]
+    laje_v04 = _solo._alisar_pol(shapely.Polygon(np.vstack([_c, _c[:1]])).buffer(0), 3, 0.03).buffer(0)
+    trilho_v04 = classes.get("terra", shapely.Polygon()).intersection(shapely.box(-8.0, -1.5, 8.0, 20.9)).buffer(0.15)
+    lajes_v04 = rocha_cl.intersection(shapely.box(-8.0, -1.5, 5.5, 20.9))  # as lajes da foto 30 (chao.py)
+    rochas = shapely.union_all([rochas.difference(laje_v04).difference(trilho_v04), lajes_v04]).buffer(0)
+    rochas = shapely.union_all([p_ for p_ in shapely.get_parts(rochas) if p_.area > 0.2])
+    Vr, Fr = chao.malhas({"rocha": rochas}, xs, Z, raio=RAIO - passo * 0.6)["rocha"]
+    # Volta 2 (item 1 e 3, G11): a cor por vértice dos Afloramentos vinha da grelha de 0,5 m com a rocha "suave"
+    # misturada com a erva (orla borrada e amarelada, xadrez de 0,5 m) e com fissuras pela curvatura de cada coluna da
+    # grelha (listas verticais nas faces a pique, X02). Agora é só o tom do granito, com variação larga (6 a 14 m) num
+    # ruído em 3D, calculada em cada vértice da malha: a orla da rocha fica nítida e o grão vem da textura (rock_01).
+    xr, yr, zr = Vr[:, 0], Vr[:, 1], Vr[:, 2]
+    v_ = (0.85 + 0.26 * fbm(xr + 0.6 * zr, yr - 0.5 * zr, 9.0, 5)) * (0.94 + 0.12 * fbm(xr - 0.4 * zr, yr + 0.7 * zr, 4.0, 6))
+    cor_v = (np.array([0.47, 0.475, 0.485]) * v_[:, None]).clip(0, 1) ** 2.2
+    obs = {}
+    me = bpy.data.meshes.new("afloramentos")
+    me.from_pydata(Vr.tolist(), [], Fr.tolist())
+    me.update()
+    ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    ca.data.foreach_set("color", np.hstack([cor_v, np.ones((len(Vr), 1))]).astype(np.float32).ravel())
+    me.color_attributes.active_color = ca
+    me.shade_smooth()
+    ob = novo_objeto("Afloramentos", me, "afloramentos", mat="granito", pai=GRUPOS["Afloramentos"])
+    ob.data.materials.clear()
+    ob.data.materials.append(MATS["rocha_aflora"])
+    uv_mundo(ob, 8.0, caixa=True)
+    obs["Afloramentos"] = ob
     pecas = chao.malhas(classes, xs, Z, raio=RAIO - passo * 0.6, recorte=rochas)
-    obs_c = chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    # Volta 2 (revisão 1, item 2, G11): o solo da ortofoto (kit.solo.solo_orto, volta 1) fazia manchas brancas fora do
+    # recinto (V01, V03, G_topo: as sombras clareadas e as copas tiradas tomavam o tom das lajes claras), onde as fotos
+    # têm mato escuro e rocha cinzenta. Sai, como em Lanhoso: todo o chão vai por classes com as texturas finas do kit e
+    # a cor medida (PALETA_CHAO: M03 erva seca, M04 terra).
+    obs_c = _solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
+    MEDIDAS["solo_orto"] = None
+    for nome_, ob_ in obs_c.items():
+        uv_chao_caixa(ob_, _KMATS_SOLO[f"chao_{nome_}"]["metros"])
+    if "erva" in obs_c:
+        tufos_erva(obs_c["erva"])
     if "terra" in obs_c:
         obs_c["terra"]["elemento"] = "caminhos"
     MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(chao.disco(RAIO)).area), 1),
@@ -792,6 +965,19 @@ def construir_terreno():
     mb.update()
     novo_objeto("Base", mb, None, mat="base", pai=GRUPOS["Terreno"])
     return Z
+
+
+def _area_tri(V_, F_):
+    T_ = V_[F_]
+    return float(np.linalg.norm(np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0])[:, :2], axis=1).sum() / 2)
+
+
+def recinto():
+    """Polígono dos dois recintos (cerca da vila e castelo) com o reduto, pelas linhas dos panos."""
+    pp = lambda k: [tuple(q) for q in PANOS[k]["pts"]]
+    sul = shapely.Polygon(pp("cerca_nascente") + pp("muro_recintos")[::-1] + pp("cerca_poente"))
+    norte = shapely.Polygon(pp("muro_recintos") + pp("castelo_nascente")[1:] + pp("castelo_norte")[1:] + pp("castelo_poente")[1:])
+    return shapely.union_all([shapely.make_valid(sul), shapely.make_valid(norte), shapely.Polygon(REDUTO)]).buffer(0)
 
 
 def ndi_suave(v, usados, forma):
@@ -821,20 +1007,109 @@ for g in ["Terreno", "Afloramentos", "Castelo", "Cerca", "Portas", "Reduto", "Ve
     e.parent = RAIZ_OB
     GRUPOS[g] = e
 
+COR_PEDRA = (0.60, 0.60, 0.59)      # sRGB, afinada na vitrina contra M01
+COR_CANTARIA = (0.72, 0.71, 0.68)   # aduelas mais claras do que o pano (fotos 30, 41, 50)
+from kit import solo as _solo  # noqa: E402
+_TEX_ADARVE, _ALT_ADARVE = _solo.textura_saibro_fino(n=1024, metros=6.0)
+_TEX_ADARVE = _TEX_ADARVE * np.array((0.76, 0.72, 0.64))
+from kit.materiais import MATS as _KMATS_SOLO  # noqa: E402
+
+
+def textura_erva_tufos(n=1024, metros=8.0, semente=19):
+    """Volta 2 (revisão 1, item 1, G11/V04): a erva seca lia-se como areia rosada lisa. Parte da erva fina do kit
+    (traços de 5–12 cm, verde e palha) e junta-lhe tufos: manchas de 0,3–1,2 m mais verdes e mais escuras (a erva viva
+    na base dos tufos), claros de palha e alguma terra à vista, como na foto 30. Média 1 por canal (a cor é a da
+    PALETA_CHAO, M03). Só nesta maqueta: o kit não muda."""
+    t, alt = _solo.textura_erva_fina(n=n, metros=metros, semente=semente)
+    from kit.chao_blender import pfbm as _pf_
+    m_px = n / metros
+    tufo = _pf_(n, max(4, int(metros * 1.6)), semente + 40, 3)          # manchas de c. 0,6 m
+    largo = _pf_(n, max(2, int(metros / 2.5)), semente + 41, 3)          # manchas de 2–3 m
+    verde = np.clip((tufo - 0.50) / 0.12, 0, 1) * np.clip((largo - 0.30) / 0.3, 0.4, 1)
+    seco = np.clip((0.42 - tufo) / 0.12, 0, 1)
+    t = t * (1 - 0.8 * verde[..., None]) + t * np.array([0.72, 0.88, 0.62]) * 0.8 * verde[..., None]
+    t = t * (1 - 0.35 * seco[..., None]) + t * np.array([1.10, 1.05, 0.95]) * 0.35 * seco[..., None]
+    t = t * (0.90 + 0.20 * largo)[..., None]
+    alt = alt + 0.4 * verde - 0.2 * seco
+    del m_px
+    return np.clip(t / t.reshape(-1, 3).mean(0), 0, 2.5), alt
+
+
+_solo.TEXTURAS["erva_tufos"] = (textura_erva_tufos, 8.0, 1024, 512, 2.2, 0.7)
+PALETA_CHAO["erva"]["textura"] = "erva_tufos"
+
+
+def uv_chao_caixa(ob, metros):
+    """Volta 2 (revisão 1, itens 2 e 3, G11): a UV de cima do kit (chao_blender.objetos) esticava a textura nas
+    encostas a pique (o mato da encosta poente às listas, X05). Nas faces com inclinação > 50° a UV passa a ser a
+    projeção pelo eixo horizontal dominante da normal (como a dos Afloramentos); nas outras fica a de cima."""
+    me = ob.data
+    nv = len(me.vertices)
+    co = np.empty(nv * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    lv = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", lv)
+    nf = len(me.polygons)
+    nrm = np.empty(nf * 3, np.float32)
+    me.polygons.foreach_get("normal", nrm)
+    nrm = nrm.reshape(-1, 3)
+    ls = np.empty(nf, np.int32)
+    me.polygons.foreach_get("loop_start", ls)
+    lt = np.empty(nf, np.int32)
+    me.polygons.foreach_get("loop_total", lt)
+    face_de_loop = np.repeat(np.arange(nf), lt)
+    n_ = nrm[face_de_loop]
+    p_ = co[lv]
+    uv = p_[:, :2].copy()
+    ingreme = np.abs(n_[:, 2]) < math.cos(math.radians(50))
+    ex = ingreme & (np.abs(n_[:, 0]) >= np.abs(n_[:, 1]))
+    ey = ingreme & ~ex
+    uv[ex] = p_[ex][:, [1, 2]]
+    uv[ey] = p_[ey][:, [0, 2]]
+    me.uv_layers[0].data.foreach_set("uv", (uv / metros).astype(np.float32).ravel())
+    return int(ingreme.sum())
+
+
+def tufos_erva(ob):
+    """Volta 2 (item 1): variação larga da erva seca (±8 % em manchas de 3–6 m, mais verde ou mais palha), por cima da
+    de ±5 % do kit, para o recinto não ficar de um tom só."""
+    me = ob.data
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    g = fbm(co[:, 0], co[:, 1], 4.5, 77)
+    ganho = np.stack([0.94 + 0.12 * g, 0.97 + 0.06 * g, 0.92 + 0.14 * g], 1) ** 2.2
+    ca = me.color_attributes["Col"]
+    C = np.empty(len(ca.data) * 4, np.float32)
+    ca.data.foreach_get("color", C)
+    C = C.reshape(-1, 4)
+    C[:, :3] *= ganho[:len(C)] if len(C) == len(co) else 1.0
+    ca.data.foreach_set("color", C.ravel())
+
+
 # Pedra: silhares desenhados um a um (kit.silhares, com o grão da foto de granito rock_01 da Poly Haven, CC0;
 # créditos em medidas.json "texturas_foto"). Revisão do perito (13 nov.): a foto dava blocos miúdos com manchas
 # azul-esbranquiçadas e repetia-se a cada 2,5 m. O real são silhares almofadados de arestas boleadas, em fiadas
 # regulares de 0,40–0,45 m e 0,7–1,2 m de comprimento, juntas fundas e escuras, cinzento médio a claro (#8f9291 ao sol),
 # crostas finas de líquen branco-acinzentado (3 m por imagem); afloramentos de granito com líquen (4 m por imagem, UV
 # em caixa), quase sem cor: o tom vem da cor por vértice, como antes.
-TEX_PEDRA, _ALT_PEDRA = textura_silhares(n=1024, metros=3.0, fiada=(0.40, 0.45), comp=(0.7, 1.2), cor=(0.59, 0.60, 0.595),
-                                         desvio=0.10, paleta=[((1.0, 1.0, 1.0), 0.8), ((1.02, 1.0, 0.97), 0.2)], junta_m=0.014,
-                                         junta_cor=(0.20, 0.20, 0.20), almofada=1.0, gasto_m=0.07, liquen=0.12,
-                                         liquen_cor=(0.80, 0.81, 0.79), semente=111)
+# Refazer 1.0 (volta 1, G12 e G16): 6,4 m por repetição a 320 px/m (antes 3 m, que se via em faixas), fiadas de
+# 0,36–0,45 m e peças de 0,5–1,2 m (M01), juntas um pouco tortas, líquen claro; a cor média vem da vitrina contra o
+# alvo M01 #999794 (laminas/cores.json).
+# Volta 2 (revisão 1, item 5, G16): os silhares liam-se demasiado regulares, retangulares e com os cantos boleados
+# iguais. Mais desvio de tom por pedra (0,13 → 0,17), juntas mais tortas e fiadas a ondular (irregular 0,12 → 0,22) e
+# arestas gastas mais largas e desiguais (gasto 0,08 → 0,10 m); fiadas e comprimentos dentro da G12 (só parâmetros desta
+# maqueta: o kit.silhares não muda).
+UV_PEDRA = 6.4
+TEX_PEDRA, _ALT_PEDRA = textura_silhares(n=2048, metros=UV_PEDRA, fiada=(0.36, 0.45), comp=(0.5, 1.2), cor=COR_PEDRA,
+                                         desvio=0.17, paleta=[((1.0, 1.0, 1.0), 0.6), ((1.03, 1.0, 0.95), 0.25),
+                                                              ((0.95, 0.97, 0.99), 0.15)], junta_m=0.016,
+                                         junta_cor=(0.22, 0.22, 0.21), almofada=1.0, gasto_m=0.10, liquen=0.22,
+                                         liquen_cor=(0.84, 0.85, 0.82), irregular=0.22, semente=111)
 NRM_PEDRA = imagem("pedra_normal", normais(_ALT_PEDRA, 5.0))
 material("pedra", (1, 1, 1), 0.92, imagem("pedra", TEX_PEDRA), normal=NRM_PEDRA)
 material("sombra", (0.10, 0.09, 0.08), 1.0)
-material("cantaria", (0.72, 0.71, 0.67), 0.9, normal=NRM_PEDRA, forca=0.5)
 material("coroamento", (1, 1, 1), 0.97, imagem("coroa", TEX_PEDRA * np.array([0.86, 0.86, 0.80])), normal=NRM_PEDRA)  # topo dos panos: silhares à vista
 material("erva_seca", (1, 1, 1), 0.97, imagem("erva", textura_grao() * np.array([0.72, 0.63, 0.42])))
 material("cal", (0.95, 0.95, 0.93), 0.8)
@@ -843,6 +1118,29 @@ TEX_GRANITO, _ALT_GRANITO = textura_foto("rock_01", n=1024, metros=4.0, cor=(0.8
                                          saturacao=0.15, liquen=0.10, liquen_cor=(0.95, 0.97, 0.92), semente=112)
 material("granito", (1, 1, 1), 0.9, imagem("granito", TEX_GRANITO), vcor=True,
          normal=imagem("granito_normal", normais(_ALT_GRANITO, 6.0)), forca=0.8)
+# Volta 2 (revisão 1, itens 1 e 3, G11): rocha dos Afloramentos com o granito procedimental do kit
+# (kit.solo.textura_granito_solo: cristais, manchas de meteorização, diaclases, líquen claro e negro, musgo nas fendas),
+# 8 m por repetição (com a foto a 4 m a repetição lia-se em xadrez nas aéreas, V01, e de perto era quase lisa, V04).
+# UV pela face dominante; o tom vem da cor por vértice (M02).
+TEX_ROCHA, _ALT_ROCHA = _solo.textura_granito_solo(n=1024, metros=8.0, semente=71)
+TEX_ROCHA = np.clip(TEX_ROCHA * 0.82, 0, 1)
+material("rocha_aflora", (1, 1, 1), 0.9, imagem("rocha_aflora", TEX_ROCHA), vcor=True,
+         normal=imagem("rocha_aflora_normal", normais(_ALT_ROCHA, 6.0)), forca=0.8)
+# Aduelas, ombreiras e cunhais (G16): granito de grão (rock_01) mais claro do que o pano, sem juntas desenhadas (cada
+# peça é um volume próprio)
+material("cantaria", (1, 1, 1), 0.9, imagem("cantaria", np.clip(TEX_GRANITO * np.array(COR_CANTARIA) / 0.86, 0, 1)),
+         normal=imagem("cantaria_normal", normais(_ALT_GRANITO, 4.0)), forca=0.6)
+# Caminho de ronda do pano E (ponto de controlo, item 2; foto 23): saibro e terra clara ao meio, as pedras de bordo
+# são peças à parte (Cerca_Nascente_Bordos)
+material("adarve", (1, 1, 1), 0.97, imagem("adarve", np.clip(_TEX_ADARVE, 0, 1)), normal=imagem("adarve_normal", normais(_ALT_ADARVE, 4.0)), forca=0.7)
+_IMG_BORDO = imagem("pedras_bordo", np.clip(TEX_GRANITO * np.array(COR_PEDRA) / 0.86, 0, 1))
+_NRM_BORDO = imagem("pedras_bordo_normal", normais(_ALT_GRANITO, 6.0))
+material("pedras_bordo", (1, 1, 1), 0.92, _IMG_BORDO, normal=_NRM_BORDO, forca=0.9)
+# Volta 2 (revisão 1, itens 8 e 9): a fiada em arco por cima das aduelas da porta do muro entre recintos e os muros
+# baixos de pedra seca do recinto sul são pedras soltas da cor do pano, sem juntas desenhadas (cada pedra é um volume);
+# a mesma imagem das pedras de bordo, mas um material por elemento (a pedra seca mais baça).
+material("fiada_arco", (1, 1, 1), 0.92, _IMG_BORDO, normal=_NRM_BORDO, forca=0.9)
+material("pedra_seca", (1, 1, 1), 0.97, _IMG_BORDO, normal=_NRM_BORDO, forca=1.0)
 material("base", (0.33, 0.26, 0.20), 0.95)
 material("trilho", (0.74, 0.66, 0.52), 0.97)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)
@@ -901,6 +1199,35 @@ for pid, d_ in PORTAS.items():
     PONTOS_PORTA[pid] = (i, p, t, n_, sole)
 
 
+# Troço da Porta do Sol (refazer 1.0, fotografias 21, 22, 39, 41, 51 e 79): por cima do vão o pano fica só c. 0,8 m
+# acima do fecho do arco e sobe para norte em degraus de uma fiada (c. 0,45 m por 0,9 m) por cima do penedo; para sul
+# desce aos patamares medidos. O MDS dá ali 1021,5 m porque apanha o penedo encostado ao pano (o topo mede-se num raio
+# de 1 m), por isso o teto vem das fotografias e não do LiDAR.
+TETO = {}
+_i, _p, _t, _n, _sole = PONTOS_PORTA["porta_sol"]
+_lin = MEDIDOS["cerca_nascente"][0]
+_ss = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(_lin, axis=0), axis=1))])
+_ds = np.abs(_ss - _ss[_i])
+TETO["cerca_nascente"] = _sole + 3.6 + 0.45 * np.floor(np.clip(_ds - 1.6, 0, None) / 0.9 + 1e-6)
+MEDIDAS["teto_porta_sol"] = {"acima_da_soleira": 3.6, "degrau": [0.45, 0.9], "meia_largura": 1.6}
+# Muro entre recintos (condição G02, foto 30 com a escala do vão): o troço sobre a porta é um patamar mais alto,
+# de x = -5,4 a x = +1,2 a 1032,65 m (3,75 m acima da soleira); a poente fica 0,7 m mais baixo (1031,95) e a
+# nascente 0,25 m (1032,4, só como teto: daí para nascente o pano desce aos patamares medidos no MDS).
+PISO = {}
+_xm = MEDIDOS["muro_recintos"][0][:, 0]
+_sol_r = PONTOS_PORTA["porta_recintos"][4]
+# Ponto de controlo da volta 1, item 1 (foto 30 com a câmara afinada da V04, que vê de x = -9,5 a x = +9,2 no muro):
+# o patamar alto vai até c. 85 % da largura visível (x = +6,4) e daí há um só degrau pequeno (0,25 m) até à margem
+# da foto (x = +9,3); só a nascente disso o pano desce aos patamares do MDS.
+_sobre = (_xm >= -5.4) & (_xm <= 6.4)
+_degrau = (_xm > 6.4) & (_xm <= 9.3)
+TETO["muro_recintos"] = np.where(_xm < -5.4, _sol_r + 3.05, np.where(_sobre, _sol_r + 3.75, _sol_r + 3.5))
+PISO["muro_recintos"] = np.where(_sobre, _sol_r + 3.75, np.where(_degrau, _sol_r + 3.5, -1e3))
+MEDIDAS["patamares_muro_recintos"] = {"sobre_a_porta": [-5.4, 6.4, round(float(_sol_r + 3.75 + ZREF), 2)],
+                                      "degrau_nascente": [6.4, 9.3, round(float(_sol_r + 3.5 + ZREF), 2)],
+                                      "poente": round(float(_sol_r + 3.05 + ZREF), 2), "nascente_max": round(float(_sol_r + 3.5 + ZREF), 2)}
+
+
 def abrir_portas(X, Y, Z):
     """Corredor diante de cada porta, dos dois lados do pano: patamar à cota da soleira e depois rampa até ao
     terreno; os lados descem em talude. Só rebaixa (a rocha e o chão que tapavam os vãos saem do caminho)."""
@@ -952,6 +1279,7 @@ topo_mds = np.array([medir(centro=q, raio=0.8, q=90, sem_veg=False) for q in ane
 topo_rr = np.clip(np.nan_to_num(topo_mds, nan=-1e9), dentro_r - 0.3, dentro_r + 0.3)
 topo_rr = mediana_movel(topo_rr, 3)
 MEDIDOS["reduto"] = (anel_r, ESP_R, topo_rr, fora_r, dentro_r)
+LINHAS_UV.extend((shapely.LineString(v_[0]), v_[1] / 2 + 0.6) for v_ in MEDIDOS.values())
 m = Malha()
 parede(m, anel_r, ESP_R, topo_rr, fora_r, dentro_r, mat=0, mat_topo=1, escalonar=False)
 # cunhais de silhares maiores nas esquinas de fora (sudoeste, e as pontas a sueste e a noroeste)
@@ -998,6 +1326,58 @@ def chao_sob(x, y, raio):
     ys_ = np.r_[y, y + 0.7 * raio * np.sin(a_)]
     return float(cota_t(xs_, ys_).min())
 
+def pedras_de_bordo(segmentos, nome, larg=(0.28, 0.45), comp=(0.30, 0.70), alt=(0.10, 0.20)):
+    """Ponto de controlo, item 2 (foto 23): pedras soltas e irregulares dos dois lados do caminho de ronda, com o
+    saibro ao meio (o caminho livre fica com c. 1,2–1,4 m). Na foto são blocos arredondados, baixos e quase
+    encostados uns aos outros, de alturas desiguais: lidos de longe fazem uma orla corrida, nunca dentes. Cada pedra
+    é um bolo de 8 lados (planta oval torta) com a parte de cima mais estreita e arredondada; sem parapeito (G03).
+    Sorteio próprio, para não mudar o das árvores.
+    Volta 2 (revisão 1, item 4, G03; X12 contra a foto 23): eram cubos arredondados, iguais e afastados. Agora são
+    lajes baixas (0,10–0,20 m) de 0,3–0,7 m, de planta quase retangular (superelipse) com os cantos tortos (±18 %),
+    um pouco rodadas (±10°), cara de cima chata e inclinada, folga de 0–4 cm entre pedras."""
+    r_ = np.random.default_rng(77)
+    mb = Malha()
+    n_p = 0
+    k_ = 8
+    ang = np.linspace(0, 2 * np.pi, k_, endpoint=False)
+    for e0, e1, i0, i1, a0, a1 in segmentos:
+        for p0, p1, q0, q1 in ((e0, e1, i0, i1), (i1, i0, e1, e0)):  # bordo de fora e bordo de dentro
+            L_ = float(np.linalg.norm(p1 - p0))
+            if L_ < 0.3:
+                continue
+            u_ = (p1 - p0) / L_
+            w_ = unit(((q0 + q1) / 2) - ((p0 + p1) / 2))  # para o meio do caminho
+            s0 = r_.uniform(0, 0.1)
+            while s0 < L_ - 0.2:
+                c_ = min(r_.uniform(*comp), L_ - s0)
+                lg = r_.uniform(*larg)
+                h_ = r_.uniform(*alt)
+                z_ = a0 + (a1 - a0) * (s0 + c_ / 2) / L_
+                cen = p0 + u_ * (s0 + c_ / 2) + w_ * (0.02 + lg / 2 + r_.normal(0, 0.015))
+                raio_ = (np.abs(np.cos(ang)) ** 4 + np.abs(np.sin(ang)) ** 4) ** -0.25 * (1.0 + r_.normal(0, 0.09, k_).clip(-0.18, 0.18))
+                rot_ = r_.normal(0, 0.09)
+                ur_ = u_ * np.cos(rot_) + w_ * np.sin(rot_)
+                wr_ = w_ * np.cos(rot_) - u_ * np.sin(rot_)
+                anel = lambda f, z: [(*(cen + ur_ * np.cos(t) * c_ / 2 * f * rr / 1.12 + wr_ * np.sin(t) * lg / 2 * f * rr / 1.12), z)
+                                     for t, rr in zip(ang, raio_)]
+                inc_ = r_.normal(0, 0.03, 2)
+                z_top = z_ + h_ + inc_[0] * np.cos(ang) + inc_[1] * np.sin(ang) + r_.normal(0, 0.012, k_)
+                anel0 = anel(1.0, z_ - 0.06)
+                anel1 = [(x, y, z_ + 0.75 * (zt - z_)) for (x, y, _), zt in zip(anel(1.0, 0), z_top)]
+                anel2 = [(x, y, zt) for (x, y, _), zt in zip(anel(0.92, 0), z_top)]
+                for A, B in ((anel0, anel1), (anel1, anel2)):
+                    for i in range(k_):
+                        j = (i + 1) % k_
+                        mb.face([A[i], A[j], B[j], B[i]], 0)
+                topo_c = (*cen, float(np.mean(z_top)))  # cara de cima quase chata, de lado as arestas boleadas
+                for i in range(k_):
+                    mb.face([anel2[i], anel2[(i + 1) % k_], topo_c], 0)
+                n_p += 1
+                s0 += c_ + r_.uniform(0.0, 0.04)
+    mb.objeto(nome.title() + "_Bordos", "cerca", ["pedras_bordo"], GRUPOS["Cerca"], uv=4.0, liso=True)
+    MEDIDAS["pedras_de_bordo"] = {"pecas": n_p, "altura": list(alt)}
+
+
 print("muralhas…")
 TOPO_VAO = {}  # cota do coroamento por cima de cada vão (a mais baixa das duas pontas que lá chegam)
 for s_, d_ in PANOS.items():
@@ -1020,12 +1400,17 @@ for s_, d_ in PANOS.items():
             n_pen += 1
     if s_ in ASSENTES:
         MEDIDAS[s_]["interrupcoes_penedo"] = n_pen
-    trocos = cortar_vaos(lin, [topo, fora, dentro_], cortes)
+    teto = TETO.get(s_, np.full(len(lin), 1e3))
+    piso = PISO.get(s_, np.full(len(lin), -1e3))
+    trocos = cortar_vaos(lin, [topo, fora, dentro_, teto, piso], cortes)
     # os troços baixos entre os penedos acompanham o chão; os panos altos sobem em patamares
     ln_ = shapely.LineString(lin)
     pontas = []
+    longos = s_ == "cerca_nascente"
+    bordos = [] if longos else None
     for tr in trocos:
-        a_ = parede(m, *tr[:1], esp, *tr[1:], mat=0, mat_topo=1, escalonar=not d_.get("baixo", False))[2]
+        a_ = parede(m, tr[0], esp, tr[1], tr[2], tr[3], mat=0, mat_topo=1, escalonar=not d_.get("baixo", False), teto=tr[4], piso=tr[5],
+                    longos=longos, bordos=bordos)[2]
         s_a, s_b = (ln_.project(shapely.Point(*tr[0][q])) for q in (0, -1))
         pontas.append((s_a, s_b, float(a_[0]), float(a_[-1])))
     for pid, c, h in vaos:
@@ -1033,7 +1418,22 @@ for s_, d_ in PANOS.items():
         depois = min(pontas, key=lambda q: abs(q[0] - (c + h)))
         TOPO_VAO[pid] = min(antes[3], depois[2])
     grupo = GRUPOS["Castelo"] if d_["elemento"] == "castelo" else GRUPOS["Cerca"]
-    m.objeto(s_.title(), d_["elemento"], ["pedra", "coroamento"], grupo)
+    m.objeto(s_.title(), d_["elemento"], ["pedra", "adarve" if longos else "coroamento"], grupo, uv=UV_PEDRA)
+    if longos:
+        pedras_de_bordo(bordos, s_)
+
+# Refazer 1.0 (bug de estrutura; fotografias aéreas 03 e 73): entre a ponta do reduto e o início do pano nascente
+# ficava uma fresta vertical aberta de cima a baixo; agora um troço de muro liga as duas pontas, à cota da mais baixa.
+_ra, _er, _tr, _fr = MEDIDOS["reduto"][0], MEDIDOS["reduto"][1], MEDIDOS["reduto"][2], MEDIDOS["reduto"][3]
+_pl, _ep, _tp, _fp = MEDIDOS["cerca_nascente"][0], MEDIDOS["cerca_nascente"][1], MEDIDOS["cerca_nascente"][2], MEDIDOS["cerca_nascente"][3]
+_q = [desvio(_ra, -_er / 2)[-1], desvio(_pl, -_ep / 2)[0], desvio(_pl, _ep / 2)[0], desvio(_ra, _er / 2)[-1]]
+_q = _q if area(np.array(_q)) > 0 else _q[::-1]
+m = Malha()
+_z1 = float(min(_tr[-1], _tp[0]))
+m.prisma(_q, float(min(_fr[-1], _fp[0])) - 1.5, _z1, 0, topo=False)
+m.face([(*c_, _z1) for c_ in _q], 1)
+m.objeto("Cerca_Juncao_Reduto", "cerca", ["pedra", "coroamento"], GRUPOS["Cerca"])
+MEDIDAS["juncao_reduto"] = {"largura": round(float(np.linalg.norm(_q[0] - _q[1])), 2), "topo": round(_z1 + ZREF, 2)}
 
 print("portas…")
 
@@ -1082,7 +1482,7 @@ def folhas(m, p, t, n_, esp, w, sole, zs, tipo, abertura, mat_m, mat_f):
                 m.face([A[i], A[j], B[j], B[i]], mat_m)
         for f_ in np.linspace(0.12, 0.85, 4):
             z_ = sole + (zs - sole) * f_ * 1.15
-            m.caixa(dobr + dir_ * (w / 4), dir_, w / 2 * 0.86, 0.08, z_, z_ + 0.07, mat_f)
+            m.caixa(dobr + dir_ * (w / 4), dir_, w / 2 * 0.86, 0.11, z_, z_ + 0.07, mat_f)  # 2,5 cm fora da tábua (técnico: piscava a 1 cm)
 
 
 for pid, d_ in PORTAS.items():
@@ -1100,8 +1500,11 @@ for pid, d_ in PORTAS.items():
     cf, cd = contorno(tipo_f, w, zs), contorno(tipo_d, w, zs)
     topo_arco = max(z for _, z in cf + cd)
     z_top = max(z_top, topo_arco + 0.5)
-    m.face([Q(s_, e, z) for s_, z in cf] + [Q(w / 2, e, z_top), Q(-w / 2, e, z_top)], 0)
-    m.face([Q(s_, -e, z) for s_, z in cd] + [Q(w / 2, -e, z_top), Q(-w / 2, -e, z_top)], 0)
+    # volta 1 completa (G16): o tímpano entra 1,5 cm em cada pano e fica 3 mm à frente, para não ficar uma fresta de
+    # milímetros (lia-se como costura vertical escura no recorte de V04)
+    dl, ef = 0.015, e + 0.003
+    m.face([Q(-w / 2 - dl, ef, cf[0][1])] + [Q(s_, ef, z) for s_, z in cf] + [Q(w / 2 + dl, ef, cf[-1][1]), Q(w / 2 + dl, ef, z_top), Q(-w / 2 - dl, ef, z_top)], 0)
+    m.face([Q(-w / 2 - dl, -ef, cd[0][1])] + [Q(s_, -ef, z) for s_, z in cd] + [Q(w / 2 + dl, -ef, cd[-1][1]), Q(w / 2 + dl, -ef, z_top), Q(-w / 2 - dl, -ef, z_top)], 0)
     for j in range(len(cf) - 1):
         m.face([Q(*cf[j][:1], e, cf[j][1]), Q(*cf[j + 1][:1], e, cf[j + 1][1]), Q(*cd[j + 1][:1], -e, cd[j + 1][1]), Q(*cd[j][:1], -e, cd[j][1])], 0)
     m.face([Q(-w / 2, e, z_top), Q(w / 2, e, z_top), Q(w / 2, -e, z_top), Q(-w / 2, -e, z_top)], 1)
@@ -1114,10 +1517,15 @@ for pid, d_ in PORTAS.items():
     for sg, tipo in ((1, tipo_f), (-1, tipo_d)):
         c_ = p + sg * n_ * e
         if tipo == "reto":
-            vao_reto(m, c_, t, sg * n_, w, sole, zn, 0, 0, escuro=False)
+            vao_reto(m, c_, t, sg * n_, w, sole, zn, 2, 2, escuro=False)
         else:
-            aduelas(m, c_, t, sg * n_, w, sole, zn, 0, quebrado=tipo == "quebrado", esp=0.6, saliencia=0.03,
+            aduelas(m, c_, t, sg * n_, w, sole, zn, 2, quebrado=tipo == "quebrado", esp=0.6, saliencia=0.03,
                     k=d_.get("aduelas", 11) if sg == 1 or tipo_d == tipo_f else 7)
+            if pid == "porta_recintos" and sg == 1:
+                # Volta 2 (revisão 1, item 8, L05; foto 30, V04): na face S o aparelho por cima das aduelas corre em
+                # fiadas que acompanham o arco; aqui, uma fiada de 15 pedras em arco (0,42 m) logo acima delas, da
+                # cor do pano (material fiada_arco) e menos saliente (2 cm), sem mexer nas 11 aduelas aprovadas
+                aduelas(m, c_, t, n_, w, sole, zn, 6, esp=0.42, saliencia=0.02, k=15, r0=0.62)
     if d_.get("misulas"):
         # duas mísulas grossas no topo do pano, juntas e quase por cima do arco, saindo c. 0,5 m (SIPA, fotos)
         z_m = max(zs + w / 2 + 0.6, z_top - 0.75)
@@ -1128,11 +1536,50 @@ for pid, d_ in PORTAS.items():
     if "folhas" in d_:
         _, abertura = d_["folhas"]
         folhas(m, p, t, n_, esp, w, sole, zs, tipo_d, abertura, 4, 5)
-    MEDIDAS[pid] = {"soleira": sole + ZREF, "topo_muralha": float(topo[i] + ZREF),
-                    "acima_da_soleira": float(topo[i] - sole), "vao": w, "fecho": float(topo_arco - sole),
-                    "atravessa": float(esp)}
-    mats_ = ["pedra", "coroamento", "cantaria", "trilho", "madeira_" + pid if "folhas" in d_ else "ferro", "ferro"]
+    MEDIDAS[pid] = {"soleira": sole + ZREF, "topo_muralha": float(z_top + ZREF),
+                    "acima_da_soleira": float(z_top - sole), "vao": w, "fecho": float(topo_arco - sole),
+                    "atravessa": float(esp), "centro": [float(p[0]), float(p[1])], "tangente": [float(t[0]), float(t[1])],
+                    "normal_fora": [float(n_[0]), float(n_[1])]}
+    mats_ = ["pedra", "coroamento", "cantaria", "trilho", "madeira_" + pid if "folhas" in d_ else "ferro", "ferro", "fiada_arco"]
     m.objeto(pid.title(), pid, mats_, GRUPOS["Portas"])  # um objeto por porta (placa e clique)
+
+print("passadiço da Porta do Sol…")
+# Refazer 1.0 (condições G06 e L06; fotografias 21, 22, 39, 41, 51 e 79): diante da Porta do Sol, por fora, um
+# passadiço de lajes de c. 1,6 m de largura encostado ao pé do pano, que desce para sul em lanços de 1 m (c. 12 cm
+# cada), com um muro de suporte de pedra do lado de fora, c. 0,8 m acima das lajes, até encontrar o terreno.
+i, p, t, n_, sole = PONTOS_PORTA["porta_sol"]
+lin, esp = MEDIDOS["cerca_nascente"][:2]
+ss = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+
+
+def no_eixo(s_):
+    return np.array([np.interp(s_, ss, lin[:, 0]), np.interp(s_, ss, lin[:, 1])])
+
+
+m = Malha()
+LARG_P, ESP_MS, ALT_MS, DECL_P = 1.6, 0.5, 0.8, 0.12
+e = esp / 2 + 0.01
+s_ = ss[i] + 0.8
+lancos = 0
+while lancos < 18:
+    pa, pb = no_eixo(s_), no_eixo(s_ - 1.0)
+    T = unit(pa - pb)
+    nn = np.array([T[1], -T[0]])  # para fora (à direita do pano, que corre de sul para norte)
+    z_l = sole - DECL_P * max(0.0, ss[i] - s_)
+    for d0, d1, z1 in ((e, e + LARG_P, z_l), (e + LARG_P, e + LARG_P + ESP_MS, z_l + ALT_MS)):
+        q = [pb + nn * d0, pa + nn * d0, pa + nn * d1, pb + nn * d1]
+        q = q if area(np.array(q)) > 0 else q[::-1]
+        z0 = float(min(cota_t(*np.array(q).T))) - 1.0
+        m.prisma(q, z0, z1, 0, topo=False)
+        m.face([(*c_, z1) for c_ in q], 1)
+    chao_ = float(np.min(cota_t(*np.array([pb + nn * e, pb + nn * (e + LARG_P)]).T)))
+    lancos += 1
+    s_ -= 1.0
+    if z_l - chao_ < 0.3 and lancos > 3:
+        break
+MEDIDAS["passadico_sol"] = {"lancos": lancos, "largura": LARG_P, "desce": round(DECL_P * (lancos - 1), 2),
+                            "muro_de_suporte": ALT_MS}
+ob_ = m.objeto("Passadico_Sol", "porta_sol", ["pedra", "coroamento"], GRUPOS["Portas"])
 
 print("escada da porta norte…")
 # Escada metálica com guarda que sobe ao portal norte (SIPA: o acesso pela porta norte "acaba numa escada
@@ -1231,6 +1678,99 @@ m.prisma([MARCO + 0.38 * np.array([math.cos(a), math.sin(a)]) for a in np.linspa
          z0_m + h_m - 0.12, z0_m + h_m, 0)
 m.objeto("Marco_Geodesico", "marco_geodesico", ["cal"], GRUPOS["Vestigios"], uv=None)
 MEDIDAS["marco_geodesico"] = {"chao": z0_m + ZREF, "topo": z1_m + ZREF, "altura": h_m}
+
+print("penedo do muro entre recintos e muros de pedra seca…")
+# Volta 2 (revisão 1, item 6, L07; foto 30 com a câmara da V04): à esquerda da porta, ao pé da face S do muro entre
+# recintos, um penedo arredondado de c. 3 × 2 m com o muro a assentar nele. A revisão punha-o em x −17 a −12, mas a V04
+# só vê o muro de x −9,5 a +9,2: o penedo da foto, projetado no plano da face S (y = 20,65), vai de x −8,6 a −5,6, com
+# o topo a 1030,6 (a revisão dava 1030,5). Bolo de granito com ruído, enterrado 0,4 m, a entrar 0,15 m no muro;
+# a mesma rocha e a mesma cor dos Afloramentos (M02).
+_pc, _pr = np.array([-7.1, 19.7]), np.array([1.55, 1.1, 1.0])
+_pz = 30.6 + 1000.0 - ZREF - _pr[2]
+_nu, _nv = 28, 14
+_th = np.linspace(0, 2 * np.pi, _nu, endpoint=False)
+_ph = np.linspace(0.08, np.pi - 0.08, _nv)
+_T, _P = np.meshgrid(_th, _ph)
+_d = np.stack([np.cos(_T) * np.sin(_P), np.sin(_T) * np.sin(_P), np.cos(_P)], -1).reshape(-1, 3)
+_d = np.vstack([[0, 0, 1], _d, [0, 0, -1]])
+_q = _d * _pr
+_rr = 1 + 0.16 * (fbm(_q[:, 0] * 1.3 + 0.7 * _q[:, 2], _q[:, 1] * 1.3 - 0.5 * _q[:, 2], 1.2, 71) - 0.5) \
+    + 0.06 * (fbm(_q[:, 0] * 2.0 - _q[:, 2], _q[:, 1] * 2.0 + _q[:, 2], 0.5, 72) - 0.5)
+_q = _q * _rr[:, None]
+_q[:, 2] = np.where(_q[:, 2] < 0, _q[:, 2] * 1.25, _q[:, 2])  # o lado de baixo enterra-se mais
+_Vp = _q + np.array([_pc[0], _pc[1], _pz])
+_Fp = []
+for _j in range(_nv - 1):
+    for _i in range(_nu):
+        _a, _b = 1 + _j * _nu + _i, 1 + _j * _nu + (_i + 1) % _nu
+        _Fp.append([_a, _a + _nu, _b + _nu, _b])
+for _i in range(_nu):
+    _Fp.append([0, 1 + (_i + 1) % _nu, 1 + _i])
+    _b0 = 1 + (_nv - 1) * _nu
+    _Fp.append([len(_Vp) - 1, _b0 + _i, _b0 + (_i + 1) % _nu])
+_xr, _yr, _zr = _Vp[:, 0], _Vp[:, 1], _Vp[:, 2]
+_v = (0.85 + 0.26 * fbm(_xr + 0.6 * _zr, _yr - 0.5 * _zr, 9.0, 5)) * (0.94 + 0.12 * fbm(_xr - 0.4 * _zr, _yr + 0.7 * _zr, 4.0, 6))
+_cv = (np.array([0.47, 0.475, 0.485]) * _v[:, None]).clip(0, 1) ** 2.2
+_me = bpy.data.meshes.new("penedo_recintos")
+_me.from_pydata(_Vp.tolist(), [], _Fp)
+_me.update()
+_bm = bmesh.new()
+_bm.from_mesh(_me)
+bmesh.ops.recalc_face_normals(_bm, faces=_bm.faces)
+_bm.to_mesh(_me)
+_bm.free()
+_ca = _me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+_ca.data.foreach_set("color", np.hstack([_cv, np.ones((len(_Vp), 1))]).astype(np.float32).ravel())
+_me.color_attributes.active_color = _ca
+_me.shade_smooth()
+_ob = novo_objeto("Penedo_Recintos", _me, "afloramentos", mat="rocha_aflora", pai=GRUPOS["Afloramentos"])
+uv_mundo(_ob, 8.0, caixa=True)
+MEDIDAS["penedo_recintos"] = {"centro": [float(_pc[0]), float(_pc[1])], "topo": round(float(_Vp[:, 2].max() + ZREF), 2),
+                              "chao": round(float(cota_t(*_pc) + ZREF), 2)}
+
+# Volta 2 (revisão 1, item 9, L08; foto 30 com a câmara da V04): dois troços de muro baixo de pedra seca no recinto
+# sul, um de cada lado do trilho, traçados por raios da câmara da V04 pelos píxeis do pé de cada muro até ao chão da
+# maqueta (à direita do trilho, de x −1,2 a +6,5, c. 7 a 8 m a S da porta; à esquerda, de x −6,5 a −3,6). Na foto são
+# pedras soltas em duas fiadas tortas, com c. 0,5 m de altura (a revisão dá 0,6–1 m, mas na V04 a maqueta põe o
+# muro mais perto da câmara do que a foto, por o chão ali estar mais alto, e a 0,7 m lia-se como fila de caixotes) e
+# 0,45–0,55 m de largura, com falhas na fiada de cima. Cada pedra é um prisma de planta torta com a cara de cima
+# inclinada (cotas por canto), nunca um cubo.
+# Revisão 2 (coordenador): os muros saíam como fila de caixotes (L08 não cumprida e V04 pior); ficam fora até haver
+# forma melhor. As linhas ficam para os refazer.
+MUROS_SECOS_TRACADO = [[(-1.16, 10.87), (0.36, 12.06), (2.64, 15.06), (4.5, 15.65), (6.49, 16.82)],
+               [(-6.5, 9.85), (-5.51, 9.73), (-4.57, 9.59), (-3.6, 10.51)]]
+MUROS_SECOS = []
+_r = np.random.default_rng(808)  # sorteio próprio, para não mudar o das árvores
+m = Malha()
+_n_ps = 0
+for _lin in MUROS_SECOS:
+    _lin = np.array(_lin)
+    for _k in range(len(_lin) - 1):
+        _p0, _p1 = _lin[_k], _lin[_k + 1]
+        _L = float(np.linalg.norm(_p1 - _p0))
+        _u = (_p1 - _p0) / _L
+        for _fi, (_h0, _h1, _lg) in enumerate(((0.0, 0.27, (0.45, 0.55)), (0.25, 0.50, (0.32, 0.45)))):
+            _s = _r.uniform(0, 0.12)
+            while _s < _L - 0.1:
+                _c = min(_r.uniform(0.22, 0.45), _L - _s)
+                if _fi == 1 and _r.random() < 0.2:  # falhas na fiada de cima
+                    _s += _c + 0.04
+                    continue
+                _cen = _p0 + _u * (_s + _c / 2) + np.array([-_u[1], _u[0]]) * _r.normal(0, 0.04)
+                _rot = _r.normal(0, 0.15)
+                _ur = np.array([_u[0] * math.cos(_rot) - _u[1] * math.sin(_rot), _u[0] * math.sin(_rot) + _u[1] * math.cos(_rot)])
+                _wr = np.array([-_ur[1], _ur[0]])
+                _hl, _hp = _c * 0.48, _r.uniform(*_lg) / 2
+                _q = [_cen + _ur * a * _hl * _r.uniform(0.8, 1.05) + _wr * b * _hp * _r.uniform(0.8, 1.05)
+                      for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                _z = float(cota_t(*_cen))
+                _zt = _z + _h1 * _r.uniform(0.85, 1.1) + _r.normal(0, 0.035, 4)
+                m.prisma(_q, _z + _h0 - (0.12 if _fi == 0 else 0.0), _zt, 0)
+                _n_ps += 1
+                _s += _c + _r.uniform(0.0, 0.04)
+if _n_ps:
+    m.objeto("Muros_Secos", "cerca", ["pedra_seca"], GRUPOS["Vestigios"], uv=4.0)
+MEDIDAS["muros_secos"] = {"trocos": len(MUROS_SECOS), "pedras": _n_ps, "altura": [0.45, 0.55]}
 
 print("caminhos…")
 # Os trilhos de terra do OSM (acesso pela Porta do Sol, carreiros do recinto, escadaria da porta norte) são agora a
@@ -1356,8 +1896,19 @@ def folga_obra(pts):
     return min([x for x in d if x is not None] or [99.0])
 
 
-n_arv = n_sob = 0
-n_afastadas = {"encolhidas": 0, "retiradas": 0}
+# Volta 1 completa (G09, L10; kit/arvores.py como em Melgaço e Lanhoso): as copas do LiDAR passam a árvores com
+# tronco, ramos e folhagem recortada. Castanheiros no souto da encosta poente (copa redonda, verde médio) e sobreiros
+# nas lajes e no mato aberto (copa larga e baixa, verde-acinzentado). Nenhuma dentro do recinto e nenhuma copa a
+# menos de 1 m de um pano (em planta, contra o pé dos panos medidos), nada fora da peana; depois a folga 3D do kit
+# (kit.cena.Obra) ainda encolhe ou tira as que tocam na obra.
+from kit import arvores as _arv  # noqa: E402
+from kit.cena import Obra as _Obra  # noqa: E402
+from kit.materiais import MATS as _KMATS  # noqa: E402
+_rec = recinto()
+_pes = shapely.union_all([shapely.LineString(v[0]).buffer(v[1] / 2 + 0.3) for v in MEDIDOS.values()]
+                         + [shapely.Polygon(CAPELA)])
+lista = {"castanheiro": [], "sobreiro": []}
+n_fora = {"recinto": 0, "perto_dos_panos": 0, "peana": 0, "degrau": 0}
 for x, y, topo, _, r in ARV_LIDAR:
     if np.hypot(x, y) > RAIO - 2:
         continue
@@ -1370,32 +1921,42 @@ for x, y, topo, _, r in ARV_LIDAR:
     if h < 2.0:
         continue
     r = float(np.clip(r, 1.0, 5.5))
-    # Castanheiros e sobreiros (o arvoredo do monte, segundo o Tiago): o souto cerrado da encosta poente é
-    # sobretudo de castanheiros; nas lajes e no mato aberto, de sobreiros.
     p_sob = 0.2 + 0.6 * float(np.clip(1 - amostra(COBERTO, x, y) * 1.4, 0, 1))
     especie = "sobreiro" if rng.random() < p_sob else "castanheiro"
-    alt = float(np.clip(h * (0.5 if especie == "sobreiro" else 0.65), 1.4, (1.5 if especie == "sobreiro" else 2.4) * r))
-    # chão real da maqueta (rebaixado junto aos panos) em vez do MDT; o topo medido mantém-se
-    z_ = min(z, float(cota_t(x, y)))
+    pt_ = shapely.Point(float(x), float(y))
+    if _rec.buffer(1.0).contains(pt_):
+        n_fora["recinto"] += 1
+        continue
+    r = min(r, _pes.distance(pt_) - 1.0, _rec.distance(pt_) - 1.0, RAIO - 0.6 - float(np.hypot(x, y)))
+    if r < 1.0:
+        n_fora["perto_dos_panos" if _pes.distance(pt_) < RAIO - float(np.hypot(x, y)) else "peana"] += 1
+        continue
+    z_ = float(chao_sob(x, y, 0.3))  # o chão da maqueta (rebaixado junto aos panos, rocha posta ao pé), o lado de baixo
+    _a8 = np.linspace(0, 2 * np.pi, 8, endpoint=False)
+    _zz = cota_t(x + 0.6 * np.cos(_a8), y + 0.6 * np.sin(_a8))
+    if float(np.max(_zz) - np.min(_zz)) > 2.0:  # técnico: no degrau de um penedo o tronco ficava enterrado ou no ar
+        n_fora["degrau"] += 1
+        continue
     h += z - z_
-    z = z_
-    tronco_ = max(h - alt, 0.6)
-    # nenhuma copa entra nos panos (auditoria de novembro de 2026: 12 tocavam)
-    if folga_obra([(x, y, z + tronco_ + alt * f) for f in (0.15, 0.5, 0.85)]) < r * 1.1 + 0.15:
-        f_ = folga_obra([(x, y, z + tronco_ + alt * f) for f in (0.15, 0.5, 0.85)])
-        if f_ < 1.2:
-            n_afastadas["retiradas"] += 1
-            continue
-        r = (f_ - 0.15) / 1.1
-        alt = min(alt, (1.5 if especie == "sobreiro" else 2.4) * r)
-        tronco_ = max(h - alt, 0.6)
-        if folga_obra([(x, y, z + tronco_ + alt * f) for f in (0.15, 0.5, 0.85)]) < r * 1.1 + 0.05:
-            n_afastadas["retiradas"] += 1
-            continue
-        n_afastadas["encolhidas"] += 1
-    plantar(float(x), float(y), z, r, alt, especie, tronco=tronco_)
-    n_arv += 1
-    n_sob += especie == "sobreiro"
+    if h < 2.0:
+        continue
+    if especie == "sobreiro":  # copa mais larga do que alta, tronco curto
+        h = min(h, 2.2 * r + 1.2)
+    lista[especie].append({"x": float(x), "y": float(y), "z": z_, "h": h, "raio": r, "tipo": "folhosa"})
+_rec_m = _rec.buffer(0.5)
+_obra = _Obra(excluir=("Terreno", "Base", "Vegetacao", "Chao_", "Afloramentos"))
+res_c = _arv.plantar(lista["castanheiro"], obra=_obra, pai=GRUPOS["Vegetacao"], nome="arvores_castanheiros", semente=21,
+                     cores={"folhosa": (0.33, 0.42, 0.17)}, tronco_frac=0.38)
+_KMATS.pop("arvore_copa_folhosa", None)  # outra cor de folhagem para os sobreiros
+res_s = _arv.plantar(lista["sobreiro"], obra=_obra, pai=GRUPOS["Vegetacao"], nome="arvores_sobreiros", semente=22,
+                     cores={"folhosa": (0.25, 0.30, 0.18)}, tronco_frac=0.30)
+for ob_ in res_s["objetos"].values():
+    for mt_ in ob_.data.materials:
+        if mt_.name.startswith("arvore_copa_folhosa."):
+            mt_.name = "arvore_copa_sobreiro"
+n_arv = int(res_c["plantadas"] + res_s["plantadas"])
+n_sob = int(res_s["plantadas"])
+n_afastadas = {"encolhidas": int(_obra.encolhidas), "retiradas": int(res_c["retiradas"] + res_s["retiradas"]), **n_fora}
 
 # Mato baixo (giestas, urze, tojo das fotografias): máximos da altura da vegetação entre 0,5 e 2,5 m nas
 # células de classe vegetação, cada um com uma moita de copa redonda à altura medida.
@@ -1416,14 +1977,30 @@ for r_, c_ in zip(rr, cc):
     raio_ = 0.45 + 0.35 * h + 0.25 * rng.random()
     z0_ = float(cota_t(x, y))
     z = max(chao_sob(x, y, raio_), z0_ - 0.6)  # assenta no lado de baixo da encosta, sem se enterrar
-    if folga_obra([(x, y, z + h * 0.3), (x, y, z + h * 0.7)]) < raio_ + 0.1:
-        continue  # moita encostada a um pano
-    cor = np.array((0.36, 0.42, 0.22) if rng.random() < 0.7 else (0.46, 0.46, 0.26)) * (0.9 + 0.2 * rng.random())
+    if folga_obra([(x, y, z + h * 0.3), (x, y, z + h * 0.7)]) < raio_ + 2.0:
+        continue  # volta 2 (revisão 1, item 7, L10): nenhuma moita a menos de 2 m de um pano (antes 0,1 m)
+    cor = np.array((0.33, 0.36, 0.21) if rng.random() < 0.7 else (0.48, 0.44, 0.27)) * (0.9 + 0.2 * rng.random())  # giesta e urze de fim de verão
     b_ = len(mv)
     jit = rng.normal(0, 0.08, ico0.shape)
-    pts = (ico0 + jit) * np.array([raio_, raio_, h / 2]) + np.array([x, y, z + h / 2 - 0.1])
+    if min(np.hypot(x - q_[1][0], y - q_[1][1]) for q_ in PONTOS_PORTA.values()) < 4.0:
+        continue  # refazer 1.0: nenhuma moita à frente das portas (depois do sorteio, para não mudar as outras)
+    if np.hypot(x, y) + raio_ > RAIO - 0.4:
+        continue  # volta 1 (G10): nada fora da peana
+    if -10.0 < x < 10.0 and 8.0 < y < 21.0:
+        continue  # ponto de controlo, item 9: à frente do muro entre recintos (V04) só há uma arvorezinha sem folhas
+    if _rec_m.contains(shapely.Point(x, y)) and rng.random() < 0.5:
+        continue  # L10: densidade baixa dentro do recinto (as aéreas de agosto mostram erva seca e poucas giestas)
+    # volta 2 (revisão 1, item 7, L10): o icosaedro de 12 vértices lia-se como moita hexagonal; agora icosfera de 162
+    # vértices deformada por ruído (lombas de 0,3–0,6 m, ±22 % do raio), mais baixa por baixo e assente no chão:
+    # mato baixo e irregular
+    # (o jit sorteia-se na mesma, para não mudar o sorteio das outras)
+    _dr = 1 + 0.44 * (fbm(ico2[:, 0] * raio_ + x * 1.7, ico2[:, 1] * raio_ + y * 1.7 + ico2[:, 2], 0.45, 61) - 0.5)
+    _ic = ico2 * _dr[:, None]
+    _ic[:, 2] = np.where(_ic[:, 2] < 0, _ic[:, 2] * 0.8, _ic[:, 2])  # mais baixa por baixo, sem fundo chato
+    _ic[:, 2] -= _ic[:, 2].min() + 1.0  # o fundo fica onde estava o do icosaedro (técnico: nada a flutuar nem enterrado)
+    pts = _ic * np.array([raio_, raio_, h / 2]) + np.array([x, y, z + h / 2 - 0.1])
     mv.extend(map(tuple, pts))
-    mf.extend([[b_ + i for i in fa] for fa in ico0f])
+    mf.extend([[b_ + i for i in fa] for fa in ico2f])
     luz = 0.65 + 0.45 * np.clip((pts[:, 2] - z) / max(h, 0.1), 0, 1)
     mc.extend(map(tuple, np.clip(cor[None, :] * luz[:, None], 0, 1)))
     n_mato += 1
