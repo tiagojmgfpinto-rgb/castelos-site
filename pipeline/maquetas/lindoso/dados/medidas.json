@@ -1,118 +1,18 @@
 {
- "muros_pontes": [
-  {
-   "entre": [
-    "m00",
-    "m04"
-   ],
-   "fenda_m": 0.24,
-   "topo": 463.32
-  },
-  {
-   "entre": [
-    "m01",
-    "m04"
-   ],
-   "fenda_m": 1.03,
-   "topo": 463.8
-  },
-  {
-   "entre": [
-    "m03",
-    "m07"
-   ],
-   "fenda_m": 1.03,
-   "topo": 463.92
-  },
-  {
-   "entre": [
-    "m04",
-    "m07"
-   ],
-   "fenda_m": 0.76,
-   "topo": 463.79
-  },
-  {
-   "entre": [
-    "m04",
-    "m12"
-   ],
-   "fenda_m": 1.36,
-   "topo": 463.9
-  },
-  {
-   "entre": [
-    "m05",
-    "m12"
-   ],
-   "fenda_m": 0.69,
-   "topo": 464.95
-  },
-  {
-   "entre": [
-    "m05",
-    "m13"
-   ],
-   "fenda_m": 1.51,
-   "topo": 463.79
-  },
-  {
-   "entre": [
-    "m08",
-    "m10"
-   ],
-   "fenda_m": 0.17,
-   "topo": 464.29
-  },
-  {
-   "entre": [
-    "m09",
-    "m14"
-   ],
-   "fenda_m": 1.02,
-   "topo": 466.6
-  },
-  {
-   "entre": [
-    "m10",
-    "m11"
-   ],
-   "fenda_m": 0.5,
-   "topo": 463.84
-  },
-  {
-   "entre": [
-    "m11",
-    "m13"
-   ],
-   "fenda_m": 0.6,
-   "topo": 463.73
-  },
-  {
-   "entre": [
-    "m12",
-    "m17"
-   ],
-   "fenda_m": 1.58,
-   "topo": 464.95
-  },
-  {
-   "entre": [
-    "m14",
-    "m17"
-   ],
-   "fenda_m": 0.6,
-   "topo": 466.3
-  }
- ],
- "cordao_m": 196.8,
+ "muralha_unida": {
+  "manchas": 17,
+  "solidos": 6,
+  "area_tracada_m2": 617.8,
+  "area_unida_m2": 640.3
+ },
+ "cordao_m": 243.9,
  "guardas_adarve": {
   "comprimento_m": 106.7,
   "troços": 20
  },
  "muros": {
   "regioes": 19,
-  "area_m2": 1023,
+  "area_m2": 1048,
   "topo_max": 471.04,
   "topo_em_degraus": {
    "triangulos_planos": 16,
@@ -946,9 +846,9 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 31618,
-   "encosta_40": 4141,
-   "area_encosta_m2": 2087.1
+   "faces": 31604,
+   "encosta_40": 4140,
+   "area_encosta_m2": 2086.7
   },
   "mato": {
    "faces": 11862,
@@ -996,11 +896,11 @@
   },
   "relva": {
    "area_m2": 3100.0,
-   "triangulos": 7309
+   "triangulos": 7337
   },
   "erva": {
    "area_m2": 25905.3,
-   "triangulos": 31618
+   "triangulos": 31604
   },
   "mato": {
    "area_m2": 4883.6,
@@ -1008,7 +908,7 @@
   }
  },
  "terreno": {
-  "plataformas_m2": 102,
+  "plataformas_m2": 97,
   "base": {
    "centro": [
     -42.0,
@@ -1016,23 +916,23 @@
    ],
    "raio": 112.0
   },
-  "triangulos": 58915
+  "triangulos": 58929
  },
  "canhoes": [
   [
-   -12.49,
-   -41.97,
-   464.95
+   -6.55,
+   -42.45,
+   466.5
   ],
   [
-   23.51,
-   -33.64,
-   462.36
+   29.59,
+   -36.83,
+   463.81
   ],
   [
-   32.06,
-   -1.51,
-   460.74
+   27.72,
+   4.75,
+   463.77
   ]
  ],
  "casas": {
