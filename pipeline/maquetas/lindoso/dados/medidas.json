@@ -963,14 +963,14 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 31648,
-   "encosta_40": 4146,
-   "area_encosta_m2": 2085.7
+   "faces": 31618,
+   "encosta_40": 4141,
+   "area_encosta_m2": 2087.1
   },
   "mato": {
-   "faces": 11835,
-   "encosta_40": 2637,
-   "area_encosta_m2": 1145.8
+   "faces": 11862,
+   "encosta_40": 2641,
+   "area_encosta_m2": 1146.4
   },
   "cor_encosta": [
    0.397,
@@ -979,49 +979,49 @@
   ],
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) passada a junho (textura_junho)"
  },
- "lancis_m": 35.4,
+ "lancis_m": 35.3,
  "marcas_eixo": 0,
  "passadeiras": 0,
  "chao": {
   "asfalto": {
-   "area_m2": 911.1,
+   "area_m2": 911.2,
    "triangulos": 726
   },
   "betao": {
-   "area_m2": 1284.8,
-   "triangulos": 1161
+   "area_m2": 1284.9,
+   "triangulos": 1158
   },
   "calcada": {
    "area_m2": 2221.2,
    "triangulos": 1386
   },
   "lajeado": {
-   "area_m2": 88.9,
-   "triangulos": 56
+   "area_m2": 88.8,
+   "triangulos": 49
   },
   "saibro": {
    "area_m2": 608.7,
-   "triangulos": 1193
+   "triangulos": 1197
   },
   "terra": {
-   "area_m2": 57.2,
-   "triangulos": 301
+   "area_m2": 77.2,
+   "triangulos": 693
   },
   "rocha": {
-   "area_m2": 325.3,
-   "triangulos": 2938
+   "area_m2": 325.1,
+   "triangulos": 2917
   },
   "relva": {
-   "area_m2": 3120.2,
-   "triangulos": 6953
+   "area_m2": 3100.0,
+   "triangulos": 7309
   },
   "erva": {
-   "area_m2": 25905.5,
-   "triangulos": 31648
+   "area_m2": 25905.3,
+   "triangulos": 31618
   },
   "mato": {
-   "area_m2": 4883.1,
-   "triangulos": 11835
+   "area_m2": 4883.6,
+   "triangulos": 11862
   }
  },
  "terreno": {
@@ -1033,7 +1033,7 @@
    ],
    "raio": 112.0
   },
-  "triangulos": 58197
+  "triangulos": 58915
  },
  "casas": {
   "total": 65,

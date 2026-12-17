@@ -94,6 +94,32 @@ LARGO = chao.poligono([(-4, -101), (8, -102.5), (21, -103), (22.5, -112), (21.5,
                        (-10, -138), (0, -128), (4, -121), (-2, -112)])
 
 
+TERRA_PATIO = []
+
+
+def terra_irregular(m, semente=88):
+    """Manchas de terra do pátio com contorno de pedra e erva pisada: o polígono em píxeis do LiDAR (sem alisar),
+    com cada vértice do contorno (de 0,25 em 0,25 m) deslocado ao acaso até 0,3 m e recortado ao pátio."""
+    g = mascara_pol(m, area_min=1.0, alisar=0.0, simplificar=0.05)
+    rr = np.random.default_rng(semente)
+    out = []
+    for p in shapely.get_parts(g):
+        c = np.array(shapely.segmentize(p.exterior, 0.25).coords)[:-1]
+        n = len(c)
+        if n < 4:
+            continue
+        # ruído suave ao longo do contorno (média móvel de 3), para fora e para dentro
+        r_ = rr.uniform(-0.3, 0.3, n)
+        r_ = (np.roll(r_, 1) + r_ + np.roll(r_, -1)) / 3
+        ctr = np.array(p.centroid.coords[0])
+        d = c - ctr
+        d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6)
+        q = shapely.Polygon(c + d * r_[:, None]).buffer(0)
+        if q.area > 0.8:
+            out.append(q)
+    return shapely.union_all(out).intersection(PATIO.difference(MUSEU.buffer(0.3))) if out else shapely.Polygon()
+
+
 def proposta():
     nomes = ["erva", "mato", "saibro", "rocha", "relva", "terra"]
     ix = {n: i for i, n in enumerate(nomes)}
@@ -123,7 +149,9 @@ def proposta():
     no_patio = shapely.contains_xy(PATIO.difference(MUSEU.buffer(0.3)), X, Y)
     ter = no_patio & (LUM > 0.55) & (VERDE < 0.0)
     ter = ndi.binary_opening(ter, iterations=1)
-    rot[ter] = ix["terra"]
+    # volta 2 (lista 6, G12): a terra clara do pátio já não passa pelo alisamento geral (dava manchas elípticas
+    # lisas); vai em correcoes() com contorno irregular (terra_irregular)
+    TERRA_PATIO.append(ter)
     rel = ndi.gaussian_filter(MDT - ndi.gaussian_filter(MDT, 3.0), 0.7)
     rp = no_patio & ((rel > 0.10) | ((SAT < 0.05) & (LUM > 0.5) & (LUM < 0.75)))  # relevo ou laje cinzenta
     rp = ndi.binary_opening(rp, iterations=1)
@@ -137,6 +165,8 @@ def proposta():
 
 def correcoes():
     cor = []
+    if TERRA_PATIO:
+        cor.append(("terra", terra_irregular(TERRA_PATIO[0]), "terra clara do pátio, contorno irregular (volta 2, G12)"))
     # asfalto: estrada a NO (OSM primary) e a de acesso a SE
     no = linhas(lambda f, L: f["classe"] == "primary")
     cor.append(("asfalto", shapely.union_all([L.buffer(3.6, cap_style="flat") for L in no]),

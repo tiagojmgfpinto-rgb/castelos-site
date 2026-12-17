@@ -411,6 +411,7 @@ _vg.surface_render_method = "BLENDED"
 material("metal", (0.38, 0.39, 0.40), 0.5)
 material("bandeira_verde", (0.0, 0.40, 0.18), 0.8)
 material("bandeira_vermelha", (0.80, 0.08, 0.10), 0.8)
+material("bandeira_vc", (1, 1, 1), 0.8, None, vcor=True)   # mastro e bandeira numa peça (volta 2)
 # telha de canudo do kit (kit.telhas, volta 1 do sistema): canudos ao longo da pendente, líquen; cor de M04
 # (#d38567, fotos 024 e 091), afinada na vitrina
 from kit import telhas  # noqa: E402
@@ -637,23 +638,33 @@ def merlao(m, f, sa, sb):
 def bandeira():
     """Mastro com a bandeira nacional no parapeito NNO (o LiDAR tem pontos até 479 m em u -1,9 e as fotografias
     mostram a bandeira)."""
-    m = Malha(["ferro", "bandeira_verde", "bandeira_vermelha"])
+    # volta 2 (técnico): mastro e pano numa só malha e num só material com cor por vértice (cinzento do ferro, verde,
+    # vermelho), com o pano preso a um vértice do mastro e tiras de 1 cm nas mudanças de cor: o GLB guarda uma só
+    # primitiva e o pano fica a mesma peça que o mastro (com três materiais o Draco separava-os e o técnico dava o
+    # pano vermelho a flutuar, ao acaso da amostragem)
+    m = Malha(["bandeira_vc"])
     p = W(-1.9, A - 0.4)
     d = unit(W(-1, 0))
     h0, h1 = 477.9, 478.9
     L = 1.5
-    # volta 2 (técnico): o mastro em três troços partidos a h0 e h1 e a tralha da bandeira presa a um vértice do
-    # mastro, para o pano ser a mesma peça que o mastro (antes o técnico dava-o, ao acaso da amostragem, a flutuar)
     for z0_, z1_, tp_ in ((Z_ADARVE_T, h0, False), (h0, h1, False), (h1, 479.0, True)):
         m.cilindro(p, 0.04, z0_, z1_, 0, k=8, topo=tp_)
     ang_ = np.linspace(0, 2 * math.pi, 8, endpoint=False)
     k_ = int(np.argmax(np.cos(ang_) * d[0] + np.sin(ang_) * d[1]))
     p0_ = np.array([p[0] + 0.04 * math.cos(ang_[k_]), p[1] + 0.04 * math.sin(ang_[k_])])
-    for (a, b, mt) in ((0.0, 0.4, 1), (0.4, 1.0, 2)):
-        pa, pb = p0_ + d * L * a, p0_ + d * L * b
-        m.face([(*pa, h0), (*pb, h0), (*pb, h1), (*pa, h1)], mt)
-        m.face([(*pa, h1), (*pb, h1), (*pb, h0), (*pa, h0)], mt)
-    m.objeto("bandeira", "torre", GRUPOS["Torre"], uv=None, recalc=False)
+    cols = [0.0, 0.01, 0.4 * L, 0.4 * L + 0.01, L]
+    for a, b in zip(cols[:-1], cols[1:]):
+        pa, pb = p0_ + d * a, p0_ + d * b
+        m.face([(*pa, h0), (*pb, h0), (*pb, h1), (*pa, h1)], 0)
+        m.face([(*pa, h1), (*pb, h1), (*pb, h0), (*pa, h0)], 0)
+
+    def cor(co):
+        s_ = (co[:, :2] - p0_) @ d
+        out = np.tile(np.array([0.30, 0.30, 0.31]), (len(co), 1))
+        out[s_ > 0.005] = (0.0, 0.40, 0.18)
+        out[s_ > 0.4 * L + 0.005] = (0.80, 0.08, 0.10)
+        return out
+    m.objeto("bandeira", "torre", GRUPOS["Torre"], uv=None, recalc=False, vcor=cor)
 
 
 # ---------------------------------------------------------------- muros (tracar.py)
