@@ -252,6 +252,11 @@
   "desce": 0.8,
   "muro_de_suporte": 0.8
  },
+ "escada_sol": {
+  "degraus": 14,
+  "desce": 2.5,
+  "largura": 1.3
+ },
  "escada_norte": {
   "lanco": 2.0,
   "desnivel": 2.6,
@@ -294,7 +299,7 @@
   "arvores": 272,
   "sobreiros": 56,
   "castanheiros": 216,
-  "moitas": 718,
+  "moitas": 716,
   "encolhidas": 0,
   "retiradas": 0,
   "recinto": 0,
