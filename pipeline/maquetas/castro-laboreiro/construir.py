@@ -1566,7 +1566,9 @@ while lancos < 18:
     T = unit(pa - pb)
     nn = np.array([T[1], -T[0]])  # para fora (à direita do pano, que corre de sul para norte)
     z_l = sole - DECL_P * max(0.0, ss[i] - s_)
-    for d0, d1, z1 in ((e, e + LARG_P, z_l), (e + LARG_P, e + LARG_P + ESP_MS, z_l + ALT_MS)):
+    # diante do vão o muro de suporte abre-se para a escada que desce ao terreno (reparo do Tiago, 17 dez.)
+    abre = abs(s_ - 0.5 - ss[i]) < 1.3
+    for d0, d1, z1 in ((e, e + LARG_P, z_l),) + (() if abre else ((e + LARG_P, e + LARG_P + ESP_MS, z_l + ALT_MS),)):
         q = [pb + nn * d0, pa + nn * d0, pa + nn * d1, pb + nn * d1]
         q = q if area(np.array(q)) > 0 else q[::-1]
         z0 = float(min(cota_t(*np.array(q).T))) - 1.0
@@ -1580,6 +1582,31 @@ while lancos < 18:
 MEDIDAS["passadico_sol"] = {"lancos": lancos, "largura": LARG_P, "desce": round(DECL_P * (lancos - 1), 2),
                             "muro_de_suporte": ALT_MS}
 ob_ = m.objeto("Passadico_Sol", "porta_sol", ["pedra", "coroamento"], GRUPOS["Portas"])
+
+# Reparo do Tiago (17 dez. 2026): "a porta de saída não tem ligação ao chão". A soleira da Porta do Sol ficava em
+# cima do passadiço, com o penedo e o terreno 2 a 3 m abaixo e o muro de suporte a fechar a frente. Escada de lajes de
+# granito, a direito para fora do vão (como o carreiro da foto 41), de 1,3 m de largura, degraus de 0,18 × 0,34 m,
+# da beira do passadiço até ao terreno; cada degrau assenta num maciço que desce ao chão.
+m = Malha()
+d_ini = e + LARG_P
+w2 = 0.65
+z_d = sole
+n_esc = 0
+for k in range(24):
+    c0 = p + n_ * (d_ini + 0.34 * k)
+    c1 = c0 + n_ * 0.34
+    q = [c0 - t * w2, c1 - t * w2, c1 + t * w2, c0 + t * w2]
+    q = q if area(np.array(q)) > 0 else q[::-1]
+    chao_k = float(cota_t(*(c1)))  # chão ao meio da frente do degrau (o penedo a norte fica de lado)
+    if z_d - 0.18 <= chao_k:
+        break
+    z_d -= 0.18
+    z0 = float(np.min(cota_t(*np.array(q).T))) - 0.6
+    m.prisma(q, z0, z_d, 0)
+    n_esc += 1
+MEDIDAS["escada_sol"] = {"degraus": n_esc, "desce": round(0.18 * n_esc, 2), "largura": 2 * w2}
+if n_esc:
+    m.objeto("Escada_Sol", "porta_sol", ["coroamento"], GRUPOS["Portas"])
 
 print("escada da porta norte…")
 # Escada metálica com guarda que sobe ao portal norte (SIPA: o acesso pela porta norte "acaba numa escada
