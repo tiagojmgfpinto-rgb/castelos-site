@@ -18,7 +18,7 @@ classificacao:
 altitude: 1033
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-10-26T14:52:00Z"
+adicionado: "2026-12-17T08:00:00Z"
 prioritario: true
 
 subtitulo: "Castelo roqueiro dos séculos XII a XIV, em ruína"
