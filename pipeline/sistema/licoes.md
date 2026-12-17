@@ -55,3 +55,11 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Antes de afinar, identificar cada elemento da foto (o "arco" da foto 60 não era o postigo NE, era um vão junto à torre pentagonal).
 - Escrever nas condições a estação de referência do chão (relva de inverno ou terra seca de verão): o revisor 1 pediu o contrário da G16.
 - O limite de 5 h da conta cortou três agentes a meio: commit e push em cada paragem.
+
+### Lindoso 0.10 (16–17 dez. 2026, nota 9,5)
+
+- As caixas de amostra das cores escolhem-se em faces ao sol na luz do visor e sobre o material certo: a M02 caiu numa face à sombra (ΔE 21 com o albedo certo) e a M06 em erva. Conferir cada caixa na lámina antes de congelar.
+- O `volta.py` apaga `volta<N>/forma/` (e `completa/`) a cada corrida: não guardar lá nada à mão.
+- Alargar a base redonda para caber o conjunto (63 espigueiros) obrigou a alargar o `lidar.npz` com a nuvem de pontos (`lidar_alargar.py`): ver o raio necessário logo na investigação.
+- Solo da ortofoto nas encostas acima de 40°: segundo material com UV ao longo da encosta (`chao_encosta`), em vez de esticar a UV de cima.
+- O limite de 5 h cortou quatro modeladores: commit e push em cada paragem.
