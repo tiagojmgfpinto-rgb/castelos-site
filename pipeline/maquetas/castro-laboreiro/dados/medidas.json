@@ -279,8 +279,8 @@
   "chao": 1029.2
  },
  "muros_secos": {
-  "trocos": 2,
-  "pedras": 69,
+  "trocos": 0,
+  "pedras": 0,
   "altura": [
    0.5,
    0.6
@@ -294,7 +294,7 @@
   "arvores": 272,
   "sobreiros": 56,
   "castanheiros": 216,
-  "moitas": 716,
+  "moitas": 718,
   "encolhidas": 0,
   "retiradas": 0,
   "recinto": 0,

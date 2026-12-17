@@ -2,9 +2,13 @@
   "monumento": "castro-laboreiro",
   "titulo": "Castelo de Castro Laboreiro",
   "variante": "estado-atual",
-  "versao": "0.9 provisória",
-  "data": "2026-11-25",
-  "sol": [0.35, 0.75, 0.56],
+  "versao": "0.10",
+  "data": "2026-12-17",
+  "sol": [
+    0.35,
+    0.75,
+    0.56
+  ],
   "origem": {
     "lat": 42.022746,
     "lon": -8.15837,
@@ -36,7 +40,8 @@
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "fotos": {
-      "titulo": "Fotografias do castelo (vista aérea, pano nascente, Porta do Sol e muro entre os recintos) fornecidas pelo autor do projeto, outubro de 2026"
+      "titulo": "Fotografias do castelo na Wikimedia Commons (79, de 2011 a 2021, vários autores, licenças livres; ver créditos), entre elas 10 aéreas de drone, e fotografias fornecidas pelo autor do projeto: só como referência da forma, da cor e do chão",
+      "url": "https://commons.wikimedia.org/wiki/Category:Castle_of_Castro_Laboreiro"
     },
     "autor": {
       "titulo": "Indicações do autor do projeto (outubro de 2026): o arvoredo do monte é sobretudo de castanheiros e sobreiros"
@@ -50,7 +55,8 @@
     "O reduto da ponta sul é lido no MDT e no MDS e na fotografia aérea: uma cinta de muralha de 12 × 9 m em volta de um penedo. O SIPA não o nomeia e descreve aí uma frente sul estreita e retilínea. A espessura da cinta (1,5 m) e a altura por dentro (0,4 a 1,2 m acima do penedo) são estimadas.",
     "A escada metálica do portal norte (SIPA) é desenhada como um lanço reto da soleira até ao chão medido no MDT; largura, degraus e guardas são estimados.",
     "Não se representam a torre de menagem (destruída em 1659), as torres e o cubelo desenhados por Duarte de Armas c. 1509, a cisterna, os alicerces do quartel nem as escadas embutidas nas muralhas, porque não se vêem no LiDAR nem há planta que os situe.",
-    "Os afloramentos de granito vêm do MDT e da cor da nuvem de pontos; a textura da rocha é esquemática. O resto do chão vai por classes nítidas (erva seca, relva, mato e a terra dos trilhos), traçadas metro a metro sobre a cor da nuvem de pontos, que só decide as fronteiras e não vai para o chão. Debaixo do arvoredo cerrado da encosta poente o MDT foi suavizado, porque ali tem poucos pontos de solo e mostrava picos e paredes que não existem. As árvores e as moitas estão nas posições e alturas medidas na nuvem de pontos, com forma esquemática; a espécie de cada árvore (castanheiro ou sobreiro) não se mede no LiDAR e é atribuída pelo coberto à volta."
+    "Os afloramentos de granito vêm do MDT e da cor da nuvem de pontos; a textura da rocha é esquemática. O resto do chão vai por classes nítidas (erva seca, relva, mato e a terra dos trilhos), traçadas metro a metro sobre a cor da nuvem de pontos, que só decide as fronteiras e não vai para o chão. Debaixo do arvoredo cerrado da encosta poente o MDT foi suavizado, porque ali tem poucos pontos de solo e mostrava picos e paredes que não existem. As árvores e as moitas estão nas posições e alturas medidas na nuvem de pontos, com forma esquemática; a espécie de cada árvore (castanheiro ou sobreiro) não se mede no LiDAR e é atribuída pelo coberto à volta.",
+    "Refeita com o sistema de maquetas em dezembro de 2026 (nota 9,5): oito vistas de controlo comparadas com fotografias (aéreas de drone, muro entre os recintos, caminho de ronda do pano nascente, Porta do Sol). Pelas fotografias, o patamar alto do muro entre os recintos passa a cobrir a porta, o pano por cima da Porta do Sol é mais baixo e sobe para norte em degraus por cima do penedo, a Porta do Sol ganha o passadiço de lajes ao pé do pano e o caminho de ronda do pano nascente é corrido, com pedras de bordo. A Porta da Fonte não aparece em nenhuma fotografia encontrada e fica como estava, pelo SIPA. O pano norte e o pano poente por fora e o reduto visto de baixo não têm fotografias de chão."
   ],
   "muralha": {
     "espessura": 1.7,

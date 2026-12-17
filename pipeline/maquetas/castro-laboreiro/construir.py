@@ -1735,8 +1735,11 @@ MEDIDAS["penedo_recintos"] = {"centro": [float(_pc[0]), float(_pc[1])], "topo": 
 # muro mais perto da câmara do que a foto, por o chão ali estar mais alto, e a 0,7 m lia-se como fila de caixotes) e
 # 0,45–0,55 m de largura, com falhas na fiada de cima. Cada pedra é um prisma de planta torta com a cara de cima
 # inclinada (cotas por canto), nunca um cubo.
-MUROS_SECOS = [[(-1.16, 10.87), (0.36, 12.06), (2.64, 15.06), (4.5, 15.65), (6.49, 16.82)],
+# Revisão 2 (coordenador): os muros saíam como fila de caixotes (L08 não cumprida e V04 pior); ficam fora até haver
+# forma melhor. As linhas ficam para os refazer.
+MUROS_SECOS_TRACADO = [[(-1.16, 10.87), (0.36, 12.06), (2.64, 15.06), (4.5, 15.65), (6.49, 16.82)],
                [(-6.5, 9.85), (-5.51, 9.73), (-4.57, 9.59), (-3.6, 10.51)]]
+MUROS_SECOS = []
 _r = np.random.default_rng(808)  # sorteio próprio, para não mudar o das árvores
 m = Malha()
 _n_ps = 0
@@ -1765,7 +1768,8 @@ for _lin in MUROS_SECOS:
                 m.prisma(_q, _z + _h0 - (0.12 if _fi == 0 else 0.0), _zt, 0)
                 _n_ps += 1
                 _s += _c + _r.uniform(0.0, 0.04)
-m.objeto("Muros_Secos", "cerca", ["pedra_seca"], GRUPOS["Vestigios"], uv=4.0)
+if _n_ps:
+    m.objeto("Muros_Secos", "cerca", ["pedra_seca"], GRUPOS["Vestigios"], uv=4.0)
 MEDIDAS["muros_secos"] = {"trocos": len(MUROS_SECOS), "pedras": _n_ps, "altura": [0.45, 0.55]}
 
 print("caminhos…")
