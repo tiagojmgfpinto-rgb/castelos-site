@@ -368,9 +368,11 @@ def material(nome, cor, rug=0.9, tex=None, vcor=False, normal=None, forca=1.0):
     return mt
 
 
-def aduelas(m, centro, u, normal, largura, soleira, nascenca, mat, quebrado=False, esp=0.5, saliencia=0.06, k=11):
+def aduelas(m, centro, u, normal, largura, soleira, nascenca, mat, quebrado=False, esp=0.5, saliencia=0.06, k=11,
+            r0=0.0):
     """Moldura de cantaria de um vão: k aduelas do arco (pleno ou quebrado) e ombreiras em fiadas
-    alternadas, um pouco salientes da face (normal para fora)."""
+    alternadas, um pouco salientes da face (normal para fora). r0 > 0: só um anel de pedras em arco, a r0 do intradorso
+    (fiada que acompanha o arco por cima das aduelas), sem ombreiras."""
     w = largura / 2
     zn = soleira + nascenca
 
@@ -388,12 +390,14 @@ def aduelas(m, centro, u, normal, largura, soleira, nascenca, mat, quebrado=Fals
     d = normal * saliencia
     for i in range(k):
         t0, t1 = i / k + 0.004, (i + 1) / k - 0.004  # junta fina entre aduelas
-        a0, a1 = ponto(0, t0), ponto(0, t1)
-        b0, b1 = ponto(esp, t0), ponto(esp, t1)
+        a0, a1 = ponto(r0, t0), ponto(r0, t1)
+        b0, b1 = ponto(r0 + esp, t0), ponto(r0 + esp, t1)
         P_ = lambda q: (*(centro + u * q[0] + d), q[1])
         m.face([P_(a0), P_(a1), P_(b1), P_(b0)][::-1], mat)
         for (q0, q1) in ((a0, a1), (b1, b0)):  # espessura da saliência
             m.face([(*(centro + u * q0[0]), q0[1]), (*(centro + u * q1[0]), q1[1]), P_(q1), P_(q0)], mat)
+    if r0 > 0:
+        return
     zs = np.linspace(soleira, zn, max(2, int(round(nascenca / 0.45))) + 1)
     for j in range(len(zs) - 1):  # ombreiras: silhares alternadamente compridos e curtos
         e_ = esp if j % 2 == 0 else esp * 0.6
@@ -1093,12 +1097,16 @@ def tufos_erva(ob):
 # Refazer 1.0 (volta 1, G12 e G16): 6,4 m por repetição a 320 px/m (antes 3 m, que se via em faixas), fiadas de
 # 0,36–0,45 m e peças de 0,5–1,2 m (M01), juntas um pouco tortas, líquen claro; a cor média vem da vitrina contra o
 # alvo M01 #999794 (laminas/cores.json).
+# Volta 2 (revisão 1, item 5, G16): os silhares liam-se demasiado regulares, retangulares e com os cantos boleados
+# iguais. Mais desvio de tom por pedra (0,13 → 0,17), juntas mais tortas e fiadas a ondular (irregular 0,12 → 0,22) e
+# arestas gastas mais largas e desiguais (gasto 0,08 → 0,10 m); fiadas e comprimentos dentro da G12 (só parâmetros desta
+# maqueta: o kit.silhares não muda).
 UV_PEDRA = 6.4
 TEX_PEDRA, _ALT_PEDRA = textura_silhares(n=2048, metros=UV_PEDRA, fiada=(0.36, 0.45), comp=(0.5, 1.2), cor=COR_PEDRA,
-                                         desvio=0.13, paleta=[((1.0, 1.0, 1.0), 0.6), ((1.03, 1.0, 0.95), 0.25),
+                                         desvio=0.17, paleta=[((1.0, 1.0, 1.0), 0.6), ((1.03, 1.0, 0.95), 0.25),
                                                               ((0.95, 0.97, 0.99), 0.15)], junta_m=0.016,
-                                         junta_cor=(0.22, 0.22, 0.21), almofada=1.0, gasto_m=0.08, liquen=0.22,
-                                         liquen_cor=(0.84, 0.85, 0.82), irregular=0.12, semente=111)
+                                         junta_cor=(0.22, 0.22, 0.21), almofada=1.0, gasto_m=0.10, liquen=0.22,
+                                         liquen_cor=(0.84, 0.85, 0.82), irregular=0.22, semente=111)
 NRM_PEDRA = imagem("pedra_normal", normais(_ALT_PEDRA, 5.0))
 material("pedra", (1, 1, 1), 0.92, imagem("pedra", TEX_PEDRA), normal=NRM_PEDRA)
 material("sombra", (0.10, 0.09, 0.08), 1.0)
@@ -1125,8 +1133,14 @@ material("cantaria", (1, 1, 1), 0.9, imagem("cantaria", np.clip(TEX_GRANITO * np
 # Caminho de ronda do pano E (ponto de controlo, item 2; foto 23): saibro e terra clara ao meio, as pedras de bordo
 # são peças à parte (Cerca_Nascente_Bordos)
 material("adarve", (1, 1, 1), 0.97, imagem("adarve", np.clip(_TEX_ADARVE, 0, 1)), normal=imagem("adarve_normal", normais(_ALT_ADARVE, 4.0)), forca=0.7)
-material("pedras_bordo", (1, 1, 1), 0.92, imagem("pedras_bordo", np.clip(TEX_GRANITO * np.array(COR_PEDRA) / 0.86, 0, 1)),
-         normal=imagem("pedras_bordo_normal", normais(_ALT_GRANITO, 6.0)), forca=0.9)
+_IMG_BORDO = imagem("pedras_bordo", np.clip(TEX_GRANITO * np.array(COR_PEDRA) / 0.86, 0, 1))
+_NRM_BORDO = imagem("pedras_bordo_normal", normais(_ALT_GRANITO, 6.0))
+material("pedras_bordo", (1, 1, 1), 0.92, _IMG_BORDO, normal=_NRM_BORDO, forca=0.9)
+# Volta 2 (revisão 1, itens 8 e 9): a fiada em arco por cima das aduelas da porta do muro entre recintos e os muros
+# baixos de pedra seca do recinto sul são pedras soltas da cor do pano, sem juntas desenhadas (cada pedra é um volume);
+# a mesma imagem das pedras de bordo, mas um material por elemento (a pedra seca mais baça).
+material("fiada_arco", (1, 1, 1), 0.92, _IMG_BORDO, normal=_NRM_BORDO, forca=0.9)
+material("pedra_seca", (1, 1, 1), 0.97, _IMG_BORDO, normal=_NRM_BORDO, forca=1.0)
 material("base", (0.33, 0.26, 0.20), 0.95)
 material("trilho", (0.74, 0.66, 0.52), 0.97)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)
@@ -1507,6 +1521,11 @@ for pid, d_ in PORTAS.items():
         else:
             aduelas(m, c_, t, sg * n_, w, sole, zn, 2, quebrado=tipo == "quebrado", esp=0.6, saliencia=0.03,
                     k=d_.get("aduelas", 11) if sg == 1 or tipo_d == tipo_f else 7)
+            if pid == "porta_recintos" and sg == 1:
+                # Volta 2 (revisão 1, item 8, L05; foto 30, V04): na face S o aparelho por cima das aduelas corre em
+                # fiadas que acompanham o arco; aqui, uma fiada de 15 pedras em arco (0,42 m) logo acima delas, da
+                # cor do pano (material fiada_arco) e menos saliente (2 cm), sem mexer nas 11 aduelas aprovadas
+                aduelas(m, c_, t, n_, w, sole, zn, 6, esp=0.42, saliencia=0.02, k=15, r0=0.62)
     if d_.get("misulas"):
         # duas mísulas grossas no topo do pano, juntas e quase por cima do arco, saindo c. 0,5 m (SIPA, fotos)
         z_m = max(zs + w / 2 + 0.6, z_top - 0.75)
@@ -1521,7 +1540,7 @@ for pid, d_ in PORTAS.items():
                     "acima_da_soleira": float(z_top - sole), "vao": w, "fecho": float(topo_arco - sole),
                     "atravessa": float(esp), "centro": [float(p[0]), float(p[1])], "tangente": [float(t[0]), float(t[1])],
                     "normal_fora": [float(n_[0]), float(n_[1])]}
-    mats_ = ["pedra", "coroamento", "cantaria", "trilho", "madeira_" + pid if "folhas" in d_ else "ferro", "ferro"]
+    mats_ = ["pedra", "coroamento", "cantaria", "trilho", "madeira_" + pid if "folhas" in d_ else "ferro", "ferro", "fiada_arco"]
     m.objeto(pid.title(), pid, mats_, GRUPOS["Portas"])  # um objeto por porta (placa e clique)
 
 print("passadiço da Porta do Sol…")
@@ -1659,6 +1678,95 @@ m.prisma([MARCO + 0.38 * np.array([math.cos(a), math.sin(a)]) for a in np.linspa
          z0_m + h_m - 0.12, z0_m + h_m, 0)
 m.objeto("Marco_Geodesico", "marco_geodesico", ["cal"], GRUPOS["Vestigios"], uv=None)
 MEDIDAS["marco_geodesico"] = {"chao": z0_m + ZREF, "topo": z1_m + ZREF, "altura": h_m}
+
+print("penedo do muro entre recintos e muros de pedra seca…")
+# Volta 2 (revisão 1, item 6, L07; foto 30 com a câmara da V04): à esquerda da porta, ao pé da face S do muro entre
+# recintos, um penedo arredondado de c. 3 × 2 m com o muro a assentar nele. A revisão punha-o em x −17 a −12, mas a V04
+# só vê o muro de x −9,5 a +9,2: o penedo da foto, projetado no plano da face S (y = 20,65), vai de x −8,6 a −5,6, com
+# o topo a 1030,6 (a revisão dava 1030,5). Bolo de granito com ruído, enterrado 0,4 m, a entrar 0,15 m no muro;
+# a mesma rocha e a mesma cor dos Afloramentos (M02).
+_pc, _pr = np.array([-7.1, 19.7]), np.array([1.55, 1.1, 1.0])
+_pz = 30.6 + 1000.0 - ZREF - _pr[2]
+_nu, _nv = 28, 14
+_th = np.linspace(0, 2 * np.pi, _nu, endpoint=False)
+_ph = np.linspace(0.08, np.pi - 0.08, _nv)
+_T, _P = np.meshgrid(_th, _ph)
+_d = np.stack([np.cos(_T) * np.sin(_P), np.sin(_T) * np.sin(_P), np.cos(_P)], -1).reshape(-1, 3)
+_d = np.vstack([[0, 0, 1], _d, [0, 0, -1]])
+_q = _d * _pr
+_rr = 1 + 0.16 * (fbm(_q[:, 0] * 1.3 + 0.7 * _q[:, 2], _q[:, 1] * 1.3 - 0.5 * _q[:, 2], 1.2, 71) - 0.5) \
+    + 0.06 * (fbm(_q[:, 0] * 2.0 - _q[:, 2], _q[:, 1] * 2.0 + _q[:, 2], 0.5, 72) - 0.5)
+_q = _q * _rr[:, None]
+_q[:, 2] = np.where(_q[:, 2] < 0, _q[:, 2] * 1.25, _q[:, 2])  # o lado de baixo enterra-se mais
+_Vp = _q + np.array([_pc[0], _pc[1], _pz])
+_Fp = []
+for _j in range(_nv - 1):
+    for _i in range(_nu):
+        _a, _b = 1 + _j * _nu + _i, 1 + _j * _nu + (_i + 1) % _nu
+        _Fp.append([_a, _a + _nu, _b + _nu, _b])
+for _i in range(_nu):
+    _Fp.append([0, 1 + (_i + 1) % _nu, 1 + _i])
+    _b0 = 1 + (_nv - 1) * _nu
+    _Fp.append([len(_Vp) - 1, _b0 + _i, _b0 + (_i + 1) % _nu])
+_xr, _yr, _zr = _Vp[:, 0], _Vp[:, 1], _Vp[:, 2]
+_v = (0.85 + 0.26 * fbm(_xr + 0.6 * _zr, _yr - 0.5 * _zr, 9.0, 5)) * (0.94 + 0.12 * fbm(_xr - 0.4 * _zr, _yr + 0.7 * _zr, 4.0, 6))
+_cv = (np.array([0.47, 0.475, 0.485]) * _v[:, None]).clip(0, 1) ** 2.2
+_me = bpy.data.meshes.new("penedo_recintos")
+_me.from_pydata(_Vp.tolist(), [], _Fp)
+_me.update()
+_bm = bmesh.new()
+_bm.from_mesh(_me)
+bmesh.ops.recalc_face_normals(_bm, faces=_bm.faces)
+_bm.to_mesh(_me)
+_bm.free()
+_ca = _me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+_ca.data.foreach_set("color", np.hstack([_cv, np.ones((len(_Vp), 1))]).astype(np.float32).ravel())
+_me.color_attributes.active_color = _ca
+_me.shade_smooth()
+_ob = novo_objeto("Penedo_Recintos", _me, "afloramentos", mat="rocha_aflora", pai=GRUPOS["Afloramentos"])
+uv_mundo(_ob, 8.0, caixa=True)
+MEDIDAS["penedo_recintos"] = {"centro": [float(_pc[0]), float(_pc[1])], "topo": round(float(_Vp[:, 2].max() + ZREF), 2),
+                              "chao": round(float(cota_t(*_pc) + ZREF), 2)}
+
+# Volta 2 (revisão 1, item 9, L08; foto 30 com a câmara da V04): dois troços de muro baixo de pedra seca no recinto
+# sul, um de cada lado do trilho, traçados por raios da câmara da V04 pelos píxeis do pé de cada muro até ao chão da
+# maqueta (à direita do trilho, de x −1,2 a +6,5, c. 7 a 8 m a S da porta; à esquerda, de x −6,5 a −3,6). Na foto são
+# pedras soltas em duas fiadas tortas, com c. 0,5 m de altura (a revisão dá 0,6–1 m, mas na V04 a maqueta põe o
+# muro mais perto da câmara do que a foto, por o chão ali estar mais alto, e a 0,7 m lia-se como fila de caixotes) e
+# 0,45–0,55 m de largura, com falhas na fiada de cima. Cada pedra é um prisma de planta torta com a cara de cima
+# inclinada (cotas por canto), nunca um cubo.
+MUROS_SECOS = [[(-1.16, 10.87), (0.36, 12.06), (2.64, 15.06), (4.5, 15.65), (6.49, 16.82)],
+               [(-6.5, 9.85), (-5.51, 9.73), (-4.57, 9.59), (-3.6, 10.51)]]
+_r = np.random.default_rng(808)  # sorteio próprio, para não mudar o das árvores
+m = Malha()
+_n_ps = 0
+for _lin in MUROS_SECOS:
+    _lin = np.array(_lin)
+    for _k in range(len(_lin) - 1):
+        _p0, _p1 = _lin[_k], _lin[_k + 1]
+        _L = float(np.linalg.norm(_p1 - _p0))
+        _u = (_p1 - _p0) / _L
+        for _fi, (_h0, _h1, _lg) in enumerate(((0.0, 0.27, (0.45, 0.55)), (0.25, 0.50, (0.32, 0.45)))):
+            _s = _r.uniform(0, 0.12)
+            while _s < _L - 0.1:
+                _c = min(_r.uniform(0.22, 0.45), _L - _s)
+                if _fi == 1 and _r.random() < 0.2:  # falhas na fiada de cima
+                    _s += _c + 0.04
+                    continue
+                _cen = _p0 + _u * (_s + _c / 2) + np.array([-_u[1], _u[0]]) * _r.normal(0, 0.04)
+                _rot = _r.normal(0, 0.15)
+                _ur = np.array([_u[0] * math.cos(_rot) - _u[1] * math.sin(_rot), _u[0] * math.sin(_rot) + _u[1] * math.cos(_rot)])
+                _wr = np.array([-_ur[1], _ur[0]])
+                _hl, _hp = _c * 0.48, _r.uniform(*_lg) / 2
+                _q = [_cen + _ur * a * _hl * _r.uniform(0.8, 1.05) + _wr * b * _hp * _r.uniform(0.8, 1.05)
+                      for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                _z = float(cota_t(*_cen))
+                _zt = _z + _h1 * _r.uniform(0.85, 1.1) + _r.normal(0, 0.035, 4)
+                m.prisma(_q, _z + _h0 - (0.12 if _fi == 0 else 0.0), _zt, 0)
+                _n_ps += 1
+                _s += _c + _r.uniform(0.0, 0.04)
+m.objeto("Muros_Secos", "cerca", ["pedra_seca"], GRUPOS["Vestigios"], uv=4.0)
+MEDIDAS["muros_secos"] = {"trocos": len(MUROS_SECOS), "pedras": _n_ps, "altura": [0.45, 0.55]}
 
 print("caminhos…")
 # Os trilhos de terra do OSM (acesso pela Porta do Sol, carreiros do recinto, escadaria da porta norte) são agora a
@@ -1865,8 +1973,8 @@ for r_, c_ in zip(rr, cc):
     raio_ = 0.45 + 0.35 * h + 0.25 * rng.random()
     z0_ = float(cota_t(x, y))
     z = max(chao_sob(x, y, raio_), z0_ - 0.6)  # assenta no lado de baixo da encosta, sem se enterrar
-    if folga_obra([(x, y, z + h * 0.3), (x, y, z + h * 0.7)]) < raio_ + 0.1:
-        continue  # moita encostada a um pano
+    if folga_obra([(x, y, z + h * 0.3), (x, y, z + h * 0.7)]) < raio_ + 2.0:
+        continue  # volta 2 (revisão 1, item 7, L10): nenhuma moita a menos de 2 m de um pano (antes 0,1 m)
     cor = np.array((0.33, 0.36, 0.21) if rng.random() < 0.7 else (0.48, 0.44, 0.27)) * (0.9 + 0.2 * rng.random())  # giesta e urze de fim de verão
     b_ = len(mv)
     jit = rng.normal(0, 0.08, ico0.shape)
@@ -1878,9 +1986,17 @@ for r_, c_ in zip(rr, cc):
         continue  # ponto de controlo, item 9: à frente do muro entre recintos (V04) só há uma arvorezinha sem folhas
     if _rec_m.contains(shapely.Point(x, y)) and rng.random() < 0.5:
         continue  # L10: densidade baixa dentro do recinto (as aéreas de agosto mostram erva seca e poucas giestas)
-    pts = (ico0 + jit) * np.array([raio_, raio_, h / 2]) + np.array([x, y, z + h / 2 - 0.1])
+    # volta 2 (revisão 1, item 7, L10): o icosaedro de 12 vértices lia-se como moita hexagonal; agora icosfera de 162
+    # vértices deformada por ruído (lombas de 0,3–0,6 m, ±22 % do raio), mais baixa por baixo e assente no chão:
+    # mato baixo e irregular
+    # (o jit sorteia-se na mesma, para não mudar o sorteio das outras)
+    _dr = 1 + 0.44 * (fbm(ico2[:, 0] * raio_ + x * 1.7, ico2[:, 1] * raio_ + y * 1.7 + ico2[:, 2], 0.45, 61) - 0.5)
+    _ic = ico2 * _dr[:, None]
+    _ic[:, 2] = np.where(_ic[:, 2] < 0, _ic[:, 2] * 0.8, _ic[:, 2])  # mais baixa por baixo, sem fundo chato
+    _ic[:, 2] -= _ic[:, 2].min() + 1.0  # o fundo fica onde estava o do icosaedro (técnico: nada a flutuar nem enterrado)
+    pts = _ic * np.array([raio_, raio_, h / 2]) + np.array([x, y, z + h / 2 - 0.1])
     mv.extend(map(tuple, pts))
-    mf.extend([[b_ + i for i in fa] for fa in ico0f])
+    mf.extend([[b_ + i for i in fa] for fa in ico2f])
     luz = 0.65 + 0.45 * np.clip((pts[:, 2] - z) / max(h, 0.1), 0, 1)
     mc.extend(map(tuple, np.clip(cor[None, :] * luz[:, None], 0, 1)))
     n_mato += 1

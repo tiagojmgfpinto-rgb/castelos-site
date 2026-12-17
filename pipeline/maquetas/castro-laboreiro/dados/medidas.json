@@ -139,16 +139,16 @@
  "solo_orto": null,
  "chao": {
   "terra": {
-   "area_m2": 686.4,
-   "triangulos": 6891
+   "area_m2": 685.8,
+   "triangulos": 6970
   },
   "relva": {
-   "area_m2": 1042.7,
-   "triangulos": 9899
+   "area_m2": 1043.1,
+   "triangulos": 9892
   },
   "erva": {
-   "area_m2": 7875.4,
-   "triangulos": 41339
+   "area_m2": 7881.0,
+   "triangulos": 41510
   },
   "mato": {
    "area_m2": 14021.9,
@@ -156,7 +156,7 @@
   }
  },
  "pedras_de_bordo": {
-  "pecas": 329,
+  "pecas": 402,
   "altura": [
    0.1,
    0.2
@@ -270,6 +270,22 @@
   "topo": 1037.5,
   "altura": 2.0
  },
+ "penedo_recintos": {
+  "centro": [
+   -7.1,
+   19.7
+  ],
+  "topo": 1030.6,
+  "chao": 1029.2
+ },
+ "muros_secos": {
+  "trocos": 2,
+  "pedras": 69,
+  "altura": [
+   0.5,
+   0.6
+  ]
+ },
  "corrimao_norte": {
   "comprimento": 28.4,
   "desvio_do_pe_da_escada": 0.2
@@ -278,7 +294,7 @@
   "arvores": 272,
   "sobreiros": 56,
   "castanheiros": 216,
-  "moitas": 751,
+  "moitas": 716,
   "encolhidas": 0,
   "retiradas": 0,
   "recinto": 0,
