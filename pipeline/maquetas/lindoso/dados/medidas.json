@@ -105,7 +105,7 @@
    "topo": 466.3
   }
  ],
- "cordao_m": 236.7,
+ "cordao_m": 196.8,
  "guardas_adarve": {
   "comprimento_m": 106.7,
   "troços": 20
@@ -168,6 +168,10 @@
    "fosso_fundo": 460.38
   }
  },
+ "pedras_patio": {
+  "afloramentos": 2,
+  "lajes": 10
+ },
  "postigo": {
   "centro": [
    -8.26,
@@ -216,6 +220,23 @@
    38.03,
    -0.91,
    463.31
+  ]
+ ],
+ "canhoes": [
+  [
+   -13.74,
+   -44.13,
+   466.3
+  ],
+  [
+   27.0,
+   -38.6,
+   466.57
+  ],
+  [
+   34.01,
+   -1.9,
+   462.51
   ]
  ],
  "museu": {
@@ -942,19 +963,19 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 32019,
-   "encosta_40": 4162,
-   "area_encosta_m2": 2088.0
+   "faces": 31648,
+   "encosta_40": 4146,
+   "area_encosta_m2": 2085.7
   },
   "mato": {
-   "faces": 11820,
-   "encosta_40": 2623,
-   "area_encosta_m2": 1145.0
+   "faces": 11835,
+   "encosta_40": 2637,
+   "area_encosta_m2": 1145.8
   },
   "cor_encosta": [
-   0.414,
-   0.447,
-   0.204
+   0.397,
+   0.462,
+   0.199
   ],
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) passada a junho (textura_junho)"
  },
@@ -964,11 +985,11 @@
  "chao": {
   "asfalto": {
    "area_m2": 911.1,
-   "triangulos": 730
+   "triangulos": 726
   },
   "betao": {
-   "area_m2": 1284.9,
-   "triangulos": 1160
+   "area_m2": 1284.8,
+   "triangulos": 1161
   },
   "calcada": {
    "area_m2": 2221.2,
@@ -979,28 +1000,28 @@
    "triangulos": 56
   },
   "saibro": {
-   "area_m2": 866.3,
-   "triangulos": 1688
+   "area_m2": 608.7,
+   "triangulos": 1193
   },
   "terra": {
-   "area_m2": 50.3,
-   "triangulos": 275
+   "area_m2": 57.2,
+   "triangulos": 301
   },
   "rocha": {
-   "area_m2": 378.6,
-   "triangulos": 3512
+   "area_m2": 325.3,
+   "triangulos": 2938
   },
   "relva": {
-   "area_m2": 3073.6,
-   "triangulos": 7326
+   "area_m2": 3120.2,
+   "triangulos": 6953
   },
   "erva": {
-   "area_m2": 25648.9,
-   "triangulos": 32019
+   "area_m2": 25905.5,
+   "triangulos": 31648
   },
   "mato": {
-   "area_m2": 4882.4,
-   "triangulos": 11820
+   "area_m2": 4883.1,
+   "triangulos": 11835
   }
  },
  "terreno": {
@@ -1012,7 +1033,7 @@
    ],
    "raio": 112.0
   },
-  "triangulos": 59972
+  "triangulos": 58197
  },
  "casas": {
   "total": 65,

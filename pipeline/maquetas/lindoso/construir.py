@@ -362,8 +362,8 @@ material("cantaria_torre", (1, 1, 1), 0.9, imagem("cantaria_torre", TEX), normal
          forca=0.8, escala=0.5, vcor=True)
 # cerca medieval: mais quente e um pouco mais clara que a torre (M02 #b6aa98, fotos 180 e 189 ao sol da tarde)
 TEX, ALT = textura_silhares(n=1536, metros=6.0, fiada=(0.40, 0.70), comp=(0.6, 1.4), cor=(0.77, 0.73, 0.65), desvio=0.12,
-                            paleta=PAL_LINDOSO, junta_m=0.008, junta_cor=(0.36, 0.35, 0.33), liquen=0.15,
-                            escorrencias=0.35, irregular=0.02, semente=92)
+                            paleta=PAL_LINDOSO, junta_m=0.008, junta_cor=(0.32, 0.34, 0.27), liquen=0.15,
+                            escorrencias=0.35, irregular=0.02, semente=92)   # volta 2 (L11): musgo nas juntas
 material("ferro_guarda", (0.62, 0.64, 0.64), 0.45)  # guardas galvanizadas do adarve (#9fa3a4)
 material("muro_medieval", (1, 1, 1), 0.92, imagem("muro_medieval", TEX), normal=imagem("muro_medieval_n", normais(ALT, 4.0)),
          forca=0.9, escala=0.5, vcor=True)
@@ -454,8 +454,16 @@ def patine_muro(co):
     x, y, z = co[:, 0], co[:, 1], co[:, 2]
     g = fbm(x + 500, y + 500 + z * 0.7, 7.0, 31)
     v = 0.86 + 0.26 * g
-    pe = np.clip(1 - (z - cota(x, y)) / 1.4, 0, 1) * 0.14
+    h = z - cota(x, y)
+    pe = np.clip(1 - h / 1.4, 0, 1) * 0.14
     c = np.stack([v, v * (1.0 + 0.02 * (g - 0.5)), v * 0.99], 1)
+    # volta 2 (lista 9, L11): líquen amarelo-esverdeado e musgo no soco (até c. 1,5 m) e em manchas soltas no pano
+    # (fotos 079, 082, 180): tira azul e um pouco de vermelho, sem escurecer
+    lq = fbm(x * 1.7 + 900, y * 1.7 + z * 1.3, 2.5, 57)
+    soco = np.clip(1 - h / 1.5, 0, 1) * np.clip((lq - 0.30) / 0.25, 0, 1)
+    manchas = np.clip((lq - 0.66) / 0.12, 0, 1) * 0.6
+    w = np.clip(np.maximum(soco, manchas), 0, 1)[:, None]
+    c = c * (1 - w * np.array([0.07, 0.02, 0.20]))
     return np.clip(c * (1 - pe)[:, None], 0, 1)
 
 
@@ -631,12 +639,18 @@ def bandeira():
     mostram a bandeira)."""
     m = Malha(["ferro", "bandeira_verde", "bandeira_vermelha"])
     p = W(-1.9, A - 0.4)
-    m.cilindro(p, 0.04, Z_ADARVE_T, 479.0, 0, k=8)
     d = unit(W(-1, 0))
     h0, h1 = 477.9, 478.9
     L = 1.5
+    # volta 2 (técnico): o mastro em três troços partidos a h0 e h1 e a tralha da bandeira presa a um vértice do
+    # mastro, para o pano ser a mesma peça que o mastro (antes o técnico dava-o, ao acaso da amostragem, a flutuar)
+    for z0_, z1_, tp_ in ((Z_ADARVE_T, h0, False), (h0, h1, False), (h1, 479.0, True)):
+        m.cilindro(p, 0.04, z0_, z1_, 0, k=8, topo=tp_)
+    ang_ = np.linspace(0, 2 * math.pi, 8, endpoint=False)
+    k_ = int(np.argmax(np.cos(ang_) * d[0] + np.sin(ang_) * d[1]))
+    p0_ = np.array([p[0] + 0.04 * math.cos(ang_[k_]), p[1] + 0.04 * math.sin(ang_[k_])])
     for (a, b, mt) in ((0.0, 0.4, 1), (0.4, 1.0, 2)):
-        pa, pb = p + d * L * a, p + d * L * b
+        pa, pb = p0_ + d * L * a, p0_ + d * L * b
         m.face([(*pa, h0), (*pb, h0), (*pb, h1), (*pa, h1)], mt)
         m.face([(*pa, h1), (*pb, h1), (*pb, h0), (*pa, h0)], mt)
     m.objeto("bandeira", "torre", GRUPOS["Torre"], uv=None, recalc=False)
@@ -1390,6 +1404,55 @@ def guaritas():
         out.append([round(float(c[0]), 2), round(float(c[1]), 2), round(z0, 2)])
     m.objeto("guaritas", "guaritas", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
     MEDIDAS["guaritas"] = out
+
+
+def canhoes():
+    """Três canhões de ferro em reparos de madeira nos terraplenos dos baluartes SO, SE e NE (L06, fotos 042, 043,
+    085; volta 2, lista 9), c. 3 m para dentro das guaritas e apontados para fora. A cota sai do topo já construído
+    (raio de cima para baixo nos muros)."""
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    from mathutils import Vector
+    m = Malha(["ferro", "madeira"])
+    out = []
+
+    def tambor(p0, p1, r, mat, k):
+        """Cilindro fechado de p0 a p1 (rodas e cano)."""
+        p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+        ax = unit(p1 - p0)
+        a1 = unit(np.cross(ax, [0, 0, 1] if abs(ax[2]) < 0.9 else [1, 0, 0]))
+        a2 = np.cross(ax, a1)
+        ang = np.linspace(0, 2 * math.pi, k, endpoint=False)
+        c0 = [tuple(p0 + r * (math.cos(t) * a1 + math.sin(t) * a2)) for t in ang]
+        c1 = [tuple(p1 + r * (math.cos(t) * a1 + math.sin(t) * a2)) for t in ang]
+        for i in range(k):
+            j = (i + 1) % k
+            m.face([c0[i], c0[j], c1[j], c1[i]], mat)
+        m.face(c0[::-1], mat)
+        m.face(c1, mat)
+    for c, dfo in (((-14.6, -47.0), (-0.3, -1.0)), ((28.8, -41.0), (0.6, -0.8)), ((37.0, -1.6), (1.0, 0.1))):
+        d = unit(dfo)
+        n = np.array([-d[1], d[0]])
+        p = np.array(c) - d * 3.0
+        zs = []
+        for q in (p, p + d * 0.7, p - d * 0.7, p + n * 0.45, p - n * 0.45):
+            hit, loc, *_ = bpy.context.scene.ray_cast(dg, Vector((float(q[0]), float(q[1]), 500.0)), Vector((0, 0, -1)))
+            zs.append(loc.z if hit else float(cota(*q)))
+        z0 = max(zs)
+        # reparo: caixa de 1,3 x 0,5 m, 0,4 m de alto; rodas de 0,28 m no eixo da frente e de trás
+        caixa = [tuple(p + d * a_ + n * b_) for a_, b_ in ((-0.65, -0.25), (0.65, -0.25), (0.65, 0.25), (-0.65, 0.25))]
+        if not shapely.Polygon(caixa).exterior.is_ccw:
+            caixa = caixa[::-1]
+        m.prisma(caixa, z0, z0 + 0.4, 1, fundo=True)
+        for a_ in (-0.4, 0.4):
+            for s_ in (-1, 1):
+                w0 = p + d * a_ + n * s_ * 0.25
+                tambor((*w0, z0 + 0.28), (*(w0 + n * s_ * 0.08), z0 + 0.28), 0.28, 1, 12)
+        # cano de ferro, um pouco levantado, a sair 0,9 m para a frente do reparo
+        tambor((*(p - d * 0.6), z0 + 0.5), (*(p + d * 1.55), z0 + 0.58), 0.13, 0, 10)
+        out.append([round(float(p[0]), 2), round(float(p[1]), 2), round(z0, 2)])
+    m.objeto("canhoes", "baluartes", GRUPOS["Muralhas"], uv=None)
+    MEDIDAS["canhoes"] = out
 
 
 # ---------------------------------------------------------------- museu (no pátio)
@@ -2161,6 +2224,7 @@ pedras_patio()
 PG_O, PG_Z = postigo()
 porta_cerca_sul()
 guaritas()
+canhoes()
 print("museu…")
 museu()
 print("espigueiros…")
