@@ -210,7 +210,55 @@
    0.99
   ]
  },
+ "texturas_polyhaven": {
+  "madeira_igreja": "dark_wooden_planks",
+  "madeira_verde": "dark_wooden_planks",
+  "tabuado": "dark_wooden_planks",
+  "cumeeira_torre": "clay_roof_tiles",
+  "cumeeira_igreja": "clay_roof_tiles",
+  "chao_calcada": "square_cobblestone",
+  "chao_terra": "park_dirt"
+ },
  "texturas_foto": {
+  "clay_roof_tiles": {
+   "titulo": "Clay Roof Tiles",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/clay_roof_tiles",
+   "metros": [
+    4.0,
+    4.0
+   ],
+   "uso": "telha de barro (telhados de casas e anexos)"
+  },
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
+  },
+  "park_dirt": {
+   "titulo": "Park Dirt",
+   "autores": [
+    "Christopher Melani"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/park_dirt",
+   "metros": [
+    3.0,
+    3.0
+   ],
+   "uso": "terra batida de parque (recintos sem calçada)"
+  },
   "rock_01": {
    "titulo": "Rock 01",
    "autores": [
@@ -236,6 +284,19 @@
     4.0
    ],
    "uso": "telha de canudo velha (telhados dos monumentos)"
+  },
+  "square_cobblestone": {
+   "titulo": "Square Cobblestone",
+   "autores": [
+    "Sơn Nguyễn"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/square_cobblestone",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
   }
  }
 }

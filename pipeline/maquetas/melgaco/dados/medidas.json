@@ -437,7 +437,41 @@
    -1.0
   ]
  },
+ "texturas_polyhaven": {
+  "madeira": "dark_wooden_planks",
+  "madeira_postigo": "dark_wooden_planks",
+  "telha_cumeeira": "clay_roof_tiles",
+  "chao_calcada": "square_cobblestone",
+  "calcada": "square_cobblestone",
+  "lancil": "rock_01"
+ },
  "texturas_foto": {
+  "clay_roof_tiles": {
+   "titulo": "Clay Roof Tiles",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/clay_roof_tiles",
+   "metros": [
+    4.0,
+    4.0
+   ],
+   "uso": "telha de barro (telhados de casas e anexos)"
+  },
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
+  },
   "rock_01": {
    "titulo": "Rock 01",
    "autores": [
@@ -450,6 +484,19 @@
     1.5
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
+  },
+  "square_cobblestone": {
+   "titulo": "Square Cobblestone",
+   "autores": [
+    "Sơn Nguyễn"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/square_cobblestone",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
   }
  }
 }

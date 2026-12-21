@@ -112,7 +112,40 @@
    -0.89
   ]
  },
+ "texturas_polyhaven": {
+  "madeira": "dark_wooden_planks",
+  "madeira_azul": "dark_wooden_planks",
+  "ferro_ferrugem": "rusty_metal_02",
+  "telha": "clay_roof_tiles",
+  "lapa_reboco": "worn_plaster_wall"
+ },
  "texturas_foto": {
+  "clay_roof_tiles": {
+   "titulo": "Clay Roof Tiles",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/clay_roof_tiles",
+   "metros": [
+    4.0,
+    4.0
+   ],
+   "uso": "telha de barro (telhados de casas e anexos)"
+  },
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
+  },
   "rock_01": {
    "titulo": "Rock 01",
    "autores": [
@@ -125,6 +158,32 @@
     1.5
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
+  },
+  "rusty_metal_02": {
+   "titulo": "Rusty Metal 02",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rusty_metal_02",
+   "metros": [
+    1.0,
+    1.0
+   ],
+   "uso": "ferro enferrujado (grades, ferragens, canhões)"
+  },
+  "worn_plaster_wall": {
+   "titulo": "Worn Plaster Wall",
+   "autores": [
+    "Dimitrios Savva"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/worn_plaster_wall",
+   "metros": [
+    1.8,
+    1.8
+   ],
+   "uso": "reboco velho manchado (fachadas antigas)"
   }
  }
 }

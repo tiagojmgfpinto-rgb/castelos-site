@@ -2427,6 +2427,8 @@ MEDIDAS["olhar"] = {
     "museu": _olhar(0.3, 1, 0.6),
     "espigueiros": _olhar(0.2, -1, 0.45),
 }
+from kit import polyhaven  # noqa: E402
+MEDIDAS["texturas_polyhaven"] = polyhaven.aplicar()  # madeira, ferro, telha, reboco e chão com fotos (21 dez. 2026)
 MEDIDAS["texturas_foto"] = fontes_fotos()  # créditos das fotos de pedra
 (AQUI / "dados" / "medidas.json").write_text(json.dumps(MEDIDAS, ensure_ascii=False, indent=1))
 print(json.dumps({k: v for k, v in MEDIDAS.items() if k not in ("ancoras", "olhar", "espigueiros")}, ensure_ascii=False))

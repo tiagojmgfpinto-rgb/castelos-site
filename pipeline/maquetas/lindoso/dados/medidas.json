@@ -1044,7 +1044,31 @@
    0.98
   ]
  },
+ "texturas_polyhaven": {
+  "madeira": "dark_wooden_planks",
+  "madeira_porta": "dark_wooden_planks",
+  "madeira_verde": "dark_wooden_planks",
+  "folha_traicao": "dark_wooden_planks",
+  "reboco": "worn_plaster_wall",
+  "chao_calcada": "square_cobblestone",
+  "calcada": "square_cobblestone",
+  "chao_terra": "park_dirt",
+  "lancil": "rock_01"
+ },
  "texturas_foto": {
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
+  },
   "old_stone_wall": {
    "titulo": "Old Stone Wall",
    "autores": [
@@ -1058,6 +1082,19 @@
    ],
    "uso": "alvenaria de pedra irregular (muralhas, cercas, muros)"
   },
+  "park_dirt": {
+   "titulo": "Park Dirt",
+   "autores": [
+    "Christopher Melani"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/park_dirt",
+   "metros": [
+    3.0,
+    3.0
+   ],
+   "uso": "terra batida de parque (recintos sem calçada)"
+  },
   "rock_01": {
    "titulo": "Rock 01",
    "autores": [
@@ -1070,6 +1107,32 @@
     1.5
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
+  },
+  "square_cobblestone": {
+   "titulo": "Square Cobblestone",
+   "autores": [
+    "Sơn Nguyễn"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/square_cobblestone",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
+  },
+  "worn_plaster_wall": {
+   "titulo": "Worn Plaster Wall",
+   "autores": [
+    "Dimitrios Savva"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/worn_plaster_wall",
+   "metros": [
+    1.8,
+    1.8
+   ],
+   "uso": "reboco velho manchado (fachadas antigas)"
   }
  }
 }

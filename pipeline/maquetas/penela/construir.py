@@ -2976,6 +2976,8 @@ MEDIDAS["sujidade_faces"] = _n_suj
 
 (AQUI / "saida").mkdir(exist_ok=True)
 np.savez(AQUI / "saida" / "perfis.npz", **PERFIS)
+from kit import polyhaven  # noqa: E402
+MEDIDAS["texturas_polyhaven"] = polyhaven.aplicar()  # madeira, ferro, telha, reboco e chão com fotos (21 dez. 2026)
 MEDIDAS["texturas_foto"] = fontes_fotos()  # créditos da foto de pedra
 (AQUI / "dados" / "medidas.json").write_text(json.dumps(_arred(MEDIDAS), ensure_ascii=False, indent=1))
 print(json.dumps(_arred(MEDIDAS), ensure_ascii=False))
