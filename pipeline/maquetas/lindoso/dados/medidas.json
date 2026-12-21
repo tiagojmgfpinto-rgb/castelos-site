@@ -149,13 +149,13 @@
   },
   "cerca_medieval": {
    "pecas": 2,
-   "triangulos": 8288,
+   "triangulos": 8218,
    "arestas_abertas": 0,
-   "arestas_com_mais_de_2_faces": 12
+   "arestas_com_mais_de_2_faces": 0
   },
   "muralha_abaluartada": {
    "pecas": 6,
-   "triangulos": 18632,
+   "triangulos": 18626,
    "arestas_abertas": 0,
    "arestas_com_mais_de_2_faces": 0
   }
@@ -1062,65 +1062,65 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 31642,
-   "encosta_40": 1398,
-   "area_encosta_m2": 626.3
+   "faces": 33026,
+   "encosta_40": 1392,
+   "area_encosta_m2": 626.2
   },
   "mato": {
-   "faces": 11862,
-   "encosta_40": 971,
-   "area_encosta_m2": 404.4
+   "faces": 11829,
+   "encosta_40": 968,
+   "area_encosta_m2": 403.7
   },
   "cor_encosta": [
-   0.523,
-   0.503,
-   0.3
+   0.508,
+   0.482,
+   0.298
   ],
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) passada a classes nítidas de junho (texturas_lindoso.solo_classes)"
  },
- "lancis_m": 35.3,
+ "lancis_m": 35.9,
  "marcas_eixo": 0,
  "passadeiras": 0,
  "chao": {
   "asfalto": {
-   "area_m2": 911.2,
-   "triangulos": 726
+   "area_m2": 911.4,
+   "triangulos": 735
   },
   "betao": {
    "area_m2": 1284.9,
-   "triangulos": 1158
+   "triangulos": 1164
   },
   "calcada": {
    "area_m2": 2221.2,
-   "triangulos": 1386
+   "triangulos": 1405
   },
   "lajeado": {
    "area_m2": 88.8,
-   "triangulos": 49
+   "triangulos": 62
   },
   "saibro": {
-   "area_m2": 608.7,
-   "triangulos": 1203
+   "area_m2": 592.6,
+   "triangulos": 2333
   },
   "terra": {
-   "area_m2": 77.2,
-   "triangulos": 693
+   "area_m2": 69.9,
+   "triangulos": 652
   },
   "rocha": {
-   "area_m2": 325.1,
-   "triangulos": 2917
+   "area_m2": 328.0,
+   "triangulos": 3076
   },
   "relva": {
-   "area_m2": 3100.0,
-   "triangulos": 7337
+   "area_m2": 3107.4,
+   "triangulos": 7333
   },
   "erva": {
-   "area_m2": 25905.3,
-   "triangulos": 31642
+   "area_m2": 25918.2,
+   "triangulos": 33026
   },
   "mato": {
-   "area_m2": 4883.6,
-   "triangulos": 11862
+   "area_m2": 4883.8,
+   "triangulos": 11829
   }
  },
  "terreno": {
@@ -1132,18 +1132,12 @@
    ],
    "raio": 112.0
   },
-  "triangulos": 58973
+  "triangulos": 61615
  },
  "penedos": {
   "das_fotografias": 9,
-  "nas_manchas_de_rocha": 14,
-  "triangulos": 12160
- },
- "tufos": {
-  "erva": 184,
-  "feto": 261,
-  "mato": 76,
-  "seca": 274
+  "nas_manchas_de_rocha": 13,
+  "triangulos": 11840
  },
  "canhoes": {
   "soleiras": [
@@ -1166,9 +1160,16 @@
   "cano_m": 2.4,
   "canhoeiras": 6
  },
+ "tufos": {
+  "erva": 170,
+  "feto": 224,
+  "mato": 72,
+  "seca": 273,
+  "topos": 221
+ },
  "hera": {
   "cartoes_porta_norte": 1903,
-  "cartoes_muralha_sul": 978
+  "cartoes_muralha_sul": 1405
  },
  "casas": {
   "total": 65,
@@ -1179,7 +1180,7 @@
   "retiradas": 4,
   "encolhidas": 15,
   "triangulos": 32754,
-  "ramos_em_cartao": 2987,
+  "ramos_em_cartao": 2967,
   "especies": {
    "carvalhos_e_pinheiros": 39,
    "castanheiros": 19

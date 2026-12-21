@@ -457,4 +457,19 @@ def fundir(V, F, casas=3):
     _, prim, inv = np.unique(np.round(V, casas), axis=0, return_index=True, return_inverse=True)
     f = inv.reshape(-1)[F]
     f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
+    # barbatanas: dois triângulos com os mesmos três vértices (lascas com menos de 1 mm de espessura) saem os dois
+    _, ip, n = np.unique(np.sort(f, 1), axis=0, return_inverse=True, return_counts=True)
+    f = f[n[ip.reshape(-1)] == 1]
     return np.round(V[prim], casas), f                      # coordenadas arredondadas: quem fundir outra vez dá o mesmo
+
+
+def sem_vazios(V, F):
+    """Tira as cascas viradas para dentro (vazios fechados que a união deixa no meio do muro) e as lascas sem volume."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    E = np.vstack([F[:, [0, 1]], F[:, [1, 2]]])
+    _, c = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(len(V), len(V))), directed=False)
+    cf = c[F[:, 0]]
+    T = V[F] - V.mean(0)
+    vol = np.bincount(cf, weights=np.einsum("ij,ij->i", T[:, 0], np.cross(T[:, 1], T[:, 2])) / 6, minlength=c.max() + 1)
+    return F[vol[cf] > 1e-4]

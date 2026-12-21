@@ -289,6 +289,11 @@ def textura_tabuas(n=512, metros=2.0, semente=21):
     return np.clip(tex, 0, 1), (~fresta).astype(float) * (0.8 + 0.2 * veio)
 
 
+def reduzir(t, n):
+    """Imagem 0–1 reamostrada para n × n (os topos veem-se menos do que os panos: metade dos bytes)."""
+    return np.asarray(Image.fromarray((np.clip(t, 0, 1) * 255).astype(np.uint8)).resize((n, n), Image.LANCZOS), float) / 255
+
+
 def textura_erva(n=512, metros=8.0, semente=17):
     """Erva do monte dos espigueiros: verde vivo com manchas mais amareladas (Street View e fotografias de drone)."""
     m_px = n / metros
@@ -358,9 +363,9 @@ NRM_ALV = imagem("alvenaria_n", normais(ALT, 6.0))
 material("alvenaria", (1, 1, 1), 0.95, imagem("alvenaria", TEX), normal=NRM_ALV, forca=1.0, escala=0.4, vcor=True)
 # topos (volta 4, P1-2; fotos 084, 096, 079): as mesmas pedras e a mesma cor do pano, com terra e mato rasteiro
 T2, A2 = tl.topo(TEX, ALT, 7.5, 331, f_terra=0.30, f_erva=0.24, erva=(0.44, 0.43, 0.27))
-material("topo_baluarte", (1, 1, 1), 0.95, imagem("topo_baluarte", T2), normal=NRM_ALV, forca=1.0, escala=0.4, vcor=True)
+material("topo_baluarte", (1, 1, 1), 0.95, imagem("topo_baluarte", reduzir(T2, 1024)), normal=NRM_ALV, forca=1.0, escala=0.4, vcor=True)
 T2, A2 = tl.topo(TEX_MED, ALT_MED, 6.0, 341, terra=(0.58, 0.53, 0.43), f_terra=0.34, f_erva=0.16, erva=(0.44, 0.43, 0.27))
-material("muro_topo", (1, 1, 1), 0.95, imagem("muro_topo", T2), normal=NRM_MED, forca=1.0, escala=0.5, vcor=True)
+material("muro_topo", (1, 1, 1), 0.95, imagem("muro_topo", reduzir(T2, 1024)), normal=NRM_MED, forca=1.0, escala=0.5, vcor=True)
 # espigueiros: granito mais claro e liso (cantaria fina dos esteios, das mesas e das empenas), muito liquenado
 # volta 1 do sistema (17 dez. 2026): mais claro e menos amarelo (M05 #a19a97, fotos 138 e 149; a vitrina dava #6c665c)
 # volta 4 (P1-5): mais escuro (#8a8478 a #968f84, dentro da tolerância da M05)
@@ -454,7 +459,7 @@ material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
 TEX, ALT = tl.estratos()
 material("base", (1, 1, 1), 0.95, imagem("base", TEX[::-1]), normal=imagem("base_n", normais(ALT[::-1], 3.0)), forca=0.8)
 TEX, ALT = tl.granito(n=512, metros=8.0, semente=77, cor=(0.45, 0.42, 0.37), branco=0.0, preto=0.10, amarelo=0.0)
-material("base_rocha", (1, 1, 1), 0.95, imagem("base_rocha", TEX), normal=imagem("base_rocha_n", normais(ALT, 5.0)), forca=0.8)
+material("base_rocha", (1, 1, 1), 0.95, imagem("base_rocha", TEX))
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)
 
 MEDIDAS = {}
@@ -998,6 +1003,7 @@ def objeto_solido(nome, elemento, pecas, mats, material_de, vcor):
     est = []
     for pc in pecas:
         V, F = mu.fundir(*mu.malha(pc["solido"]))
+        F = mu.sem_vazios(V, F)
         est.append(mu.estado(V, F, 3))
         c = V[F]
         nr = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
@@ -1167,7 +1173,9 @@ def muros():
         t = np.zeros(len(cen), bool)
         ix = np.nonzero(nr[:, 2] > 0.6)[0]
         if len(ix) and pc["miolos"]:
-            t[ix] = shapely.contains_xy(shapely.union_all(pc["miolos"]), cen[ix, 0], cen[ix, 1])
+            zona = shapely.union_all(pc["miolos"])
+            esc = [shapely.Polygon(e["planta"]).buffer(0.05) for e in pc["escadas"] if "planta" in e]
+            t[ix] = shapely.contains_xy(zona.difference(shapely.union_all(esc)) if esc else zona, cen[ix, 0], cen[ix, 1])
         return t
 
     def mat_med(pc, cen, nr):
@@ -1257,7 +1265,8 @@ def guardas_adarve():
             q = p_c - desce * Ls / 2 + desce * 0.27 * (k + 0.5)
             zt = topo_ - k * (topo_ - chao_) / n
             base = [q - desce * 0.135 - nr * 0.45, q + desce * 0.135 - nr * 0.45, q + desce * 0.135 + nr * 0.45, q - desce * 0.135 + nr * 0.45]
-            g.prisma(orientar_ccw(base), zt - 0.25, zt, 1)
+            zc_ = float(cota(*q))                             # os degraus de baixo assentam no chão
+            g.prisma(orientar_ccw(base), min(zt - 0.25, zc_ - 0.3) if zt - zc_ < 0.9 else zt - 0.25, zt, 1, fundo=True)
             pts_g.append((*(q + nr * 0.42), zt))
         guarda(g, pts_g[::3] + [pts_g[-1]], 0, alt=1.0, passo=1.2, r=0.022, travessas=(0.5,))
     g.objeto("guardas_adarve", "cerca", GRUPOS["Muralhas"], uv=2.0)
@@ -1579,15 +1588,33 @@ def hera():
             n1 += 1
     # muralha sul (foto 079, V09): o manto cai do topo do pano entre x 0 e 7; e a cerca junto ao cubelo (foto 079)
     n2 = 0
-    for (x0, x1, y, zt, queda, num) in ((2.5, 7.0, -42.0, 464.7, 1.3, 700), (7.0, 11.0, -42.0, 464.4, 0.7, 330)):
-        raios = [((r.uniform(x0, x1), y, zt + 0.1 - queda * r.random() ** 1.3), (0.0, 1.0, 0.0)) for _ in range(num)]
-        n2 += manto(raios, lado=(0.26, 0.42))
-        for _ in range(num // 3):
-            h = fo.raio((r.uniform(x0, x1), -36.4 + 0.9 * r.random(), 480.0), (0, 0, -1.0), 25.0, ("muralha",))
-            if h is not None and h[0][2] > zt - 0.9:
-                fo.cartao(h[0], h[1], r.uniform(0.26, 0.4), tom=r.uniform(0.8, 1.0), u=(*quadros[r.integers(4)], 0.5))
-                n2 += 1
-    fo.objeto("hera_porta_norte", "folhas_hera", GRUPOS["Vegetacao"])
+
+    def topo_pano(x):
+        """Cota do topo e y do pano sul em x: o primeiro raio horizontal que toca na muralha, de cima para baixo."""
+        for z in np.arange(467.0, 460.0, -0.1):
+            h = fo.raio((x, -46.0, z), (0, 1.0, 0), 14.0, ("muralha", "cordao", "cunhais"))
+            if h is not None:
+                return z, h[0][1]
+        return None
+    # (x0, x1, queda, cartões, espessura): a moita grossa por baixo do cubelo e o manto que segue para nascente
+    for (x0, x1, queda, num, vol) in ((8.0, 11.6, 2.0, 900, 0.45), (11.6, 16.2, 0.9, 520, 0.12)):
+        perfil = {round(x, 1): topo_pano(x) for x in np.arange(x0, x1 + 0.05, 0.2)}
+        for _ in range(num):
+            x = r.uniform(x0, x1)
+            t_ = perfil[min(perfil, key=lambda k: abs(k - x))]
+            if t_ is None:
+                continue
+            m_ = math.sin(math.pi * (x - x0) / (x1 - x0)) ** 0.5
+            q = quadros[r.integers(4)]
+            if r.random() < 0.3:                              # por cima do muro
+                h = fo.raio((x, t_[1] + r.uniform(0.0, 0.8), 480.0), (0, 0, -1.0), 25.0, ("muralha", "cunhais"))
+            else:
+                h = fo.raio((x, -46.0, t_[0] + 0.05 - (0.4 + 0.6 * m_) * queda * r.random() ** 1.2), (0, 1.0, 0), 14.0, ("muralha", "cordao", "cunhais"))
+            if h is None or h[0][2] < t_[0] - queda - 0.3:
+                continue
+            fo.cartao(h[0], h[1], r.uniform(0.28, 0.46), afastar=(0.02, 0.05 + vol * m_), tom=r.uniform(0.7, 1.05), u=(*q, 0.5))
+            n2 += 1
+    fo.objeto("hera_porta_norte", "folhas_hera", GRUPOS["Muralhas"])   # no grupo das muralhas: vê-se nas vistas de controlo (L05)
     MEDIDAS["hera"] = {"cartoes_porta_norte": n1, "cartoes_muralha_sul": n2}
 
 
@@ -2427,6 +2454,7 @@ def construir_terreno(esp):
     if not ob.data.uv_layers:
         ob.data.uv_layers.new(name="UVMap")
     ob.data.uv_layers[0].data.foreach_set("uv", np.array(UVB, np.float32).ravel())
+    construir_terreno.zi = zi
     return Zi
 
 
@@ -2561,8 +2589,11 @@ def ramos_copa(la, lb, mon):
                 d = unit(d)
                 c = np.array([a["x"], a["y"], float(cota(a["x"], a["y"])) + a["h"] * 0.66])
                 h = fo.raio(c + d * (a["raio"] * 1.6 + a["h"] * 0.5), -d, 60.0, (pref,))
-                if h is None or longe.contains(shapely.Point(*h[0][:2])) or np.hypot(h[0][0] - a["x"], h[0][1] - a["y"]) > a["raio"] * 1.3:
+                if h is None or longe.contains(shapely.Point(*h[0][:2])) or np.hypot(h[0][0] - a["x"], h[0][1] - a["y"]) > a["raio"] * 1.1:
                     continue
+                if any(fo.raio(h[0] + np.array([a_, b_, -0.3]), (0, 0, -1.0), 60.0, ('envolvente', 'espigueiros')) is not None
+                       for a_ in (-0.5, 0.5) for b_ in (-0.5, 0.5)):
+                    continue                                  # nada de ramos por cima dos telhados
                 q = (r.integers(2) * 0.5, r.integers(2) * 0.5)
                 fo.cartao(h[0], h[1], r.uniform(0.55, 0.95) * (0.7 + 0.12 * a["raio"]), afastar=(-0.08, 0.02), inclinar=1.0, tom=r.uniform(0.75, 1.1), u=(*q, 0.5))
                 fo.C[-4:] = [x * np.array(cor) for x in fo.C[-4:]]
@@ -2645,17 +2676,30 @@ def penedo(m, c, rx, ry, h, az=0.0, semente=1, sub=3, mat="penedo", fundo=0.45, 
     for _ in range(fendas):                                 # fenda: sulco ao longo de um plano quase a prumo
         a_ = r.uniform(0, math.pi)
         d = V[:, 0] * math.cos(a_) + V[:, 1] * math.sin(a_) + 0.10 * V[:, 2] + 0.05 * np.sin(5 * V[:, 0] + a_) - r.uniform(-0.35, 0.35)
-        g -= 0.16 * np.exp(-(d / (0.10 if sub > 3 else 0.16)) ** 2)
+        g -= 0.12 * np.exp(-(d / (0.10 if sub > 3 else 0.16)) ** 2)
     V = V * g[:, None]
+    eq = np.linalg.norm(V[:, :2], axis=1)                   # da cinta para baixo alarga (saia enterrada): nunca se vê por baixo
+    ang = np.arctan2(V[:, 1], V[:, 0])
+    cinta = np.abs(V[:, 2]) < 0.25
+    raio_c = np.array([eq[cinta & (np.abs((ang - a_ + math.pi) % (2 * math.pi) - math.pi) < 0.35)].max(initial=0.5) for a_ in ang])
+    baixo = np.clip((0.12 - V[:, 2]) / 0.25, 0, 1)
+    pol_ = np.clip(eq / 0.25, 0, 1)                         # o polo de baixo fica no sítio
+    novo_r = np.maximum(eq, raio_c * 1.06 * pol_)
+    V[:, :2] *= (1 + baixo * (novo_r / np.maximum(eq, 1e-6) - 1))[:, None]
     ca, sa = math.cos(math.radians(az)), math.sin(math.radians(az))
     x, y = V[:, 0] * rx, V[:, 1] * ry
     P = np.stack([c[0] + x * ca - y * sa, c[1] + x * sa + y * ca], 1)
     zt = np.array([cota(*c), cota(c[0] + 0.8 * rx * ca, c[1] + 0.8 * rx * sa), cota(c[0] - 0.8 * rx * ca, c[1] - 0.8 * rx * sa),
                    cota(c[0] - 0.8 * ry * sa, c[1] + 0.8 * ry * ca), cota(c[0] + 0.8 * ry * sa, c[1] - 0.8 * ry * ca)], float)
     gx, gy = (zt[1] - zt[2]) / (1.6 * rx), (zt[3] - zt[4]) / (1.6 * ry)
-    chao_ = zt.mean() + gx * x + gy * y
+    chao_ = zt.mean() + gx * x + gy * y - 0.04 - 0.06 * h
     Z_ = np.where(V[:, 2] > 0, V[:, 2] * h, V[:, 2] * fundo) + chao_
+    # a saia desce até ao chão verdadeiro em cada ponto (numa quebra da encosta via-se a barriga do penedo)
+    zc = cota(P[:, 0], P[:, 1])
+    w = np.clip((0.25 - V[:, 2]) / 0.3, 0, 1)
+    Z_ = np.where(w > 0, Z_ * (1 - w) + np.minimum(Z_, zc + V[:, 2] * fundo - 0.12) * w, Z_)
     b = len(m.v)
+    P, Z_ = np.round(P, 3), np.round(Z_, 3)
     m.v.extend([(float(p[0]), float(p[1]), float(z)) for p, z in zip(P, Z_)])
     m.f.extend([[b + i for i in f] for f in F_])
     m.m.extend([m.i(mat)] * len(F_))
@@ -2709,6 +2753,41 @@ def penedos(classes, evitar):
     return shapely.union_all(lst), ob
 
 
+def remendos_enterrados(zi):
+    """Nos muros, as manchas de outro material que ficam todas debaixo do chão (topo de muro que o terreno cobre, pontas de
+    alvenaria) tomam o material do pano: não há peças de material soltas enterradas."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    n = 0
+    for nome in ("cerca_medieval", "muralha_abaluartada"):
+        me = bpy.data.objects[nome].data
+        nf = len(me.polygons)
+        co, vi, mi = np.empty(len(me.vertices) * 3), np.empty(nf * 3, int), np.empty(nf, int)
+        me.vertices.foreach_get("co", co)
+        me.loops.foreach_get("vertex_index", vi)
+        me.polygons.foreach_get("material_index", mi)
+        co, F_ = co.reshape(-1, 3), vi.reshape(-1, 3)
+        E = np.sort(np.vstack([F_[:, [0, 1]], F_[:, [1, 2]], F_[:, [2, 0]]]), 1)
+        fa = np.tile(np.arange(nf), 3)
+        o = np.lexsort((E[:, 1], E[:, 0]))
+        E, fa = E[o], fa[o]
+        ig = np.nonzero((E[1:] == E[:-1]).all(1))[0]
+        a, b = fa[ig], fa[ig + 1]
+        k = mi[a] == mi[b]
+        _, c = connected_components(coo_matrix((np.ones(k.sum()), (a[k], b[k])), shape=(nf, nf)), directed=False)
+        z = zi(co[:, [1, 0]])
+        alto = np.maximum.reduceat((co[F_, 2] - z[F_]).max(1)[np.argsort(c, kind="stable")], np.concatenate([[0], np.cumsum(np.bincount(c))[:-1]]))
+        T = co[F_]
+        area = np.bincount(c, weights=0.5 * np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1))
+        # e as tiras de alvenaria com menos de 0,6 m² soltas no meio da cantaria da cerca
+        sel = ((alto[c] < 0.12) & (mi != 0)) | ((area[c] < 0.6) & (mi == 1) & (nome == "cerca_medieval"))
+        mi[sel] = 0
+        n += int(sel.sum())
+        me.polygons.foreach_set("material_index", mi.astype(np.int32))
+        me.update()
+    print("remendos enterrados:", n, "faces")
+
+
 def patine_penedo(co):
     """Penedos: mais escuros e com terra ao pé, mais claros no alto (líquen)."""
     x, y, z = co[:, 0], co[:, 1], co[:, 2]
@@ -2740,8 +2819,9 @@ def tufos(classes, pen, evitar):
         if evitar.contains(shapely.Point(x, y)) or not natural.contains(shapely.Point(x, y)):
             return
         h = fo.raio((x, y, 520.0), (0, 0, -1.0), 120.0, ("Chao_",))
-        if h is None:
-            return
+        if h is None or any(fo.raio((x + a * larg * 0.6, y + b * larg * 0.6, 520.0), (0, 0, -1.0), 120.0, ("Chao_",)) is None
+                            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1))):
+            return                                             # algum canto por baixo ou dentro da obra (pé do talude)
         z = h[0][2] - 0.04
         a0 = r.uniform(0, math.pi)
         tom = r.uniform(0.75, 1.0)
@@ -2792,8 +2872,8 @@ def tufos(classes, pen, evitar):
         if EIRA.contains(shapely.Point(x, y)) and float(fbm(np.array([x + 90.0]), np.array([y + 90.0]), 5.0, 29)[0]) > 0.5:
             e = r.uniform(0.25, 0.5)
             tufo(x, y, "seca" if r.random() < 0.75 else "erva", e, e * 0.6)
-    ob = fo.objeto("vegetacao_tufos", "tufos", GRUPOS["Vegetacao"])
-    normais_para_cima("vegetacao_tufos")
+    ob = fo.objeto("terreno_tufos", "tufos", GRUPOS["Terreno"])
+    normais_para_cima("terreno_tufos")
     # mato e erva nos topos da muralha abaluartada (P2-7; fotos 079, 094, 184): assentes na pedra por raio
     ft = Folhagem(29)
     b = POL_MUROS.bounds
@@ -2818,7 +2898,7 @@ def tufos(classes, pen, evitar):
             ft.U += [(u0, v0), (u0 + 0.5, v0), (u0 + 0.5, v0 + 0.5), (u0, v0 + 0.5)]
             ft.C += [np.full(3, 0.7)] * 2 + [np.full(3, 0.95)] * 2
         n["topos"] += 1
-    ft.objeto("mato_topos", "tufos", GRUPOS["Vegetacao"])
+    ft.objeto("mato_topos", "tufos", GRUPOS["Muralhas"])
     normais_para_cima("mato_topos")
     MEDIDAS["tufos"] = dict(n)
     print("tufos", dict(n), ob)
@@ -2895,6 +2975,7 @@ print("terreno…")
 construir_terreno(ESP)
 OBRA_PL = shapely.union_all([POL_MUROS, shapely.Polygon(TORRE_DA_PORTA)] + [shapely.affinity.translate(shapely.affinity.rotate(
     shapely.box(-e["W"] / 2, -e["L"] / 2, e["W"] / 2, e["L"] / 2), -e["az"], origin=(0, 0)), *e["c"]) for e in MEDIDAS["espigueiros"]["lista"]])
+remendos_enterrados(construir_terreno.zi)
 PEN_PL, _ = penedos(CLASSES_CHAO, OBRA_PL)
 canhoes()
 tufos(CLASSES_CHAO, PEN_PL, OBRA_PL)
