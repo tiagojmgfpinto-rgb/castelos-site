@@ -1160,13 +1160,6 @@
   "cano_m": 2.4,
   "canhoeiras": 6
  },
- "tufos": {
-  "erva": 173,
-  "feto": 226,
-  "mato": 72,
-  "seca": 263,
-  "topos": 221
- },
  "hera": {
   "cartoes_porta_norte": 1903,
   "cartoes_muralha_sul": 1405
@@ -1174,6 +1167,13 @@
  "casas": {
   "total": 65,
   "osm": 64
+ },
+ "tufos": {
+  "erva": 170,
+  "feto": 226,
+  "mato": 72,
+  "seca": 259,
+  "topos": 221
  },
  "arvores": {
   "plantadas": 58,

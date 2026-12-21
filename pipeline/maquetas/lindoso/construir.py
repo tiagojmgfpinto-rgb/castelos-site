@@ -2978,11 +2978,11 @@ OBRA_PL = shapely.union_all([POL_MUROS, shapely.Polygon(TORRE_DA_PORTA)] + [shap
 remendos_enterrados(construir_terreno.zi)
 PEN_PL, _ = penedos(CLASSES_CHAO, OBRA_PL)
 canhoes()
-tufos(CLASSES_CHAO, PEN_PL, OBRA_PL)
 hera()       # depois de tudo o que é pedra: cada folha assenta num raio
 print("envolvente…")
 MON = monumento_pl()
 construir_envolvente(MON, ESP_PL)
+tufos(CLASSES_CHAO, PEN_PL, OBRA_PL)     # depois das casas: o raio tem de as ver, senão nascem tufos debaixo delas
 construir_arvores(shapely.union_all([MON, ESP_PL]))
 
 
