@@ -1135,9 +1135,9 @@
   "triangulos": 61615
  },
  "penedos": {
-  "das_fotografias": 9,
+  "das_fotografias": 8,
   "nas_manchas_de_rocha": 13,
-  "triangulos": 11840
+  "triangulos": 11520
  },
  "canhoes": {
   "soleiras": [
@@ -1161,10 +1161,10 @@
   "canhoeiras": 6
  },
  "tufos": {
-  "erva": 170,
-  "feto": 224,
+  "erva": 173,
+  "feto": 226,
   "mato": 72,
-  "seca": 273,
+  "seca": 263,
   "topos": 221
  },
  "hera": {
@@ -1180,7 +1180,7 @@
   "retiradas": 4,
   "encolhidas": 15,
   "triangulos": 32754,
-  "ramos_em_cartao": 2967,
+  "ramos_em_cartao": 2958,
   "especies": {
    "carvalhos_e_pinheiros": 39,
    "castanheiros": 19

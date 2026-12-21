@@ -198,7 +198,7 @@ class Malha:
         me.polygons.foreach_set("material_index", self.m)
         bm = bmesh.new()
         bm.from_mesh(me)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002 if recalc else 2e-5)   # os sólidos já vêm soldados
         if recalc:
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(me)
@@ -2707,7 +2707,7 @@ def penedo(m, c, rx, ry, h, az=0.0, semente=1, sub=3, mat="penedo", fundo=0.45, 
 
 # penedos das fotografias, por raio a partir do píxel (V09 ← foto 079, V10 ← 138, V11 ← 250): centro, meias larguras,
 # altura, azimute
-PENEDOS_FOTO = [((17.9, -58.9), 0.95, 0.75, 0.50, 25), ((16.9, -60.9), 0.9, 0.6, 0.35, 20), ((20.2, -59.2), 0.55, 0.4, 0.22, 60),
+PENEDOS_FOTO = [((17.9, -58.9), 0.95, 0.75, 0.50, 25), ((16.9, -60.9), 0.9, 0.6, 0.35, 20), 
                 ((-7.9, -115.0), 2.2, 1.15, 0.75, -48), ((-4.3, -117.6), 1.35, 0.8, 0.5, -70), ((-10.2, -109.4), 0.5, 0.35, 0.25, 10),
                 ((-68.2, -73.7), 0.75, 0.5, 0.45, -85), ((-58.7, -62.6), 2.4, 1.1, 0.40, 40), ((-70.0, -69.1), 0.4, 0.3, 0.18, 0)]
 
