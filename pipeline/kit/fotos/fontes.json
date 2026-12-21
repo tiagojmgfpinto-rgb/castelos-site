@@ -131,5 +131,424 @@
    4.0
   ],
   "uso": "terra seca com pedrinhas (chão de terra batida)"
+ },
+ "medieval_blocks_02": {
+  "titulo": "Medieval Blocks 02",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/medieval_blocks_02",
+  "metros": [
+   1.5,
+   1.5
+  ],
+  "uso": "alvenaria de pedras arredondadas em argamassa (muros de calcário)"
+ },
+ "medieval_wall_02": {
+  "titulo": "Medieval Wall 02",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/medieval_wall_02",
+  "metros": [
+   3.5,
+   3.5
+  ],
+  "uso": "muralha medieval de alvenaria com silhares nos cantos"
+ },
+ "stone_wall": {
+  "titulo": "Stone Wall",
+  "autores": [
+   "Charlotte Baglioni",
+   "Dario Barresi"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/stone_wall",
+  "metros": [
+   2.0,
+   2.0
+  ],
+  "uso": "alvenaria de pedra seca irregular (muros de pedra solta)"
+ },
+ "old_stone_wall_02": {
+  "titulo": "Old Stone Wall 02",
+  "autores": [
+   "Charlotte Baglioni"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/old_stone_wall_02",
+  "metros": [
+   2.09,
+   2.09
+  ],
+  "uso": "alvenaria de pedra irregular, variante mais escura"
+ },
+ "mossy_stone_wall": {
+  "titulo": "Mossy Stone Wall",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/mossy_stone_wall",
+  "metros": [
+   2.0,
+   2.0
+  ],
+  "uso": "alvenaria com musgo (paramentos a norte, muros húmidos)"
+ },
+ "rustic_stone_wall": {
+  "titulo": "Rustic Stone Wall",
+  "autores": [
+   "Dimitrios Savva"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/rustic_stone_wall",
+  "metros": [
+   1.52,
+   1.52
+  ],
+  "uso": "alvenaria rústica de pedras arredondadas com argamassa"
+ },
+ "stacked_stone_wall": {
+  "titulo": "Stacked Stone Wall",
+  "autores": [
+   "Dimitrios Savva"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/stacked_stone_wall",
+  "metros": [
+   2.0,
+   2.0
+  ],
+  "uso": "pedra empilhada sem argamassa (muros de quinta, socalcos)"
+ },
+ "large_sandstone_blocks": {
+  "titulo": "Large Sandstone Blocks",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/large_sandstone_blocks",
+  "metros": [
+   3.0,
+   3.0
+  ],
+  "uso": "cantaria de grandes blocos de calcário/arenito (fortalezas abaluartadas)"
+ },
+ "plastered_stone_wall": {
+  "titulo": "Plastered Stone Wall",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/plastered_stone_wall",
+  "metros": [
+   2.5,
+   2.5
+  ],
+  "uso": "alvenaria com reboco caído em parte (pedra à vista)"
+ },
+ "plaster_stone_wall_01": {
+  "titulo": "Plaster Stone Wall 01",
+  "autores": [
+   "Charlotte Baglioni"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/plaster_stone_wall_01",
+  "metros": [
+   2.3,
+   2.3
+  ],
+  "uso": "reboco gasto sobre alvenaria (capelas, casas da guarda)"
+ },
+ "white_stucco": {
+  "titulo": "White Stucco",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/white_stucco",
+  "metros": [
+   2.0,
+   2.0
+  ],
+  "uso": "reboco caiado branco (igrejas, casas caiadas)"
+ },
+ "worn_plaster_wall": {
+  "titulo": "Worn Plaster Wall",
+  "autores": [
+   "Dimitrios Savva"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/worn_plaster_wall",
+  "metros": [
+   1.8,
+   1.8
+  ],
+  "uso": "reboco velho manchado (fachadas antigas)"
+ },
+ "rock_face": {
+  "titulo": "Rock Face",
+  "autores": [
+   "Dario Barresi",
+   "Greg Zaal"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/rock_face",
+  "metros": [
+   2.38,
+   2.38
+  ],
+  "uso": "rocha à vista em escarpa (penedos de granito e xisto)"
+ },
+ "lichen_rock": {
+  "titulo": "Lichen Rock",
+  "autores": [
+   "Rico Cilliers"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/lichen_rock",
+  "metros": [
+   2.0,
+   2.0
+  ],
+  "uso": "rocha com líquen (afloramentos ao ar livre)"
+ },
+ "gray_rocks": {
+  "titulo": "Gray Rocks",
+  "autores": [
+   "Dimitrios Savva"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/gray_rocks",
+  "metros": [
+   1.8,
+   1.8
+  ],
+  "uso": "rocha cinzenta fragmentada (encostas rochosas)"
+ },
+ "clay_roof_tiles": {
+  "titulo": "Clay Roof Tiles",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/clay_roof_tiles",
+  "metros": [
+   4.0,
+   4.0
+  ],
+  "uso": "telha de barro (telhados de casas e anexos)"
+ },
+ "ceramic_roof_01": {
+  "titulo": "Ceramic Roof 01",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/ceramic_roof_01",
+  "metros": [
+   3.5,
+   3.5
+  ],
+  "uso": "telha cerâmica em fiadas (variante mais regular)"
+ },
+ "roof_slates_02": {
+  "titulo": "Roof Slates 02",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/roof_slates_02",
+  "metros": [
+   3.0,
+   3.0
+  ],
+  "uso": "lousa de ardósia (coberturas de xisto do Norte)"
+ },
+ "cobblestone_floor_08": {
+  "titulo": "Cobblestone Floor 08",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/cobblestone_floor_08",
+  "metros": [
+   2.0,
+   2.0
+  ],
+  "uso": "calçada de pedra irregular (ruas das vilas)"
+ },
+ "square_cobblestone": {
+  "titulo": "Square Cobblestone",
+  "autores": [
+   "Sơn Nguyễn"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/square_cobblestone",
+  "metros": [
+   2.0,
+   2.0
+  ],
+  "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
+ },
+ "cobblestone_square": {
+  "titulo": "Cobblestone Square",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/cobblestone_square",
+  "metros": [
+   1.0,
+   1.0
+  ],
+  "uso": "calçada miúda em quadrícula (largos e passeios)"
+ },
+ "cobblestone_large_01": {
+  "titulo": "Cobblestone Large 01",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/cobblestone_large_01",
+  "metros": [
+   4.0,
+   4.0
+  ],
+  "uso": "paralelepípedos grandes (estradas antigas)"
+ },
+ "stone_pathway": {
+  "titulo": "Stone Pathway",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/stone_pathway",
+  "metros": [
+   2.0,
+   2.0
+  ],
+  "uso": "lajedo irregular (adros, caminhos de ronda)"
+ },
+ "asphalt_02": {
+  "titulo": "Asphalt 02",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/asphalt_02",
+  "metros": [
+   3.0,
+   3.0
+  ],
+  "uso": "asfalto de estrada"
+ },
+ "worn_asphalt": {
+  "titulo": "Worn Asphalt",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/worn_asphalt",
+  "metros": [
+   2.0,
+   2.0
+  ],
+  "uso": "asfalto gasto e remendado"
+ },
+ "grass_path_2": {
+  "titulo": "Grass Path 2",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/grass_path_2",
+  "metros": [
+   1.0,
+   1.0
+  ],
+  "uso": "relva com caminho de terra pisada"
+ },
+ "forest_ground_04": {
+  "titulo": "Forest Ground 04",
+  "autores": [
+   "Rico Cilliers",
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/forest_ground_04",
+  "metros": [
+   3.15,
+   3.15
+  ],
+  "uso": "chão de mato com folhas e caruma"
+ },
+ "park_dirt": {
+  "titulo": "Park Dirt",
+  "autores": [
+   "Christopher Melani"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/park_dirt",
+  "metros": [
+   3.0,
+   3.0
+  ],
+  "uso": "terra batida de parque (recintos sem calçada)"
+ },
+ "sandy_gravel": {
+  "titulo": "Sandy Gravel",
+  "autores": [
+   "Charlotte Baglioni"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/sandy_gravel",
+  "metros": [
+   2.1,
+   2.1
+  ],
+  "uso": "gravilha com areia (caminhos de jardim)"
+ },
+ "dark_wooden_planks": {
+  "titulo": "Dark Wooden Planks",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+  "metros": [
+   2.0,
+   2.0
+  ],
+  "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
+ },
+ "wood_planks": {
+  "titulo": "Wood Planks",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/wood_planks",
+  "metros": [
+   1.5,
+   1.5
+  ],
+  "uso": "tábuas de madeira clara (passadiços, alpendres)"
+ },
+ "rusty_metal_02": {
+  "titulo": "Rusty Metal 02",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "licenca": "CC0 1.0 (domínio público)",
+  "pagina": "https://polyhaven.com/a/rusty_metal_02",
+  "metros": [
+   1.0,
+   1.0
+  ],
+  "uso": "ferro enferrujado (grades, ferragens, canhões)"
  }
 }
