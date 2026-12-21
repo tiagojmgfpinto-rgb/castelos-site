@@ -344,7 +344,41 @@
    -65.1
   ]
  },
+ "texturas_polyhaven": {
+  "madeira_porta_fonte": "dark_wooden_planks",
+  "madeira_porta_sol": "dark_wooden_planks",
+  "madeira_porta_traicao": "dark_wooden_planks",
+  "ferro_ferrugem": "rusty_metal_02",
+  "cal": "white_stucco",
+  "chao_terra": "park_dirt"
+ },
  "texturas_foto": {
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
+  },
+  "park_dirt": {
+   "titulo": "Park Dirt",
+   "autores": [
+    "Christopher Melani"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/park_dirt",
+   "metros": [
+    3.0,
+    3.0
+   ],
+   "uso": "terra batida de parque (recintos sem calçada)"
+  },
   "rock_01": {
    "titulo": "Rock 01",
    "autores": [
@@ -357,6 +391,32 @@
     1.5
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
+  },
+  "rusty_metal_02": {
+   "titulo": "Rusty Metal 02",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rusty_metal_02",
+   "metros": [
+    1.0,
+    1.0
+   ],
+   "uso": "ferro enferrujado (grades, ferragens, canhões)"
+  },
+  "white_stucco": {
+   "titulo": "White Stucco",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/white_stucco",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "reboco caiado branco (igrejas, casas caiadas)"
   }
  }
 }

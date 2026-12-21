@@ -320,7 +320,43 @@
   "retiradas": 65
  },
  "sujidade_faces": 72125,
+ "texturas_polyhaven": {
+  "madeira": "dark_wooden_planks",
+  "madeira_escada": "dark_wooden_planks",
+  "tabuado_traicao": "dark_wooden_planks",
+  "telha": "clay_roof_tiles",
+  "cal": "white_stucco",
+  "chao_calcada": "square_cobblestone",
+  "calcada": "square_cobblestone",
+  "lancil": "rock_01"
+ },
  "texturas_foto": {
+  "clay_roof_tiles": {
+   "titulo": "Clay Roof Tiles",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/clay_roof_tiles",
+   "metros": [
+    4.0,
+    4.0
+   ],
+   "uso": "telha de barro (telhados de casas e anexos)"
+  },
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
+  },
   "old_stone_wall": {
    "titulo": "Old Stone Wall",
    "autores": [
@@ -347,6 +383,19 @@
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
   },
+  "square_cobblestone": {
+   "titulo": "Square Cobblestone",
+   "autores": [
+    "Sơn Nguyễn"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/square_cobblestone",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
+  },
   "stone_brick_wall_001": {
    "titulo": "Stone Brick Wall 001",
    "autores": [
@@ -360,6 +409,19 @@
     2.5
    ],
    "uso": "cantaria de silhares grandes e rústicos (torres, cubelos)"
+  },
+  "white_stucco": {
+   "titulo": "White Stucco",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/white_stucco",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "reboco caiado branco (igrejas, casas caiadas)"
   }
  }
 }

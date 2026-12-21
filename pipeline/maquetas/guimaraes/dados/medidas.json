@@ -508,7 +508,42 @@
   "tiradas_da_estrada": 16,
   "a_atravessar_obra": 0
  },
+ "texturas_polyhaven": {
+  "madeira": "dark_wooden_planks",
+  "madeira_escura": "dark_wooden_planks",
+  "madeira_porta": "dark_wooden_planks",
+  "madeira_porta_canto": "dark_wooden_planks",
+  "madeira_verde": "dark_wooden_planks",
+  "telha_cone": "clay_roof_tiles",
+  "lancil": "rock_01"
+ },
  "texturas_foto": {
+  "clay_roof_tiles": {
+   "titulo": "Clay Roof Tiles",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/clay_roof_tiles",
+   "metros": [
+    4.0,
+    4.0
+   ],
+   "uso": "telha de barro (telhados de casas e anexos)"
+  },
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
+  },
   "rock_01": {
    "titulo": "Rock 01",
    "autores": [

@@ -2632,6 +2632,8 @@ MEDIDAS["ancoras"] = {"torre": _anc(0, 0, 219.5), "balcoes": _anc(-A - 0.3, -B -
                       "padrao": _anc(PAD_U, PAD_V, CHAO + 2.9)}
 MEDIDAS["olhar"] = {"janela_geminada": _olhar(0, -1), "porta": _olhar(1, -0.25), "escada": _olhar(0.3, -1, 0.5),
                     "balcoes": _olhar(-0.7, -0.7, 0.3), "padrao": _olhar(-0.2, 1, 0.25)}
+from kit import polyhaven  # noqa: E402
+MEDIDAS["texturas_polyhaven"] = polyhaven.aplicar(excluir={"chao_calcada"})  # a calçada fica (desenhada pelas fotos); madeira, ferro, telha, reboco e chão com fotos (21 dez. 2026)
 MEDIDAS["texturas_foto"] = fontes_fotos()  # créditos das fotos de pedra e telha
 (AQUI / "dados" / "medidas.json").write_text(json.dumps(MEDIDAS, ensure_ascii=False, indent=1))
 print(MEDIDAS)
