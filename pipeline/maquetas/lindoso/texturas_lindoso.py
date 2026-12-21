@@ -8,31 +8,64 @@ from scipy import ndimage as ndi
 from kit.silhares import _fbm_periodico as fbm_p
 
 
-def liquen(tex, alt, metros, semente, amarelo=0.045, preto=0.05, branco=0.04, musgo=0.25):
-    """Líquen e musgo por cima de uma textura de pedra (P2-1; fotos 079, 082, 184): pintas amarelo-esverdeadas,
-    crostas negras e brancas em manchas de 5–30 cm, e musgo nas juntas (as partes fundas do relevo) por zonas. As
-    frações são da área. A cor média da pedra volta ao que era."""
+def liquen(tex, alt, metros, semente, amarelo=0.03, preto=0.05, branco=0.05, musgo=0.0, por_pedra=0.0):
+    """Líquen e musgo por cima de uma textura de pedra (P2-1; fotos 079, 082, 184): crostas miúdas (3–12 cm) brancas,
+    negras e amarelo-esverdeadas, agrupadas em zonas, e musgo só nas juntas (as partes fundas do relevo) de algumas
+    zonas. As frações são da área. A cor média da pedra volta ao que era."""
     n = tex.shape[0]
-    med = (tex ** 2.2).reshape(-1, 3).mean(0)
     t = tex ** 2.2
+    med = t.reshape(-1, 3).mean(0)
+    lum = (t.mean(2, keepdims=True) / max(t.mean(), 1e-6)).clip(0.4, 1.6)
 
-    def mancha(fr, base, s, fio=0.02):
+    def mancha(fr, base, s, fio):
         m = fbm_p(n, s, base=max(2, int(metros * base)), oit=4)
-        z = fbm_p(n, s + 1, base=max(2, int(metros * 0.6)), oit=2)
-        m = m + 0.5 * (z - 0.5)
-        return np.clip((m - np.quantile(m, 1 - fr)) / fio, 0, 1)[..., None]
-    lum = t.mean(2, keepdims=True) / max(t.mean(), 1e-6)
-    for fr, base, cor, f in ((preto, 5, (0.27, 0.26, 0.24), 0.70), (branco, 6, (0.80, 0.80, 0.76), 0.60), (amarelo, 4, (0.60, 0.56, 0.28), 0.65)):
+        z = fbm_p(n, s + 1, base=max(2, int(metros * 0.7)), oit=2)
+        m = (m - m.mean()) / m.std() + 1.1 * (z - z.mean()) / z.std()
+        return np.clip((m - np.quantile(m, 1 - fr * 1.5)) / fio, 0, 1)[..., None]
+    for fr, base, cor, f in ((preto, 7, (0.30, 0.29, 0.27), 0.50), (branco, 9, (0.80, 0.80, 0.76), 0.55), (amarelo, 6, (0.62, 0.58, 0.36), 0.45)):
         semente += 7
-        a = mancha(fr, base, semente) * f
-        t = t * (1 - a) + (np.array(cor) ** 2.2) * (0.6 + 0.4 * lum) * a
+        if fr > 0:
+            a = mancha(fr, base, semente, 0.9) * f
+            t = t * (1 - a) + (np.array(cor) ** 2.2) * lum * a
     if musgo:
-        fundo = np.clip((np.quantile(alt, 0.30) - alt) / max(alt.std(), 1e-6) * 2.0 + 0.3, 0, 1)
-        z = np.clip((fbm_p(n, semente + 9, base=max(2, int(metros * 0.8)), oit=3) - 0.47) / 0.08, 0, 1)
-        a = (ndi.gaussian_filter(fundo, 1.0, mode="wrap") * z * musgo * 2.4).clip(0, 0.8)[..., None]
-        t = t * (1 - a) + (np.array((0.36, 0.38, 0.18)) ** 2.2) * a
-    t *= (0.35 + 0.65 * med / t.reshape(-1, 3).mean(0))       # a média fica perto da medida
+        fundo = np.clip((np.quantile(alt, 0.18) - alt) / max(alt.std(), 1e-6) * 2.0 + 0.2, 0, 1)
+        z = np.clip((fbm_p(n, semente + 9, base=max(2, int(metros * 0.7)), oit=4) - 0.50) / 0.08, 0, 1)
+        a = (fundo * z * musgo).clip(0, 0.6)[..., None]
+        t = t * (1 - a) + (np.array((0.37, 0.38, 0.24)) ** 2.2) * a
+    t *= med / t.reshape(-1, 3).mean(0)
     return np.clip(t, 0, 1) ** (1 / 2.2)
+
+
+def granito(n=512, metros=2.0, semente=33, cor=(0.52, 0.50, 0.46), branco=0.06, preto=0.06, amarelo=0.03):
+    """Granito grosso sem juntas (corpo e pés dos espigueiros, cordão): grão de quartzo e mica, manchas largas de tom e
+    líquen miúdo."""
+    r = np.random.default_rng(semente)
+    larga, media = fbm_p(n, semente, 2, 5), fbm_p(n, semente + 1, max(3, int(metros * 8)), 4)
+    grao = ndi.gaussian_filter(r.normal(0, 1, (n, n)), 0.7, mode="wrap")
+    grao /= grao.std()
+    t = np.array(cor) * ((0.80 + 0.40 * larga) * (0.90 + 0.20 * media) * (1 + 0.05 * grao))[..., None]
+    alt = 0.6 * media + 0.06 * grao
+    t = liquen(np.clip(t, 0, 1), alt, metros, semente + 50, amarelo=amarelo, preto=preto, branco=branco)
+    return t, alt
+
+
+def pranchas(n=512, metros=1.0, larg=0.125, semente=27, cor=(0.47, 0.45, 0.42)):
+    """Portas dos espigueiros (fotos 138, 152): pranchas a prumo de c. 12 cm, madeira velha cinzenta com veio e junta."""
+    r = np.random.default_rng(semente)
+    num = int(round(metros / larg))
+    x = np.arange(n) / n * num
+    k = x.astype(int) % num
+    f = x % 1
+    tom = r.uniform(0.82, 1.15, num)[k]
+    veio = np.zeros((n, n))
+    for j in range(3):
+        g = r.normal(0, 1, (n, n))
+        v = ndi.gaussian_filter(g, (26 * 2 ** j, 0.6 + 0.4 * j), mode="wrap")
+        veio += v / v.std() * 0.05
+    t = np.array(cor) * ((1 + veio) * tom)[..., None]
+    junta = np.minimum(f, 1 - f) < 0.05
+    t = np.where(np.broadcast_to(junta[None, :, None], t.shape), t * 0.30, t)
+    return np.clip(t, 0, 1), np.where(junta, 0.0, 1.0)[None, :] + veio * 0.15
 
 
 def topo(tex, alt, metros, semente, terra=(0.56, 0.52, 0.42), erva=(0.42, 0.44, 0.24), f_terra=0.35, f_erva=0.25):
@@ -42,10 +75,10 @@ def topo(tex, alt, metros, semente, terra=(0.56, 0.52, 0.42), erva=(0.42, 0.44, 
     t = tex.copy()
     fino = fbm_p(n, semente + 5, base=int(metros * 14), oit=3)
     juntas = np.clip((np.quantile(alt, 0.45) - alt) / max(alt.std(), 1e-6), 0, 1) * 0.35
-    m = fbm_p(n, semente, base=max(2, int(metros * 1.1)), oit=5) + 0.35 * juntas
+    m = fbm_p(n, semente, base=max(2, int(metros * 2.2)), oit=5) + 0.45 * juntas
     a = np.clip((m - np.quantile(m, 1 - f_terra)) / 0.03, 0, 1)[..., None]
     t = t * (1 - a) + np.array(terra) * (0.75 + 0.5 * fino[..., None]) * a
-    m2 = fbm_p(n, semente + 3, base=max(2, int(metros * 1.4)), oit=5) + 0.3 * juntas
+    m2 = fbm_p(n, semente + 3, base=max(2, int(metros * 2.6)), oit=5) + 0.45 * juntas
     b = np.clip((m2 - np.quantile(m2, 1 - f_erva)) / 0.03, 0, 1)[..., None]
     t = t * (1 - b) + np.array(erva) * (0.55 + 0.9 * fino[..., None]) * b
     return np.clip(t, 0, 1), alt * (1 - 0.6 * a[..., 0]) * (1 - 0.6 * b[..., 0])
@@ -57,7 +90,7 @@ def _folha_hera():
     return np.array(pts + [(-x, y) for x, y in pts[-2:0:-1]])
 
 
-def folhas_hera(n=512, semente=61, cor=(0.27, 0.40, 0.16)):
+def folhas_hera(n=512, semente=61, cor=(0.31, 0.39, 0.17), oval=False, num=46):
     """RGBA: quatro quadros (2×2), cada um com um ramo de folhas de hera sobrepostas que não toca na borda."""
     from PIL import Image, ImageDraw
     r = np.random.default_rng(semente)
@@ -66,12 +99,15 @@ def folhas_hera(n=512, semente=61, cor=(0.27, 0.40, 0.16)):
     img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     base = _folha_hera()
+    if oval:                                                   # folha simples (carvalho, castanheiro)
+        g = np.linspace(0, 2 * math.pi, 12, endpoint=False)
+        base = np.stack([0.42 * np.sin(g), np.cos(g)], 1)
     q = N // 2
     for qx in range(2):
         for qy in range(2):
             c0 = np.array([qx * q + q / 2, qy * q + q / 2])
             fol = []
-            for _ in range(46):
+            for _ in range(num):
                 a, rr = r.uniform(0, 2 * math.pi), 0.40 * q * math.sqrt(r.random())
                 fol.append((c0 + rr * np.array([math.cos(a), math.sin(a)]), r.uniform(0.060, 0.095) * q, r.normal(math.pi, 0.7)))
             for j, (c, e, g) in enumerate(fol):
@@ -82,7 +118,7 @@ def folhas_hera(n=512, semente=61, cor=(0.27, 0.40, 0.16)):
                 rgb = tuple(int(255 * min(x, 1)) for x in v)
                 d.polygon([tuple(x) for x in p], fill=(*rgb, 255))
                 nerv = tuple(int(min(255, x * 1.35 + 12)) for x in rgb)
-                for alvo in (0, 3, 6, len(base) - 3, len(base) - 6):
+                for alvo in ((0, 6) if oval else (0, 3, 6, len(base) - 3, len(base) - 6)):
                     d.line([tuple(c), tuple(c + (p[alvo % len(p)] - c) * 0.85)], fill=(*nerv, 255), width=max(1, k))
     a = np.asarray(img.resize((n, n), Image.LANCZOS), float) / 255
     return _sangrar(a, cor)
@@ -159,13 +195,100 @@ def tufos(n=512, semente=71):
     return np.concatenate([np.where(m[..., None], a[..., :3], a[..., :3][i, j]), a[..., 3:]], 2)
 
 
-def lajes_granito(n=512, metros=2.0, semente=33, cor=(0.47, 0.46, 0.43)):
-    """Lajes do telhado dos espigueiros (P1-5): granito cinzento com líquen branco e negro e só um pouco de musgo seco;
-    as lajes são geometria, por isso a imagem não desenha juntas."""
-    a, b, c = fbm_p(n, semente, 3, 5), fbm_p(n, semente + 1, 14, 4), fbm_p(n, semente + 2, 60, 2)
-    t = np.array(cor) * ((0.72 + 0.56 * a) * (0.84 + 0.32 * b) * (0.82 + 0.36 * c))[..., None]
-    for s, base, fr, co, f in ((5, 9, 0.16, (0.70, 0.70, 0.66), 0.6), (8, 7, 0.14, (0.22, 0.22, 0.20), 0.6), (11, 5, 0.10, (0.42, 0.41, 0.27), 0.55)):
-        m = fbm_p(n, semente + s, base, 5)
-        w = np.clip((m - np.quantile(m, 1 - fr)) / 0.03, 0, 1)[..., None] * f
-        t = t * (1 - w) + np.array(co) * w
-    return np.clip(t, 0, 1), 0.6 * b + 0.4 * c
+# ---------------------------------------------------------------- solo por classes (volta 4, P1-6)
+
+def _ruido(n, k, passo_m, semente, oit=3):
+    """Ruído suave 0–1 de n x n px (k px/m) com malha de passo_m metros; em float32 e ampliado pelo PIL, para caber nos
+    4096 px da textura do solo."""
+    from PIL import Image
+    r = np.random.default_rng(semente)
+    s, amp, tot = np.zeros((n, n), np.float32), 1.0, 0.0
+    for o in range(oit):
+        c = int(np.ceil(n / k / (passo_m / 2 ** o))) + 3
+        g = Image.fromarray(r.random((c, c)).astype(np.float32), mode="F")
+        s += amp * np.asarray(g.resize((n, n), Image.BICUBIC, box=(1, 1, c - 1, c - 1)), np.float32)
+        tot += amp
+        amp *= 0.5
+    s /= tot
+    return np.clip((s - s.mean()) / s.std() * 0.2 + 0.5, 0, 1)
+
+
+# cores das classes do solo (sRGB), medidas nas fotos de junho 079, 018 e 024 e na 250 (eira); da mais húmida à mais seca
+CLASSES_SOLO = (("fetos e erva alta", (0.345, 0.385, 0.195)), ("erva rasa", (0.455, 0.465, 0.260)),
+                ("erva seca", (0.640, 0.565, 0.355)), ("terra pisada", (0.690, 0.600, 0.465)))
+
+
+def solo_classes(t, k, seco, fracoes=(0.24, 0.42, 0.25, 0.09), semente=77):
+    """O solo natural em classes nítidas: a ortofoto limpa `t` (sRGB, k px/m) só decide onde cai cada classe (escuro e
+    verde → fetos; claro e seco → erva seca e terra pisada), com `seco` (0–1, a eira) a puxar para o dourado. Os
+    contornos são irregulares (ruído de 0,3 a 4 m) e fecham em c. 10 cm; dentro de cada classe há tufos e grão."""
+    n = t.shape[0]
+    lum = t.mean(2)
+    larga = ndi.gaussian_filter(lum, 1.6 * k)
+    verde = ndi.gaussian_filter(t[..., 1] - (t[..., 0] + t[..., 2]) / 2, 1.6 * k)
+    z = lambda a: (a - a.mean()) / max(a.std(), 1e-6)  # noqa: E731
+    s = z(larga) - 0.5 * z(verde) + 1.5 * (seco - 0.35)
+    s += 5.0 * (_ruido(n, k, 9.0, semente, 3) - 0.5) + 2.6 * (_ruido(n, k, 1.6, semente + 11, 4) - 0.5)
+    lim = np.quantile(s[::7, ::7], np.cumsum(fracoes)[:-1])
+    fio = 0.10
+    out = np.zeros_like(t) + np.array(CLASSES_SOLO[0][1], np.float32)
+    grao1, grao2 = _ruido(n, k, 0.45, semente + 21, 3), _ruido(n, k, 0.14, semente + 31, 1)
+    amp = np.full((n, n), 0.60, np.float32)                 # contraste do grão: mais nos fetos, menos na terra
+    for (nome, cor), li, am in zip(CLASSES_SOLO[1:], lim, (0.42, 0.40, 0.22)):
+        w = np.clip((s - li) / fio + 0.5, 0, 1).astype(np.float32)
+        out = out * (1 - w[..., None]) + np.array(cor, np.float32) * w[..., None]
+        amp = amp * (1 - w) + am * w
+    det = np.clip(lum / np.maximum(ndi.gaussian_filter(lum, 1.2 * k), 1e-3), 0.85, 1.15)
+    out *= ((1 + amp * (grao1 - 0.5) + 0.8 * amp * (grao2 - 0.5)) * det)[..., None]
+    moitas = np.clip((_ruido(n, k, 0.24, semente + 41, 2) - 0.60) / 0.05, 0, 1)    # tufos escuros de 10–25 cm
+    out *= (1 - 0.55 * amp * moitas)[..., None]
+    copa = np.clip((lum - 0.20) / 0.12, 0, 1)[..., None]    # debaixo das copas o chão fica escuro, como na ortofoto
+    oliva = np.array((0.30, 0.34, 0.20), np.float32) / 0.28          # nunca o azul das sombras da ortofoto
+    return np.clip(lum[..., None] * oliva * (1 - copa) + out * copa, 0, 1), s
+
+
+def relevo_erva(n=512, metros=3.0, semente=13):
+    """Relevo de erva rasa para o mapa de normais de pormenor do solo: tufos e lâminas curtas em todas as direções."""
+    r = np.random.default_rng(semente)
+    a = fbm_p(n, semente, base=int(metros * 5), oit=4)
+    f = np.zeros((n, n))
+    for ang in range(0, 180, 30):
+        g = r.normal(0, 1, (n, n))
+        k = 9
+        yy, xx = np.mgrid[-k:k + 1, -k:k + 1]
+        u = xx * math.cos(math.radians(ang)) + yy * math.sin(math.radians(ang))
+        v = -xx * math.sin(math.radians(ang)) + yy * math.cos(math.radians(ang))
+        ker = np.exp(-(u / 5.0) ** 2 - (v / 0.9) ** 2)
+        c = ndi.convolve(g, ker / ker.sum(), mode="wrap")
+        f = np.maximum(f, c / c.std())
+    f = (f - f.min()) / (f.max() - f.min())
+    return 0.7 * a + 0.5 * f
+
+
+def estratos(n=1024, metros=(24.0, 4.0), semente=51):
+    """Corte do terreno no bordo da base (P2-8): de cima para baixo, terra vegetal com raízes, saibro, saibro com blocos e
+    rocha alterada, com limites ondulados. n × n/2 px para 24 m ao longo × 4 m de fundo; repete só ao longo. Linha 0 = topo."""
+    h = n // 2
+    f = lambda s, b, o=4: fbm_p(n, s, b, o)[:h]  # noqa: E731
+    prof = (np.arange(h) + 0.5)[:, None] / h * metros[1]
+    onda = (fbm_p(n, semente, 5, 4)[:1] - 0.5)
+    onda2 = (fbm_p(n, semente + 9, 7, 4)[:1] - 0.5)
+    grao, fino, blocos = f(semente + 1, 40, 3), f(semente + 2, 120, 2), f(semente + 3, 22, 3)
+    t = np.zeros((h, n, 3))
+    # cores sRGB medidas à mão entre a terra escura e o saibro claro da eira (M06)
+    cam = [((0.36, 0.29, 0.22), 0.0), ((0.56, 0.49, 0.39), 0.45 + 0.5 * onda), ((0.52, 0.46, 0.38), 1.5 + 1.1 * onda2),
+           ((0.47, 0.45, 0.41), 2.7 + 1.6 * onda)]
+    alt = np.zeros((h, n))
+    for i, (cor, lim) in enumerate(cam):
+        w = np.clip((prof - lim) / 0.05 + 0.5, 0, 1) if i else np.ones((h, n))
+        w = np.broadcast_to(w, (h, n))
+        esc = (0.72 + 0.56 * grao) * (0.85 + 0.3 * fino)
+        c = np.array(cor) * esc[..., None]
+        a = 0.3 * grao + 0.2 * fino
+        if i >= 2:                                             # blocos de granito no saibro e fendas na rocha
+            b = np.clip((blocos - (0.60 if i == 2 else 0.47)) / 0.03, 0, 1)
+            c = c * (1 - b[..., None]) + np.array((0.56, 0.54, 0.50)) * esc[..., None] * b[..., None]
+            a = a + 0.5 * b
+        t = t * (1 - w[..., None]) + c * w[..., None]
+        alt = alt * (1 - w) + a * w
+    return np.clip(t, 0, 1), alt

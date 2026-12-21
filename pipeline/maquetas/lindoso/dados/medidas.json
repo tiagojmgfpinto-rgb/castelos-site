@@ -1,4 +1,8 @@
 {
+ "cunhais_baluartes": {
+  "cunhais": 26,
+  "silhares": 333
+ },
  "muralha_unida": {
   "manchas": 17,
   "solidos": 6,
@@ -218,7 +222,7 @@
  },
  "pedras_patio": {
   "afloramentos": 2,
-  "lajes": 10
+  "lajes": 14
  },
  "postigo": {
   "centro": [
@@ -1058,21 +1062,21 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 31604,
-   "encosta_40": 4140,
-   "area_encosta_m2": 2086.7
+   "faces": 31642,
+   "encosta_40": 1398,
+   "area_encosta_m2": 626.3
   },
   "mato": {
    "faces": 11862,
-   "encosta_40": 2641,
-   "area_encosta_m2": 1146.4
+   "encosta_40": 971,
+   "area_encosta_m2": 404.4
   },
   "cor_encosta": [
-   0.397,
-   0.462,
-   0.199
+   0.523,
+   0.503,
+   0.3
   ],
-  "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) passada a junho (textura_junho)"
+  "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) passada a classes nítidas de junho (texturas_lindoso.solo_classes)"
  },
  "lancis_m": 35.3,
  "marcas_eixo": 0,
@@ -1096,7 +1100,7 @@
   },
   "saibro": {
    "area_m2": 608.7,
-   "triangulos": 1197
+   "triangulos": 1203
   },
   "terra": {
    "area_m2": 77.2,
@@ -1112,7 +1116,7 @@
   },
   "erva": {
    "area_m2": 25905.3,
-   "triangulos": 31604
+   "triangulos": 31642
   },
   "mato": {
    "area_m2": 4883.6,
@@ -1128,7 +1132,18 @@
    ],
    "raio": 112.0
   },
-  "triangulos": 58929
+  "triangulos": 58973
+ },
+ "penedos": {
+  "das_fotografias": 9,
+  "nas_manchas_de_rocha": 14,
+  "triangulos": 12160
+ },
+ "tufos": {
+  "erva": 184,
+  "feto": 261,
+  "mato": 76,
+  "seca": 274
  },
  "canhoes": {
   "soleiras": [
@@ -1163,7 +1178,12 @@
   "plantadas": 58,
   "retiradas": 4,
   "encolhidas": 15,
-  "triangulos": 32874
+  "triangulos": 32754,
+  "ramos_em_cartao": 2987,
+  "especies": {
+   "carvalhos_e_pinheiros": 39,
+   "castanheiros": 19
+  }
  },
  "ancoras": {
   "torre": [
@@ -1268,9 +1288,7 @@
   "madeira": "dark_wooden_planks",
   "madeira_escura": "dark_wooden_planks",
   "madeira_porta": "dark_wooden_planks",
-  "madeira_verde": "dark_wooden_planks",
   "folha_traicao": "dark_wooden_planks",
-  "reboco": "worn_plaster_wall",
   "chao_calcada": "square_cobblestone",
   "calcada": "square_cobblestone",
   "chao_terra": "park_dirt",
@@ -1289,19 +1307,6 @@
     2.0
    ],
    "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
-  },
-  "old_stone_wall": {
-   "titulo": "Old Stone Wall",
-   "autores": [
-    "Charlotte Baglioni"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/old_stone_wall",
-   "metros": [
-    2.0,
-    2.0
-   ],
-   "uso": "alvenaria de pedra irregular (muralhas, cercas, muros)"
   },
   "park_dirt": {
    "titulo": "Park Dirt",
@@ -1342,18 +1347,19 @@
    ],
    "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
   },
-  "worn_plaster_wall": {
-   "titulo": "Worn Plaster Wall",
+  "stone_wall": {
+   "titulo": "Stone Wall",
    "autores": [
-    "Dimitrios Savva"
+    "Charlotte Baglioni",
+    "Dario Barresi"
    ],
    "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/worn_plaster_wall",
+   "pagina": "https://polyhaven.com/a/stone_wall",
    "metros": [
-    1.8,
-    1.8
+    2.0,
+    2.0
    ],
-   "uso": "reboco velho manchado (fachadas antigas)"
+   "uso": "alvenaria de pedra seca irregular (muros de pedra solta)"
   }
  }
 }

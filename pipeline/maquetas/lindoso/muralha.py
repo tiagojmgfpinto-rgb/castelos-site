@@ -457,4 +457,4 @@ def fundir(V, F, casas=3):
     _, prim, inv = np.unique(np.round(V, casas), axis=0, return_index=True, return_inverse=True)
     f = inv.reshape(-1)[F]
     f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
-    return V[prim], f
+    return np.round(V[prim], casas), f                      # coordenadas arredondadas: quem fundir outra vez dá o mesmo
