@@ -8,7 +8,8 @@ from scipy import ndimage as ndi
 from kit.silhares import _fbm_periodico as fbm_p
 
 
-def liquen(tex, alt, metros, semente, amarelo=0.03, preto=0.05, branco=0.05, musgo=0.0, por_pedra=0.0):
+def liquen(tex, alt, metros, semente, amarelo=0.03, preto=0.05, branco=0.05, musgo=0.0, por_pedra=0.0,
+           amarelo_cor=(0.62, 0.58, 0.36), amarelo_f=0.45):
     """Líquen e musgo por cima de uma textura de pedra (P2-1; fotos 079, 082, 184): crostas miúdas (3–12 cm) brancas,
     negras e amarelo-esverdeadas, agrupadas em zonas, e musgo só nas juntas (as partes fundas do relevo) de algumas
     zonas. As frações são da área. A cor média da pedra volta ao que era."""
@@ -22,7 +23,7 @@ def liquen(tex, alt, metros, semente, amarelo=0.03, preto=0.05, branco=0.05, mus
         z = fbm_p(n, s + 1, base=max(2, int(metros * 0.7)), oit=2)
         m = (m - m.mean()) / m.std() + 1.1 * (z - z.mean()) / z.std()
         return np.clip((m - np.quantile(m, 1 - fr * 1.5)) / fio, 0, 1)[..., None]
-    for fr, base, cor, f in ((preto, 7, (0.30, 0.29, 0.27), 0.50), (branco, 9, (0.80, 0.80, 0.76), 0.55), (amarelo, 6, (0.62, 0.58, 0.36), 0.45)):
+    for fr, base, cor, f in ((preto, 7, (0.30, 0.29, 0.27), 0.50), (branco, 9, (0.80, 0.80, 0.76), 0.55), (amarelo, 6, amarelo_cor, amarelo_f)):
         semente += 7
         if fr > 0:
             a = mancha(fr, base, semente, 0.9) * f
@@ -218,10 +219,29 @@ CLASSES_SOLO = (("fetos e erva alta", (0.345, 0.385, 0.195)), ("erva rasa", (0.4
                 ("erva seca", (0.640, 0.565, 0.355)), ("terra pisada", (0.690, 0.600, 0.465)))
 
 
-def solo_classes(t, k, seco, fracoes=(0.24, 0.42, 0.25, 0.09), semente=77):
+def _pintar(s, lim, cores, fio):
+    """Cor de cada classe e contraste do grão (mais nos fetos, menos na terra), pelos limites `lim` da pontuação `s`."""
+    out = np.zeros((*s.shape, 3), np.float32) + np.array(cores[0], np.float32)
+    amp = np.full(s.shape, 0.60, np.float32)
+    for cor, li, am in zip(cores[1:], lim, (0.42, 0.40, 0.22)):
+        w = np.clip((s - li) / fio + 0.5, 0, 1).astype(np.float32)
+        out = out * (1 - w[..., None]) + np.array(cor, np.float32) * w[..., None]
+        amp = amp * (1 - w) + am * w
+    return out, amp
+
+
+# a encosta à volta da eira (volta 5, G21): verde-oliva das fotos V03 e V09 (erva #757b55 a #949a65), com o dourado em
+# manchas. As mesmas quatro classes, com outras cores e outras frações.
+CLASSES_ENCOSTA = ((0.295, 0.360, 0.150), (0.420, 0.470, 0.220), (0.590, 0.560, 0.300), (0.650, 0.585, 0.420))
+FRACOES_ENCOSTA = (0.32, 0.57, 0.095, 0.015)
+
+
+def solo_classes(t, k, seco, fracoes=(0.24, 0.42, 0.25, 0.09), semente=77, encosta=None, natural=None):
     """O solo natural em classes nítidas: a ortofoto limpa `t` (sRGB, k px/m) só decide onde cai cada classe (escuro e
     verde → fetos; claro e seco → erva seca e terra pisada), com `seco` (0–1, a eira) a puxar para o dourado. Os
-    contornos são irregulares (ruído de 0,3 a 4 m) e fecham em c. 10 cm; dentro de cada classe há tufos e grão."""
+    contornos são irregulares (ruído de 0,3 a 4 m) e fecham em c. 10 cm; dentro de cada classe há tufos e grão.
+    `encosta` (0–1, float32): onde o solo leva CLASSES_ENCOSTA; as frações dessas contam-se só nos píxeis de encosta que
+    são solo `natural` (bool). A eira (encosta = 0) fica igual, píxel a píxel."""
     n = t.shape[0]
     lum = t.mean(2)
     larga = ndi.gaussian_filter(lum, 1.6 * k)
@@ -231,13 +251,14 @@ def solo_classes(t, k, seco, fracoes=(0.24, 0.42, 0.25, 0.09), semente=77):
     s += 5.0 * (_ruido(n, k, 9.0, semente, 3) - 0.5) + 2.6 * (_ruido(n, k, 1.6, semente + 11, 4) - 0.5)
     lim = np.quantile(s[::7, ::7], np.cumsum(fracoes)[:-1])
     fio = 0.10
-    out = np.zeros_like(t) + np.array(CLASSES_SOLO[0][1], np.float32)
+    out, amp = _pintar(s, lim, [c for _, c in CLASSES_SOLO], fio)
+    if encosta is not None:
+        se = s - 1.5 * (seco - 0.35)                        # na encosta não conta a distância à eira
+        m = (encosta > 0.5) & natural
+        o2, a2 = _pintar(se, np.quantile(se[m][::7], np.cumsum(FRACOES_ENCOSTA)[:-1]), CLASSES_ENCOSTA, fio)
+        out += (o2 - out) * encosta[..., None]
+        amp += (a2 - amp) * encosta
     grao1, grao2 = _ruido(n, k, 0.45, semente + 21, 3), _ruido(n, k, 0.14, semente + 31, 1)
-    amp = np.full((n, n), 0.60, np.float32)                 # contraste do grão: mais nos fetos, menos na terra
-    for (nome, cor), li, am in zip(CLASSES_SOLO[1:], lim, (0.42, 0.40, 0.22)):
-        w = np.clip((s - li) / fio + 0.5, 0, 1).astype(np.float32)
-        out = out * (1 - w[..., None]) + np.array(cor, np.float32) * w[..., None]
-        amp = amp * (1 - w) + am * w
     det = np.clip(lum / np.maximum(ndi.gaussian_filter(lum, 1.2 * k), 1e-3), 0.85, 1.15)
     out *= ((1 + amp * (grao1 - 0.5) + 0.8 * amp * (grao2 - 0.5)) * det)[..., None]
     moitas = np.clip((_ruido(n, k, 0.24, semente + 41, 2) - 0.60) / 0.05, 0, 1)    # tufos escuros de 10–25 cm

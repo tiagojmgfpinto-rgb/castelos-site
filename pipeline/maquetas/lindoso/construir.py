@@ -342,11 +342,12 @@ TEX, ALT = textura_silhares(n=1536, metros=6.0, fiada=(0.38, 0.60), comp=(0.6, 1
 TEX = tl.liquen(TEX, ALT, 6.0, 301, amarelo=0.012, preto=0.03, branco=0.03)   # volta 4 (P2-1): pouco na torre
 material("cantaria_torre", (1, 1, 1), 0.9, imagem("cantaria_torre", TEX), normal=imagem("cantaria_torre_n", normais(ALT, 4.0)),
          forca=0.8, escala=0.5, vcor=True)
+LQ_AM = (0.62, 0.62, 0.31)   # volta 5 (L11): líquen amarelo-esverdeado da cerca e dos baluartes, a 3–5 % da área
 # cerca medieval: mais quente e um pouco mais clara que a torre (M02 #b6aa98, fotos 180 e 189 ao sol da tarde)
 TEX, ALT = textura_silhares(n=1536, metros=6.0, fiada=(0.40, 0.70), comp=(0.6, 1.4), cor=(0.77, 0.73, 0.65), desvio=0.12,
                             paleta=PAL_LINDOSO, junta_m=0.008, junta_cor=(0.32, 0.34, 0.27), liquen=0.15,
                             escorrencias=0.35, irregular=0.02, semente=92)   # volta 2 (L11): musgo nas juntas
-TEX = tl.liquen(TEX, ALT, 6.0, 311, amarelo=0.025, preto=0.05, branco=0.04, musgo=0.35)
+TEX = tl.liquen(TEX, ALT, 6.0, 311, amarelo=0.055, preto=0.05, branco=0.04, musgo=0.35, amarelo_cor=LQ_AM, amarelo_f=0.6)
 TEX_MED, ALT_MED = TEX, ALT
 material("ferro_guarda", (0.40, 0.41, 0.42), 0.75)  # guardas do adarve: cinzento-escuro mate (volta 4, P2-10; foto 096)
 NRM_MED = imagem("muro_medieval_n", normais(ALT, 4.0))
@@ -358,7 +359,7 @@ PAL_M = np.array([(0.575, 0.565, 0.540), (0.650, 0.640, 0.610), (0.460, 0.450, 0
 # pedra irregular de 20–50 cm (fotos 079, 082): a foto stone_wall, dessaturada para o granito, em mosaico de 3,75 m
 TEX, ALT = textura_foto("stone_wall", n=1536, metros=7.5, cor=(0.63, 0.61, 0.565), contraste=1.35, saturacao=0.35, metros_foto=3.75,
                         mosaico=3.75, semente=93)
-TEX = tl.liquen(TEX, ALT, 7.5, 321, amarelo=0.03, preto=0.07, branco=0.08, musgo=0.5)
+TEX = tl.liquen(TEX, ALT, 7.5, 321, amarelo=0.05, preto=0.07, branco=0.08, musgo=0.5, amarelo_cor=LQ_AM, amarelo_f=0.6)
 NRM_ALV = imagem("alvenaria_n", normais(ALT, 6.0))
 material("alvenaria", (1, 1, 1), 0.95, imagem("alvenaria", TEX), normal=NRM_ALV, forca=1.0, escala=0.4, vcor=True)
 # topos (volta 4, P1-2; fotos 084, 096, 079): as mesmas pedras e a mesma cor do pano, com terra e mato rasteiro
@@ -490,6 +491,7 @@ def patine_muro(co):
     manchas = np.clip((lq - 0.66) / 0.12, 0, 1) * 0.6
     w = np.clip(np.maximum(soco, manchas), 0, 1)[:, None]
     c = c * (1 - w * np.array([0.07, 0.02, 0.20]))
+    c[:, 2] *= 1 - 0.10 * np.clip(soco, 0, 1)   # volta 5 (L11): o soco um pouco mais amarelo-esverdeado
     return np.clip(c * (1 - pe)[:, None], 0, 1)
 
 
@@ -2232,6 +2234,24 @@ def eira_seca(n):
     return np.asarray(Image.fromarray(w, mode="F").resize((n, n), Image.BICUBIC), np.float32)
 
 
+def encosta_verde(n):
+    """(encosta, natural) por píxel da textura do solo (linha 0 = sul), para tl.solo_classes (volta 5, G21): 1 na encosta
+    verde, 0 na eira e no terreiro dourado da V10, com 3 m de passagem irregular; e onde há solo natural (erva e mato)."""
+    from chao import EIRA
+    m = 1024
+    c = (np.arange(m) + 0.5) / m * 2 * BASE_R
+    X, Y = np.meshgrid(c + BASE_C[0] - BASE_R, c + BASE_C[1] - BASE_R)
+    P = shapely.points(X, Y)
+    seca = shapely.union_all([EIRA, shapely.Point(-9.0, -113.5).buffer(7.5)])
+    d = shapely.distance(seca, P).astype(np.float32)
+    w = np.clip((d + 6.0 * (tl._ruido(m, m / (2 * BASE_R), 5.0, 401, 3) - 0.5) - 0.8) / 2.0, 0, 1) * (d > 0)
+    ch = json.loads((AQUI / "dados" / "chao.json").read_text())["classes"]
+    nat = shapely.union_all([shapely.make_valid(shapely.geometry.shape(ch[k])) for k in ("erva", "mato") if k in ch])
+    shapely.prepare(nat)
+    g = Image.fromarray(shapely.contains(nat, P).astype(np.uint8)).resize((n, n), Image.NEAREST)
+    return np.asarray(Image.fromarray(w, mode="F").resize((n, n), Image.BILINEAR), np.float32), np.asarray(g) > 0
+
+
 def solo_junho(obs, nomes=("erva", "mato")):
     """kit.solo.solo_orto com a textura passada a junho e, nas encostas a mais de 40°, sem a ortofoto esticada:
     a UV de cima estica 1/cos do declive (1,3× a 40°, 2× a 60°). Essas faces (c. 3 % do solo natural: taludes
@@ -2240,7 +2260,8 @@ def solo_junho(obs, nomes=("erva", "mato")):
     from kit import solo
     n_px = 4096                                             # 5,5 cm por píxel (volta 4; antes 11 cm, borrado de perto)
     t, x0, y0, L = solo.textura_solo_orto(AQUI, BASE_R, px=n_px, centro=BASE_C, copas_ficam=True)
-    t, _ = tl.solo_classes(t.astype(np.float32), n_px / L, eira_seca(n_px))
+    enc, nat = encosta_verde(n_px)
+    t, _ = tl.solo_classes(t.astype(np.float32), n_px / L, eira_seca(n_px), encosta=enc, natural=nat)
     mt_s = material("chao_solo", (1, 1, 1), 0.95, imagem("chao_solo", t), vcor=True)
     # pormenor de perto: mapa de normais de erva, 3 m por repetição, no segundo mapa UV ("Pormenor")
     nt = mt_s.node_tree
@@ -2255,7 +2276,7 @@ def solo_junho(obs, nomes=("erva", "mato")):
     lin = t[::4, ::4] ** 2.2
     med = {}
     # encosta: erva fina do kit (média 1) com a cor média do solo de junho
-    media = lin.reshape(-1, 3)[lin.reshape(-1, 3).mean(1) > 0.05].mean(0)
+    media = lin[(lin.mean(2) > 0.05) & (enc[::4, ::4] > 0.5)].mean(0)   # volta 5: a cor da encosta, sem a eira
     cor_enc = tuple(float(c) for c in media ** (1 / 2.2))
     solo.materiais({"encosta": {"cor": cor_enc, "textura": "erva"}}, classes={"encosta"})
     m_enc = MATS["chao_encosta"]
