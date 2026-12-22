@@ -226,29 +226,41 @@ def tufos():
     nat = shapely.union_all([classes[k] for k in ("erva", "rocha") if k in classes])
     fora = shapely.union_all([shapely.LineString([p[:2] for p in w["pts"]]).buffer(2.4) for w in (*T.MURALHAS, *T.MUROS_DENTRO)]
                              + [edificios_shp().buffer(1.0)] + [r.buffer(0.5) for r in RELVADOS])
+    perto = shapely.union_all([shapely.LineString([p[:2] for p in w["pts"]]).buffer(1.1) for w in (*T.MURALHAS, *T.MUROS_DENTRO)])
     poente = shapely.Polygon([(-190, -60), (-190, 70), (-140, 60), (-118, 30), (-122, -20), (-100, -45), (-120, -70)])
+    # a erva assenta na superfície que se vê: o chão por classes e o cimo da arriba
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    arv = [BVHTree.FromObject(bpy.data.objects[k], dg) for k in ("Chao_erva", "Chao_rocha", "Terreno_arriba") if k in bpy.data.objects]
+
+    def poisa(x, y):
+        t = [h for h in (a.ray_cast(Vector((x, y, 40.0)), Vector((0, 0, -1))) for a in arv) if h[0] is not None]
+        if not t:
+            return -9.0, 0.0
+        h = max(t, key=lambda q: q[0].z)
+        return h[0].z, abs(h[1].z)
     g = np.random.default_rng(77)
     V, F, C, pedras = [], [], [], []
     n = {"tufos": 0, "arbustos": 0, "pedras": 0}
     for zona, dens in ((ZONA_SE, 6.0), (poente, 0.36)):
-        z_ = zona.intersection(nat).intersection(CONTORNO.buffer(-2)).difference(fora)
+        z_ = (zona if zona is ZONA_SE else zona.intersection(nat)).intersection(CONTORNO.buffer(-2)).difference(perto if zona is ZONA_SE else fora)
         x0, y0, x1, y1 = z_.bounds
         k = int((x1 - x0) * (y1 - y0) * dens)
         P = np.column_stack([g.uniform(x0, x1, k), g.uniform(y0, y1, k)])
         P = P[shapely.contains_xy(z_, P[:, 0], P[:, 1])]
-        P = P[fbm(P[:, 0] / 4, P[:, 1] / 4, 1.0, 15) > 0.42]
+        P = P[fbm(P[:, 0] / 4, P[:, 1] / 4, 1.0, 15) > (0.18 if zona is ZONA_SE else 0.42)]
         for x, y in P:
-            z = float(cota_t(x, y))
-            incl = max(abs(float(cota_t(x + 0.5, y)) - z), abs(float(cota_t(x, y + 0.5)) - z))
-            if z < NIVEL + 3 or incl > 0.45:
+            z, nz = poisa(x, y)
+            if z < NIVEL + 3 or nz < (0.55 if zona is ZONA_SE else 0.74):
                 continue
             q = g.random()
-            if q < 0.72:
-                v, f, c = _tufo(x, y, z, g.uniform(0.22, 0.5), g.uniform(0.16, 0.38), g, np.array(ac.hexa(g.choice(["#a8915a", "#96824c", "#72703f"]))))
+            if q < (0.70 if zona is ZONA_SE else 0.72):
+                v, f, c = _tufo(x, y, z, g.uniform(0.22, 0.5), g.uniform(0.16, 0.38), g, np.array(ac.hexa(g.choice(["#927840", "#846f38", "#646533"]))))
                 n["tufos"] += 1
-            elif q < 0.86:          # arbusto seco rasteiro: muitos ramos curtos
+            elif q < (0.98 if zona is ZONA_SE else 0.86):          # arbusto seco rasteiro: muitos ramos curtos
                 v, f, c = [], [], []
-                cor = np.array(ac.hexa(g.choice(["#7a7350", "#6c6e48", "#8a7a56"])))
+                cor = np.array(ac.hexa(g.choice(["#56592f", "#4c5529", "#6b5f38"])))
                 for _ in range(3):
                     a, b_, d = _tufo(x + g.normal(0, 0.18), y + g.normal(0, 0.18), z, g.uniform(0.35, 0.6), g.uniform(0.3, 0.5), g, cor)
                     f += [tuple(i + len(v) for i in t) for t in b_]

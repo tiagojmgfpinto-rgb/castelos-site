@@ -438,6 +438,7 @@ def acabar():
         if ob.type == "MESH":
             dividir(ob, PARTIR)
             vestir(ob)
+    MATS["tufos"].node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.0     # sem brilho de céu nas lâminas
     # ondulação do mar
     from .natural import ondas
     mt = MATS["mar"]

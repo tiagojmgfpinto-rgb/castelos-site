@@ -352,6 +352,10 @@ def construir_chao(buracos=()):
     """Chão por classes (dados/chao.json) numa só malha adaptativa; as faces a pique passam a arriba. E a base."""
     Z = ZT[0]
     classes = chao.ler(AQUI / "dados" / "chao.json")
+    # a crista nascente é erva seca até à beira da arriba (V12)
+    from .natural import ZONA_SE
+    classes["erva"] = classes["erva"].union(classes["rocha"].intersection(ZONA_SE)).buffer(0)
+    classes["rocha"] = classes["rocha"].difference(ZONA_SE)
     # lajes calcárias com relevo próprio (V10): longe dos muros, para nada ficar no ar
     muros = shapely.union_all([shapely.LineString([p[:2] for p in w["pts"]]).buffer(3.0) for w in (*T.MURALHAS, *T.MUROS_DENTRO)] + [edificios_shp().buffer(2.0), GULLY])
     lajes = classes["rocha"].difference(muros).intersection(CONTORNO.buffer(-1.0))
