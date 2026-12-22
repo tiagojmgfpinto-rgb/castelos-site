@@ -1322,19 +1322,6 @@
    ],
    "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
   },
-  "lichen_rock": {
-   "titulo": "Lichen Rock",
-   "autores": [
-    "Rico Cilliers"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/lichen_rock",
-   "metros": [
-    2.0,
-    2.0
-   ],
-   "uso": "rocha com líquen (afloramentos ao ar livre)"
-  },
   "park_dirt": {
    "titulo": "Park Dirt",
    "autores": [

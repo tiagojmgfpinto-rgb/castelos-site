@@ -351,28 +351,31 @@ def pedra_mat(nome, par, relevo, escala, rug=0.92, forca=1.0, n_rel=None, nrm=No
 
 
 pedra_mat("cantaria_torre", pedra.silharia(2048, 8.0, (0.28, 0.40), (0.35, 1.05), (0.705, 0.688, 0.632), 701, junta=0.007,
-                                           junta_cor=(0.29, 0.28, 0.26)), 3.5, 3 / 8, 0.9, n_rel=1536)
+                                           junta_cor=(0.29, 0.28, 0.26)), 3.5, 3 / 8, 0.9, n_rel=1024)
 material("ferro_guarda", (0.40, 0.41, 0.42), 0.75)  # guardas do adarve: cinzento-escuro mate (volta 4, P2-10; foto 096)
 # cerca medieval: mais quente e um pouco mais clara que a torre (M02 #b6aa98, fotos 180 e 189 ao sol da tarde)
 pedra_mat("muro_medieval", pedra.silharia(2048, 8.0, (0.30, 0.46), (0.40, 1.15), (0.75, 0.708, 0.626), 712, raio=0.055, onda=0.045,
-                                          junta=0.009, junta_cor=(0.29, 0.27, 0.23), bisel=0.035, branco=0.24, tam_branco=0.13,
-                                          preto=0.05, amarelo=0.02, ferrugem=0.05), 4.0, 3 / 8, n_rel=1536)
+                                          junta=0.007, junta_cor=(0.31, 0.29, 0.25), bisel=0.035, branco=0.09, tam_branco=0.05,
+                                          miudo=0.13, preto=0.05, amarelo=0.05, ferrugem=0.05, soco=(-3.0, 1.6)), 4.0, 3 / 8, n_rel=1024)
+# volta 8: líquen branco em salpicos (a 13 cm liam-se placas de tinta) e L11 de volta: a imagem vai à cota (8 m por repetição, linha 0
+# aos 464 m), por isso o verde-amarelado fica dos 461 aos 465,6 m, o soco da cerca
 # baluartes: pedras recortadas das fotos castle_wall_varriation e rustic_stone_wall (0,1–0,45 m), com vazios escuros (foto 082)
-pedra_mat("alvenaria", pedra.alvenaria(1536, 7.5, (0.565, 0.548, 0.51), 721, branco=0.25), 5.0, 0.4, 0.95)
-# topos (fotos 084 e 096): lajes toscas grandes, com líquen branco e pouca erva; o mesmo desenho em dois tons
-TOPO = pedra_mat("topo_baluarte", pedra.lajes(1024, 6.0, (0.59, 0.572, 0.525), 731), 5.0, 0.5, 0.95)
-pedra_mat("muro_topo", pedra.lajes(1024, 6.0, (0.625, 0.60, 0.545), 731), 5.0, 0.5, 0.95, nrm=TOPO[1])
+pedra_mat("alvenaria", pedra.alvenaria(1536, 7.5, (0.565, 0.548, 0.51), 721, branco=0.30, preto=0.20), 3.8, 0.4, 0.95, n_rel=1024)
+# topos (fotos 084 e 096; volta 8): blocos de todos os tamanhos com terra e erva pelo meio; a mesma imagem nos dois (peso do GLB)
+TOPO = pedra_mat("topo_baluarte", pedra.lajes(1024, 6.0, (0.605, 0.583, 0.53), 731), 5.0, 0.5, 0.95)
+material("muro_topo", (1, 1, 1), 0.95, TOPO[0], normal=TOPO[1], forca=1.0, escala=0.5, vcor=True)
 # espigueiros: granito mais claro e liso (cantaria fina dos esteios, das mesas e das empenas), muito liquenado
 # volta 1 do sistema (17 dez. 2026): mais claro e menos amarelo (M05 #a19a97, fotos 138 e 149; a vitrina dava #6c665c)
 # volta 4 (P1-5): mais escuro (#8a8478 a #968f84, dentro da tolerância da M05)
 # volta 7: granito mais quente, de grão grosso à vista e com líquen alaranjado (foto 138); a imagem cobre 1,5 m (uv=1,5)
-pedra_mat("granito_esp", pedra.granito(1024, 1.5, (0.645, 0.602, 0.56), 751, laranja=0.03, preto=0.045), 2.5, 1.0, 0.9, 0.7)
+pedra_mat("granito_esp", pedra.granito(1024, 1.5, (0.715, 0.655, 0.612), 751, laranja=0.012, preto=0.018, tam=0.035), 2.5, 1.0, 0.9, 0.7, n_rel=512)
 TEX, ALT = textura_tabuas()
 material("grade_esp", (1, 1, 1), 0.9, imagem("grade_esp", TEX), normal=imagem("grade_esp_n", normais(ALT, 2.5)), forca=0.8)
 TEX, ALT = tl.granito(n=512, metros=2.0, semente=33, cor=(0.47, 0.46, 0.43), branco=0.12, preto=0.12, amarelo=0.05)
 material("lajes_esp", (1, 1, 1), 0.95, imagem("lajes_esp", TEX), normal=imagem("lajes_esp_n", normais(ALT, 2.0)), forca=0.8)
-TEX, ALT = pedra.granito(768, 3.0, (0.625, 0.605, 0.555), 771, grao=0.08, branco=0.07, preto=0.06, laranja=0.015, tam=0.08)
-material("cantaria_lisa", (1, 1, 1), 0.9, imagem("cantaria_lisa", TEX), normal=imagem("cantaria_lisa_n", normais(ALT, 2.0)), forca=0.7)
+TEX, ALT = pedra.granito(768, 3.0, (0.625, 0.605, 0.555), 771, grao=0.08, branco=0.07, preto=0.06, laranja=0.006, tam=0.08)
+GRANITO_N = imagem("granito_liso_n", normais(ALT, 2.5))   # volta 8: o mesmo grão na cantaria lisa, nos cunhais e no cordão (peso do GLB)
+material("cantaria_lisa", (1, 1, 1), 0.9, imagem("cantaria_lisa", TEX), normal=GRANITO_N, forca=0.55)
 material("fresta_esp", (0.21, 0.195, 0.18), 1.0)       # fundo das frestas (sombra; vão recuado)
 TEX, ALT = tl.pranchas()
 material("madeira_esp", (1, 1, 1), 0.85, imagem("madeira_esp", TEX), normal=imagem("madeira_esp_n", normais(ALT, 2.0)), forca=0.8)      # portas dos espigueiros: tábuas velhas cinzentas (fotos 138, 152)
@@ -406,13 +409,13 @@ material("sombra", (0.06, 0.055, 0.05), 1.0)
 material("madeira", (0.30, 0.22, 0.15), 0.8)
 # tabuleiro da Porta Norte: pranchas velhas, cinzento-claras ao sol (L14 #cebfac, fotos 182 e 184; volta 2)
 material("tabuleiro", (0.70, 0.66, 0.60), 0.9)
-CUNHAL = pedra_mat("cunhal", pedra.granito(768, 3.0, (0.585, 0.57, 0.525), 761, grao=0.08, branco=0.22, preto=0.14, laranja=0.02, tam=0.10),
-                   2.5, 1.0)
+CUNHAL = pedra_mat("cunhal", pedra.granito(768, 3.0, (0.585, 0.57, 0.525), 761, grao=0.08, branco=0.22, preto=0.14, laranja=0.006, tam=0.10),
+                   2.5, 1.0, forca=0.6, nrm=GRANITO_N)
 # remate da Porta Norte (a capa por cima da padieira): uma pedra só, sem as lajes do topo (volta 7: antes tinha manchas de terra
 # e erva cortadas a direito, que se liam como um remendo amarelo; foto 184)
-material("remate_norte", (1, 1, 1), 0.92, CUNHAL[0], normal=CUNHAL[1], forca=1.0, escala=1.0, vcor=True)
-TEX, ALT = pedra.granito(768, 3.0, (0.59, 0.575, 0.53), 781, grao=0.08, branco=0.18, preto=0.12, laranja=0.02, tam=0.09)
-material("cordao", (1, 1, 1), 0.9, imagem("cordao", TEX), normal=imagem("cordao_n", normais(ALT, 2.0)), forca=0.8)   # cordão da muralha abaluartada (granito claro; volta 2)
+material("remate_norte", (1, 1, 1), 0.92, CUNHAL[0], normal=CUNHAL[1], forca=0.55, escala=1.0, vcor=True)
+TEX, ALT = pedra.granito(768, 3.0, (0.59, 0.575, 0.53), 781, grao=0.08, branco=0.18, preto=0.12, laranja=0.006, tam=0.09)
+material("cordao", (1, 1, 1), 0.9, imagem("cordao", TEX), normal=GRANITO_N, forca=0.65)   # cordão da muralha abaluartada (granito claro; volta 2)
 material("folha_traicao", (0.353, 0.227, 0.196), 0.8)   # folha da porta da traição (#5a3a32, foto 180, G06; volta 2)
 material("madeira_verde", (0.16, 0.30, 0.22), 0.7)   # portadas da janela da torre (fotografia)
 material("madeira_porta", (0.35, 0.16, 0.14), 0.7)   # portas do museu (#5a2a24)
@@ -3080,6 +3083,9 @@ if "--sem-glb" not in sys.argv:
     subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(final),
                     "--quantize-texcoord", "16"], check=True)   # volta 7: as UV vão à cota (460 m / 3); com os 12 bits de origem
     # cada vértice saltava até 6 cm e as fiadas partiam-se por cima e por baixo da janela e das seteiras
+    # volta 8 (peso do GLB): as imagens onde a compressão não se nota levam uma qualidade menor do que a comum (80)
+    from kit import webp  # noqa: E402
+    pedra.comprimir(final, webp, {r".*_n$": 66, r"^(cantaria_torre|muro_medieval|alvenaria)$": 74, r"^chao_solo$": 74, r"^(ph_)?chao_": 72})
     # texturas JPEG -> WebP (pipeline/kit/webp.py), sem tocar na geometria Draco
     subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final)], check=True)
     print("GLB Draco:", final, round(final.stat().st_size / 1e3), "kB")
