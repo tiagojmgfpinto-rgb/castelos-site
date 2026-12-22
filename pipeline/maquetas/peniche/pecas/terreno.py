@@ -334,6 +334,20 @@ def costa_ingreme(Z):
     return ndi.binary_opening(ing, iterations=1), longe
 
 
+def recorte_arriba(ingreme, longe):
+    """Polígono que a rocha da arriba ocupa: as encostas e 2 m à volta, sem deixar nesgas de chão até aos muros."""
+    k = ndi.binary_dilation(ingreme, iterations=4)
+    k = ndi.binary_closing(k | (longe <= 0), iterations=3) & ndi.binary_dilation(ingreme, iterations=6)
+    from skimage.measure import find_contours
+    g = ndi.gaussian_filter(np.pad(k.astype(float), 1), 0.9)
+    pol = [shapely.Polygon(np.column_stack([LXS[0] + (c[:, 1] - 1) * LPASSO, LYS[0] + (c[:, 0] - 1) * LPASSO])).buffer(0) for c in find_contours(g, 0.5) if len(c) > 12]
+    pol.sort(key=lambda p: -p.area)
+    fora = shapely.Polygon()
+    for p in pol:        # contornos dentro de contornos são ilhas de chão
+        fora = fora.symmetric_difference(p)
+    return fora.simplify(0.12)
+
+
 def construir_chao(buracos=()):
     """Chão por classes (dados/chao.json) numa só malha adaptativa; as faces a pique passam a arriba. E a base."""
     Z = ZT[0]
@@ -344,6 +358,10 @@ def construir_chao(buracos=()):
     Z, densos = solo.relevo_rocha(LXS, LYS, Z, lajes, exagero=1.5, rugosidade=0.22, orla=0.7, semente=5)
     ZT[:] = [Z]
     JUNTO.append(densos[amostra(D_MAR, densos[:, 0], densos[:, 1]) > 6.0])
+    # o chão acaba numa linha corrida, 2 m para lá da beira da arriba, e daí para fora a rocha é a do volume
+    ingreme, longe = costa_ingreme(Z)
+    corte = recorte_arriba(ingreme, longe)
+    classes = {k: (g if k == "agua" else g.difference(corte)) for k, g in classes.items()}
     dominio = CONTORNO.difference(shapely.union_all(list(buracos))) if buracos else CONTORNO
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio, pontos_extra=np.unique(np.vstack(JUNTO), axis=0))
     rocha_v, rocha_f = [], []
@@ -365,15 +383,26 @@ def construir_chao(buracos=()):
             rocha_v.append(V)
             rocha_f.append(Fc[ing])
             pecas[nome] = (V, Fc[~ing])
-    ingreme, longe = costa_ingreme(Z)
     V, Fa, fundo = arriba.escavar(Z, ingreme, longe, [p for p in PENEDOS if p[2] > 2.5])
     ob = arriba.objeto("Terreno_arriba", V, Fa, "arriba", "terreno", "Terreno", fundo, alvo=95000)
     MEDIDAS["arriba_triangulos"] = len(ob.data.polygons)
+    # saia de rocha por baixo da linha onde o chão acaba: tapa as frestas junto às fendas
+    vs, fs = [], []
+    for g in shapely.get_parts(corte.boundary):
+        c = np.array(shapely.segmentize(g, 0.8).coords)[:, :2]
+        c = c[shapely.contains_xy(CONTORNO.buffer(-0.3), c[:, 0], c[:, 1])] if not CONTORNO.contains(g) else c
+        z = amostra(Z, c[:, 0], c[:, 1])
+        for a, b, za, zb in zip(c[:-1], c[1:], z[:-1], z[1:]):
+            if min(za, zb) > NIVEL + 0.5 and np.hypot(*(b - a)) < 1.0:
+                k = len(vs)
+                vs += [(*a, za - 0.02), (*b, zb - 0.02), (*b, zb - 1.6), (*a, za - 1.6)]
+                fs += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
+    arriba.objeto("Terreno_saia", np.array(vs), np.array(fs), "arriba", "terreno", "Terreno")
     if rocha_f:      # o resto dos cortes a pique (fosso da ponte, bocas do túnel, junto aos muros) fica como o relevo o dá
         desl = np.cumsum([0] + [len(v) for v in rocha_v[:-1]])
         V, Fc = np.vstack(rocha_v), np.vstack([f + d for f, d in zip(rocha_f, desl)])
         cen = V[Fc].mean(1)
-        feito = ndi.binary_dilation(ingreme, iterations=4) & (longe > 0)
+        feito = ndi.binary_dilation(ingreme, iterations=6)
         Fc = Fc[amostra(feito.astype(float), cen[:, 0], cen[:, 1]) < 0.5]
         us, inv = np.unique(Fc, return_inverse=True)
         ob = arriba.objeto("Terreno_cortes", V[us], inv.reshape(-1, 3), "arriba", "terreno", "Terreno")
@@ -448,7 +477,7 @@ def construir_mar():
     p = np.clip(prof[usa], 0, 12)
     cor = cor_mar(X[usa], Y[usa])
     ruido_ = fbm(X[usa] / 3, Y[usa] / 3, 1.0, 12)
-    esp = np.clip((1.3 - dcosta[usa]) / 1.3, 0, 1) * np.clip(ruido_ * 2.4 - 0.75, 0, 1)
+    esp = np.clip((1.3 - dcosta[usa]) / 1.3, 0, 1) * np.clip(ruido_ * 2.4 - 0.95, 0, 1)
     esp = np.clip(esp, 0, 0.85)[:, None]
     cor = cor * (1 - esp) + np.array([0.88, 0.93, 0.92]) * esp
     me = bpy.data.meshes.new("mar")
@@ -479,7 +508,7 @@ def construir_mar():
     ob.data = me2
     me2.materials.clear()
     me2.materials.append(MATS["mar"])
-    uv_mundo(ob, 9.0)
+    uv_mundo(ob, 14.0)
     MEDIDAS["mar"] = {"nivel": NIVEL, "triangulos": len(me2.polygons)}
 
 

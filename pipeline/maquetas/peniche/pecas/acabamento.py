@@ -129,7 +129,7 @@ def img_ocre():
 def img_cal():
     """Cal branca: a foto do reboco, quase lisa, com sujidade larga muito leve e poucos escorridos."""
     n, m = 1024, 6.0
-    t, r = fotos.textura_foto("white_stucco", n=n, metros=m, cor=(0.97, 0.965, 0.95), contraste=1.0, saturacao=0.3, variacao=0.0, semente=3)
+    t, r = fotos.textura_foto("white_stucco", n=n, metros=m, cor=(0.99, 0.985, 0.972), contraste=0.8, saturacao=0.3, variacao=0.0, semente=3)
     L = _lin(t) * (0.965 + 0.07 * _ruido(n, 4, 71, 5))[..., None]
     e = _escorridos(n, 23, 26, (0.05, 0.35), (0.002, 0.010))[..., None]
     return (L * (1 - 0.13 * e * np.array([0.9, 1.0, 1.15]))) ** (1 / 2.2), r
@@ -194,11 +194,11 @@ def img_rocha():
 
 def img_erva():
     """Erva seca e rapada dos merlões, dos canteiros e dos topos (c12, c47): palha, verde-oliva e terra."""
-    n, m = 1024, 5.0
+    n, m = 1024, 9.0
     t, r = solo.textura_erva_fina(n, m, 19)
     L = _lin(np.clip(t / t.reshape(-1, 3).mean(0), 0.2, 2.2) * 0.62)
     p, q = _ruido(n, 6, 101, 5), _ruido(n, 11, 102, 5)
-    a, b = np.clip((p - 0.5) / 0.1, 0, 1)[..., None], np.clip((q - 0.56) / 0.07, 0, 1)[..., None]
+    a, b = np.clip((p - 0.35) / 0.3, 0, 1)[..., None], np.clip((q - 0.56) / 0.1, 0, 1)[..., None] * 0.45
     lum = L.mean(-1, keepdims=True) / L.mean()
     L = lum ** 1.1 * (np.array(_lin((0.60, 0.53, 0.36))) * (1 - a) + np.array(_lin((0.55, 0.52, 0.34))) * a)
     L = L * (1 - b) + np.array(_lin((0.64, 0.56, 0.42))) * lum ** 0.6 * b
@@ -241,7 +241,7 @@ def img_escamas():
 IMAGENS = {
     "alvenaria": (img_alvenaria, 8.0, 7.0, 1024), "pedra": (img_pedra, 4.0, 2.0, 512), "ocre": (img_ocre, 9.0, 9.0, 1024),
     "cal": (img_cal, 6.0, 0.8, 512), "ponte": (img_ponte, 10.0, 5.0, 512), "calcada": (img_calcada, 5.0, 4.5, 1024),
-    "rocha": (img_rocha, 7.0, 7.0, 1024), "erva": (img_erva, 5.0, 4.0, 512), "betao": (img_betao, 5.0, 1.2, 512), "escamas": (img_escamas, 1.0, 3.0, 256),
+    "rocha": (img_rocha, 7.0, 7.0, 1024), "erva": (img_erva, 9.0, 4.0, 512), "betao": (img_betao, 5.0, 1.2, 512), "escamas": (img_escamas, 1.0, 3.0, 256),
     "madeira": (_simples("dark_wooden_planks", 2.0, 512, (0.78, 0.76, 0.73), rodar=True, contraste=0.8, saturacao=0.5), 2.0, 2.0, 512),
     "deque": (_simples("wood_planks", 3.0, 512, (0.78, 0.77, 0.75), contraste=0.7, saturacao=0.3), 3.0, 1.5, 256),
     "ferrugem": (_simples("rusty_metal_02", 2.0, 512, (0.76, 0.60, 0.48), contraste=0.7, saturacao=0.3), 2.0, 1.0, 256),
@@ -282,15 +282,15 @@ ACABADOS = {
     "capa_ponte": ("pedra", "#b9ad95", 0.9, "manchas"), "ocre_pedra": ("pedra", "#b09c74", 0.95, "manchas"), "degraus": ("pedra", "#cfc8ba", 0.9, "manchas"),
     "lancil": ("pedra", "#e6e2d8", 0.9, "leve"), "passagem": ("pedra", "#c4bcab", 0.95, "manchas"),
     # topos com erva seca
-    "capa_merlao": ("erva", "#a39878", 0.97, "manchas"), "erva_merlao": ("erva", "#8b8058", 0.98, "manchas"), "erva_canteiro": ("erva", "#a08e66", 0.98, "manchas"),
+    "capa_merlao": ("erva", "#a39878", 0.97, "manchas"), "erva_merlao": ("erva", "#8b8058", 0.98, "manchas"), "erva_canteiro": ("erva", "#8d8a5e", 0.98, "manchas"),
     # reboco ocre (M02) e amarelo (M05)
     "ocre": ("ocre", "#c99d4e", 0.92, "manchas"), "canhoneira": ("ocre", "#cfa24a", 0.92, "manchas"), "ocre_muro": ("ocre", "#d6a94a", 0.92, "manchas"),
     "ponte": ("ponte", "#dcb470", 0.92, "manchas"), "amarelo_capela": ("cal", "#e0bb74", 0.9, "leve"), "ponte_base": ("ponte", "#b9ab8a", 0.95, "manchas"),
     # cal (M03)
-    "cal": ("cal", "#f7f6f3", 0.88, None), "cal_torre": ("cal", "#f7f6f3", 0.88, None), "cal_capela": ("cal", "#f7f6f3", 0.88, None),
+    "cal": ("cal", "#ffffff", 0.88, None), "cal_torre": ("cal", "#ffffff", 0.88, None), "cal_capela": ("cal", "#ffffff", 0.88, None),
     "muro_branco": ("cal", "#eeece6", 0.9, None), "beiral": ("cal", "#dcdbd6", 0.85, None),
     # betão e coberturas (M06, M09)
-    "betao": ("betao", "#abaaa6", 0.9, None), "betao_junta": ("betao", "#7d7b76", 0.92, None), "terraco": ("betao", "#9a9ca3", 0.92, "manchas"),
+    "betao": ("betao", "#abaaa6", 0.9, None), "betao_junta": ("betao", "#7d7b76", 0.92, None), "terraco": ("betao", "#8f9197", 0.92, "manchas"),
     # calçada e lajes (M10)
     "tabuleiro": ("calcada", "#e2d9cc", 0.95, "manchas"), "lajes_adarve": ("calcada", "#b9b2a4", 0.95, "manchas"), "lajes_fortim": ("calcada", "#c8bda8", 0.95, "manchas"),
     # madeira, ferro e telha
@@ -299,9 +299,10 @@ ACABADOS = {
     "telha": ("telha", "#8a7152", 0.9, None),
     # chão por classes (as outras, naturais, vêm da ortofoto limpa: natural.py)
     "chao_lajeado": ("calcada", "#d8cfc1", 0.95, "manchas"), "chao_calcada": ("cubos", "#c3bcae", 0.95, "manchas"), "chao_asfalto": ("asfalto", "#8a8884", 0.95, "manchas"),
-    "chao_saibro": ("saibro", "#c9bfab", 0.96, "manchas"), "chao_rocha": ("rocha", "#c9bda7", 0.95, "manchas"),
+    "chao_saibro": ("saibro", "#c9bfab", 0.96, "manchas"), "chao_rocha": ("rocha", "#9b8c74", 0.95, "manchas"),
+    "chao_encosta": ("rocha", "#a99b84", 0.95, "manchas"),
     # rocha (M07): a cor por vértice vem de arriba.cor_rocha
-    "arriba": ("rocha", "#c4b6a0", 0.95, "rocha"), "rochedo": ("rocha", "#c4b6a0", 0.95, "rocha"), "casca": ("escamas", "#5b4a3a", 0.95, None),
+    "arriba": ("rocha", "#b3a48c", 0.95, "rocha"), "rochedo": ("rocha", "#b3a48c", 0.95, "rocha"), "casca": ("escamas", "#5b4a3a", 0.95, None),
 }
 
 
@@ -443,6 +444,6 @@ def acabar():
     img.colorspace_settings.name = "Non-Color"
     tn, nm = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeNormalMap")
     tn.image = img
-    nm.inputs["Strength"].default_value = 0.35
+    nm.inputs["Strength"].default_value = 0.22
     nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
     nt.links.new(nm.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])

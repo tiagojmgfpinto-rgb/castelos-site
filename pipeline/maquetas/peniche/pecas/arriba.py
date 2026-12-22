@@ -15,7 +15,7 @@ from scipy.spatial import ConvexHull
 
 from kit.texturas import fbm
 
-from .base import GRUPOS, LPASSO, LXS, LYS, MATS, MEDIDAS, NIVEL, XG, YG, amostra, bpy
+from .base import CONTORNO, GRUPOS, LPASSO, LXS, LYS, MATS, MEDIDAS, NIVEL, XG, YG, amostra, bpy
 
 H = 0.4                # lado das células do volume
 ZB, ZT_ = NIVEL - 1.6, 20.0
@@ -54,9 +54,10 @@ def mosaico(P, celula, semente):
 def escavar(Z, ingreme, longe, penedos=()):
     """Malha da arriba. Z é o relevo (grelha do LiDAR), `ingreme` a máscara das encostas de rocha da costa e `longe` a
     distância (m) às muralhas, pontes e bocas do túnel. Devolve (vértices, faces, distância metida para dentro)."""
-    zona = ndi.binary_dilation(ingreme, iterations=6) & (longe > 0)          # 3 m para cada lado
+    zona = ndi.binary_dilation(ingreme, iterations=8) & (longe > 0)          # 4 m para cada lado
     for x, y, r_, _ in penedos:
         zona |= np.hypot(XG - x, YG - y) < r_ + 3
+    zona &= shapely.contains_xy(CONTORNO.buffer(-0.05), XG, YG)
     borda = ndi.distance_transform_edt(zona) * LPASSO
     r, c = np.nonzero(zona)
     xs = np.arange(LXS[c.min()] - 1, LXS[c.max()] + 1, H)
@@ -116,9 +117,9 @@ def escavar(Z, ingreme, longe, penedos=()):
         m = fbm(p[:, 0] / 7.5, p[:, 1] / 7.5, 1.0, 31)
         teto = NIVEL + 1.0 + 24.0 * np.clip(m - 0.50, 0, 0.17)
         b -= 3.0 * np.clip((m - 0.50) / 0.05, 0, 1) * np.clip((teto - p[:, 2]) / 0.8, 0, 1)
-        w = np.clip((lo[col] - 0.9) / 1.5, 0, 1)
+        w = np.minimum(np.clip((lo[col] - 0.9) / 1.5, 0, 1), np.clip((bo[col] - 2.1) / 1.3, 0, 1))
         e = ler(fino, p) * 0.12 + 0.88 * b
-        f[s] = ler(fino, p) * (1 - w) + e * w - 0.32 * np.clip(1 - (bo[col] - 0.4) / 1.6, 0, 1) - 0.1 * (1 - w)
+        f[s] = ler(fino, p) * (1 - w) + e * w - 0.4 * np.clip(1 - (bo[col] - 0.2) / 1.2, 0, 1) - 0.03 * (1 - w)
     vol = np.where(sdf > 0, 3.0, -3.0).astype(np.float32)
     vol[J, I, K] = f
     vol = ndi.gaussian_filter(vol, 0.5)       # as juntas entre blocos são saltos no campo: sem isto os cubos fazem degraus

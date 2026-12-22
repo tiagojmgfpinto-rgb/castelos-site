@@ -124,7 +124,7 @@ def fotos_ruido(n, cel, semente):
 
 
 def vestir_solo(obs, classes, n=4096):
-    """Põe a textura limpa nas classes naturais; nas faces a mais de 58°, erva com UV ao longo da encosta."""
+    """Põe a textura limpa nas classes naturais; as faces a mais de 58° são rocha."""
     import inspect
     t, _ = ac._guardar(["solo", n, inspect.getsource(solo_limpo), hash_ficheiro(AQUI / "dados" / "chao.json")], lambda: solo_limpo(classes, n))
     mt = km.material("chao_solo", (1, 1, 1), 0.96, imagem("chao_solo", t[::-1]), vcor=True)
@@ -138,7 +138,7 @@ def vestir_solo(obs, classes, n=4096):
     nt.links.new(uvn.outputs["UV"], tn.inputs["Vector"])
     nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
     nt.links.new(nm.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
-    solo.materiais({"encosta": {"cor": tuple(ac.hexa("#8d7f5c")), "textura": "erva"}}, classes={"encosta"})
+    km.material("chao_encosta", ac.hexa("#a99b84"), 0.95)         # acabamento.vestir põe-lhe a textura da rocha
     for nome in NATURAIS:
         ob = obs.get(nome)
         if ob is None:
@@ -157,12 +157,6 @@ def vestir_solo(obs, classes, n=4096):
         ing = nr[:, 2] < math.cos(math.radians(58))
         me.polygons.foreach_set("material_index", ing.astype(np.int32))
         uv = np.stack([(V[lv, 0] - X0) / L, (V[lv, 1] - Y0) / L], 1)
-        sel = np.repeat(ing, 3)
-        if sel.any():
-            nn, P, m = np.repeat(nr, 3, 0)[sel], V[lv[sel]], float(km.MATS["chao_encosta"].get("metros", 8.0))
-            hz = np.stack([-nn[:, 1], nn[:, 0]], 1)
-            hz /= np.maximum(np.linalg.norm(hz, axis=1), 1e-6)[:, None]
-            uv[sel] = np.stack([(P[:, :2] * hz).sum(1) / m, P[:, 2] / np.maximum(np.sqrt(1 - np.clip(nn[:, 2], 0, 1) ** 2), 0.3) / m], 1)
         me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
         me.uv_layers.new(name="Pormenor").data.foreach_set("uv", (V[lv, :2] / 3.0).astype(np.float32).ravel())
         me.uv_layers.active_index = 0
@@ -179,11 +173,15 @@ def cor_mar(x, y):
     """Cor (sRGB) do mar: azul-petróleo, turquesa só nos baixios de areia que a ortofoto mostra, verde-claro no fosso."""
     global _BAIXIO
     if "_BAIXIO" not in globals():
-        O = ndi.gaussian_filter(ortofoto(), (10, 10, 0))[::2, ::2]
-        _BAIXIO = np.stack([np.clip((O[..., 1] / np.maximum(O[..., 2], 1e-4) - 0.62) / 0.15, 0, 1), np.clip((O.mean(-1) - 0.035) / 0.05, 0, 1)])
+        O = ortofoto()
+        r_, c_ = np.mgrid[0:O.shape[0], 0:O.shape[1]]          # só píxeis de água, a mais de 4 m da costa
+        k = (amostra(D_AGUA, (c_ + 0.5) / 4 - 270, 215 - (r_ + 0.5) / 4) > 4.0).astype(np.float32)
+        p = np.maximum(ndi.gaussian_filter(k, 12), 1e-3)
+        O = np.stack([ndi.gaussian_filter(O[..., q] * k, 12) / p for q in range(3)], -1)[::2, ::2]
+        _BAIXIO = np.stack([np.clip((O[..., 1] / np.maximum(O[..., 2], 1e-4) - 0.66) / 0.16, 0, 1), np.clip((O.mean(-1) - 0.035) / 0.05, 0, 1)])
     r, c = ((215 - y) * 4 - 0.5) / 2, ((x + 270) * 4 - 0.5) / 2
     b, luz = (ndi.map_coordinates(q, [r, c], order=1, mode="nearest") for q in _BAIXIO)
-    h = np.array(ac.hexa("#3a5d79")), np.array(ac.hexa("#4b8a8d")), np.array(ac.hexa("#86aa98"))
+    h = np.array(ac.hexa("#335672")), np.array(ac.hexa("#477f88")), np.array(ac.hexa("#86aa98"))
     larga = fbm(x / 22, y / 22, 1.0, 71)[:, None]
     cor = h[0] * (0.84 + 0.14 * larga + 0.12 * luz[:, None]) * (1 - b[:, None]) + h[1] * b[:, None]
     fosso = shapely.contains_xy(shapely.Polygon([(62, 44), (66, 80), (110, 80), (122, 62), (99, 58), (96, 38), (80, 40)]), x, y)
@@ -194,8 +192,8 @@ def ondas(n=512):
     """Relevo da ondulação miúda, periódico: soma de ondas de várias direções."""
     y, x = np.mgrid[0:n, 0:n] * 2 * math.pi / n
     g, s = np.random.default_rng(9), np.zeros((n, n))
-    for _ in range(46):
-        a, k = g.normal(0.9, 0.6), g.uniform(3, 26)
+    for _ in range(140):
+        a, k = g.uniform(0, 6.28), g.uniform(4, 34)
         i, j = round(k * math.cos(a)), round(k * math.sin(a))
         s += np.sin(i * x + j * y + g.uniform(0, 6.28)) / max(math.hypot(i, j), 1) ** 1.1
     return (s - s.min()) / np.ptp(s)
@@ -215,7 +213,7 @@ def _tufo(x, y, z, r, h, g, cor):
         ponta = p + np.array([math.cos(a) * r * g.uniform(0.35, 1.0), math.sin(a) * r * g.uniform(0.35, 1.0), h * g.uniform(0.6, 1.1)])
         b = len(V)
         V += [p - t, p + t, ponta]
-        F += [(b, b + 1, b + 2)]
+        F += [(b + 1, b, b + 2)]
         e = g.uniform(0.8, 1.15)
         C += [cor * 0.7 * e, cor * 0.7 * e, np.clip(cor * 1.15 * e, 0, 1)]
     return V, F, C
@@ -231,7 +229,7 @@ def tufos():
     g = np.random.default_rng(77)
     V, F, C, pedras = [], [], [], []
     n = {"tufos": 0, "arbustos": 0, "pedras": 0}
-    for zona, dens in ((ZONA_SE, 0.75), (poente, 0.12)):
+    for zona, dens in ((ZONA_SE, 1.6), (poente, 0.42)):
         z_ = zona.intersection(nat).intersection(CONTORNO.buffer(-2)).difference(fora)
         x0, y0, x1, y1 = z_.bounds
         k = int((x1 - x0) * (y1 - y0) * dens)
@@ -245,9 +243,9 @@ def tufos():
                 continue
             q = g.random()
             if q < 0.72:
-                v, f, c = _tufo(x, y, z, g.uniform(0.22, 0.5), g.uniform(0.16, 0.38), g, np.array(ac.hexa(g.choice(["#b3a06f", "#a3925f", "#8f8a55"]))))
+                v, f, c = _tufo(x, y, z, g.uniform(0.22, 0.5), g.uniform(0.16, 0.38), g, np.array(ac.hexa(g.choice(["#9f8c58", "#8f7f4e", "#7d7a48"]))))
                 n["tufos"] += 1
-            elif q < 0.84:          # arbusto seco rasteiro: muitos ramos curtos
+            elif q < 0.86:          # arbusto seco rasteiro: muitos ramos curtos
                 v, f, c = [], [], []
                 cor = np.array(ac.hexa(g.choice(["#7a7350", "#6c6e48", "#8a7a56"])))
                 for _ in range(3):

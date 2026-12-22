@@ -1,45 +1,45 @@
 {
- "arriba_triangulos": 66230,
+ "arriba_triangulos": 94998,
  "chao": {
   "agua": {
-   "area_m2": 45168.1,
-   "triangulos": 10575
+   "area_m2": 45155.8,
+   "triangulos": 10727
   },
   "asfalto": {
    "area_m2": 1877.6,
-   "triangulos": 1386
+   "triangulos": 1450
   },
   "calcada": {
-   "area_m2": 3229.0,
-   "triangulos": 5819
+   "area_m2": 3079.5,
+   "triangulos": 5920
   },
   "lajeado": {
-   "area_m2": 9559.6,
-   "triangulos": 13294
+   "area_m2": 9257.0,
+   "triangulos": 13830
   },
   "saibro": {
-   "area_m2": 23581.0,
-   "triangulos": 24315
+   "area_m2": 21925.4,
+   "triangulos": 25172
   },
   "rocha": {
-   "area_m2": 12207.1,
-   "triangulos": 23270
+   "area_m2": 10421.5,
+   "triangulos": 81280
   },
   "relva": {
-   "area_m2": 419.7,
-   "triangulos": 498
+   "area_m2": 342.8,
+   "triangulos": 415
   },
   "erva": {
-   "area_m2": 16422.8,
-   "triangulos": 32615
+   "area_m2": 17414.5,
+   "triangulos": 52996
   },
   "mato": {
    "area_m2": 932.8,
-   "triangulos": 884
+   "triangulos": 950
   }
  },
  "terreno": {
-  "triangulos": 178886,
+  "triangulos": 192740,
   "area_ha": 11.3,
   "base_centro": [
    -22.0,
@@ -51,7 +51,7 @@
   "nivel": 0.4,
   "triangulos": 70000
  },
- "rochedos": 200,
+ "rochedos": 164,
  "relvados": 1285,
  "arco_mata_caes": {
   "vao": 2.6,
@@ -217,6 +217,11 @@
   "arvores": 22,
   "palmeiras": 2
  },
+ "tufos": {
+  "tufos": 1500,
+  "arbustos": 285,
+  "pedras": 282
+ },
  "ancoras": {
   "fortim": [
    -10.5,
@@ -269,5 +274,150 @@
    -125.0
   ]
  },
- "texturas_foto": {}
+ "texturas_foto": {
+  "clay_roof_tiles": {
+   "titulo": "Clay Roof Tiles",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/clay_roof_tiles",
+   "metros": [
+    4.0,
+    4.0
+   ],
+   "uso": "telha de barro (telhados de casas e anexos)"
+  },
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
+  },
+  "old_stone_wall": {
+   "titulo": "Old Stone Wall",
+   "autores": [
+    "Charlotte Baglioni"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/old_stone_wall",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "alvenaria de pedra irregular (muralhas, cercas, muros)"
+  },
+  "plastered_stone_wall": {
+   "titulo": "Plastered Stone Wall",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/plastered_stone_wall",
+   "metros": [
+    2.5,
+    2.5
+   ],
+   "uso": "alvenaria com reboco caído em parte (pedra à vista)"
+  },
+  "rock_face": {
+   "titulo": "Rock Face",
+   "autores": [
+    "Dario Barresi",
+    "Greg Zaal"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rock_face",
+   "metros": [
+    2.38,
+    2.38
+   ],
+   "uso": "rocha à vista em escarpa (penedos de granito e xisto)"
+  },
+  "rusty_metal_02": {
+   "titulo": "Rusty Metal 02",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rusty_metal_02",
+   "metros": [
+    1.0,
+    1.0
+   ],
+   "uso": "ferro enferrujado (grades, ferragens, canhões)"
+  },
+  "sandy_gravel": {
+   "titulo": "Sandy Gravel",
+   "autores": [
+    "Charlotte Baglioni"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/sandy_gravel",
+   "metros": [
+    2.1,
+    2.1
+   ],
+   "uso": "gravilha com areia (caminhos de jardim)"
+  },
+  "square_cobblestone": {
+   "titulo": "Square Cobblestone",
+   "autores": [
+    "Sơn Nguyễn"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/square_cobblestone",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
+  },
+  "stone_pathway": {
+   "titulo": "Stone Pathway",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/stone_pathway",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "lajedo irregular (adros, caminhos de ronda)"
+  },
+  "white_stucco": {
+   "titulo": "White Stucco",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/white_stucco",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "reboco caiado branco (igrejas, casas caiadas)"
+  },
+  "wood_planks": {
+   "titulo": "Wood Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/wood_planks",
+   "metros": [
+    1.5,
+    1.5
+   ],
+   "uso": "tábuas de madeira clara (passadiços, alpendres)"
+  }
+ }
 }

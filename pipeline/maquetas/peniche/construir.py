@@ -131,7 +131,7 @@ def main():
         return
     SAIDA.mkdir(parents=True, exist_ok=True)
     final = SAIDA / "peniche.glb"
-    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(destino), str(final)], check=True)
+    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(destino), str(final), "--quantize-texcoord", "16"], check=True)
     subprocess.run([sys.executable, str(AQUI.parents[1] / "kit" / "webp.py"), str(final)], check=True)
     print("GLB Draco:", final, round(final.stat().st_size / 1e3), "kB")
 
