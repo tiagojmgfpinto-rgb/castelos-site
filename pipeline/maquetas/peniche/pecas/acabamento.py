@@ -195,35 +195,19 @@ def img_rocha():
 
 
 def img_arriba():
-    """A pedra da arriba: o calcário partido em bancadas de 0,3 a 1,1 m e juntas a prumo desencontradas (c07, c08, c57)."""
+    """A pedra da arriba: calcário rugoso, com estratos ténues e escorridos; as juntas e as arestas são da geometria (c08, c57)."""
     n, m = 1024, 7.0
-    t, r = _imagens_brutas("rocha")
-    L = _lin(t)
-    g = np.random.default_rng(61)
-    yy, xx = np.mgrid[0:n, 0:n].astype(float)
-    y = (yy + (_ruido(n, 5, 62, 4) - 0.5) * 95 + (_ruido(n, 26, 63, 3) - 0.5) * 16) % n
-    x = (xx + (_ruido(n, 6, 64, 4) - 0.5) * 70 + (_ruido(n, 30, 65, 3) - 0.5) * 14) % n
-    esp = g.uniform(0.3, 1.15, 10)
-    lim = np.concatenate([[0], np.cumsum(esp / esp.sum() * n)])
-    f, tom, alt = np.zeros((n, n)), np.ones((n, n)), np.zeros((n, n))
-    for k in range(10):
-        s = (y >= lim[k]) & (y < lim[k + 1])
-        d = np.minimum(y - lim[k], lim[k + 1] - y)
-        num = int(g.integers(4, 9))
-        jx = np.sort((np.arange(num) + g.uniform(-0.38, 0.38, num)) * n / num) % n
-        jx = np.sort(jx)
-        q = np.searchsorted(jx, x) % num
-        dx = np.min([np.abs((x - a + n / 2) % n - n / 2) for a in jx], axis=0)
-        forca_z, forca_x = g.uniform(0.45, 1.0), g.uniform(0.5, 1.0, num)[q]
-        ff = np.maximum(np.clip(1 - d / 3.6, 0, 1) * forca_z, np.clip(1 - dx / 3.0, 0, 1) * forca_x)
-        f = np.where(s, ff, f)
-        tom = np.where(s, g.uniform(0.80, 1.14, num)[q], tom)
-        alt = np.where(s, g.uniform(0, 1, num)[q], alt)
-    f *= np.clip(_ruido(n, 8, 66, 4) * 3.4 - 0.9, 0, 1)          # as juntas abrem e fecham
-    sombra = ndi.gaussian_filter(f, 3.0, mode="wrap")
-    tom = ndi.gaussian_filter(tom, 1.5, mode="wrap")
-    L = L * tom[..., None] * (1 - 0.88 * f[..., None]) * (1 - 0.5 * np.clip(sombra * 1.6, 0, 1))[..., None]
-    return np.clip(L * 1.12, 0, 1) ** (1 / 2.2), r * 0.6 + 0.25 * ndi.gaussian_filter(alt, 1.2, mode="wrap") - 0.8 * ndi.gaussian_filter(f, 0.8, mode="wrap")
+    t1, r1 = fotos.textura_foto("rock_face", n=n, metros=m, metros_foto=7.0, cor=(0.80, 0.77, 0.71), contraste=0.95, saturacao=0.22, variacao=0.0, semente=61)
+    t2, r2 = fotos.textura_foto("rock_face", n=n, metros=m, metros_foto=3.5, cor=(0.80, 0.77, 0.71), contraste=0.85, saturacao=0.25, variacao=0.0,
+                                mosaico=3.5, mosaico_borda=0.4, semente=62)
+    a = np.clip((_ruido(n, 4, 63, 4) - 0.42) / 0.16, 0, 1)[..., None]
+    L, r = _lin(t1) * a + _lin(t2) * (1 - a), r1 * a[..., 0] + r2 * (1 - a[..., 0])
+    y = np.arange(n)[:, None] / n + (_ruido(n, 4, 64, 4) - 0.5) * 0.12
+    est = sum(np.sin(2 * np.pi * (k * y + f)) * w for k, f, w in ((9, 0.1, 0.4), (17, 0.4, 0.35), (31, 0.7, 0.25)))
+    L = L * (1 + 0.13 * est * np.clip(_ruido(n, 6, 65, 3) * 2 - 0.5, 0, 1))[..., None]
+    L = L * (0.74 + 0.52 * _ruido(n, 5, 66, 5))[..., None]
+    e = _escorridos(n, 67, 70, (0.06, 0.45), (0.003, 0.014))[..., None]
+    return np.clip(L * (1 - 0.35 * e), 0, 1) ** (1 / 2.2), r
 
 
 def img_erva():
@@ -439,6 +423,10 @@ def vestir(ob):
         c4 = np.empty(len(me.vertices) * 4, np.float32)
         tinha.data.foreach_get("color", c4)
         col = c4.reshape(-1, 4)[vi, :3].astype(float)
+    elif tinha is not None and all(x in ("arriba", "rochedo") for x in nomes):
+        c4 = np.empty(nl * 4, np.float32)
+        tinha.data.foreach_get("color", c4)
+        col = c4.reshape(-1, 4)[:, :3].astype(float)
     for i, nome in enumerate(nomes):
         if nome not in ACABADOS:
             continue

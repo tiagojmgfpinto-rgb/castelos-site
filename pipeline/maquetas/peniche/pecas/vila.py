@@ -111,6 +111,8 @@ def revelim(m, md):
     for i in range(len(T.MUSEU)):
         fachada(mu, md, Face(md, T.MUSEU[i], T.MUSEU[(i + 1) % len(T.MUSEU)]), 9.0, 13.6, (), "muro_branco")
     cobertura(mu, T.MUSEU, 13.76, 0.02, borda="muro_branco", topo="muro_branco")
+    # muretes brancos à volta da laje, onde a plataforma de erva fica acima dela
+    muro_corrido(mu, [(91.6, 94.4), (88.2, 100.6), (84.6, 100.6), (81.6, 106.4), (74.9, 101.8)], 0.7, lambda x, y, s: 14.35 if s < 21.5 else 14.3, lambda x, y, s: 12.0, "muro_branco", "capa_ponte")
     mu.objeto("Revelim_museu", "muralhas", "Muralhas", uv=4.0, recalc=False)
     # arco da passagem no muro branco, do lado do pátio
     A, B = D[1], D[2]

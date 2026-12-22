@@ -138,7 +138,7 @@ FOSSO_POENTE = shapely.Polygon([(50, 47), (71, 41), (68, 62), (69.5, 76), (52, 7
 SOCALCO = shapely.Polygon([(9.6, 60.2), (29.8, 47.2), (27.4, 41.0), (-4, 60.5), (-4, 66)])   # terraço plano a norte do bloco alto
 PATIOS = [(shapely.Polygon([(-36, 5.5), (-28, 11.8), (-21.35, 21.7), (-9, 14), (0.4, 15.8), (12.4, 36.8), (-7.4, 50), (-13, 41)]).buffer(0.8), 15.35),
           (shapely.Polygon([(-32.4, 4.5), (-4.5, -13.7), (-9, -10.8), (-3.6, -4.6), (0, -7), (-27.6, 11.5), (-36, 4.5)]).buffer(1.4), 14.7),
-          (shapely.Polygon(T.MUSEU), 9.5),
+          (shapely.Polygon(T.MUSEU).buffer(0.05), 9.5),
           # por baixo da ala curva e do corpo que a liga aos pavilhões, até à face do muro branco
           (shapely.Polygon([p[:2] for p in [w for w in T.MUROS_DENTRO if w["nome"] == "Muro_ala"][0]["pts"][4:14]] + [(-31.5, 14.0), (-40.2, -2.6)]
                            + [p for p in T.ALA[::-1] if -73 < p[0] < -41]).buffer(-0.1), 13.6),
@@ -277,9 +277,29 @@ def compor():
     t = np.array([n[1], -n[0]])
     rs, rd = (X - c[0]) * t[0] + (Y - c[1]) * t[1], (X - c[0]) * n[0] + (Y - c[1]) * n[1]
     Z = np.where((np.abs(rs) < 1.25) & (rd > -2.0) & (rd < 9.0), np.minimum(Z, NIVEL - 0.8), Z)
+    # revelim: a plataforma de erva chega certa aos muros, sem os dentes que o LiDAR deixa no degrau para o pátio
+    plat = shapely.contains_xy(PLATAFORMA, X, Y)
+    beira = plat & ~shapely.contains_xy(PLATAFORMA.buffer(-2.0), X, Y)
+    _preencher(Z, beira, plat & ~beira)
+    lis = _liso(Z, plat)
+    Z = np.where(plat, lis, Z)
+    muro_d = shapely.LineString(T.REVELIM_DENTRO[1:]).buffer(1.6)
+    k = shapely.contains_xy(muro_d, X, Y) & ~plat & (Y > 77.0) & ~shapely.contains_xy(shapely.Polygon(T.MUSEU).buffer(0.1), X, Y) & ~rev_fora(X, Y)
+    _preencher(Z, k, shapely.contains_xy(muro_d.buffer(3.0), X, Y) & ~k & ~plat & (Z < 13.5) & ~rev_fora(X, Y))
     Z = pes_regulares(Z, sob | AGUA | canais_tunel(X, Y))
     ZT[:] = [Z]
     return Z
+
+
+REVELIM = shapely.Polygon([p[:2] for p in T.REVELIM_FORA] + T.REVELIM_DENTRO[1:-1]).buffer(0)
+PLATAFORMA = REVELIM.difference(shapely.Polygon(T.MUSEU).buffer(0.05)).difference(shapely.Polygon([(104, 77), (86.6, 77), (88.7, 92.3), (91.6, 94.6), (96, 92)]))
+
+
+def rev_fora(X, Y):
+    """O lado de fora dos panos do revelim (glacis e fosso da vila)."""
+    a = np.array([p[:2] for p in T.REVELIM_FORA], float)
+    d, _, _ = lado_da_linha(X, Y, a)
+    return d * (-1 if lado_da_linha(np.array([70.0]), np.array([92.0]), a)[0][0] > 0 else 1) > 0
 
 
 def pes_regulares(Z, fica):
@@ -338,7 +358,8 @@ def pes_regulares(Z, fica):
         k = perto & ~livre[r0:r1, c0:c1] & (d < dmin[r0:r1, c0:c1]) & (np.abs(z - z_b) < 6.0)
         out[r0:r1, c0:c1][k], dmin[r0:r1, c0:c1][k] = novo[k], d[k]
     # terreiro do porto: pavimento alisado; enrocamento: talude corrido, os blocos vêm em rochedos()
-    for pol, sg, desce in ((T.TERREIRO, 1.6, 0.0), (T.ENROCAMENTO, 2.2, 0.45)):
+    est = shapely.Polygon([*T.MURO_PORTO_BAIXO, (190, -30), (190, 70), (157, 70)]).buffer(0)
+    for pol, sg, desce in ((T.TERREIRO, 1.6, 0.0), (T.ENROCAMENTO, 2.2, 0.45), (est, 3.0, 0.0)):
         pol = shapely.Polygon(pol).buffer(0)
         k = shapely.contains_xy(pol, XG, YG) & ~AGUA & (Z < 9.0)
         p = np.maximum(ndi.gaussian_filter(k.astype(float), sg / LPASSO), 1e-3)
@@ -400,6 +421,16 @@ def classes_do_chao():
     rocha = rocha.difference(fora_porto).union(enroc.intersection(fora_porto).difference(agua)).buffer(0)
     for k in ("saibro", "asfalto"):
         cl[k] = cl[k].difference(enroc)
+    # revelim: plataforma toda em erva; por fora, 1,8 m de saibro ao pé dos panos; a poente da ponte só erva e rocha
+    faixa = shapely.LineString([p[:2] for p in T.REVELIM_FORA]).buffer(1.8).difference(REVELIM)
+    plat = PLATAFORMA.buffer(0.25)
+    fosso_o = P([(50, 47), (71, 41), (68, 62), (69.3, 73), (52, 73)])
+    for k in cl:
+        if k != "agua":
+            cl[k] = cl[k].difference(U([faixa, plat, fosso_o]) if k != "rocha" else faixa)
+    cl["saibro"] = cl["saibro"].union(faixa).buffer(0)
+    cl["erva"] = cl["erva"].union(plat).union(fosso_o.difference(cl["agua"]).difference(rocha)).buffer(0)
+    rocha = rocha.difference(U([faixa, plat]))
     # contorno irregular, sem ilhas de menos de 1,5 m2
     natural_ = U([p for p in shapely.get_parts(_tremer(rocha)) if p.area > 1.5])
     fixo = U([cl[k] for k in cl if k not in ("rocha", "erva", "relva", "mato", "terra")])
@@ -519,9 +550,10 @@ def construir_chao(buracos=()):
             rocha_v.append(V)
             rocha_f.append(Fc[ing])
             pecas[nome] = (V, Fc[~ing])
-    V, Fa, fundo = arriba.escavar(Z, ingreme, longe, ~shapely.contains_xy(corte, XG, YG) & (Z > NIVEL + 0.3) & (longe > 0), [p for p in PENEDOS if p[2] > 2.5])
-    ob = arriba.objeto("Terreno_arriba", V, Fa, "arriba", "terreno", "Terreno", fundo, alvo=110000)
-    MEDIDAS["arriba_triangulos"] = len(ob.data.polygons)
+    V, Fa, fundo, pele = arriba.escavar(Z, ingreme, longe, ~shapely.contains_xy(corte, XG, YG) & (Z > NIVEL + 0.3) & (longe > 0), [p for p in PENEDOS if p[2] > 2.5])
+    ob = arriba.objeto("Terreno_arriba", V, Fa, "arriba", "terreno", "Terreno", fundo, alvo=36000)
+    arriba.objeto("Terreno_blocos", pele[0], pele[1], "arriba", "terreno", "Terreno", fundo, tom=pele[2])
+    MEDIDAS["arriba_triangulos"] = len(ob.data.polygons) + len(pele[1])
     # saia de rocha por baixo da linha onde o chão acaba: tapa as frestas junto às fendas
     vs, fs = [], []
     for g in shapely.get_parts(corte.boundary):
@@ -653,6 +685,11 @@ PENEDOS = [(-29.5, -79.5, 4.6, 6.5), (-33.5, -84.0, 3.0, 3.6), (-25.5, -84.5, 2.
            (149.5, -63.0, 5.0, 2.8), (146.0, -68.0, 3.4, 2.0), (153.0, -61.0, 3.0, 1.9), (-31.0, -88.5, 2.0, 1.4), (-15.0, -88.5, 2.2, 1.5)]
 
 
+def _solto(x, y, z, r, achata, semente):
+    g = np.random.default_rng(semente)
+    return arriba.bloco_partido(x, y, z, (r * g.uniform(1.8, 2.6), r * g.uniform(1.3, 1.9), 2 * r * achata), g.uniform(0, 3.14), semente, 0.24, 0.7)
+
+
 def rochedos():
     """Blocos caídos na linha de água e penedos no baixio, da mesma pedra da arriba."""
     pecas = []
@@ -669,18 +706,18 @@ def rochedos():
             continue
         fosso = abs(x - 85) < 14 and abs(y - 58) < 18
         r_ = rng.uniform(0.5, 1.2) if fosso else 0.6 + 2.0 * rng.random() ** 2.2
-        pecas.append(arriba.penedo(x + rng.normal(0, 1.0), y + rng.normal(0, 1.0), NIVEL + 0.05 * r_, r_, rng.uniform(0.5, 0.85), int(rng.integers(1e6))))
+        pecas.append(_solto(x + rng.normal(0, 1.0), y + rng.normal(0, 1.0), NIVEL + 0.05 * r_, r_, rng.uniform(0.5, 0.85), int(rng.integers(1e6))))
     ar, ac = np.nonzero(AGUA & (D_AGUA > 2.0) & (D_AGUA < 7))
     for i in rng.choice(len(ar), size=min(len(ar), 70), replace=False):
         x, y = LXS[ac[i]], LYS[ar[i]]
         if CONTORNO.contains(shapely.Point(x, y).buffer(4)) and not bocas(x, y, 9.0):
             r_ = rng.uniform(0.6, 1.8)
-            pecas.append(arriba.penedo(x, y, NIVEL - 0.3 * r_, r_, rng.uniform(0.45, 0.75), int(rng.integers(1e6))))
+            pecas.append(_solto(x, y, NIVEL - 0.3 * r_, r_, rng.uniform(0.45, 0.75), int(rng.integers(1e6))))
     for k, (x, y, r_, h) in enumerate(PENEDOS):
         if r_ <= 2.5 and CONTORNO.contains(shapely.Point(x, y).buffer(r_ + 1)):
-            pecas.append(arriba.penedo(x, y, NIVEL + h * 0.15, r_, h * 0.85 / r_, 900 + k))
+            pecas.append(_solto(x, y, NIVEL + h * 0.15, r_, h * 0.85 / r_, 900 + k))
     V, Fa = arriba.juntar(pecas)
-    arriba.objeto("Rochedos", V, Fa, "rochedo", "mar", "Rochedos", angulo=12)
+    arriba.objeto("Rochedos", V, Fa, "rochedo", "mar", "Rochedos", angulo=12, tom=_tons(pecas), baixo=1.4)
     MEDIDAS["rochedos"] = len(pecas)
     afloramentos()
 
@@ -700,6 +737,12 @@ def _fila(pecas, g, a, b, esp, zt, l, alt, prof, fora=None):
         if fora is None or not fora.contains(shapely.Point(*q)):
             pecas.append(arriba.bloco_partido(q[0], q[1], topo - h / 2, (c * 1.12, prof * g.uniform(0.8, 1.2), h), math.atan2(t[1], t[0]) + g.normal(0, 0.12), int(g.integers(1e6))))
         s += c * g.uniform(0.82, 1.0)
+
+
+def _tons(pecas):
+    """Um tom por bloco."""
+    g = np.random.default_rng(97)
+    return np.vstack([np.tile(np.array([1.02, 1.0, 0.96]) * np.clip(g.normal(1.0, 0.13), 0.7, 1.3), (len(V), 1)) for V, _ in pecas])
 
 
 def afloramentos():
@@ -727,7 +770,7 @@ def afloramentos():
         q = np.array([g.uniform(x0, x1), g.uniform(y0, y1)])
         r = g.uniform(0.75, 1.5)
         pt = shapely.Point(*q)
-        if len(postos) >= 330 or not enr.contains(pt) or muros.contains(pt) or not CONTORNO.buffer(-r - 1.2).contains(pt) or any(np.hypot(*(q - p)) < 0.72 * (r + s) for p, s in postos):
+        if len(postos) >= 300 or not enr.contains(pt) or muros.contains(pt) or not CONTORNO.buffer(-r - 1.2).contains(pt) or any(np.hypot(*(q - p)) < 0.72 * (r + s) for p, s in postos):
             continue
         z = float(cota_t(*q))
         if z < NIVEL - 0.6:
@@ -742,14 +785,14 @@ def afloramentos():
     for _ in range(2500):
         q = np.array([g.uniform(x0, x1), g.uniform(y0, y1)])
         l = g.uniform(0.7, 2.0)
-        if not laj.contains(shapely.Point(*q)) or any(np.hypot(*(q - p)) < 0.36 * (l + s) for p, s in postos):
+        if not laj.contains(shapely.Point(*q)) or any(np.hypot(*(q - p)) < 0.52 * (l + s) for p, s in postos):
             continue
         postos.append((q, l))
         z = float(cota_t(*q))
         h = g.uniform(0.7, 1.3)
-        pecas.append(arriba.bloco_partido(q[0], q[1], z + g.uniform(0.12, 0.5) - h / 2, (l, l * g.uniform(0.5, 0.8), h), 0.35 + g.normal(0, 0.25), int(g.integers(1e6)), inclina=0.10))
+        pecas.append(arriba.bloco_partido(q[0], q[1], z + g.uniform(0.08, 0.40) - h / 2, (l, l * g.uniform(0.5, 0.85), h), 0.35 + g.normal(0, 0.45), int(g.integers(1e6)), inclina=0.17, cantos=0.75))
     V, Fa = arriba.juntar(pecas)
-    arriba.objeto("Afloramentos", V, Fa, "rochedo", "terreno", "Terreno", angulo=12)
+    arriba.objeto("Afloramentos", V, Fa, "rochedo", "terreno", "Terreno", angulo=12, tom=_tons(pecas), baixo=9.0)
     MEDIDAS["afloramentos"] = {"porto": m, "enrocamento": e - m, "ponte": len(pecas) - e}
 
 

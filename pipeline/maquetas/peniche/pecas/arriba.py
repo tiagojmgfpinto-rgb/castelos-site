@@ -1,9 +1,8 @@
 """Peniche: a arriba de calcário e os rochedos (c07, c08, c57, c62, c64).
 
 A costa não cabe numa grelha de alturas: tem faces a prumo, bancadas, lapas e fendas. Aqui o relevo da maqueta passa a um
-volume (campo de distâncias, células de 0,4 m) e cada célula de um aparelho de bancadas e juntas a prumo toma o plano da rocha no
-seu centro, a prumo ou de nível, saído ou metido ao acaso: ficam faces planas, juntas e degraus, como no calcário partido.
-Por cima abrem-se fendas a prumo e lapas junto à água. A superfície tira-se por cubos marchantes e simplifica-se.
+volume (campo de distâncias, células de 0,4 m) com fendas e lapas junto à água, que é o miolo escuro; por cima assenta a pele,
+blocos de faces planas e arestas vivas em bancadas desiguais que mergulham para nascente (blocos_da_face).
 Junto às muralhas e às bocas do túnel a rocha fica no sítio exato do relevo, e nas bordas mergulha por baixo do chão.
 """
 import math
@@ -51,38 +50,6 @@ def mosaico(P, celula, semente):
     return (C * cel) @ np.linalg.inv(M).T, val, d2 - d1
 
 
-def _fiada(q, chave, semente):
-    """Divide uma direção em troços desiguais (0,6 a 1,4 da célula): índice, centro e distância à junta mais próxima."""
-    def lim(i):
-        return i + 0.42 * (np.modf(np.abs(np.sin(i * 12.9898 + chave * 78.233 + semente) * 43758.5453))[0] - 0.5)
-    i = np.floor(q)
-    i = np.where(q < lim(i), i - 1, i)
-    i = np.where(q >= lim(i + 1), i + 1, i)
-    a, b = lim(i), lim(i + 1)
-    return i, (a + b) / 2, np.minimum(q - a, b - q)
-
-
-ANG = 0.5      # rumo da família principal de fraturas
-
-
-def caixotes(P, celula, semente):
-    """Bloco de calcário de cada ponto: bancadas quase de nível, cortadas a prumo por duas famílias de juntas que mudam de
-    sítio de bancada para bancada. Devolve centro, valores ao acaso e distância à junta (m)."""
-    cel = np.array(celula)
-    R = np.array([[math.cos(ANG), math.sin(ANG), 0.0], [-math.sin(ANG), math.cos(ANG), 0.0], [0.0, 0.0, 1.0]])
-    M = np.array([[1, 0, 0], [0, 1, 0], [0.07, 0.04, 1.0]]) @ R
-    Q = P @ M.T / cel
-    k, cz, dz = _fiada(Q[:, 2], 0.0, semente)
-    # de duas em duas bancadas as juntas continuam a direito: os blocos altos leem-se como pilares curtos
-    kk = np.floor(k / 2)
-    i, cx, dx = _fiada(Q[:, 0] + 0.37 * kk, kk, semente + 1)
-    j, cy, dy = _fiada(Q[:, 1] + 0.61 * kk, kk + 0.3 * i, semente + 2)
-    val = np.stack(_acaso(np.stack([i, j, k], 1), semente)[:3], 1)
-    C = np.stack([cx - 0.37 * kk, cy - 0.61 * kk, cz], 1)
-    junta = np.minimum(np.minimum(dx * cel[0], dy * cel[1]), dz * cel[2] * 1.6)
-    return (C * cel) @ np.linalg.inv(M).T, val, junta
-
-
 def escavar(Z, ingreme, longe, chao_fica, penedos=()):
     """Malha da arriba. Z é o relevo (grelha do LiDAR), `ingreme` a máscara das encostas de rocha da costa e `longe` a
     distância (m) às muralhas, pontes e bocas do túnel; `chao_fica` marca o chão que continua para lá da rocha. Devolve (vértices, faces, distância metida para dentro)."""
@@ -123,44 +90,27 @@ def escavar(Z, ingreme, longe, chao_fica, penedos=()):
     for a in range(0, len(P), 400000):
         s = slice(a, a + 400000)
         p, col = P[s], (J[s], I[s])
-        g_ = [1.5, 1.5, 0.9]
 
         def ler(G, q):
             return ndi.map_coordinates(G, [(q[:, 1] - ys[0]) / H, (q[:, 0] - xs[0]) / H, (q[:, 2] - zs[0]) / H], order=1, mode="nearest")
-
-        def planos(cel, semente, sai):
-            C, v, junta = caixotes(p, cel, semente)
-            C = np.clip(C, [xs[0], ys[0], zs[0]], [xs[-1], ys[-1], zs[-1]])
-            n = np.stack([ler(G, C) for G in grad], 1)
-            n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)       # aponta para dentro da rocha
-            up = -n[:, 2]
-            prumo, nivel = up < 0.74, up >= 0.74
-            # as faces a prumo seguem as juntas (rumos de 45 em 45 graus), para os blocos terem quinas e não almofadas
-            az = np.arctan2(n[:, 1], n[:, 0]) - ANG
-            alvo_ = np.round(az / (math.pi / 4)) * (math.pi / 4)
-            az = ANG + 0.8 * alvo_ + 0.2 * az + 0.16 * (v[:, 2] - 0.5)
-            n[prumo] = np.stack([np.cos(az), np.sin(az), 0.20 * (v[:, 1] - 0.45)], 1)[prumo]
-            n[nivel, :2] = 0.12 * (v[nivel, 1:] - 0.5)
-            n[nivel, 2] = -1
-            n /= np.linalg.norm(n, axis=1, keepdims=True)
-            return ler(liso, C) + np.einsum("ij,ij->i", n, p - C) + sai * (v[:, 0] - 0.42), junta, v
-        f1, j1, _ = planos((4.6, 3.6, 2.6), 1.0, 1.7)
-        f2, j2, v2 = planos((1.9, 1.6, 0.95), 7.0, 0.9)
-        b = 0.62 * f1 + 0.38 * f2
-        b -= 0.55 * np.clip(1 - j1 / 0.4, 0, 1) + 0.15 * np.clip(1 - j2 / 0.3, 0, 1)
+        # o miolo fica 0,8 m para dentro dos blocos (blocos_da_face): é o fundo escuro das juntas; de nível quase não recua
+        n = np.stack([ler(G, p) for G in grad], 1)
+        up = -n[:, 2] / np.maximum(np.linalg.norm(n, axis=1), 1e-6)
+        b = ler(liso, p) - 0.8 + 0.6 * np.clip((up - 0.6) / 0.3, 0, 1)
         # fendas a prumo, de alto a baixo, de 6 em 6 a 10 em 10 m
-        _, vf, jf = mosaico(np.column_stack([p[:, 0] + 0.5 * np.sin(p[:, 2] * 0.9), p[:, 1], np.zeros(len(p))]), (8.0, 8.0, 50.0), 3.0)
-        b -= 1.3 * np.clip(1 - jf / 0.055, 0, 1)
+        _, vf, jf = mosaico(np.column_stack([p[:, 0] + 0.35 * p[:, 2], p[:, 1] - 0.15 * p[:, 2], np.zeros(len(p))]), (8.0, 8.0, 50.0), 3.0)
+        b -= 1.0 * np.clip(1 - jf / 0.05, 0, 1)
         # lapas junto à água
-        m = fbm(p[:, 0] / 7.5, p[:, 1] / 7.5, 1.0, 31)
-        teto = NIVEL + 1.0 + 24.0 * np.clip(m - 0.50, 0, 0.17)
-        b -= 3.0 * np.clip((m - 0.50) / 0.05, 0, 1) * np.clip((teto - p[:, 2]) / 0.8, 0, 1) * np.clip((bo[col] - 1.2) / 1.5, 0, 1)      # sem furar até ao fim do volume
+        m, teto = lapas(p[:, 0], p[:, 1])
+        b -= 2.4 * np.clip((m - 0.50) / 0.05, 0, 1) * np.clip((teto - p[:, 2]) / 0.8, 0, 1) * np.clip((bo[col] - 1.2) / 1.5, 0, 1)      # sem furar até ao fim do volume
         w = np.minimum(np.clip((lo[col] - 0.7) / 1.2, 0, 1), np.clip((ac[col] - 0.3) / 1.4, 0, 1))
-        e = ler(fino, p) * 0.12 + 0.88 * b
-        f[s] = ler(fino, p) * (1 - w) + e * w - 0.4 * np.clip(1 - (bo[col] - 0.2) / 1.2, 0, 1) * (lo[col] > 1.5) - 0.03 * (1 - w)
+        f[s] = ler(fino, p) * (1 - w) + b * w - 0.4 * np.clip(1 - (bo[col] - 0.2) / 1.2, 0, 1) * (lo[col] > 1.5) - 0.03 * (1 - w)
     vol = np.where(sdf > 0, 3.0, -3.0).astype(np.float32)
     vol[J, I, K] = f
     vol = ndi.gaussian_filter(vol, 0.42)       # as juntas entre blocos são saltos no campo: sem isto os cubos fazem degraus
+    topo_ = alt.copy()
+    for x, y, r_, h_ in penedos:
+        topo_ = np.maximum(topo_, NIVEL - 0.5 + (h_ + 0.5) * np.sqrt(np.clip(1 - ((X - x) / r_) ** 2 - ((Y - y) / (r_ * 0.8)) ** 2, 0, 1)))
     from skimage.measure import marching_cubes
     mask = np.broadcast_to(perto[..., None], vol.shape)
     V, F, _, _ = marching_cubes(vol, 0.0, mask=ndi.binary_erosion(mask, iterations=1))
@@ -180,32 +130,157 @@ def escavar(Z, ingreme, longe, chao_fica, penedos=()):
     F = F[cont[lab[F[:, 0]]] > 150]
     us, inv = np.unique(F, return_inverse=True)
     V, F = V[us], inv.reshape(-1, 3)
-    return V, F, lambda q: ndi.map_coordinates(liso, [(q[:, 1] - ys[0]) / H, (q[:, 0] - xs[0]) / H, (q[:, 2] - zs[0]) / H], order=1, mode="nearest")
+    def dentro(q):
+        return ndi.map_coordinates(liso, [(q[:, 1] - ys[0]) / H, (q[:, 0] - xs[0]) / H, (q[:, 2] - zs[0]) / H], order=1, mode="nearest")
+    return V, F, dentro, blocos_da_face(xs, ys, zs, liso, grad, topo_, bo, lo, dentro)
 
 
-def cor_rocha(P, N, fundo=None):
-    """Tom por vértice (multiplica a textura): bege-claro em cima, cinzento a meio, escuro e molhado até 2 a 3 m da água, e
-    escuro nas fendas, nas lapas e por baixo das saliências."""
-    z = P[:, 2] - NIVEL
-    r1, r2 = fbm(P[:, 0] / 5, P[:, 1] / 5 + P[:, 2] / 4, 1.0, 21), fbm(P[:, 0] / 1.7, P[:, 1] / 1.7 + P[:, 2], 1.0, 22)
-    lim = 2.9 + 5.0 * (r1 - 0.5)
-    t = np.clip((z - lim) / 2.4, 0, 1)[:, None]
-    claro = np.array([1.0, 0.94, 0.84]) * (0.80 + 0.30 * r1 + 0.16 * r2)[:, None]
-    molhado = np.array([0.36, 0.33, 0.29]) * (0.8 + 0.4 * r2)[:, None]
-    c = molhado * (1 - t) + claro * t
-    alga = np.clip(1 - np.abs(z - 0.45) / 0.5, 0, 1)[:, None] * np.clip((r2 - 0.4) * 4, 0, 1)[:, None]
-    c = c * (1 - 0.6 * alga) + np.array([0.50, 0.43, 0.20]) * 0.6 * alga              # algas e cracas à linha de água
-    ferro = np.clip((r1 * 0.5 + r2 * 0.5 - 0.60) / 0.08, 0, 1)[:, None] * t * 0.45
-    c = c * (1 - ferro) + c * np.array([1.0, 0.76, 0.50]) * ferro                     # escorridos de ferro
+def lapas(x, y):
+    """Onde a arriba tem lapas junto à água (> 0,5) e a cota do teto delas."""
+    m = fbm(x / 7.5, y / 7.5, 1.0, 31)
+    return m, NIVEL + 1.0 + 22.0 * np.clip(m - 0.50, 0, 0.17)
+
+
+MERGULHO = (0.05, 0.03)       # as bancadas mergulham para nascente e norte
+
+
+def blocos_da_face(xs, ys, zs, liso, grad, alt, bo, lo, dentro):
+    """A pele da arriba: blocos de calcário de faces planas e arestas vivas, assentes em bancadas de espessura desigual que
+    mergulham para nascente, cortados por fraturas inclinadas. Cada painel de c. 10 m sobe ou desce até 0,8 m e inclina-se à
+    sua maneira, por isso nenhuma bancada corre a direito pela costa fora (c08, c57, c62, c66). Devolve (V, F, tom por vértice)."""
+    from skimage.measure import find_contours
+    g = np.random.default_rng(71)
+    X, Y = np.meshgrid(xs, ys)
+    inclin = MERGULHO[0] * X + MERGULHO[1] * Y + 1.1 * (fbm(X / 38, Y / 38, 1.0, 73) - 0.5) * 2
+
+    def ler(G, x, y, z):
+        return ndi.map_coordinates(G, [(np.atleast_1d(y) - ys[0]) / H, (np.atleast_1d(x) - xs[0]) / H, (np.atleast_1d(z) - zs[0]) / H], order=1, mode="nearest")
+
+    def plano(G, x, y):
+        return ndi.map_coordinates(G, [(np.atleast_1d(y) - ys[0]) / H, (np.atleast_1d(x) - xs[0]) / H], order=1, mode="nearest")
+    pecas, tons = [], []
+
+    def camada(h0, esp, comp, sai, salto, semente):
+        Zp = h0 + inclin
+        J, I = np.mgrid[0:len(ys), 0:len(xs)]
+        campo = ndi.map_coordinates(liso, [J, I, (Zp - zs[0]) / H], order=1, mode="nearest")
+        campo = np.where((Zp > zs[-1]) | (Zp < zs[0]), -3.0, campo)
+        for c in find_contours(campo, 0.0):
+            P = np.column_stack([np.interp(c[:, 1], np.arange(len(xs)), xs), np.interp(c[:, 0], np.arange(len(ys)), ys)])
+            ac = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+            if ac[-1] < 2.5:
+                continue
+            s = -g.uniform(0, 1.0)
+            while s < ac[-1]:
+                L = g.uniform(*comp) * (1.0 if g.random() < 0.75 else 1.5)
+                a, b = (np.array([np.interp(np.clip(q, 0, ac[-1]), ac, P[:, k]) for k in (0, 1)]) for q in (s, s + L))
+                s += L * g.uniform(0.86, 1.0)
+                m = (a + b) / 2
+                lc = np.hypot(*(b - a))
+                if lc < 0.5 or plano(bo, *m)[0] < 0.6 or plano(lo, *m)[0] < 0.5:
+                    continue
+                z = h0 + plano(inclin, *m)[0]
+                n = np.array([ler(G, *m, z)[0] for G in grad])
+                nh = np.hypot(n[0], n[1])
+                if nh < 1e-3:
+                    continue
+                n2 = n[:2] / nh                       # para dentro da rocha
+                up = np.clip(-n[2] / np.linalg.norm(n), 0, 0.97)
+                # painel: Voronoi de c. 10 m, que dá o desvio, a inclinação e a grossura
+                _, v, jp = mosaico(np.array([[m[0], m[1], 0.0]]), (10.0, 10.0, 50.0), 9.0)
+                v = v[0]
+                e = esp * g.uniform(0.92, 1.12)
+                topo = z + esp / 2 + (v[0] - 0.5) * 1.6 + g.normal(0, 0.10)
+                pe = topo - e
+                if g.random() < salto * (0.4 + 1.2 * v[1]):     # bloco alto, que apanha a bancada de baixo
+                    pe -= esp * g.uniform(0.6, 1.1)
+                q = m + n2 * 1.4
+                topo = min(topo, plano(alt, *q)[0] + (0.22 if plano(lo, *q)[0] > 2.5 else 0.0))
+                if topo - pe < 0.35 or topo < NIVEL - 0.2:
+                    continue
+                ml, teto = lapas(*m)
+                if ml > 0.505 and (topo + pe) / 2 < teto and plano(bo, *m)[0] > 1.8 and v[2] > 0.25:
+                    continue
+                fundo_ = np.clip(esp * up / math.sqrt(1 - up ** 2) + 1.3, 1.3, 6.0)
+                fora = g.uniform(-0.25, 0.45) * sai + (v[2] - 0.5) * 0.5 * sai
+                if plano(lo, *m)[0] < 2.0:
+                    fora = min(fora, 0.05)
+                t = (b - a) / lc
+                nf = np.array([-t[1], t[0]])
+                nf = nf if nf @ n2 > 0 else -nf
+                rumo = math.atan2(t[1], t[0]) + g.normal(0, 0.07)
+                cen = m + nf * (fundo_ / 2 - fora)
+                V, F = bloco_partido(*cen, (topo + pe) / 2, (lc * g.uniform(1.04, 1.16), fundo_ + 0.4 * g.random(), topo - pe), rumo, int(g.integers(1 << 30)), 0.045, 0.40, 1)
+                # o painel inclina-se: as juntas a prumo deixam de o ser e o topo mergulha com ele
+                V[:, :2] += np.outer(V[:, 2] - z, t * (v[1] - 0.5) * 0.45)
+                V[:, 2] += (V[:, :2] - m) @ np.array(MERGULHO) + (V[:, :2] - m) @ t * (v[0] - 0.5) * 0.16
+                c3 = V[F].mean(1)
+                nn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+                nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
+                F = F[~((dentro(c3) > 1.1) & (nn[:, 2] < 0.75)) & (nn[:, :2] @ nf < 0.75) & (c3[:, 2] > NIVEL - 0.9)]
+                if not len(F):
+                    continue
+                pecas.append((V, F))
+                # tom do bloco: cinzento-castanho, com blocos lavados claros e outros quase negros (c57, c62)
+                k = g.random()
+                br = g.normal(0.92, 0.10) if k < 0.7 else g.uniform(1.10, 1.28) if k < 0.86 else g.uniform(0.60, 0.78)
+                quente = g.normal(0, 0.035) + 0.04 * (v[1] - 0.5)
+                tons.append(np.tile([br * (1 + quente), br, br * (1 - 1.3 * quente)], (len(V), 1)))
+    # bancadas grandes, e por cima blocos miúdos nas zonas mais partidas
+    h, k = NIVEL - 12.0, 0
+    while h < 34:
+        e = g.choice([0.9, 1.3, 1.7, 2.3, 2.8], p=[0.18, 0.27, 0.27, 0.18, 0.10]) * g.uniform(0.9, 1.1)
+        camada(h + e / 2, e, (1.2, 3.6), 1.0, 0.30, k)
+        h, k = h + e * 0.97, k + 1
+    h = NIVEL - 12.0
+    n_ = len(pecas)
+    while h < 34:
+        e = g.uniform(0.45, 0.95)
+        antes = len(pecas)
+        camada(h + e / 2, e, (0.6, 1.7), 1.15, 0.2, k)
+        fica = [i for i in range(antes, len(pecas)) if fbm(np.array([pecas[i][0][:, 0].mean() / 5.0]), np.array([pecas[i][0][:, 1].mean() / 5.0 + pecas[i][0][:, 2].mean() / 4.0]), 1.0, 77)[0] > 0.56]
+        pecas[antes:], tons[antes:] = [pecas[i] for i in fica], [tons[i] for i in fica]
+        h, k = h + e * 1.4, k + 1
+    MEDIDAS["blocos_arriba"] = {"grandes": n_, "miudos": len(pecas) - n_}
+    V, F = juntar(pecas)
+    return V, F, np.vstack(tons)
+
+
+def cor_rocha(P, N, fundo=None, tom=None, baixo=0.0):
+    """Tom por vértice (multiplica a textura): cinzento-castanho nas faces, claro e lavado nos topos, ocre logo acima da água e
+    escuro e molhado junto dela; escuro nas fendas, nas lapas e por baixo das saliências."""
+    z = P[:, 2] - NIVEL + baixo
+    r1, r2 = fbm(P[:, 0] / 6, P[:, 1] / 6 + P[:, 2] / 5, 1.0, 21), fbm(P[:, 0] / 1.7, P[:, 1] / 1.7 + P[:, 2], 1.0, 22)
+    c = np.array([0.80, 0.755, 0.68]) * (0.74 + 0.36 * r1 + 0.16 * r2)[:, None]
+    c = c * (np.ones(3) if tom is None else tom)
+    cima = np.clip((N[:, 2] - 0.45) / 0.35, 0, 1)[:, None] * np.clip((z - 2.0) / 3.0, 0.2, 1)[:, None]
+    c = c * (1 - cima) + (np.array([1.0, 0.95, 0.86]) * (0.80 + 0.28 * r2)[:, None]) * cima
+    ferro = np.clip((r1 * 0.5 + r2 * 0.5 - 0.58) / 0.08, 0, 1)[:, None] * 0.35
+    c = c * (1 - ferro) + c * np.array([1.05, 0.82, 0.58]) * ferro                     # escorridos de ferro
+    oc = np.clip(1 - np.abs(z - 2.0 - 1.6 * (r1 - 0.5)) / 1.1, 0, 1)[:, None] * 0.5
+    c = c * (1 - oc) + c * np.array([1.12, 0.92, 0.60]) * oc                           # faixa ocre das cracas e líquenes
+    mol = np.clip(1 - (z - 0.7 - 1.4 * (r1 - 0.4)) / 0.9, 0, 1)[:, None]
+    c = c * (1 - mol) + np.array([0.33, 0.30, 0.25]) * (0.8 + 0.4 * r2)[:, None] * mol
     c *= (1 - 0.45 * np.clip(-N[:, 2], 0, 1))[:, None]
     if fundo is not None:
-        c *= (1.08 - 0.86 * np.clip((fundo - 0.05) / 1.0, 0, 1))[:, None]
+        c *= (1.0 - 0.80 * np.clip((fundo - 0.30) / 0.9, 0, 1))[:, None]
     return np.clip(c, 0, 1)
 
 
 def _cores(me, cor):
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     ca.data.foreach_set("color", np.hstack([cor ** 2.2, np.ones((len(cor), 1))]).astype(np.float32).ravel())
+    me.color_attributes.active_color = ca
+
+
+def _cores_face(me, P, fundo, tom, baixo):
+    nl, nf = len(me.loops), len(me.polygons)
+    vi, nr, lt = np.empty(nl, int), np.empty(nf * 3), np.empty(nf, int)
+    me.loops.foreach_get("vertex_index", vi), me.polygons.foreach_get("normal", nr), me.polygons.foreach_get("loop_total", lt)
+    n = np.repeat(nr.reshape(-1, 3), lt, axis=0)
+    c = cor_rocha(P[vi], n, None if fundo is None else fundo(P[vi]), tom[vi], baixo)
+    ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+    ca.data.foreach_set("color", np.hstack([c ** 2.2, np.ones((nl, 1))]).astype(np.float32).ravel())
     me.color_attributes.active_color = ca
 
 
@@ -226,7 +301,7 @@ def _normais(me):
     return N.reshape(-1, 3)
 
 
-def objeto(nome, V, F, mat, elemento, grupo, fundo=None, alvo=None, metros=6.0, angulo=9):
+def objeto(nome, V, F, mat, elemento, grupo, fundo=None, alvo=None, metros=7.0, angulo=9, tom=None, baixo=0.0):
     me = bpy.data.meshes.new(nome)
     me.from_pydata(V.tolist(), [], F.tolist())
     me.update()
@@ -242,7 +317,10 @@ def objeto(nome, V, F, mat, elemento, grupo, fundo=None, alvo=None, metros=6.0, 
     co = np.empty(len(me.vertices) * 3)
     me.vertices.foreach_get("co", co)
     P = co.reshape(-1, 3)
-    _cores(me, cor_rocha(P, _normais(me), None if fundo is None else fundo(P)))
+    if tom is None:
+        _cores(me, cor_rocha(P, _normais(me), None if fundo is None else fundo(P), None, baixo))
+    else:            # blocos soltos: uma cor por face, para as arestas se lerem
+        _cores_face(me, P, fundo, tom, baixo)
     me.materials.clear()
     me.materials.append(MATS[mat])
     uv_caixa(me, metros)
@@ -270,7 +348,7 @@ def penedo(x, y, z, r, achata, semente):
     return p[us], inv.reshape(-1, 3)
 
 
-def bloco_partido(x, y, z, dims, rumo, semente, inclina=0.09):
+def bloco_partido(x, y, z, dims, rumo, semente, inclina=0.09, cantos=0.55, lascas=0):
     """Bloco de calcário fraturado: caixa de faces quase planas com os cantos cortados ao acaso. (x, y, z) é o centro."""
     g = np.random.default_rng(semente)
     p = []
@@ -278,11 +356,16 @@ def bloco_partido(x, y, z, dims, rumo, semente, inclina=0.09):
         for sy in (-1, 1):
             for sz in (-1, 1):
                 c = np.array([sx, sy, sz]) * 0.5 * g.uniform(0.86, 1.06, 3)
-                if g.random() < 0.55 and sz > 0:       # canto partido: três vértices em vez de um
+                if g.random() < cantos and (sz > 0 or g.random() < 0.4):       # canto partido: três vértices em vez de um
                     f = g.uniform(0.12, 0.38, 3)
                     p += [c * [1 - f[0], 1, 1], c * [1, 1 - f[1], 1], c * [1, 1, 1 - f[2]]]
                 else:
                     p.append(c)
+    for eixo, sinal in ((1, -1), (1, 1), (2, 1)):          # faces lascadas: um ou dois pontos saídos quebram o plano
+        for _ in range(int(g.integers(0, 2 + lascas))):
+            q = g.uniform(-0.36, 0.36, 3)
+            q[eixo] = sinal * (0.5 + g.uniform(0.01, 0.07))
+            p.append(q)
     p = np.array(p) * np.array(dims)
     a, b = g.normal(0, inclina), g.normal(0, inclina)
     p = p @ np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]])
