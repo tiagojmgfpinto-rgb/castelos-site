@@ -34,13 +34,14 @@ ZONA = shapely.Polygon([(-152, -42), (-126, 30), (-82, 42), (-50, 66), (-28, 110
 # fosso da ponte: rocha, menos o relvado a poente
 GULLY = shapely.Polygon([(62.5, 45.0), (66.5, 74.5), (72.0, 76.0), (106.0, 76.5), (120.0, 64.0), (99.0, 60.0), (94.0, 38.0), (76.0, 41.0)])
 
-TUNEL = dict(eixo=np.array([(72.0, 19.2), (72.0, 24.5), (82.5, 38.5), (82.5, 42.9)]),
-             # (boca, normal para fora, comprimento do canal, topo do paramento ou None = 1,6 m acima do fecho)
-             bocas=[(np.array([72.0, 19.2]), np.array([0.0, -1.0]), 3.6, None),   # baía: paramento até ao parapeito
-                    (np.array([82.5, 42.9]), np.array([0.0, 1.0]), 4.0, None)],  # fosso, na face do pano em talude
-             largura=3.8, nascenca=NIVEL + 0.9, fundo=NIVEL - 1.4)
+# o túnel segue a direito de uma boca à outra (c37 vê o mar através dele); 7,6 m de vão e o fecho a c. 5 m da água (c36, c51)
+TUNEL = dict(eixo=np.array([(75.7, 16.7), (86.95, 41.4)]),
+             # (boca, normal para fora, comprimento do canal, topo do paramento ou None = 2,4 m acima do fecho)
+             bocas=[(np.array([75.7, 16.7]), np.array([-0.338, -0.941]), 4.0, None),   # baía
+                    (np.array([86.95, 41.4]), np.array([0.282, 0.959]), 5.0, None)],   # fosso, na face do pano em talude
+             largura=7.6, nascenca=NIVEL + 1.0, fundo=NIVEL - 1.4)
 TUNEL["fecho"] = TUNEL["nascenca"] + TUNEL["largura"] / 2
-TUNEL["paramento"] = TUNEL["fecho"] + 1.6  # topo do paramento das bocas
+TUNEL["paramento"] = TUNEL["fecho"] + 2.4  # topo do paramento das bocas
 
 
 def boca_perto(x, y):
@@ -63,7 +64,7 @@ def canais_tunel(X, Y):
         t = np.array([n[1], -n[0]])
         rel_s = (X - b[0]) * t[0] + (Y - b[1]) * t[1]
         rel_d = (X - b[0]) * n[0] + (Y - b[1]) * n[1]
-        k |= (np.abs(rel_s) < TUNEL["largura"] / 2 + 0.3) & (rel_d > -0.2) & (rel_d < comp)
+        k |= (np.abs(rel_s) < TUNEL["largura"] / 2 + 0.3) & (rel_d > -2.5) & (rel_d < comp)
     return k
 
 
@@ -72,7 +73,7 @@ _ag = MDT < NIVEL
 _lab, _k = ndi.label(_ag)
 _tam = ndi.sum(np.ones_like(_lab), _lab, np.arange(1, _k + 1)) * LPASSO ** 2
 # no fosso da ponte a água está à altura das fotografias (maré cheia): enche até à cota 1,7 do fundo rochoso
-FUNDO_FOSSO = shapely.contains_xy(shapely.Polygon([(66, 48), (69, 72), (88, 75), (97, 72), (97, 60), (92, 41), (78, 43)]), XG, YG) & (MDT < 1.7)
+FUNDO_FOSSO = shapely.contains_xy(shapely.Polygon([(66, 48), (69, 72), (88, 75), (97, 72), (97, 60), (94.5, 44), (92, 38), (76, 43)]), XG, YG) & (MDT < 1.7)
 AGUA = np.isin(_lab, np.nonzero(_tam > 150)[0] + 1) | canais_tunel(XG, YG) | FUNDO_FOSSO
 _maior = np.argmax(_tam) + 1
 MAR_ABERTO = _lab == _maior
@@ -106,6 +107,13 @@ def _preencher(Z, alvo, fonte, janela=None):
     z[a] = z[ri[a], ci[a]]
 
 
+def _liso(Z, k):
+    """Relevo sem cabeços dentro da máscara k (abertura de 5,5 m e alisamento só com as células de dentro)."""
+    ab = np.where(k, ndi.grey_dilation(ndi.grey_erosion(np.where(k, Z, 99.0), size=11), size=11, mode="nearest"), 0.0)
+    ab = np.where(k, np.minimum(ab, Z), 0.0)
+    return ndi.gaussian_filter(ab, 2.5) / np.maximum(ndi.gaussian_filter(k.astype(float), 2.5), 1e-3)
+
+
 def linhas_de_terra():
     """As linhas onde o terreno dá um salto: (pontos, fora, espessura, topo por vértice, alvenaria, faixa de fora)."""
     out = []
@@ -116,14 +124,30 @@ def linhas_de_terra():
         p = np.array(w["pts"], float)
         out.append((p[:, :2], w["fora"], w["esp"], p[:, 2], 99.0, 1.2))
     p = np.array(T.REVELIM_FORA, float)
-    out.append((p[:, :2], 1, 1.5, p[:, 2], 99.0, 1.4))
-    out.append((np.array(T.REVELIM_DENTRO, float), 1, 0.6, np.full(len(T.REVELIM_DENTRO), 14.0), 99.0, 1.2))
+    out.append((p[:, :2], 1, 1.5, p[:, 2], 98.0, 1.4))
+    out.append((np.array(T.REVELIM_DENTRO, float), 1, 0.6, np.full(len(T.REVELIM_DENTRO), 14.0), 98.0, 1.2))
+    p = np.array(T.MURO_RAMPA, float)
+    out.append((p[:, :2], -1, 0.34, p[:, 2], 98.0, 1.0))
     p = np.array(T.MURO_FOSSO, float)
-    out.append((p[:, :2], -1, 0.6, p[:, 2], 99.0, 1.2))
+    out.append((p[:, :2], -1, 0.6, p[:, 2], 98.0, 1.2))
     return out
 
 
+FOSSO_POENTE = shapely.Polygon([(50, 47), (71, 41), (68, 62), (69.5, 76), (52, 77), (46, 62)])   # chão do fosso a poente da ponte
+SOCALCO = shapely.Polygon([(9.6, 60.2), (29.8, 47.2), (27.4, 41.0), (-4, 60.5), (-4, 66)])   # terraço plano a norte do bloco alto
+PATIOS = [(shapely.Polygon([(-36, 5.5), (-28, 11.8), (-21.35, 21.7), (-9, 14), (0.4, 15.8), (12.4, 36.8), (-7.4, 50), (-13, 41)]).buffer(0.8), 15.35),
+          (shapely.Polygon([(-32.4, 4.5), (-4.5, -13.7), (-9, -10.8), (-3.6, -4.6), (0, -7), (-27.6, 11.5), (-36, 4.5)]).buffer(1.4), 14.7),
+          (shapely.Polygon(T.MUSEU), 9.5),
+          # por baixo da ala curva e do corpo que a liga aos pavilhões, até à face do muro branco
+          (shapely.Polygon([p[:2] for p in [w for w in T.MUROS_DENTRO if w["nome"] == "Muro_ala"][0]["pts"][4:14]] + [(-31.5, 14.0), (-40.2, -2.6)]
+                           + [p for p in T.ALA[::-1] if -73 < p[0] < -41]).buffer(-0.1), 13.6),
+          # canto reentrante entre os panos poente e norte, por trás da figueira
+          (shapely.Polygon([(-35.9, 51.9), (-34.2, 49.0), (-40, 47), (-43, 57), (-37.6, 54.4)]), 11.5), (shapely.Polygon(T.JARDIM_MUSEU).buffer(0.4), 9.9)]
 SOB, JUNTO = [], []   # chão por baixo dos edifícios; nós da grelha junto dos muros (vão todos para a malha)
+
+
+_r = ndi.gaussian_filter(np.random.default_rng(5).normal(size=XG.shape), 2.6)
+RUIDO = np.clip(_r / (_r.std() * 2.0), -1, 1)   # ruído de c. 3 m para a beira da arriba
 
 
 def compor():
@@ -160,26 +184,28 @@ def compor():
         ok = np.ones(d.shape, bool)
         for e, o in ((0, 1), (-1, -2)):
             t = unit(pts[e] - pts[o])
-            ok &= (X[r0:r1, c0:c1] - pts[e][0]) * t[0] + (Y[r0:r1, c0:c1] - pts[e][1]) * t[1] < 0.6
+            ex, ey = X[r0:r1, c0:c1] - pts[e][0], Y[r0:r1, c0:c1] - pts[e][1]
+            ok &= (ex * t[0] + ey * t[1] < 0.6) | (np.hypot(ex, ey) > 9.0)
         d = np.where(ok, d, np.nan)
         dados.append(((r0, r1, c0, c1), d, qx, qy))
         with np.errstate(invalid="ignore"):
-            faixas[r0:r1, c0:c1] |= (d > -esp - 1.6) & (d < fx)
+            faixas[r0:r1, c0:c1] |= (d > -esp - 2.2) & (d < fx)
     limpo = ~faixas & ~nu
     _preencher(Z, nu & ~faixas, limpo)
     # por baixo dos edifícios o chão desce: nenhuma encosta vizinha pode furar as paredes
-    baixo = shapely.contains_xy(ed.buffer(-0.3), X, Y)
-    parl = shapely.contains_xy(shapely.Polygon(T.PARLATORIO).buffer(-0.3), X, Y)
+    baixo = shapely.contains_xy(ed.buffer(-0.85), X, Y)
+    parl = shapely.contains_xy(shapely.Polygon(T.PARLATORIO).buffer(-0.85), X, Y)
     limpo = ~faixas & ~shapely.contains_xy(ed, X, Y)
     SOB[:] = [(baixo, np.where(parl, 11.2, 13.0))]
     for (pts, fora, esp, topo, alv, fx), (jan, d, qx, qy) in zip(lin, dados):
         r0, r1, c0, c1 = jan
         z, lp = Z[r0:r1, c0:c1], limpo[r0:r1, c0:c1]
-        corte = -esp * 0.5 if esp >= 1.5 else -esp * 0.5 - 0.3    # onde o terreno dá o salto, escondido pelo muro
+        # onde o terreno dá o salto: a meio do muro, ou debaixo da faixa de lajes que remata os muros finos dos pátios
+        corte = -esp * 0.5 if esp >= 1.5 else -esp - 0.7 if alv == 99.0 else -esp - 0.4 if esp < 0.5 else -esp * 0.5 - 0.3
         with np.errstate(invalid="ignore"):
-            JUNTO.append(np.column_stack([a[np.abs(d - corte) < 0.8] for a in (X[r0:r1, c0:c1], Y[r0:r1, c0:c1])]))
-            dentro_f, fora_f = (d > -esp - 1.6) & (d <= corte), (d > corte) & (d < fx)
-            _preencher(z, dentro_f, lp & (d <= -esp - 1.6) & (d > -esp - 8))
+            JUNTO.append(np.column_stack([a[(d > corte - 0.8) & (d < (4.3 if alv < 8 else 2.2 if alv < 90 else corte + 0.8))] for a in (X[r0:r1, c0:c1], Y[r0:r1, c0:c1])]))
+            dentro_f, fora_f = (d > -esp - 2.2) & (d <= corte), (d > corte) & (d < fx)
+            _preencher(z, dentro_f, lp & (d <= -esp - 2.2) & (d > -esp - 8))
             _preencher(z, fora_f, lp & (d >= fx) & (d < fx + 7))
             # alisa o pé do pano sem misturar os dois lados: nada de dentes de rocha encostados à parede
             lado = d > corte
@@ -200,8 +226,32 @@ def compor():
                     dd = np.hypot(X[r0:r1, c0:c1] - a[0] - t * (b - a)[0], Y[r0:r1, c0:c1] - a[1] - t * (b - a)[1])
                     m = dd < best
                     best[m], zt[m] = dd[m], (topo[i] + (topo[i + 1] - topo[i]) * t)[m]
-                k = fora_f & (d < 1.4)
-                z[k] = np.maximum(z[k], (zt - alv)[k])
+                # a beira da rocha é irregular e cai em rampa a pique, para a grelha não fazer caneluras na arriba
+                beira = 1.5 + 0.6 * RUIDO[r0:r1, c0:c1]
+                pe = zt - alv
+                k = (d > corte) & (d < 4.2)
+                rampa = pe - np.clip((d - beira) / 2.0, 0, 1) * (pe - NIVEL + 1.5)
+                z[k] = np.maximum(z[k], rampa[k])
+    # fosso a poente da ponte: sem os cabeços que o LiDAR apanhou dos arbustos e dos pegões
+    k = shapely.contains_xy(FOSSO_POENTE, X, Y)
+    f = np.clip(ndi.distance_transform_edt(k) * LPASSO / 2.0, 0, 1)
+    Z = np.where(k, Z * (1 - f) + _liso(Z, k) * f, Z)
+    # pátios interiores: o LiDAR esborrata para lá o beirado das galerias
+    for pol, z in PATIOS:
+        k = shapely.contains_xy(pol, X, Y)
+        Z[k] = np.minimum(Z[k], z)
+    k = shapely.contains_xy(SOCALCO, X, Y)
+    Z[k] = 23.3
+    ked = shapely.contains_xy(ed, X, Y) & ~shapely.contains_xy(shapely.Polygon(T.PARLATORIO), X, Y)
+    for (jan, d, _, _), (_, _, esp, _, alv, fx) in zip(dados, lin):     # muros encostados a edifícios
+        if alv > 90:
+            r0, r1, c0, c1 = jan
+            with np.errstate(invalid="ignore"):
+                q = (d > -esp * 0.5 - 0.3) & (d < fx + 1.5) & ked[r0:r1, c0:c1]
+            Z[r0:r1, c0:c1][q] = np.minimum(Z[r0:r1, c0:c1][q], 13.0)
+    anel = shapely.contains_xy(ed.buffer(0.3), X, Y) & ~shapely.contains_xy(ed.buffer(-1.6), X, Y)   # degrau escondido nas paredes
+    ponte_ = (s_ > -2.0) & (s_ < Lp + 2.0) & (np.abs(d_) < 5.0)
+    JUNTO.append(np.column_stack([X[anel | ponte_], Y[anel | ponte_]]))
     k, zz = SOB[0]
     Z[k] = np.minimum(Z, zz)[k]
     # fundo do mar
@@ -213,14 +263,8 @@ def compor():
     zb = amostra(Z, X - nq[0] * 3.8, Y - nq[1] * 3.8)
     sob = (s_ > 0.3) & (s_ < Lp - 0.3) & (np.abs(d_) < 2.8)
     Z = np.where(sob, np.minimum((za + zb) / 2, PONTE["deck"] - 1.2), Z)
-    # túnel: canais das bocas abaixo da água, e terra por cima da abóbada junto às bocas
+    # túnel: canais das bocas abaixo da água
     Z = np.where(canais_tunel(X, Y), np.minimum(Z, TUNEL["fundo"] - 0.3), Z)
-    for b, n, _, _ in TUNEL["bocas"]:
-        t = np.array([n[1], -n[0]])
-        rs = (X - b[0]) * t[0] + (Y - b[1]) * t[1]
-        rd = (X - b[0]) * n[0] + (Y - b[1]) * n[1]
-        teto = (np.abs(rs) < TUNEL["largura"] / 2 + 1.2) & (rd <= -0.2) & (rd > -2.5)
-        Z = np.where(teto, np.maximum(Z, TUNEL["fecho"] + 0.9), Z)
     # fenda da arriba por baixo do arco com mata-cães, até ao mar
     c, n = np.array([-65.0, -19.9]), unit(np.array([-1.3, -3.8]))
     t = np.array([n[1], -n[0]])

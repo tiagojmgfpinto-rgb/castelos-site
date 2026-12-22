@@ -16,7 +16,7 @@ ORTO = np.array([0.5533, 0.8330])    # perpendicular (para norte-nascente)
 PORTA_S = 40.7  # distância, ao longo do pano norte, a que está a porta da ponte
 
 MURALHAS = [
-    dict(nome="Poente_sul", fora=1, esp=2.4, alv=9.0, soleira=0.45, pts=[
+    dict(nome="Poente_sul", fora=1, esp=2.4, alv=13.0, soleira=0.45, pts=[
         (-98.3, -16.2, 19.4, 18.6), (-103.66, -14.98, 19.4, 18.5), (-110.91, -23.22, 18.9, 18.2), (-114.55, -22.18, 18.8, 18.1),
         (-128.7, -35.7, 18.7, 17.9), (-130.53, -37.32, 18.7, 17.9), (-147.58, -34.83, 19.3, 18.0),
         (-117.26, -4.75, 19.9, 18.5), (-113.81, -8.17, 20.1, 18.6), (-104.3, 0.65, 20.3, 19.0),
@@ -53,14 +53,14 @@ MURALHAS = [
         merloes=[(0.0, 2.3), (4.2, 6.7), (8.4, 11.4), (13.3, 16.0), (17.9, 20.6), (22.4, 24.9), (26.6, 28.6), (31.2, 34.0), (35.8, 38.0),
                  (39.6, 42.4)]),
     # muro baixo que contorna o Fortim pelo lado do mar
-    dict(nome="Esporao", fora=-1, esp=0.9, alv=7.0, soleira=0.9, cordao=False, pts=[
+    dict(nome="Esporao", fora=-1, esp=0.9, alv=5.2, soleira=0.9, cordao=False, pts=[
         (-24.9, -64.4, 14.2, 13.1), (-21.22, -77.18, 14.0, 12.8), (-5.59, -81.03, 14.1, 12.8), (2.87, -73.92, 14.3, 12.8),
         (8.9, -58.6, 14.3, 12.9)], vaos={}),
     # parapeito SE: merlões compridos de topo inclinado para fora; amarelo só nas canhoneiras e por dentro
-    dict(nome="Mar_SE1", fora=-1, esp=3.4, alv=6.5, soleira=0.25, cordao=False, inclinado=True, pts=[
+    dict(nome="Mar_SE1", fora=-1, esp=3.4, alv=5.1, soleira=0.25, cordao=False, inclinado=True, pts=[
         (8.9, -58.6, 14.7, 12.9), (14.6, -44.8, 14.6, 13.0), (12.4, -40.9, 14.5, 13.0)],
-        merloes=[(0.0, 3.4), (5.6, 8.6), (10.0, 13.2), (14.6, 19.4)]),
-    dict(nome="Mar_SE2", fora=-1, esp=2.1, alv=5.5, soleira=0.2, cordao=False, inclinado=True, pts=[
+        tapa=0.55, merloes=[(0.0, 2.8), (3.7, 7.2), (8.1, 11.6), (12.5, 14.93)]),
+    dict(nome="Mar_SE2", fora=-1, esp=2.1, alv=5.1, soleira=0.2, cordao=False, inclinado=True, pts=[
         (12.4, -40.9, 14.5, 13.0), (13.1, -39.03, 14.6, 13.0), (61.82, 17.22, 13.0, 11.3)],
         merloes=[(2.0, 4.5), (6.1, 10.0), (11.7, 15.2), (17.1, 20.7), (22.3, 26.4), (28.1, 31.8), (33.3, 37.2), (38.7, 42.5),
                  (44.1, 48.0), (49.7, 53.4), (55.1, 59.0), (60.7, 64.2), (66.1, 69.9), (71.6, 75.2)]),
@@ -73,20 +73,20 @@ MURALHAS = [
 # muros de dentro (lado dos pátios): brancos, sem canhoneiras. pts = (x, y, topo, chão de cima)
 MUROS_DENTRO = [
     # muro branco do adarve, da porta da ponte à curva para o baluarte do porto
-    dict(nome="Muro_adarve", fora=-1, esp=0.7, mat="cal", capa=True, pts=[
-        (52.45, 35.82, 17.3, 16.7), (74.99, 30.28, 16.9, 15.9), (87.5, 26.4, 16.6, 15.6), (93.5, 25.6, 16.5, 15.4), (99.0, 27.6, 16.4, 15.3),
-        (103.36, 32.57, 16.3, 15.2)]),
-    dict(nome="Muro_porto", fora=-1, esp=0.7, mat="cal", capa=True, pts=[
+    dict(nome="Muro_adarve", fora=-1, esp=0.7, mat="cal", capa=True, pts=[(52.45, 35.82, 17.3, 16.7), (74.3, 29.3, 16.9, 15.9)]),
+    # daí para nascente os panos são de pedra à vista, com a esquina curva (c51, c52)
+    dict(nome="Muro_curvo", fora=-1, esp=0.7, mat="muro_pedra", capa=True, pts=[
+        (74.1, 30.5, 16.8, 15.9), (87.5, 26.4, 16.6, 15.6), (90.4, 25.7, 16.55, 15.5), (93.5, 25.5, 16.5, 15.4), (96.6, 26.1, 16.45, 15.35),
+        (99.3, 27.7, 16.4, 15.3), (101.5, 30.0, 16.35, 15.25), (103.36, 32.57, 16.3, 15.2)]),
+    dict(nome="Muro_porto", fora=-1, esp=0.7, mat="muro_pedra", capa=True, pts=[
         (103.36, 32.57, 15.2, 14.2), (111.59, 30.32, 14.9, 14.1), (105.15, 11.64, 14.9, 14.0), (108.73, 9.54, 14.9, 14.0),
         (103.6, -5.4, 14.9, 13.9)]),
     # muro branco alto por trás da ala curva, a suster o terrapleno
-    dict(nome="Muro_ala", fora=1, esp=0.45, mat="cal", capa=False, pts=[
-        (-93.4, 7.4, 20.1, 19.5), (-99.0, 15.6, 20.3, 19.9), (-84.5, 21.2, 20.3, 19.8), (-79.5, 16.6, 20.3, 19.9), (-73.7, 10.0, 20.5, 20.0),
-        (-70.5, 7.9, 20.5, 20.0), (-66.5, 7.0, 20.5, 20.1), (-62.5, 7.0, 20.5, 20.2), (-57.5, 8.4, 20.5, 20.3), (-54.0, 10.6, 21.2, 20.5),
-        (-50.1, 14.2, 22.0, 21.2), (-47.6, 17.6, 22.8, 22.0), (-43.8, 22.0, 24.1, 23.2), (-36.2, 18.6, 24.2, 23.4), (-14.2, 51.2, 24.1, 23.5)]),
+    dict(nome="Muro_ala", fora=-1, esp=0.45, mat="cal", capa=False, pts=[
+        (-93.03, 7.65, 20.1, 19.5), (-98.31, 15.38, 20.3, 19.9), (-84.60, 20.68, 20.3, 19.8), (-79.82, 16.29, 20.3, 19.9), (-74.00, 9.66, 20.5, 20.0), (-70.68, 7.48, 20.5, 20.0), (-66.55, 6.55, 20.5, 20.1), (-62.44, 6.55, 20.5, 20.2), (-57.32, 7.98, 20.5, 20.3), (-53.73, 10.24, 21.2, 20.5), (-49.76, 13.90, 22.0, 21.2), (-47.25, 17.32, 22.8, 22.0), (-43.68, 21.45, 24.1, 23.2), (-36.04, 18.03, 24.2, 23.4), (-13.83, 50.95, 24.1, 23.5)]),
     # muro branco em talude do socalco a norte do bloco alto (por baixo das janelas do lado da vila)
     dict(nome="Muro_socalco", fora=1, esp=0.6, mat="cal", capa=False, pts=[
-        (11.17, 64.18, 24.0, 23.5), (9.0, 61.4, 23.9, 23.5), (31.4, 47.3, 23.8, 23.4), (28.6, 40.6, 23.8, 23.4)]),
+        (11.17, 64.18, 24.0, 23.5), (9.0, 61.4, 23.9, 23.5), (31.4, 47.3, 23.8, 23.4), (28.35, 39.5, 23.8, 23.4)]),
     # muro amarelo da rampa, entre o bloco da capela e o parlatório
     dict(nome="Muro_amarelo", fora=-1, esp=0.5, mat="ocre_muro", capa=False, pts=[
         (31.7, 42.2, 18.5, 17.8), (38.0, 39.9, 18.0, 17.3), (45.0, 37.2, 17.2, 16.8)]),
@@ -139,7 +139,20 @@ GLACIS = [  # muro baixo contínuo que fecha o fosso seco
     [(8.0, 114.0), (37.6, 97.4)]]
 REVELIM_FORA = [(31.6, 93.2, 16.9, 14.6), (79.4, 119.8, 15.6, 13.6), (103.6, 77.4, 14.6, 13.2)]
 REVELIM_DENTRO = [(103.6, 77.4), (86.6, 77.2), (74.0, 101.6), (65.0, 96.7), (48.2, 86.6), (31.6, 93.2)]
+# pavilhão do museu dentro do revelim: laje branca plana, com um jardim rebaixado a nascente (ortofoto 2025 e MDS)
+MUSEU = [(86.9, 77.6), (102.4, 77.7), (101.4, 78.6), (96.0, 78.6), (88.7, 92.3), (91.6, 94.4), (88.2, 100.6), (84.6, 100.6), (81.6, 106.4), (74.6, 101.6)]
+JARDIM_MUSEU = [(96.0, 78.6), (101.4, 78.6), (91.6, 94.4), (88.7, 92.3)]
 CORTEN = [(48.6, 86.2), (64.6, 95.9)]
 ESPLANADA_CAMINHO = [(-168, 52), (-120, 74), (-62, 112), (-22, 160)]
 PASSADICO = [(-150.0, 62.0), (-166.0, 47.0), (-176.0, 30.0), (-181.0, 10.0), (-184.0, -8.0), (-185.5, -22.0)]
 MURO_FOSSO = [(107.5, 77.2, 9.6), (110.0, 75.6, 9.4), (120.8, 65.6, 8.6), (121.0, 60.6, 8.4)]
+
+# janelas e portas dos quartéis por trás destes muros (V01, c49, c51, c52): (s ao longo do muro, tipo): j = janela, f = fresta, p = porta
+VAOS_MUROS = {
+    "Muro_adarve": [(6.9, "j"), (10.1, "p"), (13.3, "j"), (17.2, "j"), (19.0, "j"), (20.8, "j")],
+    "Muro_curvo": [(1.9, "j"), (3.6, "j"), (6.6, "j"), (8.3, "j"), (10.0, "j"), (14.2, "j"), (15.9, "j"), (22.0, "j"), (23.6, "j"), (25.3, "f"), (27.2, "p")],
+    "Muro_porto": [(3.0, "j"), (4.7, "j"), (6.4, "j"), (9.9, "p"), (12.0, "j"), (13.7, "j"), (18.0, "j"), (19.7, "j"), (35.0, "j"), (36.7, "j"),
+                   (40.3, "p"), (42.6, "j"), (44.3, "j"), (46.0, "j")]}
+
+# muro branco da rampa que sobe da praça para o portal, encostado ao parlatório (c44, c48)
+MURO_RAMPA = [(22.6, 12.3, 12.95), (32.45, 27.8, 14.75)]

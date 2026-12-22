@@ -124,12 +124,16 @@ def portal(m):
     m.cilindro(c, 0.1, 19.03, 19.18, "ocre_pedra", k=8)
     m.esfera((c[0], c[1], 19.3), 0.17, "ocre_pedra", k=10)
     # portão de ferro em grade aberta: a folha da direita fechada, a outra aberta para dentro
-    sg = 1
+    sg = 1 if Q.t[0] < 0 else -1      # à direita de quem olha da praça
     a, b = 0.0, w - 0.03
     for s in (a, (a + b) / 2, b):
         barra(m, Q.p(sg * s, zs + 0.05, -0.2), Q.p(sg * s, zv - 0.03, -0.2), 0.022, "ferro")
     for z in np.linspace(zs + 0.1, zv - 0.06, 9):
         barra(m, Q.p(sg * a, z, -0.2), Q.p(sg * b, z, -0.2), 0.016, "ferro")
+    # lápide com moldura no tambor, à esquerda da porta (c54)
+    for da, dz, e, mt in ((5.0, 0.0, 0.05, "ocre_pedra"), (4.3, 0.12, 0.08, "cantaria_clara")):
+        z0, z1 = zs + 0.15 + dz, zs + 1.25 - dz
+        anel(m, 73.8 - da, 73.8 + da, R - 0.2, R + (CORDAO - z1) * 0.16 + e, z0, z1, lado=mt, topo=mt, r1b=R + (CORDAO - z0) * 0.16 + e)
     MEDIDAS["fortim_portal"] = {"vao": 2 * w, "altura": round(zv - zs, 2), "frontao": za}
 
 

@@ -185,6 +185,8 @@ CORRECOES = [
     ("erva", chao.pela_classe(TERRAPLENOS, "saibro", "rocha", "lajeado", "mato", "relva"),
      "os terraplenos dos baluartes poente e norte são de erva seca"),
     ("lajeado", chao.pela_classe(shapely.Point(36, 11).buffer(9), "relva", "erva", "mato"), "a sombra da palmeira e do memorial na praça não é relva"),
+    ("erva", chao.pela_classe(shapely.Polygon([(35, 72), (30, 58), (62, 47), (70, 74), (62, 79), (50, 78)]), "saibro", "asfalto", "calcada", "lajeado"),
+     "o fundo do fosso a poente da ponte é erva seca (c34)"),
     ("rocha", chao.pela_classe(ARRIBA, "saibro", "lajeado", "calcada", "asfalto"), "por fora das muralhas do lado do mar o claro é o calcário da arriba"),
     ("agua", mar(), "o mar (o MDT abaixo de 0,4 m em manchas grandes), debaixo do plano de água"),
 ]

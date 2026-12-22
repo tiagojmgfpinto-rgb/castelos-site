@@ -69,11 +69,11 @@ def bloco_alto(m, md, Q):
     alto = [janela(s, 24.75, 26.0, 1.05) for s in (39.2, 43.6, 47.7, 52.2)]
     alto += [janela(s, 19.95, 21.15, 1.05) for s in (39.2, 43.6)]
     alto += [janela(47.8, 19.62, 21.45, 1.0, "vidro"), janela(50.1, 19.62, 21.45, 1.0, "escuro", prof=1.2), janela(52.2, 19.62, 21.45, 1.0, "vidro")]
-    fachada(m, md, Q, 13.2, 28.12, alto, CAP, s0=36.05, s1=54.43)
+    fachada(m, md, Q, 13.2, 28.12, alto, CAP, s0=35.6, s1=54.43)
     Q_bloco(md, Q, 51.0, 51.06, 19.62, 21.45, -0.02, 0.85, "porta_cinza")     # portada aberta
     # a norte fica o muro branco do terrapleno (tracado.MUROS_DENTRO, Muro_socalco), com a porta cega
-    N = Face(md, (28.6, 40.6), (31.4, 47.3))
-    Q_bloco(md, N, 1.5, 2.45, 19.65, 21.6, -0.1, 0.05, CAP)
+    N = Face(md, (28.35, 39.5), (31.4, 47.3))
+    Q_bloco(md, N, 2.2, 3.15, 19.65, 21.6, -0.1, 0.05, CAP)
     # corpo baixo da frente (19,6): porta pequena e o portal de pedra
     s0, s1, dd = 36.35, 58.0, 1.5
     F = Face(md, Q.p(s0, 0, dd)[:2], Q.p(s1, 0, dd)[:2])
@@ -123,10 +123,12 @@ def escadaria(m, md, Q):
     md.caixa(c, Q.t, 0.34, 0.34, 15.6, 18.6, "cantaria_clara")
     md.caixa(c, Q.t, 0.95, 0.3, 17.75, 18.08, "cantaria_clara")
     # patim com lajes entre a escada e a rampa da praça: muro baixo que acompanha a rampa até ao parlatório
-    a, b = np.array([22.6, 12.3]), np.array([31.75, 26.7])
+    a, b = np.array(T.MURO_RAMPA[0][:2]), np.array(T.MURO_RAMPA[1][:2])
     L = np.linalg.norm(b - a)
     R = Face(md, a, b)
     R.placa([(0, 11.6), (L, 11.2), (L, 14.75), (L - 3.5, 14.75), (0.9, 12.95), (0, 12.95)], -0.32, 0.0, CAP)
+    # remate de lajes por trás do muro, onde o terreno da rampa sobe
+    R.placa([(0.3, 11.6), (L, 11.2), (L, float(cota_t(*R.p(L - 0.3, 0, -1.7)[:2])) + 0.02), (0.3, float(cota_t(*R.p(0.6, 0, -1.7)[:2])) + 0.02)], -1.6, -0.3, "lajes_adarve")
     R.placa([(-0.03, 12.95), (0.9, 12.95), (L - 3.5, 14.75), (L, 14.75), (L, 14.87), (L - 3.5, 14.87), (0.88, 13.07), (-0.03, 13.07)], -0.36, 0.04, "cantaria_clara")
 
 
@@ -157,7 +159,7 @@ def parlatorio(m, md):
         Q_bloco(md, F, e0 - (0.75 if k % 2 else 0.5), e0 - 0.02, z, z + 0.62, -0.1, 0.05, G)
     for a, b in ((P[7], P[8]), (P[8], P[9]), (P[9], P[0])):
         fachada(m, md, Face(md, a, b), 10.8, zt, (), "cal")
-    cobertura(md, P, 16.2, sal=0.12, esp=0.36, rim=0.42, fundo=0.34, borda="cantaria_clara")
+    cobertura(m, P, 16.2, sal=0.12, esp=0.36, rim=0.42, fundo=0.34, borda="cantaria_clara")
     MEDIDAS["parlatorio"] = {"cobertura": 15.85, "platibanda": 16.2, "frente_m": 15.7}
 
 

@@ -11,6 +11,7 @@ from kit.arquitetura import Quadro
 
 from . import tracado as T
 from .base import MEDIDAS, Malha, comprimentos, desvio, ponto_em, unit
+from .fachadas import FaceCurva, Q_bloco, fachada, janela
 from .terreno import TUNEL, cota_t
 
 TALUDE = 1 / 8.0
@@ -186,6 +187,11 @@ def merloes(m, L):
                 anel0.append((*L.fora(s, -esp + 0.35), L.z(s, L.topo) - 0.02))
                 anel1.append((*L.fora(s + (0.25 if s < (a + b) / 2 else -0.25), -esp + 0.7), L.z(s, L.topo) + 0.2))
             m.coluna([anel0, anel1], "erva_merlao")
+    if w.get("tapa"):   # as frestas entre merlões não chegam à face de fora: um murete contínuo fecha-as (c62)
+        for (_, a), (b, _) in zip(ms[:-1], ms[1:]):
+            aneis = [[(*L.fora(s, o), z) for s, o, z in ((a - .02, 0.0, h0(a)), (b + .02, 0.0, h0(b)), (b + .02, -w["tapa"], h0(b)), (a - .02, -w["tapa"], h0(a)))]
+                     for h0 in (lambda s: L.z(s, L.chao), lambda s: L.z(s, L.topo) - 0.40)]
+            m.coluna(aneis, "merlao")
     return len([1 for a, b in ms if b - a >= 0.3])
 
 
@@ -289,20 +295,29 @@ def arco_mata_caes(m):
     MEDIDAS["arco_mata_caes"] = {"vao": 2 * r, "cachorros": nc}
 
 
-def muros_de_dentro(m):
-    """Muros dos pátios: panos lisos com capa fina de pedra."""
+def muros_de_dentro(m, mp, md):
+    """Muros dos pátios: panos lisos com capa fina de pedra e, nos que têm quartéis por trás, as janelas e as portas abertas
+    na face (mp recebe esses panos, md os caixilhos). Por trás, uma faixa de lajes remata o terrapleno contra o muro."""
     for w in T.MUROS_DENTRO:
         pts = [(*p[:2], p[2], p[3]) for p in w["pts"]]
         L = Linha(dict(w, pts=pts, alv=99.0, soleira=0.0))
         for s0, s1 in _troços_muro(w["nome"], L):
             ss = L.paragens(s0, s1, 2.5)
-            aneis, capa = [], []
+            vaos = T.VAOS_MUROS.get(w["nome"])
+            zf = min(L.z(s, L.topo) for s in ss) - 1.2      # a face com vãos vai até aqui
+            if vaos:
+                quarteis(mp, md, w, L, s0, s1, vaos, zf)
+            aneis, capa, faixa = [], [], []
             for s in ss:
                 zt = L.z(s, L.topo)
                 zp = pe_do_pano(L, s, 99.0)
-                aneis.append([(*L.fora(s, 0), zp), (*L.fora(s, 0), zt), (*L.fora(s, -w["esp"]), zt), (*L.fora(s, -w["esp"]), zp)])
+                q = L.fora(s, -w["esp"] - 1.75)
+                zi = float(cota_t(*q)) + 0.03
+                if zi > float(cota_t(*L.fora(s, 1.0))) + 0.6:
+                    faixa.append([(*L.fora(s, -w["esp"] + 0.05), min(zi, zt) - 0.5), (*L.fora(s, -w["esp"] + 0.05), min(zi, zt)), (*q, zi), (*q, zi - 0.5)])
+                aneis.append([(*L.fora(s, 0), zf if vaos else zp), (*L.fora(s, 0), zt), (*L.fora(s, -w["esp"]), zt), (*L.fora(s, -w["esp"]), zf if vaos else zp)])
                 capa.append([(*L.fora(s, 0.06), zt), (*L.fora(s, 0.06), zt + 0.13), (*L.fora(s, -w["esp"] - 0.04), zt + 0.13), (*L.fora(s, -w["esp"] - 0.04), zt)])
-            for an, mat, sim in ((aneis, w["mat"], True), (capa, "capa_ponte", w["capa"])):
+            for an, mat, sim in ((aneis, w["mat"], True), (capa, "capa_ponte", w["capa"]), (faixa, "erva_canteiro" if w["nome"] == "Muro_ala" else "lajes_adarve", len(faixa) > 1)):
                 if not sim:
                     continue
                 for a, b in zip(an[:-1], an[1:]):
@@ -311,6 +326,28 @@ def muros_de_dentro(m):
                         m.face([a[i], a[j], b[j], b[i]], mat)
                 m.face(an[0], mat)
                 m.face(an[-1][::-1], mat)
+
+
+def quarteis(mp, md, w, L, s0, s1, vaos, zf):
+    """Face de um muro de pátio com as janelas de moldura chanfrada e as portas cinzentas dos quartéis."""
+    F = FaceCurva(md, [p[:2] for p in w["pts"]])
+    G = "cantaria_clara"
+    vs = []
+    for s, t in vaos:
+        z = float(np.median([cota_t(*F.p(s + a, 0, 1.6)[:2]) for a in (-0.6, 0.0, 0.6)]))
+        larg = {"j": 1.15, "f": 0.4, "p": 1.15}[t]
+        if t == "p":
+            z0, z1 = z + 0.12, z + 2.55
+            vs.append(janela(s, z0, z1, larg, "porta", folha="porta_cinza", prof=0.35, lado=G))
+        else:
+            z0, z1 = z + 1.1, z + 2.55
+            vs.append(janela(s, z0, z1, larg, "grade", prof=0.35, grelha=(1, 2) if t == "j" else (0, 2), lado=G))
+        for a, b, c, d in ((-larg / 2 - 0.24, -larg / 2, z0, z1), (larg / 2, larg / 2 + 0.24, z0, z1),
+                           (-larg / 2 - 0.24, larg / 2 + 0.24, z1, z1 + 0.2), (-larg / 2 - 0.24, larg / 2 + 0.24, z0 - 0.2, z0)):
+            Q_bloco(md, F, s + a, s + b, c, d, -0.1, 0.07, G)
+    zp = min(pe_do_pano(L, s, 99.0) for s in L.paragens(s0, s1, 2.5))
+    F.quebras = [q for q in F.quebras if all(abs(q - v["s"]) > v["w"] / 2 for v in vs)]
+    fachada(mp, md, F, zp, zf, vs, w["mat"], s0=s0, s1=s1)
 
 
 def _troços_muro(nome, L):
@@ -330,8 +367,10 @@ def construir():
         cont[w["nome"]] = merloes(mm, L)
         cunhais(mc, L)
     arco_mata_caes(mc)
-    md = Malha()
-    muros_de_dentro(md)
+    md, mp, mq = Malha(), Malha(), Malha()
+    muros_de_dentro(md, mp, mq)
+    mp.objeto("Muros_quarteis", "muralhas", "Muralhas", uv=3.0, recalc=False)
+    mq.objeto("Muros_quarteis_vaos", "muralhas", "Muralhas", uv=3.0)
     m.objeto("Muralhas_panos", "muralhas", "Muralhas", uv=4.0)
     mm.objeto("Muralhas_merloes", "muralhas", "Muralhas", uv=4.0)
     mc.objeto("Muralhas_cantarias", "muralhas", "Muralhas", uv=3.0)

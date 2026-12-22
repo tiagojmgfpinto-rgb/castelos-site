@@ -12,7 +12,7 @@ from kit.geometria import area, partir, simplificar
 
 from . import tracado as T
 from .base import AQUI, CONTORNO, LID, LXS, LYS, F, MEDIDAS, MDS, Malha, amostra, comprimentos, desvio, geom, ponto_em as _ponto_em, rng, unit
-from .fachadas import Face, Q_bloco, fachada, janela
+from .fachadas import Face, Q_bloco, cobertura, fachada, janela
 from .terreno import cota_t, malha_vcor
 
 
@@ -104,6 +104,12 @@ def revelim(m, md):
     D = np.array(T.REVELIM_DENTRO, float)
     muro_corrido(m, D[:4], 0.55, lambda x, y, s: 14.35, lambda x, y, s: _em_volta(x, y, 1.0, np.min) - 0.6, "muro_branco", "capa_ponte")
     muro_corrido(m, D[3:], 0.6, lambda x, y, s: 14.9, lambda x, y, s: _em_volta(x, y, 1.0, np.min) - 0.6, "muralha", "capa_merlao")
+    # pavilhão do museu: volume baixo de laje branca encostado aos muros, à volta do jardim rebaixado
+    mu = Malha()
+    for i in range(len(T.MUSEU)):
+        fachada(mu, md, Face(md, T.MUSEU[i], T.MUSEU[(i + 1) % len(T.MUSEU)]), 9.0, 13.6, (), "muro_branco")
+    cobertura(mu, T.MUSEU, 13.76, 0.02, borda="muro_branco", topo="muro_branco")
+    mu.objeto("Revelim_museu", "muralhas", "Muralhas", uv=4.0, recalc=False)
     # arco da passagem no muro branco, do lado do pátio
     A, B = D[1], D[2]
     q = A + (B - A) * 0.485
@@ -311,7 +317,7 @@ class Copas:
             a, d, rl = a0 + math.pi / 2 * k + rng.normal(0, 0.3), raio * (0.4 + 0.08 * rng.random()), raio * (0.5 + 0.08 * rng.random())
             self.lobo((x + d * math.cos(a), y + d * math.sin(a), base + alt * (0.36 + 0.12 * rng.random())), rl, min(rl, alt * 0.4), cor * (0.92 + 0.14 * rng.random()), base, topo, 1, 0.07)
 
-    def palmeira(self, x, y, z, alt, folha=4.4, n=34):
+    def palmeira(self, x, y, z, alt, folha=4.4, n=52):
         """Palmeira das Canárias: tronco grosso e escamoso e coroa de folhas pinadas em arco, umas a subir e outras a cair."""
         t = np.linspace(0, 1, 14)
         self.tronco([(x, y, z - 0.3 + (alt + 0.3) * q) for q in t], [0.62 - 0.2 * min(q * 4, 1) + 0.16 * max(0, q - 0.8) * 5 for q in t], (0.40, 0.33, 0.25), 10, 0.09)
@@ -330,7 +336,7 @@ class Copas:
             b = len(self.v)
             seco = i > n * 0.8
             for j, q in enumerate(pts):
-                w = 0.62 * math.sin(math.pi * min(0.96, 0.1 + j / 7.6))
+                w = 0.4 * math.sin(math.pi * min(0.96, 0.1 + j / 7.6))
                 cor = np.array((0.42, 0.36, 0.2) if seco else (0.27, 0.36, 0.17)) * (0.8 + 0.35 * j / 7)
                 for sg in (-1, 0, 1):
                     self.v.append(tuple(q + lat * sg * w - np.array([0, 0, 0.35 * w * abs(sg)])))
@@ -373,7 +379,7 @@ def vegetacao():
         n["arvores"] += 1
     figueira(A)
     n["arvores"] += 1
-    malha_vcor("Vegetacao", "vegetacao", "Vegetacao", A.v, A.f, A.c, "vegetacao", liso=False)
+    malha_vcor("Vegetacao", "vegetacao", "Vegetacao", A.v, A.f, A.c, "vegetacao", liso=True)
     MEDIDAS["vegetacao"] = n
 
 

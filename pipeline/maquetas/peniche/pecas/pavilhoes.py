@@ -112,7 +112,7 @@ def ala(m, md):
     n = len(T.ALA)
     for a, b in [(poli[n - 1], poli[n]), (poli[-1], poli[0])] + list(zip(poli[n:-1], poli[n + 1:])):
         fachada(m, md, Face(md, a, b), 12.9, 19.09)
-    cobertura(md, poli, 19.25, 0.3)
+    cobertura(m, poli, 19.25, 0.3)
     MEDIDAS["ala"] = {"grupos": 5, "janelas_troco_reto": 5, "cobertura": 19.25}
 
 

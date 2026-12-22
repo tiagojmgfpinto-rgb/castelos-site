@@ -174,23 +174,26 @@ def anel_offset(poly, d):
     return Q
 
 
-def cobertura(md, poly, z, sal=0.25, esp=0.16, rim=0.24, fundo=0.2, borda="beiral", topo="terraco"):
+def cobertura(m, poly, z, sal=0.25, esp=0.16, rim=0.24, fundo=0.2, borda="beiral", topo="terraco"):
     """Cobertura plana: laje com beiral fino saliente, platibanda baixa e o terraço cinzento recuado para dentro dela."""
+    poly = np.array(poly, float)
+    if not shapely.Polygon(poly).exterior.is_ccw:
+        poly = poly[::-1]
     A, B = anel_offset(poly, sal), anel_offset(poly, sal - rim)
     n = len(A)
     zb, zt, zf = z - esp, z, z - fundo
     base = [(*p, zb) for p in A]
     cima = [(*p, zt) for p in A]
     di, fi = [(*p, zt) for p in B], [(*p, zf) for p in B]
-    md.face(base[::-1], borda)
+    m.face(base[::-1], borda)
     for i in range(n):
         j = (i + 1) % n
-        md.face([base[i], base[j], cima[j], cima[i]], borda)
-        md.face([cima[i], cima[j], di[j], di[i]], borda)
-        md.face([di[i], di[j], fi[j], fi[i]], borda)
+        m.face([base[i], base[j], cima[j], cima[i]], borda)
+        m.face([cima[i], cima[j], di[j], di[i]], borda)
+        m.face([di[i], di[j], fi[j], fi[i]], borda)
     if zf < zb + 0.01:   # o terraço desce abaixo da laje: fecha-se por cima dela
         zf = zb + 0.02
-    md.face([(*p, max(z - fundo, zb + 0.02)) for p in B], topo)
+    m.face([(*p, max(z - fundo, zb + 0.02)) for p in B], topo)
 
 
 def edificio(m, md, poly, z0, topo, vaos=None, omitir=(), sal=0.25, mat="cal", planta_cobertura=None, **k):
@@ -203,7 +206,7 @@ def edificio(m, md, poly, z0, topo, vaos=None, omitir=(), sal=0.25, mat="cal", p
             continue
         Q = Face(md, P[i], P[(i + 1) % len(P)])
         fachada(m, md, Q, z0, topo - 0.16, (vaos or {}).get(i, ()), mat)
-    cobertura(md, planta_cobertura or P, topo, sal, **k)
+    cobertura(m, planta_cobertura or P, topo, sal, **k)
 
 
 def chamine(md, c, u, z0, z1, w=1.1, p=0.8):

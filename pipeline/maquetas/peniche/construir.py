@@ -54,7 +54,7 @@ def ancoras():
     porta = PONTE["a"] + ponte.N_PORTA * 1.0
     return {"fortim": ancora(c[0], -59.0, 27.5), "ponte": ancora(*meio, PONTE["deck"] + 6), "porta": ancora(*porta, 25.5),
             "prisao": ancora(5.0, 45.0, 34.0), "torre": ancora(-9.5, 60.0, 40.0), "muralhas": ancora(-95.0, 22.0, 30.0),
-            "guaritas": ancora(-121.2, 23.5, 27.5), "mar": ancora(40.0, -70.0, 6.0), "tunel": ancora(82.5, 45.0, TUNEL["fecho"] + 5.0),
+            "guaritas": ancora(-121.2, 23.5, 27.5), "mar": ancora(40.0, -70.0, 6.0), "tunel": ancora(87.5, 43.0, TUNEL["fecho"] + 5.0),
             "vila": ancora(60.0, 125.0, 24.0)}
 
 

@@ -63,7 +63,7 @@ def ponte_arcos(m):
         sil += [(a_, zn), (a_, z0)]
     # nichos: abertos no pegão, com 0,45 m de fundo (dois sobrepostos no do meio, um no do lado da porta)
     p12, p23 = (arcos[0][1] + arcos[1][0]) / 2, (arcos[1][1] + arcos[2][0]) / 2
-    nichos = [(p12, 0.6, 7.7, 9.2), (p23, 0.84, 7.5, 9.05), (p23, 0.84, 3.6, 6.9)]
+    nichos = [(p12, 0.6, 8.0, 9.2), (p12, 0.6, 5.9, 7.5), (p23, 0.84, 7.5, 9.05), (p23, 0.84, 3.6, 6.9)]
     meio = W / 2 - 0.45
     Q.placa(sil, -meio, meio, "ponte")
     corpo = shapely.Polygon(sil)
@@ -307,6 +307,14 @@ def tunel_agua(m):
         for sg in (-1, 1):
             s0, s1 = sorted((sg * r, sg * (r + 0.5)))
             Q.bloco(s0, s1, zf_ + 0.6, zn, 0.0, 0.18, "cunhal")
+    # modilhões por cima da boca da baía (c51)
+    b, n = TUNEL["bocas"][0][:2]
+    Q = Quadro(m, b, n)
+    for i in range(13):
+        c = -5.4 + 0.9 * i
+        Q.bloco(c - 0.16, c + 0.16, TUNEL["paramento"] + 0.55, TUNEL["paramento"] + 0.95, -0.2, 0.55, "cunhal")
+        Q.bloco(c - 0.16, c + 0.16, TUNEL["paramento"] + 0.25, TUNEL["paramento"] + 0.55, -0.2, 0.28, "cunhal")
+    Q.bloco(-5.7, 5.7, TUNEL["paramento"] + 0.95, TUNEL["paramento"] + 1.25, -0.9, 0.62, "cunhal")
     MEDIDAS["tunel"] = {"comprimento": float(np.sum(np.linalg.norm(np.diff(TUNEL["eixo"], axis=0), axis=1))),
                         "largura": w, "fecho": TUNEL["fecho"], "agua": NIVEL}
 

@@ -30,6 +30,7 @@ CORES = {
     "cal_capela": ("#dcdad4", 0.88),       # bloco da capela
     "betao_junta": ("#7d7b76", 0.92),
     "erva_canteiro": ("#8d8062", 0.95),    # erva seca dos canteiros junto do Fortim
+    "muro_pedra": ("#a3937a", 0.95),       # panos de pedra à vista dos quartéis
     "degraus": ("#bdb6a8", 0.9),           # escadaria da capela
     "beiral": ("#b7b8b2", 0.85),           # beirais finos de betão
     "terraco": ("#8c8d92", 0.92),          # coberturas planas (M09)
@@ -56,7 +57,7 @@ CORES = {
     "aluminio": ("#c9cccd", 0.4),
     "corten": ("#7b4a2d", 0.85),           # painel do revelim
     "muro_branco": ("#dcdad3", 0.9),       # muros novos do revelim
-    "passadico": ("#b9a88c", 0.9),
+    "passadico": ("#6f6558", 0.9),
     # sítio
     "arriba": ("#9c8e7a", 0.95),           # calcário das arribas (M07)
     "cinza_viz": ("#bdbdba", 0.92),        # casas da vila, todas iguais
