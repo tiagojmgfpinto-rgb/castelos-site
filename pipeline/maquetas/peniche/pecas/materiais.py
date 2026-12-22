@@ -60,7 +60,6 @@ CORES = {
     "muro_branco": ("#dcdad3", 0.9),       # muros novos do revelim
     "passadico": ("#6f6558", 0.9),
     # sítio
-    "arriba": ("#9c8e7a", 0.95),           # calcário das arribas (M07)
     "cinza_viz": ("#bdbdba", 0.92),        # casas da vila, todas iguais
     "base": ("#54422f", 0.95),
     "agua_tunel": ("#12302f", 0.15),
@@ -94,3 +93,4 @@ def criar():
     material("mar", "#ffffff", 0.35, vcor=True)
     material("vegetacao", "#ffffff", 0.95, vcor=True)
     material("rochedo", "#ffffff", 0.95, vcor=True)
+    material("arriba", "#ffffff", 0.95, vcor=True)

@@ -56,11 +56,11 @@ MURALHAS = [
         merloes=[(0.0, 2.3), (4.2, 6.7), (8.4, 11.4), (13.3, 16.0), (17.9, 20.6), (22.4, 24.9), (26.6, 28.6), (31.2, 34.0), (35.8, 38.0),
                  (39.6, 42.4)]),
     # muro baixo que contorna o Fortim pelo lado do mar
-    dict(nome="Esporao", fora=-1, esp=0.9, alv=5.2, soleira=0.9, cordao=False, pts=[
+    dict(nome="Esporao", fora=-1, esp=0.9, alv=4.4, soleira=0.9, cordao=False, pts=[
         (-24.9, -64.4, 14.2, 13.1), (-21.22, -77.18, 14.0, 12.8), (-5.59, -81.03, 14.1, 12.8), (2.87, -73.92, 14.3, 12.8),
         (8.9, -58.6, 14.3, 12.9)], vaos={}),
     # parapeito SE: merlões compridos de topo inclinado para fora; amarelo só nas canhoneiras e por dentro
-    dict(nome="Mar_SE1", fora=-1, esp=3.4, alv=5.1, soleira=0.45, cordao=False, inclinado=True, pts=[
+    dict(nome="Mar_SE1", fora=-1, esp=3.4, alv=3.6, soleira=0.45, cordao=False, inclinado=True, pts=[
         (8.9, -58.6, 14.9, 12.9), (14.6, -44.8, 14.9, 13.0), (12.4, -40.9, 14.9, 13.0)],
         tapa=0.55, merloes=[(0.0, 2.8), (3.7, 7.2), (8.1, 11.6), (12.5, 14.93)]),
     dict(nome="Mar_SE2", fora=-1, esp=2.1, alv=5.1, soleira=0.85, cordao=False, inclinado=True, pts=[

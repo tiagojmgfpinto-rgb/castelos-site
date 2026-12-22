@@ -165,6 +165,33 @@ def asfalto(cl):
     return chao.pela_classe(estradas(), "saibro", "erva", "rocha")(cl)
 
 
+def natural():
+    """Zonas de solo natural: a ponta poente, o fosso seco, a crista das arribas e o fosso da ponte. Fora das muralhas, dos
+    muros e do passadiço (por baixo deles fica erva)."""
+    import ast
+    src = ast.parse((AQUI / "pecas" / "tracado.py").read_text())
+    env = {"np": np}
+    exec(compile(src, "tracado", "exec"), env)
+    muros = [shapely.LineString([p[:2] for p in w["pts"]]).buffer(1.3) for w in env["MURALHAS"]]
+    muros += [shapely.LineString(g).buffer(1.0) for g in env["GLACIS"]] + [shapely.LineString(env["PASSADICO"]).buffer(2.4)]
+    poente = shapely.box(-230, -120, -83, 70).difference(ESPLANADA)
+    z = shapely.union_all([poente, FOSSO_SECO, ARRIBA, shapely.Polygon([(35, 72), (30, 58), (62, 47), (70, 74), (62, 79), (50, 78)])])
+    return z.difference(shapely.union_all(muros + [TERRAPLENOS.buffer(0.5), PLATAFORMAS])).intersection(CONTORNO)
+
+
+def lajes():
+    """Afloramentos de laje calcária, pela ortofoto de 2025 a 25 cm: claros, pouco saturados, ou bem mais claros do que o
+    chão a 4 m em volta (a sombra e a erva ficam de fora)."""
+    from PIL import Image
+    o = np.asarray(Image.open(AQUI / "dados" / "orto2025.jpg").convert("RGB"), float)[::-1] / 255
+    lum, sat = ndi.gaussian_filter(o.mean(2), 1.2), o.max(2) - o.min(2)
+    loc = ndi.gaussian_filter(lum, 16)
+    m = ((lum > 0.60) | ((lum > loc + 0.045) & (lum > 0.52))) & (ndi.gaussian_filter(sat, 2) < 0.155)
+    g = chao.raster_para_poligonos(np.where(m, 0, -1), -270 + 0.125, -215 + 0.125, 0.25, ["rocha"], area_min=1.6, simplificar=0.16, alisar=0.18)["rocha"]
+    g = g.intersection(natural())
+    return shapely.union_all([p for p in shapely.get_parts(g) if p.area > 1.2])
+
+
 CORRECOES = [
     ("lajeado", chao.pela_classe(PEDONAL, "saibro", "rocha", "erva"),
      "pátios, ruas e adarves da fortaleza (áreas pedonais do OSM) e a praça: o chão sem verde é lajeado de calcário"),
@@ -188,6 +215,8 @@ CORRECOES = [
     ("erva", chao.pela_classe(shapely.Polygon([(35, 72), (30, 58), (62, 47), (70, 74), (62, 79), (50, 78)]), "saibro", "asfalto", "calcada", "lajeado"),
      "o fundo do fosso a poente da ponte é erva seca (c34)"),
     ("rocha", chao.pela_classe(ARRIBA, "saibro", "lajeado", "calcada", "asfalto"), "por fora das muralhas do lado do mar o claro é o calcário da arriba"),
+    ("erva", chao.pela_classe(natural(), "saibro", "rocha", "lajeado", "calcada", "relva"), "solo natural: erva e terra com o desenho da ortofoto"),
+    ("rocha", lajes(), "afloramentos de laje calcária da ortofoto de 2025, um a um"),
     ("agua", mar(), "o mar (o MDT abaixo de 0,4 m em manchas grandes), debaixo do plano de água"),
 ]
 

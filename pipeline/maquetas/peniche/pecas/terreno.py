@@ -16,6 +16,7 @@ from kit.cena import arvore_modelo
 from kit.geometria import area, densificar
 from kit.texturas import fbm
 
+from . import arriba
 from . import tracado as T
 from .base import (AQUI, BASE_C, BASE_R, CLS, CONTORNO, GRUPOS, LPASSO, LXS, LYS, MATS, MDS, MDT, MEDIDAS, NIVEL, VEG, XG, YG,
                    Malha, amostra, bpy, comprimentos, lado_da_linha, rng, unit, uv_mundo)
@@ -296,7 +297,6 @@ PALETA_CHAO = {  # cor média de cada classe (condicoes.json M07, M08, M10 e as 
     "mato": {"cor": (0.35, 0.37, 0.23)},
     "rocha": {"cor": (0.68, 0.63, 0.55)},
     "agua": {"cor": (0.30, 0.36, 0.36)},
-    "arriba": {"cor": (0.61, 0.557, 0.478), "metros": 8.0},
 }
 
 
@@ -316,95 +316,18 @@ def _maioria(Fc, sim, voltas=4):
     return sim
 
 
-def _blocos(P, celula, semente):
-    """Para cada ponto, o valor ao acaso (0 a 1) do bloco a que pertence e a distância à junta mais próxima: blocos de
-    Voronoi com as sementes numa grelha tremida, mais largos do que altos, como as bancadas do calcário."""
-    Q = P / np.array(celula)
-    base = np.floor(Q).astype(int)
-    d1, d2, val = np.full(len(P), 9.0), np.full(len(P), 9.0), np.zeros(len(P))
-    for i in range(-1, 2):
-        for j in range(-1, 2):
-            for k in range(-1, 2):
-                c = base + (i, j, k)
-                h = [np.modf(np.abs(np.sin(c @ np.array(v) + semente) * 43758.5453))[0] for v in
-                     ((12.9898, 78.233, 37.719), (39.346, 11.135, 83.155), (73.156, 52.235, 9.151), (26.651, 91.17, 45.33))]
-                d = np.linalg.norm(Q - c - np.stack(h[:3], 1) * 0.8 - 0.1, axis=1)
-                perto = d < d1
-                d2 = np.where(perto, d1, np.minimum(d2, d))
-                val, d1 = np.where(perto, h[3], val), np.where(perto, d, d1)
-    return val, d2 - d1
-
-
-def talhar_arriba(V, Fc, lado=1.25):
-    """A arriba em blocos (c07, c11, c62): as faces a pique da grelha são partidas até arestas de `lado` metros e cada
-    vértice anda na horizontal conforme o bloco a que pertence — bancadas salientes, juntas metidas para dentro e
-    lapas baixas junto à água. Os vértices da borda e os que estão junto a muros e bocas do túnel ficam onde estavam."""
-    _, prim, inv = np.unique(np.round(V, 3), axis=0, return_index=True, return_inverse=True)
-    V, Fc = V[prim], inv.ravel()[Fc]
-    Fc = Fc[(Fc[:, 0] != Fc[:, 1]) & (Fc[:, 1] != Fc[:, 2]) & (Fc[:, 2] != Fc[:, 0])]
-
-    def arestas(F):
-        e = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1)
-        return np.unique(e, axis=0, return_inverse=True, return_counts=True)
-    e, _, n = arestas(Fc)
-    preso = np.zeros(len(V), bool)
-    preso[e[n == 1].ravel()] = True
-    # só se talha a costa: os degraus junto a muros, pontes, edifícios e bocas do túnel são cortes do terreno, não rocha à vista
-    fora = shapely.union_all([GULLY.buffer(3), edificios_shp().buffer(2), shapely.LineString([PONTE["a"], PONTE["b"]]).buffer(6)]
-                             + [shapely.LineString(l[0]).buffer(1.6) for l in linhas_de_terra()]
-                             + [shapely.Point(b[0]).buffer(9.0) for b in TUNEL["bocas"]])
-
-    def livre(P):
-        return ~shapely.contains_xy(fora, P[:, 0], P[:, 1]) & (amostra(D_MAR, P[:, 0], P[:, 1]) < 16.0)
-    for _ in range(6):                      # bisseção das arestas compridas, sempre igual dos dois lados
-        e, qual, n = arestas(Fc)
-        qual = qual.reshape(3, -1).T
-        comp = np.linalg.norm(V[e[:, 0]] - V[e[:, 1]], axis=1)
-        maior = comp[qual].argmax(axis=1)
-        partir = np.zeros(len(e), bool)
-        partir[qual[np.arange(len(Fc)), maior]] = True
-        meio_ = (V[e[:, 0]] + V[e[:, 1]]) / 2
-        partir &= (comp > lado) & (meio_[:, 2] > NIVEL - 1.2) & livre(meio_)
-        if not partir.any():
-            break
-        novo = -np.ones(len(e), int)
-        novo[partir] = len(V) + np.arange(partir.sum())
-        V = np.vstack([V, meio_[partir]])
-        preso = np.r_[preso, (n == 1)[partir]]
-        saida = []
-        for f, q in zip(Fc, novo[qual]):    # q: ponto novo nas arestas ab, bc, ca
-            a, b, c = f
-            k = (q >= 0).sum()
-            if k == 0:
-                saida.append((a, b, c))
-            elif k == 3:
-                saida += [(a, q[0], q[2]), (q[0], b, q[1]), (q[2], q[1], c), (q[0], q[1], q[2])]
-            else:
-                while q[0] < 0 or (k == 2 and q[1] < 0):    # roda até a primeira aresta (e a segunda) terem ponto novo
-                    a, b, c, q = b, c, a, np.roll(q, -1)
-                saida += [(a, q[0], c), (q[0], b, c)] if k == 1 else [(q[0], b, q[1]), (a, q[0], q[1]), (a, q[1], c)]
-        Fc = np.array(saida)
-    nf = np.cross(V[Fc[:, 1]] - V[Fc[:, 0]], V[Fc[:, 2]] - V[Fc[:, 0]])
-    N = np.zeros(V.shape)
-    for i in range(3):
-        np.add.at(N, Fc[:, i], nf)
-    e, _, _ = arestas(Fc)
-    for _ in range(6):                      # normais alisadas: o bloco sai inteiro para o mesmo lado
-        M = N.copy()
-        np.add.at(M, e[:, 0], N[e[:, 1]])
-        np.add.at(M, e[:, 1], N[e[:, 0]])
-        N = M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9)
-    pino = np.clip((0.85 - N[:, 2]) / 0.35, 0, 1)
-    h = N[:, :2] / np.maximum(np.linalg.norm(N[:, :2], axis=1, keepdims=True), 1e-9)
-    P = V + np.column_stack([0.25 * V[:, 2], 0.15 * V[:, 2], 0.10 * V[:, 0]])      # bancadas um pouco inclinadas
-    v1, j1 = _blocos(P, (4.6, 4.6, 2.3), 1.0)
-    v2, j2 = _blocos(P, (1.9, 1.9, 1.0), 7.0)
-    sai = 1.15 * (v1 - 0.35) + 0.34 * (v2 - 0.4) - 0.45 * np.clip(1 - j1 / 0.16, 0, 1) - 0.18 * np.clip(1 - j2 / 0.2, 0, 1)
-    lapa = np.clip((fbm(V[:, 0] / 9, V[:, 1] / 9, 1.0, 31) - 0.52) / 0.12, 0, 1) * np.clip((NIVEL + 4.5 - V[:, 2]) / 1.5, 0, 1)
-    sai -= 1.6 * lapa
-    move = ~preso & livre(V) & (V[:, 2] > NIVEL - 1.2)
-    V[:, :2] += h * (sai * pino * move)[:, None]
-    return V, Fc
+def costa_ingreme(Z):
+    """(máscara das encostas de rocha da costa, distância aos muros, pontes, edifícios e bocas do túnel)."""
+    gy_, gx_ = np.gradient(ndi.gaussian_filter(Z, 1.2), LPASSO)
+    fora = shapely.contains_xy(shapely.union_all([GULLY.buffer(1), edificios_shp().buffer(1), shapely.LineString([PONTE["a"], PONTE["b"]]).buffer(5)]
+                                                 + [shapely.Point(b[0]).buffer(7.0) for b in TUNEL["bocas"]]), XG, YG)
+    dentro = np.zeros(Z.shape, bool)         # a rocha entra 0,4 m na alvenaria; do lado de dentro das muralhas não há arriba
+    for pts, f, esp, *_ in linhas_de_terra():
+        d, _, _ = lado_da_linha(XG, YG, pts)
+        dentro |= (d * f < -min(0.4, esp * 0.45)) & (d * f > -esp - 1.5)
+    longe = ndi.distance_transform_edt(~(fora | dentro)) * LPASSO
+    ing = (np.hypot(gx_, gy_) > 0.9) & (D_MAR < 16.0) & (longe > 0) & shapely.contains_xy(CONTORNO.buffer(-0.3), XG, YG)
+    return ndi.binary_opening(ing, iterations=1), longe
 
 
 def construir_chao(buracos=()):
@@ -432,19 +355,23 @@ def construir_chao(buracos=()):
             rocha_v.append(V)
             rocha_f.append(Fc[ing])
             pecas[nome] = (V, Fc[~ing])
-    if rocha_f:
+    ingreme, longe = costa_ingreme(Z)
+    V, Fa, fundo = arriba.escavar(Z, ingreme, longe, [p for p in PENEDOS if p[2] > 2.5])
+    ob = arriba.objeto("Terreno_arriba", V, Fa, "arriba", "terreno", "Terreno", fundo, alvo=95000)
+    MEDIDAS["arriba_triangulos"] = len(ob.data.polygons)
+    if rocha_f:      # o resto dos cortes a pique (fosso da ponte, bocas do túnel, junto aos muros) fica como o relevo o dá
         desl = np.cumsum([0] + [len(v) for v in rocha_v[:-1]])
-        pecas["arriba"] = talhar_arriba(np.vstack(rocha_v), np.vstack([f + d for f, d in zip(rocha_f, desl)]))
-        MEDIDAS["arriba_triangulos"] = int(len(pecas["arriba"][1]))
+        V, Fc = np.vstack(rocha_v), np.vstack([f + d for f, d in zip(rocha_f, desl)])
+        cen = V[Fc].mean(1)
+        feito = ndi.binary_dilation(ingreme, iterations=4) & (longe > 0)
+        Fc = Fc[amostra(feito.astype(float), cen[:, 0], cen[:, 1]) < 0.5]
+        us, inv = np.unique(Fc, return_inverse=True)
+        ob = arriba.objeto("Terreno_cortes", V[us], inv.reshape(-1, 3), "arriba", "terreno", "Terreno")
     pecas = {k: v for k, v in pecas.items() if len(v[1])}
     obs = chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
     for nome, o2 in obs.items():
         if nome in ("asfalto", "calcada", "lajeado", "saibro"):
             o2["elemento"] = "caminhos"
-        if nome == "arriba":
-            o2.data.materials[0] = MATS["arriba"]
-            uv_mundo(o2, 8.0)
-            o2.data.set_sharp_from_angle(angle=math.radians(32))   # quinas vivas nos blocos, sem facetar as faces
     MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}
                        for k, g in classes.items()}
     MEDIDAS["terreno"] = {"triangulos": sum(len(f) for _, f in pecas.values()), "area_ha": round(CONTORNO.area / 1e4, 1),
@@ -464,7 +391,6 @@ def construir_chao(buracos=()):
 
 
 ICO = {k: arvore_modelo(k) for k in (0, 1, 2)}
-MV, MF, MC = [], [], []  # rochedos: vértices, faces e cores
 
 
 def malha_vcor(nome, elemento, grupo, V, Fc, cores, mat, liso=False):
@@ -484,28 +410,6 @@ def malha_vcor(nome, elemento, grupo, V, Fc, cores, mat, liso=False):
     ob["elemento"] = elemento
     ob.parent = GRUPOS[grupo]
     return ob
-
-
-def rochedo(x, y, z, r, achata, semente):
-    """Penedo de calcário: icosaedro deformado, mais claro em cima e escuro e molhado abaixo da linha de água."""
-    v0, f0 = ICO[2]
-    g = np.random.default_rng(semente)
-    b = len(MV)
-    esc = np.array([r * g.uniform(0.8, 1.3), r * g.uniform(0.7, 1.1), r * achata])
-    rot = g.uniform(0, 2 * math.pi)
-    cr, sr = math.cos(rot), math.sin(rot)
-    v = (v0 + g.normal(0, 0.07, v0.shape) + 0.12 * np.sin(v0 * g.uniform(2, 4, 3))) * esc
-    v = np.column_stack([v[:, 0] * cr - v[:, 1] * sr, v[:, 0] * sr + v[:, 1] * cr, v[:, 2]])
-    v[:, 2] = np.where(v[:, 2] > 0, v[:, 2] * g.uniform(0.6, 1.0), v[:, 2])
-    v += [x, y, z]
-    MV.extend(map(tuple, v))
-    MF.extend([[b + i for i in fa] for fa in f0])
-    tom = np.array((0.66, 0.62, 0.53)) * g.uniform(0.85, 1.08)
-    for p in v:
-        if p[2] < NIVEL + 0.15:
-            MC.append(tuple(tom * 0.55 * np.array([0.9, 0.95, 0.82])))   # faixa molhada e das algas
-        else:
-            MC.append(tuple(np.clip(tom * (0.85 + 0.05 * (p[2] - z)), 0, 1)))
 
 
 def construir_mar():
@@ -568,33 +472,40 @@ def construir_mar():
     MEDIDAS["mar"] = {"nivel": NIVEL, "triangulos": len(me2.polygons)}
 
 
+# penedos grandes que a ortofoto de 2025 e as fotografias mostram: (x, y, raio, altura à tona)
+PENEDOS = [(-29.5, -79.5, 4.6, 6.5), (-33.5, -84.0, 3.0, 3.6), (-25.5, -84.5, 2.6, 2.8), (-22.0, -95.0, 4.2, 2.6), (-68.0, -48.0, 2.6, 1.8), (-64.6, -30.5, 2.2, 1.6),
+           (149.5, -63.0, 5.0, 2.8), (146.0, -68.0, 3.4, 2.0), (153.0, -61.0, 3.0, 1.9), (-31.0, -88.5, 2.0, 1.4), (-15.0, -88.5, 2.2, 1.5)]
+
+
 def rochedos():
-    """Rochedos soltos na linha de água e penedos no baixio, como nas fotografias aéreas."""
-    MV.clear(), MF.clear(), MC.clear()
+    """Blocos caídos na linha de água e penedos no baixio, da mesma pedra da arriba."""
+    pecas = []
     costa = AGUA & ~ndi.binary_erosion(AGUA)
     muros = shapely.union_all([shapely.LineString([p[:2] for p in w["pts"]]) for w in T.MURALHAS])
     cr, cc_ = np.nonzero(costa)
-    n_roc = 0
-    for i in rng.choice(len(cr), size=min(len(cr), 900), replace=False):
+
+    def bocas(x, y, d):
+        return any(np.hypot(x - b[0], y - b[1]) < d for b, *_ in TUNEL["bocas"])
+    for i in rng.choice(len(cr), size=min(len(cr), 620), replace=False):
         x, y = LXS[cc_[i]], LYS[cr[i]]
         pt = shapely.Point(x, y)
-        if not CONTORNO.contains(pt.buffer(4)) or muros.distance(pt) < 4.0:
+        if not CONTORNO.contains(pt.buffer(4)) or muros.distance(pt) < 3.0 or bocas(x, y, 8.0):
             continue
-        if any(np.hypot(x - b[0], y - b[1]) < 7.0 for b, *_ in TUNEL["bocas"]):
-            continue  # as bocas do túnel ficam desimpedidas
-        r_ = rng.uniform(0.5, 1.3) if abs(x - 85) < 14 and abs(y - 58) < 18 else rng.uniform(0.7, 2.4)
-        rochedo(x + rng.normal(0, 1.0), y + rng.normal(0, 1.0), NIVEL - 0.1 * r_, r_, rng.uniform(0.45, 0.8), int(rng.integers(1e6)))
-        n_roc += 1
-    ar, ac = np.nonzero(AGUA & (D_AGUA > 2.5) & (D_AGUA < 9))
-    for i in rng.choice(len(ar), size=min(len(ar), 120), replace=False):
+        fosso = abs(x - 85) < 14 and abs(y - 58) < 18
+        r_ = rng.uniform(0.5, 1.2) if fosso else 0.6 + 2.0 * rng.random() ** 2.2
+        pecas.append(arriba.penedo(x + rng.normal(0, 1.0), y + rng.normal(0, 1.0), NIVEL + 0.05 * r_, r_, rng.uniform(0.5, 0.85), int(rng.integers(1e6))))
+    ar, ac = np.nonzero(AGUA & (D_AGUA > 2.0) & (D_AGUA < 7))
+    for i in rng.choice(len(ar), size=min(len(ar), 70), replace=False):
         x, y = LXS[ac[i]], LYS[ar[i]]
-        if not CONTORNO.contains(shapely.Point(x, y).buffer(4)) or any(np.hypot(x - b[0], y - b[1]) < 9.0 for b, *_ in TUNEL["bocas"]):
-            continue
-        r_ = rng.uniform(0.6, 2.0)
-        rochedo(x, y, NIVEL - 0.35 * r_, r_, rng.uniform(0.4, 0.7), int(rng.integers(1e6)))
-        n_roc += 1
-    malha_vcor("Rochedos", "mar", "Rochedos", MV, MF, MC, "rochedo")
-    MEDIDAS["rochedos"] = n_roc
+        if CONTORNO.contains(shapely.Point(x, y).buffer(4)) and not bocas(x, y, 9.0):
+            r_ = rng.uniform(0.6, 1.8)
+            pecas.append(arriba.penedo(x, y, NIVEL - 0.3 * r_, r_, rng.uniform(0.45, 0.75), int(rng.integers(1e6))))
+    for k, (x, y, r_, h) in enumerate(PENEDOS):
+        if r_ <= 2.5 and CONTORNO.contains(shapely.Point(x, y).buffer(r_ + 1)):
+            pecas.append(arriba.penedo(x, y, NIVEL + h * 0.15, r_, h * 0.85 / r_, 900 + k))
+    V, Fa = arriba.juntar(pecas)
+    arriba.objeto("Rochedos", V, Fa, "rochedo", "mar", "Rochedos", angulo=12)
+    MEDIDAS["rochedos"] = len(pecas)
 
 
 # canteiros de erva seca com lancil baixo entre a ala, o parapeito SO e o Fortim (ortofoto de 2025, c02 e c43)
