@@ -332,7 +332,7 @@ PAL_T = np.array([(0.615, 0.600, 0.565), (0.670, 0.655, 0.620), (0.545, 0.530, 0
 # aparelho pseudo-isódomo de juntas muito estreitas, sem argamassa (L. Fontes, p. 95), fiadas de 0,40–0,70 m e
 # silhares de 0,6–1,4 m. Com uv=3,0 e escala=0,5 cada imagem cobre 6 m.
 PAL_LINDOSO = [((1.0, 1.0, 1.0), 0.66), ((1.025, 1.0, 0.96), 0.16), ((0.97, 0.98, 1.0), 0.18)]
-# Volta 7 (0.12 piloto, ordem do Tiago de 22 dez. 2026 «Toda a pedra, como piloto»): as pedras passam a pedra.py; só mudam as
+# Volta 7 (0.12, ordem do Tiago de 22 dez. 2026 «Toda a pedra, como piloto»): as pedras passam a pedra.py; só mudam as
 # imagens, nunca as formas. Medidas nas fotos: torre com fiadas de 0,28–0,40 m (087), cerca de 0,30–0,46 m com muito líquen
 # branco (180); imagens de 8 m, em vez de 6, para as fiadas não se verem a repetir.
 

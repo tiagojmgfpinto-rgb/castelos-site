@@ -1,4 +1,4 @@
-"""Pedra do Lindoso (volta 7, 0.12 piloto; ordem do Tiago, 22 dez. 2026): silharia gasta da torre e da cerca, alvenaria dos
+"""Pedra do Lindoso (volta 7, 0.12; ordem do Tiago, 22 dez. 2026): silharia gasta da torre e da cerca, alvenaria dos
 baluartes com pedras fotografadas, lajes dos topos, penedos e granito dos espigueiros.
 
 Só imagens: nenhuma forma, UV nem cor por vértice depende deste ficheiro. Cada função devolve (cor sRGB 0–1, relevo), com a
