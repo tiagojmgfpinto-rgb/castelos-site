@@ -1,23 +1,175 @@
 {
+ "cunhais_baluartes": {
+  "cunhais": 26,
+  "silhares": 333
+ },
  "muralha_unida": {
   "manchas": 17,
   "solidos": 6,
   "area_tracada_m2": 617.8,
   "area_unida_m2": 640.3
  },
- "cordao_m": 243.9,
+ "escadas_adarve": [
+  {
+   "em": [
+    16.8,
+    -26.7
+   ],
+   "dz": 1.15,
+   "degraus": 5,
+   "planta": [
+    [
+     17.1,
+     -26.34
+    ],
+    [
+     16.04,
+     -25.43
+    ],
+    [
+     15.39,
+     -26.19
+    ],
+    [
+     16.45,
+     -27.1
+    ]
+   ]
+  },
+  {
+   "em": [
+    17.6,
+    -20.2
+   ],
+   "dz": 1.29,
+   "degraus": 6,
+   "planta": [
+    [
+     18.07,
+     -20.24
+    ],
+    [
+     18.18,
+     -18.56
+    ],
+    [
+     17.18,
+     -18.49
+    ],
+    [
+     17.07,
+     -20.17
+    ]
+   ]
+  },
+  {
+   "em": [
+    -13.3,
+    -32.3
+   ],
+   "dz": 2.08,
+   "degraus": 11,
+   "planta": [
+    [
+     -13.66,
+     -31.95
+    ],
+    [
+     -16.03,
+     -33.91
+    ],
+    [
+     -15.39,
+     -34.68
+    ],
+    [
+     -13.02,
+     -32.71
+    ]
+   ]
+  },
+  {
+   "em": [
+    -10.2,
+    -31.1
+   ],
+   "dz": 1.13,
+   "degraus": 5,
+   "planta": [
+    [
+     -10.41,
+     -31.59
+    ],
+    [
+     -9.09,
+     -32.06
+    ],
+    [
+     -8.75,
+     -31.12
+    ],
+    [
+     -10.07,
+     -30.65
+    ]
+   ]
+  },
+  {
+   "em": [
+    -9.5,
+    -24.9
+   ],
+   "dz": 2.84,
+   "degraus": 15,
+   "planta": [
+    [
+     -9.0,
+     -24.85
+    ],
+    [
+     -9.02,
+     -20.65
+    ],
+    [
+     -10.02,
+     -20.66
+    ],
+    [
+     -10.0,
+     -24.86
+    ]
+   ]
+  }
+ ],
+ "solidos": {
+  "cordao": {
+   "faces": 4232,
+   "abertas": 0,
+   "mais_de_duas": 0
+  },
+  "cerca_medieval": {
+   "pecas": 2,
+   "triangulos": 8218,
+   "arestas_abertas": 0,
+   "arestas_com_mais_de_2_faces": 0
+  },
+  "muralha_abaluartada": {
+   "pecas": 6,
+   "triangulos": 18626,
+   "arestas_abertas": 0,
+   "arestas_com_mais_de_2_faces": 0
+  }
+ },
+ "cordao_m": 244.6,
  "guardas_adarve": {
-  "comprimento_m": 106.7,
-  "troços": 20
+  "comprimento_m": 101.8,
+  "troços": 33
  },
  "muros": {
   "regioes": 19,
   "area_m2": 1048,
   "topo_max": 471.04,
-  "topo_em_degraus": {
-   "triangulos_planos": 16,
-   "degraus": 19
-  }
+  "zonas_do_topo": 36
  },
  "torre": {
   "lado": 10.5,
@@ -70,7 +222,7 @@
  },
  "pedras_patio": {
   "afloramentos": 2,
-  "lajes": 10
+  "lajes": 14
  },
  "postigo": {
   "centro": [
@@ -141,6 +293,7 @@
  "espigueiros": {
   "total": 63,
   "osm": 62,
+  "de_frestas": 47,
   "lista": [
    {
     "c": [
@@ -151,7 +304,8 @@
     "W": 1.97,
     "az": 49.3,
     "cume": 455.45,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -162,7 +316,8 @@
     "W": 2.01,
     "az": 55.4,
     "cume": 457.37,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -173,7 +328,8 @@
     "W": 2.0,
     "az": 76.3,
     "cume": 455.66,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -184,7 +340,8 @@
     "W": 1.9,
     "az": 58.8,
     "cume": 453.56,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -195,7 +352,8 @@
     "W": 2.05,
     "az": 43.1,
     "cume": 451.92,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -206,7 +364,8 @@
     "W": 2.19,
     "az": 45.8,
     "cume": 457.53,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -217,7 +376,8 @@
     "W": 2.02,
     "az": 45.4,
     "cume": 456.92,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -228,7 +388,8 @@
     "W": 2.37,
     "az": 64.7,
     "cume": 451.17,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -239,7 +400,8 @@
     "W": 2.13,
     "az": 45.6,
     "cume": 451.84,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -250,7 +412,8 @@
     "W": 2.13,
     "az": 41.3,
     "cume": 457.81,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -261,7 +424,8 @@
     "W": 2.12,
     "az": 67.6,
     "cume": 457.91,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -272,7 +436,8 @@
     "W": 2.34,
     "az": 40.5,
     "cume": 457.72,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -283,7 +448,8 @@
     "W": 2.17,
     "az": 50.8,
     "cume": 455.72,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -294,7 +460,8 @@
     "W": 2.39,
     "az": 80.1,
     "cume": 458.71,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -305,7 +472,8 @@
     "W": 1.79,
     "az": 52.0,
     "cume": 458.61,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -316,7 +484,8 @@
     "W": 2.09,
     "az": 50.1,
     "cume": 454.17,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -327,7 +496,8 @@
     "W": 2.6,
     "az": 78.0,
     "cume": 453.91,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -338,7 +508,8 @@
     "W": 1.73,
     "az": 53.8,
     "cume": 453.77,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -349,7 +520,8 @@
     "W": 2.2,
     "az": 52.6,
     "cume": 451.23,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -360,7 +532,8 @@
     "W": 2.29,
     "az": 77.6,
     "cume": 457.73,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -371,7 +544,8 @@
     "W": 1.97,
     "az": 62.1,
     "cume": 458.36,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -382,7 +556,8 @@
     "W": 2.05,
     "az": 48.7,
     "cume": 457.34,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -393,7 +568,8 @@
     "W": 2.06,
     "az": 35.8,
     "cume": 459.49,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -404,7 +580,8 @@
     "W": 1.88,
     "az": 41.0,
     "cume": 459.14,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -415,7 +592,8 @@
     "W": 2.06,
     "az": 56.0,
     "cume": 455.11,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -426,7 +604,8 @@
     "W": 1.91,
     "az": 52.2,
     "cume": 460.39,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -437,7 +616,8 @@
     "W": 2.18,
     "az": 56.7,
     "cume": 459.84,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -448,7 +628,8 @@
     "W": 1.96,
     "az": 56.9,
     "cume": 458.3,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -459,7 +640,8 @@
     "W": 1.7,
     "az": 58.1,
     "cume": 458.96,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -470,7 +652,8 @@
     "W": 1.92,
     "az": 58.2,
     "cume": 457.75,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -481,7 +664,8 @@
     "W": 1.7,
     "az": 57.1,
     "cume": 459.12,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -492,7 +676,8 @@
     "W": 2.01,
     "az": 51.5,
     "cume": 459.58,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -503,7 +688,8 @@
     "W": 2.16,
     "az": 64.5,
     "cume": 455.71,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -514,7 +700,8 @@
     "W": 1.73,
     "az": 50.1,
     "cume": 454.67,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -525,7 +712,8 @@
     "W": 1.73,
     "az": 67.4,
     "cume": 452.86,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -536,7 +724,8 @@
     "W": 2.16,
     "az": 45.1,
     "cume": 455.06,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -547,7 +736,8 @@
     "W": 2.27,
     "az": 56.4,
     "cume": 457.87,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -558,7 +748,8 @@
     "W": 1.99,
     "az": 44.0,
     "cume": 458.84,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -569,7 +760,8 @@
     "W": 2.43,
     "az": 50.5,
     "cume": 459.76,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -580,7 +772,8 @@
     "W": 1.7,
     "az": 56.1,
     "cume": 460.19,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -591,7 +784,8 @@
     "W": 1.9,
     "az": 45.6,
     "cume": 460.23,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -602,7 +796,8 @@
     "W": 2.31,
     "az": 63.3,
     "cume": 455.38,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -613,7 +808,8 @@
     "W": 2.31,
     "az": 45.1,
     "cume": 456.03,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -624,7 +820,8 @@
     "W": 1.7,
     "az": 75.3,
     "cume": 455.57,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -635,7 +832,8 @@
     "W": 2.16,
     "az": 44.2,
     "cume": 458.32,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -646,7 +844,8 @@
     "W": 1.7,
     "az": 61.3,
     "cume": 456.83,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -657,7 +856,8 @@
     "W": 1.91,
     "az": 55.9,
     "cume": 457.08,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -668,7 +868,8 @@
     "W": 1.81,
     "az": 48.3,
     "cume": 459.42,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -679,7 +880,8 @@
     "W": 2.17,
     "az": 35.5,
     "cume": 459.05,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -690,7 +892,8 @@
     "W": 1.88,
     "az": 65.9,
     "cume": 457.21,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -701,7 +904,8 @@
     "W": 1.7,
     "az": 83.5,
     "cume": 455.43,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -712,7 +916,8 @@
     "W": 1.98,
     "az": 90.9,
     "cume": 454.6,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -723,7 +928,8 @@
     "W": 1.93,
     "az": 35.4,
     "cume": 454.22,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -734,7 +940,8 @@
     "W": 1.94,
     "az": 44.1,
     "cume": 455.1,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -745,7 +952,8 @@
     "W": 2.08,
     "az": 40.0,
     "cume": 459.23,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -756,7 +964,8 @@
     "W": 2.17,
     "az": 32.6,
     "cume": 457.11,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -767,7 +976,8 @@
     "W": 1.93,
     "az": 48.2,
     "cume": 455.63,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -778,7 +988,8 @@
     "W": 2.12,
     "az": 50.8,
     "cume": 452.57,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -789,7 +1000,8 @@
     "W": 2.1,
     "az": 49.6,
     "cume": 452.12,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -800,7 +1012,8 @@
     "W": 1.7,
     "az": 43.1,
     "cume": 454.48,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -811,7 +1024,8 @@
     "W": 2.11,
     "az": 36.1,
     "cume": 454.22,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "frestas"
    },
    {
     "c": [
@@ -822,7 +1036,8 @@
     "W": 2.11,
     "az": 56.7,
     "cume": 452.79,
-    "fonte": "OSM"
+    "fonte": "OSM",
+    "ventilacao": "tábuas"
    },
    {
     "c": [
@@ -833,7 +1048,8 @@
     "W": 1.8,
     "az": 45.0,
     "cume": 448.51,
-    "fonte": "LiDAR"
+    "fonte": "LiDAR",
+    "ventilacao": "frestas"
    }
   ]
  },
@@ -846,65 +1062,65 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 31604,
-   "encosta_40": 4140,
-   "area_encosta_m2": 2086.7
+   "faces": 33026,
+   "encosta_40": 1392,
+   "area_encosta_m2": 626.2
   },
   "mato": {
-   "faces": 11862,
-   "encosta_40": 2641,
-   "area_encosta_m2": 1146.4
+   "faces": 11829,
+   "encosta_40": 968,
+   "area_encosta_m2": 403.7
   },
   "cor_encosta": [
-   0.397,
-   0.462,
-   0.199
+   0.423,
+   0.457,
+   0.224
   ],
-  "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) passada a junho (textura_junho)"
+  "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) passada a classes nítidas de junho (texturas_lindoso.solo_classes)"
  },
- "lancis_m": 35.3,
+ "lancis_m": 35.9,
  "marcas_eixo": 0,
  "passadeiras": 0,
  "chao": {
   "asfalto": {
-   "area_m2": 911.2,
-   "triangulos": 726
+   "area_m2": 911.4,
+   "triangulos": 735
   },
   "betao": {
    "area_m2": 1284.9,
-   "triangulos": 1158
+   "triangulos": 1164
   },
   "calcada": {
    "area_m2": 2221.2,
-   "triangulos": 1386
+   "triangulos": 1405
   },
   "lajeado": {
    "area_m2": 88.8,
-   "triangulos": 49
+   "triangulos": 62
   },
   "saibro": {
-   "area_m2": 608.7,
-   "triangulos": 1197
+   "area_m2": 592.6,
+   "triangulos": 2333
   },
   "terra": {
-   "area_m2": 77.2,
-   "triangulos": 693
+   "area_m2": 69.9,
+   "triangulos": 652
   },
   "rocha": {
-   "area_m2": 325.1,
-   "triangulos": 2917
+   "area_m2": 328.0,
+   "triangulos": 3076
   },
   "relva": {
-   "area_m2": 3100.0,
-   "triangulos": 7337
+   "area_m2": 3107.4,
+   "triangulos": 7333
   },
   "erva": {
-   "area_m2": 25905.3,
-   "triangulos": 31604
+   "area_m2": 25918.2,
+   "triangulos": 33026
   },
   "mato": {
-   "area_m2": 4883.6,
-   "triangulos": 11862
+   "area_m2": 4883.8,
+   "triangulos": 11829
   }
  },
  "terreno": {
@@ -916,34 +1132,59 @@
    ],
    "raio": 112.0
   },
-  "triangulos": 58929
+  "triangulos": 61615
  },
- "canhoes": [
-  [
-   -6.55,
-   -42.45,
-   466.5
+ "penedos": {
+  "das_fotografias": 8,
+  "nas_manchas_de_rocha": 13,
+  "triangulos": 11520
+ },
+ "canhoes": {
+  "soleiras": [
+   [
+    -7.3,
+    -43.72,
+    466.06
+   ],
+   [
+    19.0,
+    -38.53,
+    463.34
+   ],
+   [
+    37.26,
+    -2.16,
+    462.61
+   ]
   ],
-  [
-   29.59,
-   -36.83,
-   463.81
-  ],
-  [
-   27.72,
-   4.75,
-   463.77
-  ]
- ],
+  "cano_m": 2.4,
+  "canhoeiras": 6
+ },
+ "hera": {
+  "cartoes_porta_norte": 1903,
+  "cartoes_muralha_sul": 1405
+ },
  "casas": {
   "total": 65,
   "osm": 64
+ },
+ "tufos": {
+  "erva": 170,
+  "feto": 226,
+  "mato": 72,
+  "seca": 259,
+  "topos": 221
  },
  "arvores": {
   "plantadas": 58,
   "retiradas": 4,
   "encolhidas": 15,
-  "triangulos": 32874
+  "triangulos": 32754,
+  "ramos_em_cartao": 2958,
+  "especies": {
+   "carvalhos_e_pinheiros": 39,
+   "castanheiros": 19
+  }
  },
  "ancoras": {
   "torre": [
@@ -1046,10 +1287,9 @@
  },
  "texturas_polyhaven": {
   "madeira": "dark_wooden_planks",
+  "madeira_escura": "dark_wooden_planks",
   "madeira_porta": "dark_wooden_planks",
-  "madeira_verde": "dark_wooden_planks",
   "folha_traicao": "dark_wooden_planks",
-  "reboco": "worn_plaster_wall",
   "chao_calcada": "square_cobblestone",
   "calcada": "square_cobblestone",
   "chao_terra": "park_dirt",
@@ -1068,19 +1308,6 @@
     2.0
    ],
    "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
-  },
-  "old_stone_wall": {
-   "titulo": "Old Stone Wall",
-   "autores": [
-    "Charlotte Baglioni"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/old_stone_wall",
-   "metros": [
-    2.0,
-    2.0
-   ],
-   "uso": "alvenaria de pedra irregular (muralhas, cercas, muros)"
   },
   "park_dirt": {
    "titulo": "Park Dirt",
@@ -1121,18 +1348,19 @@
    ],
    "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
   },
-  "worn_plaster_wall": {
-   "titulo": "Worn Plaster Wall",
+  "stone_wall": {
+   "titulo": "Stone Wall",
    "autores": [
-    "Dimitrios Savva"
+    "Charlotte Baglioni",
+    "Dario Barresi"
    ],
    "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/worn_plaster_wall",
+   "pagina": "https://polyhaven.com/a/stone_wall",
    "metros": [
-    1.8,
-    1.8
+    2.0,
+    2.0
    ],
-   "uso": "reboco velho manchado (fachadas antigas)"
+   "uso": "alvenaria de pedra seca irregular (muros de pedra solta)"
   }
  }
 }
