@@ -31,7 +31,7 @@ def _passo(x, a, b):
     return t * t * (3 - 2 * t)
 
 
-def gres(n, metros, pedra, junta, foto_m=2.0, desvio=0.16, reboco=0.0, reboco_cor=None, contraste=0.75, semente=41, tintas=None):
+def gres(n, metros, pedra, junta, foto_m=2.0, desvio=0.16, reboco=0.0, reboco_cor=None, contraste=0.75, semente=41, tintas=None, miudo=False):
     """(cor sRGB n × n, relevo) de alvenaria de grés. pedra, junta e reboco_cor em sRGB."""
     USADAS.add("castle_wall_varriation")
     foto, rel = _ler("castle_wall_varriation")
@@ -46,6 +46,8 @@ def gres(n, metros, pedra, junta, foto_m=2.0, desvio=0.16, reboco=0.0, reboco_co
     sat = (f.max(2) - f.min(2)) / np.maximum(f.max(2), 1e-4)
     # argamassa da foto: clara e pouco saturada
     arg = _passo(lum, 0.30, 0.46) * (1 - _passo(sat, 0.42, 0.60))
+    if miudo:                                                          # juntas mais largas e tomadas (Porta da Cidade, c085)
+        arg = np.clip(ndi.gaussian_filter(arg, 0.010 * px, mode="wrap") * 1.9, 0, 1)
     pedras = ndi.binary_opening(arg < 0.35, iterations=max(1, int(0.008 * px)))
     lab, nl = ndi.label(pedras)
     rng = np.random.default_rng(semente)
@@ -63,8 +65,11 @@ def gres(n, metros, pedra, junta, foto_m=2.0, desvio=0.16, reboco=0.0, reboco_co
     t = t * (1 - arg[..., None]) + j * arg[..., None]
     if reboco:
         # argamassa que cobre as pedras em manchas e faixas: primeiro as mais fundas e pequenas, as salientes ficam à vista
-        man = 0.55 * _fbm_periodico(n, semente + 3, base=int(metros * 0.9), oit=5) + 0.45 * _fbm_periodico(n, semente + 5, base=int(metros * 3), oit=4)
+        faixa = lambda a: np.tile(a[::2], (2, 1))  # noqa: E731 — o dobro da frequência na vertical: manchas ao comprido das fiadas (046, fa140)
+        man = 0.55 * faixa(_fbm_periodico(n, semente + 3, base=int(metros * 0.9), oit=5)) + 0.45 * _fbm_periodico(n, semente + 5, base=int(metros * 3), oit=4)
         sal = suave(rng.random(nl + 1)[lab]) * (1 - arg)              # quanto cada pedra resiste a ficar tapada
+        if miudo:
+            man = 0.3 * man + 0.7 * faixa(_fbm_periodico(n, semente + 5, base=int(metros * 3), oit=4))
         c = man - 0.42 * sal
         lim = np.quantile(c, 1 - reboco)
         a = _passo(c, lim - 0.006, lim + 0.012)
@@ -100,7 +105,7 @@ def _celulas(n, metros, linhas):
     return cel, (ndi.distance_transform_edt(~big) / px)[40:-40, 40:-40]
 
 
-def _silhares(n, metros, linhas, cor, junta, junta_m, desvio, semente, gasto=0.03, grao=0.8, tintas=None):
+def _silhares(n, metros, linhas, cor, junta, junta_m, desvio, semente, gasto=0.022, grao=0.8, tintas=None):
     rng = np.random.default_rng(semente)
     cel, dist = _celulas(n, metros, linhas)
     px = n / metros
@@ -135,7 +140,7 @@ def cunhal(n, cor, junta, semente=51):
         r = L - sum(c)
         c += [r] if r < 0.72 else [r / 2, r / 2]
         linhas.append((FIADA, c))
-    return _silhares(n, L, linhas, cor, junta, 0.011, 0.13, semente)
+    return _silhares(n, L, linhas, cor, junta, 0.009, 0.17, semente, grao=1.25)
 
 
 def tijolo(n, cor, junta, semente=61):

@@ -136,7 +136,7 @@ def mesa(m, ch, x, y, sol):
             j = (i + 1) % k
             nn = (an[i][0] + an[j][0] - 2 * x, an[i][1] + an[j][1] - 2 * y, 2.0)
             face_n(m, [an[i], an[j], (x, y, z + 2.62)], nn, "toldo")
-            face_n(m, [an[i], an[j], (x, y, z + 2.60)], tuple(-v for v in nn), "toldo")
+            face_n(m, [an[i], an[j], (x, y, z + 2.12)], (0, 0, -1), "toldo")
 
 
 def pecas(m, ch):

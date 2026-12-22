@@ -318,10 +318,10 @@ for g in ["Terreno", "Torre", "Muralhas", "Interior", "Muralha_vila", "Envolvent
     GRUPOS[g] = e
 
 # cores de albedo (sRGB) acertadas na vitrina contra as fotografias
-COR = {"muro": (0.62, 0.38, 0.26), "muro_junta": (0.72, 0.58, 0.45), "torre": (0.62, 0.39, 0.28), "torre_junta": (0.80, 0.68, 0.54),
-       "torre_reboco": (0.80, 0.67, 0.53), "cunhal": (0.56, 0.36, 0.26), "cunhal_junta": (0.68, 0.55, 0.43), "cerca": (0.68, 0.43, 0.29),
-       "cerca_junta": (0.80, 0.66, 0.50), "cerca_reboco": (0.80, 0.64, 0.47), "topo": (0.62, 0.42, 0.31), "topo_junta": (0.66, 0.53, 0.42),
-       "taipa": (0.82, 0.64, 0.45), "taipa_falha": (0.62, 0.42, 0.29), "taipa_vila": (0.74, 0.58, 0.42), "aduelas": (0.60, 0.40, 0.30)}
+COR = {"muro": (0.63, 0.385, 0.235), "muro_junta": (0.70, 0.56, 0.41), "torre": (0.62, 0.375, 0.25), "torre_junta": (0.76, 0.63, 0.47),
+       "torre_reboco": (0.755, 0.615, 0.455), "cunhal": (0.475, 0.285, 0.19), "cunhal_porta": (0.60, 0.35, 0.23), "cunhal_junta": (0.44, 0.30, 0.21), "cerca": (0.60, 0.375, 0.245),
+       "cerca_junta": (0.88, 0.73, 0.54), "cerca_reboco": (0.82, 0.64, 0.45), "topo": (0.60, 0.40, 0.28), "topo_junta": (0.64, 0.51, 0.39),
+       "taipa": (0.84, 0.63, 0.40), "taipa_falha": (0.62, 0.42, 0.27), "taipa_vila": (0.74, 0.57, 0.40), "aduelas": (0.56, 0.34, 0.23)}
 
 # Pedra: grés vermelho de Silves («grés de Silves»), aparelhado em fiadas irregulares de blocos de 0,2–0,4 m nos panos
 # e mais regulares nas torres (fotografias do Commons: 004, 005, 019, 020, 023 e as do Tiago). Cor medida nas fotos ao
@@ -329,20 +329,22 @@ COR = {"muro": (0.62, 0.38, 0.26), "muro_junta": (0.72, 0.58, 0.45), "torre": (0
 # cor de base fica um pouco mais quente do que a média das fotos.
 # 22 dez.: um material por elemento (texturas.py), com a pedra e a argamassa da foto castle_wall_varriation recoloridas em
 # separado e o albedo acertado na vitrina (condicoes.json, M01–M05); cada imagem cobre 8 m
-def _pedra(nome, arr, metros, px_n, relevo=4.0, rug=0.92, forca=0.9):
+def _pedra(nome, arr, metros, px_n, relevo=None, rug=0.92, forca=0.9):
     t, a = arr
+    relevo = relevo or metros
     n = px_n
     a2 = ndi.zoom(a, n / a.shape[0], order=1, mode="grid-wrap", grid_mode=True) if n < a.shape[0] else a
-    material(nome, (1, 1, 1), rug, imagem(nome, t), normal=imagem(nome + "_n", normais(a2, metros)), forca=forca, escala=2.0 / metros, vcor=True)
+    material(nome, (1, 1, 1), rug, imagem(nome, t), normal=imagem(nome + "_n", normais(a2, relevo)), forca=forca, escala=2.0 / metros, vcor=True)
 
 
-_pedra("muro", TXT.gres(px(2048), 8.0, COR["muro"], COR["muro_junta"], desvio=0.20, semente=41), 8.0, px(1024))
-_pedra("cantaria_torre", TXT.gres(px(2048), 8.0, COR["torre"], COR["torre_junta"], reboco=0.50, reboco_cor=COR["torre_reboco"], desvio=0.20,
-                                  semente=43), 8.0, px(1024))
-_pedra("cunhal", TXT.cunhal(px(1024), COR["cunhal"], COR["cunhal_junta"]), TXT.METROS_CUNHAL, px(1024))
+_pedra("muro", TXT.gres(px(1536), 8.0, COR["muro"], COR["muro_junta"], desvio=0.20, semente=41), 8.0, px(768))
+_pedra("cantaria_torre", TXT.gres(px(1536), 8.0, COR["torre"], COR["torre_junta"], reboco=0.50, reboco_cor=COR["torre_reboco"], desvio=0.20,
+                                  semente=43), 8.0, px(768))
+_pedra("cunhal", TXT.cunhal(px(1024), COR["cunhal"], COR["cunhal_junta"]), TXT.METROS_CUNHAL, px(1024), relevo=2.2, forca=0.6)
 # cerca da vila e Porta da Cidade: pedra mais miúda, mais quente e com mais argamassa (c085, 087)
-_pedra("cerca", TXT.gres(px(2048), 8.0, COR["cerca"], COR["cerca_junta"], foto_m=1.6, reboco=0.16, reboco_cor=COR["cerca_reboco"], desvio=0.17,
-                         semente=44), 8.0, px(1024))
+_pedra("cerca", TXT.gres(px(1536), 8.0, COR["cerca"], COR["cerca_junta"], foto_m=1.6, reboco=0.20, reboco_cor=COR["cerca_reboco"], desvio=0.26, miudo=True,
+                         semente=44), 8.0, px(768))
+_pedra("cunhal_porta", TXT.cunhal(px(512), COR["cunhal_porta"], COR["cerca_junta"], semente=57), TXT.METROS_CUNHAL, px(512), relevo=2.2, forca=0.6)
 # topos dos muros, adarves e lajes gastas
 _pedra("muro_topo", TXT.gres(px(1024), 8.0, COR["topo"], COR["topo_junta"], foto_m=2.67, desvio=0.12, contraste=0.5, semente=42), 8.0, px(512), forca=0.7)
 # base ocre da albarrã sueste e pilar da albarrã da cerca (fa151, fa136); torres da cerca em taipa à vista (081–083)
@@ -353,19 +355,19 @@ material("reboco_amarelo", (0.86, 0.72, 0.42), 0.9)   # murete da escada da Port
 material("terraco", (0.62, 0.36, 0.27), 0.9)          # terraços das torres (tijoleira vermelha nas fotos aéreas)
 # chão do recinto: lajes irregulares de grés vermelho com juntas de terra (foto 004); a foto seaworn_stone_tiles
 # (Poly Haven, CC0) recolorida, cada imagem cobre 4 m
-material("abobada", (0.72, 0.35, 0.30), 0.9)          # extradorso rebocado e pintado de vermelho-rosa (fotos 008, 032, 053)
-material("cantaria_clara", (0.80, 0.77, 0.70), 0.85)  # molduras e cornijas da Porta da Cidade (c085)
-material("vidro_janela", (0.24, 0.28, 0.31), 0.25)    # vidrinhos: o cinzento-azulado do céu, não um vão preto
+material("abobada", (0.76, 0.46, 0.38), 0.9)          # extradorso rebocado e pintado de vermelho-rosa (fotos 008, 032, 053)
+material("cantaria_clara", (0.82, 0.76, 0.63), 0.85)  # molduras e cornijas da Porta da Cidade (c085)
+material("vidro_janela", (0.36, 0.41, 0.45), 0.25)    # vidrinhos: o cinzento-azulado do céu, não um vão preto
 material("aro_verde", (0.13, 0.22, 0.17), 0.7)
 material("piso_hall", (0.40, 0.37, 0.34), 0.95)       # calçada gasta por dentro dos arcos
 material("sombra", (0.05, 0.045, 0.04), 1.0)
 material("ferro", (0.13, 0.13, 0.14), 0.5)
 material("madeira", (0.30, 0.20, 0.13), 0.8)          # folhas da porta da alcáçova (foto 101)
-material("madeira_gasta", (0.44, 0.27, 0.21), 0.9)  # tabuado dos passadiços, castanho-avermelhado gasto (foto 060)
+material("madeira_gasta", (0.54, 0.43, 0.35), 0.9)  # tabuado dos passadiços, castanho-claro gasto (fotos 060 e fb131)
 material("estuque_sombra", (0.66, 0.64, 0.60), 0.9)  # fundo dos arcos da janela geminada das ruínas (foto 061)
 material("aco", (0.62, 0.62, 0.60), 0.45)                # prumos, corrimão e cabos galvanizados dos passadiços
 material("vidro", (0.12, 0.14, 0.16), 0.2)
-material("bronze", (0.20, 0.27, 0.22), 0.5)          # estátua de D. Sancho I (bronze patinado, foto 023)
+material("bronze", (0.25, 0.32, 0.26), 0.5)          # estátua de D. Sancho I (bronze patinado, foto 023)
 material("pedestal", (0.72, 0.68, 0.60), 0.8)
 material("branco", (0.88, 0.86, 0.81), 0.8)           # molduras e cimalhas de cantaria caiada
 material("reboco_branco", (0.86, 0.84, 0.79), 0.9)    # face de fora do murete da escada da Porta da Cidade (fb008)
@@ -374,6 +376,8 @@ material("cha_cobertura", (0.64, 0.50, 0.47), 0.9)    # cobertura plana rosa-aca
 material("cha_madeira", (0.47, 0.35, 0.26), 0.8)      # platibanda, montantes e pontão de madeira
 material("toldo", (0.86, 0.83, 0.77), 0.9)
 material("penumbra", (0.20, 0.145, 0.115), 1.0)       # corredores e fundos dos vãos: grés à sombra
+_f = TXT.pedra_lisa(px(256), (0.34, 0.225, 0.17), semente=83)[0]
+material("fundo_vao", (1, 1, 1), 1.0, imagem("fundo_vao", _f), escala=2.0 / 1.5)   # fundo das janelas e dos vãos dos merlões: a mesma pedra, à sombra
 material("piso_sombra", (0.36, 0.33, 0.29), 1.0)
 _f = arvores.textura_folhagem("folhosa", n=256, cor=(0.27, 0.36, 0.17), densidade=0.0)[..., :3]
 material("sebe", (1, 1, 1), 0.95, imagem("sebe", _f), escala=2.0 / 1.4)
@@ -384,7 +388,7 @@ _tj, _tn = imagem("tijolo_jardim", _tj), imagem("tijolo_jardim_n", normais(_ta, 
 material("tijolo_jardim", (1, 1, 1), 0.92, _tj, normal=_tn, forca=0.6, vcor=True)
 material("tijolo_obra", (1, 1, 1), 0.92, _tj, normal=_tn, forca=0.6, escala=2.0 / 1.76)
 material("claro", (0.86, 0.82, 0.76), 0.9)            # centro da roda do jardim exterior
-TEX, ALT = textura_foto("roof_09", n=512, metros=4.0, cor=(0.66, 0.36, 0.25), contraste=1.0, saturacao=0.5, semente=45)
+TEX, ALT = textura_foto("roof_09", n=512, metros=4.0, cor=(0.60, 0.42, 0.30), contraste=1.0, saturacao=0.5, semente=45)
 material("telha", (1, 1, 1), 0.85, imagem("telha", TEX), normal=imagem("telha_n", normais(ALT, 4.0)), forca=0.7, escala=0.5)
 material("bandeira", (1, 1, 1), 0.8, imagem("bandeira", TXT.bandeira()))
 material("bandeira_vermelha", (0.80, 0.12, 0.12), 0.8)
@@ -429,7 +433,7 @@ def patine_torre(co, nrm):
     g = 0.5 * fbm(x * 1.3 + 90, y * 1.3 + z * 0.9, 4.0, 43) + 0.5 * fbm(x + 300, y + z * 1.4 + 300, 11.0, 45)
     sol = np.clip(-nrm[:, 1] * 0.6 - nrm[:, 0] * 0.3, 0, 1)[:, None]
     tom = sol * np.array([1.03, 0.98, 0.93]) + (1 - sol) * np.array([0.96, 0.95, 0.95])
-    e = PED.escorrer(co, nrm, fbm(x * 1.7 + y * 1.3, z * 0.6 + y, 1.0, 46))
+    e = PED.escorrer(co, nrm, fbm(x * 1.7 + y * 1.3, z * 0.25 + y, 0.45, 46))
     # a água escurece a pedra para um castanho-acinzentado, mais do que para o preto
     esc = 1 - (1 - e)[:, None] * np.array([1.0, 0.96, 0.90])
     return np.clip(tom * (0.84 + 0.30 * g)[:, None] * esc, 0, 1)
@@ -647,7 +651,7 @@ def pano(m, nome):
             fora = [(F.L / 2 + (x - P_.L / 2) * 0.09 / 0.40, z_ + 0.08 + (z - z_ - 0.03) * (h_ - 0.10) / h_) for x, z in dentro]
             PED.parede(m, F, cont, [fora], "muro", lados=(False, False), malha=(9, 2.2))
             parede_furada(m, P_, contp, [dentro], "muro")
-            janela_fresta(m, F, P_, fora, dentro, 0.0, "muro", "muro")
+            janela_fresta(m, F, P_, fora, dentro, 0.0, "muro", "fundo_vao")
         D_ = Face(dent_l[a], dent_l[b], -nn)
         PED.parede(m, D_, [(0, pe_d[a]), (D_.L, pe_d[b]), (D_.L, ad[b]), (0, ad[a])], None, "muro", lados=(False, False), malha=(9, 2.2))
         face_n(m, [(*dent_l[a], ad[a]), (*par_l[a], ad[a]), (*par_l[b], ad[b]), (*dent_l[b], ad[b])], cima, "muro_topo")
@@ -668,7 +672,7 @@ def pano(m, nome):
             sm = (s0 + s1) / 2
             F = Face(pa, pb, np.append(_no_s(n, s, sm), 0))
             z0, z1 = float(np.interp(sm, s, sol)), float(np.interp(sm, s, topo))
-            merlao(m, F, 0.0, F.L, z0, z1, ESP_PAR, "muro")
+            merlao(m, F, 0.0, F.L, z0, z1, ESP_PAR, "muro", mat_vao="fundo_vao")
             MERLOES.append((*((pa + pb) / 2), z1))
     return dict(ext=fora_l, dent=dent_l, ad=ad, sol=sol, topo=topo, merloes=sum(len(g) for g in grupos))
 
@@ -679,7 +683,7 @@ GUARDAS = ("norte_oeste",)
 
 
 def muralhas():
-    m = Malha(["muro", "muro_topo", "penumbra"])
+    m = Malha(["muro", "muro_topo", "penumbra", "fundo_vao"])
     INFO = {}
     for nome in MUR["panos"]:
         INFO[nome] = pano(m, nome)
@@ -778,7 +782,7 @@ def torre_ret(m, nome, q, topo, mat="cantaria_torre", base=None, vaos=None):
             de = ret(sc - ESP_PAR - 0.18, sc - ESP_PAR + 0.18, piso + 0.12, piso + 0.76)
             furos.append(fo)
             furos_d.append(de)
-            janela_fresta(m, F, G, fo, de, 0.0, mat, mat)
+            janela_fresta(m, F, G, fo, de, 0.0, mat, "fundo_vao")
         if vaos and i in vaos:
             furos = furos + vaos[i](F)
         z0a, z0b = pe[i], pe[j]
@@ -788,7 +792,7 @@ def torre_ret(m, nome, q, topo, mat="cantaria_torre", base=None, vaos=None):
         parede_furada(m, G, ret(0, G.L, piso, sol), furos_d, mat)
         face_n(m, [(*q[i], sol), (*q[j], sol), (*qi[j], sol), (*qi[i], sol)], (0, 0, 1), mat)
         for k_, s0 in enumerate(ini[1:-1]):     # seteiras: só em alguns merlões da menagem, a sul e a nascente (c072)
-            merlao(m, F, s0, s0 + w, sol, topo, ESP_PAR, "cunhal", janela=nome == "menagem" and max(F.n[0], -F.n[1]) > 0.7 and k_ in (1, 4))
+            merlao(m, F, s0, s0 + w, sol, topo, ESP_PAR, "cunhal", janela=nome == "menagem" and max(F.n[0], -F.n[1]) > 0.7 and k_ in (1, 4), mat_vao="fundo_vao")
         # merlão do canto, em L, comum às duas faces
         h = (i - 1) % n
         t0 = unit(q[i] - q[h])
@@ -808,7 +812,7 @@ def merloes_face(m, F, s0, s1, sol, topo, mat, k, w, janela=False):
     passo = (s1 - s0 - w) / max(k - 1, 1)
     for j in range(k):
         a = s0 + j * passo if k > 1 else (s0 + s1 - w) / 2
-        merlao(m, F, a, a + w, sol, topo, ESP_PAR, mat, janela=janela)
+        merlao(m, F, a, a + w, sol, topo, ESP_PAR, mat, janela=janela, mat_vao="fundo_vao" if janela else None)
         MERLOES.append((*(F.A + F.t * (a + w / 2)), topo))
 
 
@@ -832,6 +836,10 @@ def braco_arco(m, A, B, w, z_pe, ad, sc, larg, zs, zimp, mat, merl=(3, 1.8), s_m
             r = larg / 2
             aduelas_arco(m, F, linha_redonda(sc, r + 0.01, zimp, 15), linha_redonda(sc, r + 0.5, zimp, 15), ["cantaria_lisa"], 0.03)
     tunel(m, Fe.pts(cont), Fd.pts(cont), mat, "terraco", sem=(0,))
+    # topo do lado da muralha: sem ele via-se o braço por dentro, a pairar sobre o adarve
+    C = Face(Fe.p(0, 0)[:2], Fd.p(0, 0)[:2], -t)
+    for c_ in (ret(0, w, z_pe, ad), ret(0, ESP_PAR, ad, ad + 1.0), ret(w - ESP_PAR, w, ad, ad + 1.0)):
+        face_n(m, C.pts(c_), C.n3, mat)
     face_n(m, [Fe.p(0, ad, -ESP_PAR), Fe.p(Fe.L, ad, -ESP_PAR), Fd.p(Fd.L, ad, -ESP_PAR), Fd.p(0, ad, -ESP_PAR)], (0, 0, 1), "muro_topo")
 
 
@@ -911,7 +919,7 @@ def _face_de(q, a, b):
 
 
 def torres():
-    m = Malha(["cantaria_torre", "cunhal", "terraco", "muro", "muro_topo", "cantaria_lisa", "reboco", "sombra", "penumbra"])
+    m = Malha(["cantaria_torre", "cunhal", "terraco", "muro", "muro_topo", "cantaria_lisa", "reboco", "sombra", "penumbra", "fundo_vao"])
     for nome, t in TORRES.items():
         q = [np.array(p) for p in t["cantos"]]
         if nome == "albarra_sueste":
@@ -1029,7 +1037,7 @@ CG = Bloco((-26.6, -71.0), (0.0, 1.0), 19.4, 15.2)
 
 
 def casa_guarda():
-    m = Malha(["muro", "muro_topo", "terraco", "cantaria_lisa", "sombra", "madeira", "telha", "calcada", "penumbra", "piso_sombra"])
+    m = Malha(["muro", "muro_topo", "terraco", "cantaria_lisa", "sombra", "madeira", "telha", "calcada", "penumbra", "piso_sombra", "fundo_vao"])
     B = CG
     z_pe, z_in, z_out = 45.8, 47.4, 50.6
     ub0, vb0, vb1 = 4.6, 4.8, 7.8
@@ -1664,7 +1672,7 @@ def cerca():
         mt.face([(*p, topo) for p in q], "muro_topo")
         tinfo[nome] = {"topo": round(topo, 2), "altura": round(topo - t["chao"], 2)}
     mp = Malha(["cerca", "muro_topo", "terraco", "cantaria_lisa", "vidro", "branco", "madeira", "ferro", "telha", "reboco_amarelo",
-                "reboco_branco", "pedestal", "degrau", "calcada", "penumbra", "piso_sombra", "cunhal", "cantaria_clara", "vidro_janela", "aro_verde", "piso_hall"])
+                "reboco_branco", "pedestal", "degrau", "calcada", "penumbra", "piso_sombra", "cunhal_porta", "cantaria_clara", "vidro_janela", "aro_verde", "piso_hall"])
     porta_cidade(mp)
     mp.objeto("porta_cidade", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro, recalc=False)
     mt.objeto("torres_vila", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro)
@@ -1793,7 +1801,7 @@ def porta_cidade(m):
     aW = arco_redondo(sW, lW, zw, zi, 16)
     jS = _janela(m, W, 5.1, 1.60, 27.05, 29.55, (3.85, 6.35, 0.55))
     jN = _janela(m, W, 13.71, 1.68, 27.05, 29.55, (12.25, 15.12, 0.95))
-    PED.parede(m, W, [(0, pe), (19.85, pe), (19.85, z_bei), (US, z_bei), (US, z_par), (0, z_par)], [aW, jS, jN], "cerca", malha=(1.8, 1.8))
+    PED.parede(m, W, [(0, pe), (19.85, pe), (19.85, z_bei), (US, z_bei), (US, z_par), (0, z_par)], [aW, jS, jN], "cerca", "cunhal_porta", malha=(1.8, 1.8))
     aduelas_arco(m, W, linha_redonda(sW, lW / 2 + 0.01, zi, 17), linha_redonda(sW, lW / 2 + 0.48, zi, 17), ["cantaria_lisa"], 0.04)
     for sg in (-1, 1):                                       # ombreiras de cantaria, em blocos alternados
         z = zw
@@ -1808,12 +1816,12 @@ def porta_cidade(m):
     # ---- face sul com a janela pequena; nascente
     S = B.face((0, 0), (0, 12.1), (-1, 0))
     jP = _janela(m, S, 5.03, 0.93, 27.75, 29.50, None, cornija=False, mold=0.24)
-    PED.parede(m, S, ret(0, 12.1, pe, z_par), [jP], "cerca", desloc=(3.3, 2.1), malha=(1.8, 1.8))
+    PED.parede(m, S, ret(0, 12.1, pe, z_par), [jP], "cerca", "cunhal_porta", desloc=(3.3, 2.1), malha=(1.8, 1.8))
     E1 = B.face((0, 12.1), (11.4, 12.05), (0, 1))
-    PED.parede(m, E1, ret(0, E1.L, pe, z_par), None, "cerca", lados=(True, False), desloc=(5.7, 4.4), malha=(1.8, 1.8))
+    PED.parede(m, E1, ret(0, E1.L, pe, z_par), None, "cerca", "cunhal_porta", lados=(True, False), desloc=(5.7, 4.4), malha=(1.8, 1.8))
     E2 = B.face((11.4, 12.05), (17.25, 12.7), (0, 1))
     aE = arco_redondo(2.6, 2.0, ze, 22.5, 14)
-    PED.parede(m, E2, ret(0, E2.L, pe, z_bei), [aE], "cerca", lados=(False, True), desloc=(1.7, 6.2), malha=(1.8, 1.8))
+    PED.parede(m, E2, ret(0, E2.L, pe, z_bei), [aE], "cerca", "cunhal_porta", lados=(False, True), desloc=(1.7, 6.2), malha=(1.8, 1.8))
     aduelas_arco(m, E2, linha_redonda(2.6, 1.01, 22.5, 13), linha_redonda(2.6, 1.4, 22.5, 13), ["cantaria_lisa"], 0.03)
     # empena do corpo sul acima do telhado do corpo norte
     face_n(m, [(*xy(US, 0), z_bei - 0.4), (*xy(11.4, 12.05), z_bei - 0.4), (*xy(11.4, 12.05), z_par), (*xy(US, 0), z_par)], (*B.t, 0), "cerca")
@@ -1848,12 +1856,12 @@ def porta_cidade(m):
     N = B.face((19.85, 0), (17.25, 12.7), (1, 0.2))
     vaos = [_janela(m, N, 2.48, 1.12, 27.70, 29.50, None, False, mold=0.26), _janela(m, N, 5.22, 1.28, z_ter, 29.10, None, False, True, 0.36),
             _janela(m, N, 8.23, 1.12, 27.70, 29.50, None, False, mold=0.26), _janela(m, N, 11.15, 1.10, 27.70, 29.50, None, False, mold=0.26)]
-    PED.parede(m, N, ret(0, N.L, z_ter - 0.05, z_bei), vaos, "cerca", desloc=(6.4, 0.8), malha=(1.8, 1.8))
+    PED.parede(m, N, ret(0, N.L, z_ter - 0.05, z_bei), vaos, "cerca", "cunhal_porta", desloc=(6.4, 0.8), malha=(1.8, 1.8))
     face_n(m, N.pts(ret(0, 3.3, pe, z_ter - 0.05)), N.n3, "cerca")       # por trás do lance de cima da escada
     caixa(m, [N.p(4.95, 0, -0.02)[:2], N.p(5.5, 0, -0.02)[:2], N.p(5.5, 0, 0.04)[:2], N.p(4.95, 0, 0.04)[:2]], 30.1, 30.85, "cantaria_lisa", fundo=True)
     # cimalha por baixo do beirado e telhado de quatro águas, de planta oblíqua
     for F, a, b in ((W, US, 19.85), (N, 0, N.L), (E2, 0, E2.L)):
-        caixa(m, [F.p(a, 0, -0.02)[:2], F.p(b, 0, -0.02)[:2], F.p(b, 0, 0.2)[:2], F.p(a, 0, 0.2)[:2]], z_bei - 0.42, z_bei - 0.14, "branco", fundo=True)
+        caixa(m, [F.p(a, 0, -0.02)[:2], F.p(b, 0, -0.02)[:2], F.p(b, 0, 0.2)[:2], F.p(a, 0, 0.2)[:2]], z_bei - 0.42, z_bei - 0.14, "cantaria_clara", fundo=True)
     e = [(US, -0.35), (20.22, -0.35), (17.6, 13.08), (11.35, 12.42)]
     r0, r1 = (15.2, 3.7), (14.8, 8.4)
     zb, zc = z_bei - 0.02, 33.8
@@ -1887,7 +1895,7 @@ def porta_cidade(m):
     P1, P2, P3, P4 = (22.15, 2.5), (20.0, 11.2), (18.4, 13.0), (17.1, 12.75)
     I1, I2, I3 = (21.28, 2.28), (19.2, 10.85), (17.75, 12.45)
     ztp = 27.4
-    PED.parede(m, T, ret(0, T.L, pe, ztp), [aN], "cerca", lados=(False, True), desloc=(2.2, 3.9), malha=(1.8, 1.8))
+    PED.parede(m, T, ret(0, T.L, pe, ztp), [aN], "cerca", "cunhal_porta", lados=(False, True), desloc=(2.2, 3.9), malha=(1.8, 1.8))
     aduelas_arco(m, T, linha_redonda(4.15, 1.56, 21.10, 15), linha_redonda(4.15, 2.02, 21.10, 15), ["cantaria_lisa"], 0.04)
     for (a, b, n_) in ((P2, P3, (0.75, 0.66)), (P3, P4, (0, 1))):
         F = B.face(a, b, n_)
@@ -2210,6 +2218,7 @@ def construir_terreno():
         junta(n, g if n in ("claro", "relva") else g.intersection(eixo))
     junta("terra", eixo)                                                      # terreiro norte e resto do recinto
     junta("calcada", shapely.box(-58, -84, -26, -58).difference(eixo))         # largo do castelo (023)
+    junta("calcada", TOR_PL.buffer(38).intersection(disco))                    # largo e ruas à volta da Porta da Cidade, de parede a parede
     for n in ("asfalto", "calcada", "carreiro"):                              # ruas e caminhos traçados (chao_tracar.py); o resto é solo natural
         junta(n, ext[n])
     junta("erva", disco)
@@ -2220,7 +2229,7 @@ def construir_terreno():
     esc |= shapely.contains_xy(shapely.box(-46, -51, 5, 18), _TX, _TY) & _DENTRO     # e o jardim, onde os muretes e os degraus assentam no chão
     extra = np.stack([_TX[esc], _TY[esc]], 1)
     cl = chao.preencher(chao.resolver(cl, dentro=dom), dom, omissao="erva")
-    pecas = chao.malhas_adaptativas(cl, TXS, TYS, Z, dom, tol=0.12, nivel_max=4, segmento=1.5, pontos_extra=extra)
+    pecas = chao.malhas_adaptativas(cl, TXS, TYS, Z, dom, tol=0.20, nivel_max=4, segmento=1.5, pontos_extra=extra)
     if "agua" in pecas:
         pecas["agua"][0][:, 2] = Z_CHA - 0.10
     obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], elemento="terreno", paleta=PALETA_CHAO)
@@ -2244,15 +2253,15 @@ def construir_terreno():
 
 # chão por classes: cores de partida (a volta do acabamento mede-as); a textura é a da classe do kit mais parecida
 PALETA_CHAO = {
-    "terra": {"cor": (0.60, 0.43, 0.34), "metros": 6.0}, "saibro": {"cor": (0.84, 0.75, 0.62), "metros": 6.0},
-    "areia": {"cor": (0.86, 0.76, 0.62), "metros": 6.0, "textura": "saibro"},
+    "terra": {"cor": (0.60, 0.43, 0.34), "metros": 6.0}, "saibro": {"px": 512, "px_normal": 512, "cor": (0.80, 0.68, 0.51), "metros": 6.0},
+    "areia": {"px": 512, "px_normal": 512, "cor": (0.82, 0.69, 0.51), "metros": 6.0, "textura": "saibro"},
     "tijolo": {"cor": (0.72, 0.42, 0.33), "metros": 1.76, "textura": "lajes_retas"},
-    "esplanada": {"cor": (0.84, 0.79, 0.73), "metros": 3.6, "textura": "lajes_retas"},
-    "claro": {"cor": (0.84, 0.79, 0.72), "metros": 6.0, "textura": "saibro"},
-    "canteiro": {"cor": (0.50, 0.46, 0.33), "metros": 8.0, "textura": "erva"},
-    "relva": {"cor": (0.40, 0.48, 0.27), "metros": 8.0}, "erva": {"cor": (0.68, 0.60, 0.42), "metros": 8.0},
-    "carreiro": {"cor": (0.60, 0.57, 0.52), "metros": 4.0, "textura": "lajes_retas"},
-    "calcada": {"cor": (0.70, 0.67, 0.62), "metros": 4.0}, "asfalto": {"cor": (0.42, 0.42, 0.43), "metros": 6.0},
+    "esplanada": {"px": 768, "px_normal": 512, "cor": (0.84, 0.79, 0.73), "metros": 3.6, "textura": "lajes_retas"},
+    "claro": {"px": 512, "px_normal": 512, "cor": (0.84, 0.79, 0.72), "metros": 6.0, "textura": "saibro"},
+    "canteiro": {"px": 512, "px_normal": 512, "cor": (0.50, 0.46, 0.33), "metros": 8.0, "textura": "erva"},
+    "relva": {"px": 512, "px_normal": 512, "cor": (0.37, 0.41, 0.21), "metros": 8.0}, "erva": {"cor": (0.68, 0.60, 0.42), "metros": 8.0},
+    "carreiro": {"px": 512, "px_normal": 512, "cor": (0.60, 0.57, 0.52), "metros": 4.0, "textura": "lajes_retas"},
+    "calcada": {"cor": (0.62, 0.585, 0.53), "metros": 4.0}, "asfalto": {"px": 512, "px_normal": 512, "cor": (0.42, 0.42, 0.43), "metros": 6.0},
     "agua": {"cor": (0.25, 0.29, 0.28), "metros": 8.0}}
 
 
@@ -2348,9 +2357,11 @@ def construir_arvores():
         dcasa = VILA[0].distance(pt)
         if dcasa < 1.3:
             continue
+        if rad < 1.75 and not dentro and CASTELO_PL.distance(pt) > 12:
+            continue                                       # os arbustos soltos ao longe ficam na textura do solo
         rad = min(rad, max(min(CASTELO_PL.distance(pt), dcasa) / 1.15 - 0.3, 0.9), BASE_R - 1.5 - math.hypot(x - BASE_C[0], y - BASE_C[1]))
         a = dict(x=x, y=y, z=chao_final(x, y), h=max(float(h[l_, c]), 1.6 * rad + 0.8), raio=rad, tipo="folhosa")
-        (perto if dentro or CASTELO_PL.distance(pt) < 22 else longe).append(a)
+        (perto if dentro or CASTELO_PL.distance(pt) < 5 else longe).append(a)
     def alt(x, y, r_):
         i_, j_ = int(round((y - LY0) / LP)), int(round((x - LX0) / LP))
         v = float(np.max(np.where(CLS[i_ - 4:i_ + 5, j_ - 4:j_ + 5] < 6, h[i_ - 4:i_ + 5, j_ - 4:j_ + 5], 0)))
@@ -2358,7 +2369,7 @@ def construir_arvores():
     perto += [dict(x=x, y=y, z=chao_final(x, y), h=alt(x, y, r_), raio=r_, tipo="folhosa") for x, y, r_ in JAR.FOLHOSAS]
     perto += [dict(x=x, y=y, z=chao_final(x, y), h=a, raio=0.75, tipo="conifera") for x, y, a in JAR.CIPRESTES]
     obra = Obra()
-    r1 = arvores.plantar(perto, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_recinto", semente=5)
+    r1 = arvores.plantar(perto, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_recinto", semente=5, tronco_frac=0.27)
     # as de fora, vistas de longe: a mesma árvore com tufos de menos faces
     fino = arvores._ico(2)
     arvores._ICO[2] = arvores._ico(1)
@@ -2432,8 +2443,9 @@ MEDIDAS["ancoras"] = {
     "porta_cidade": _anc(-141.5, -252.9, 36.0),
     "cerca_norte": _anc(-176.5, 29.0, 60.0),
     "escavacoes": _anc(24.0, -32.0, 55.0),
+    "casa_cha": _anc(-32.7, 16.85, 59.5),
 }
-MEDIDAS["texturas_polyhaven"] = polyhaven.aplicar()       # madeira, ferro, telha, calçada e terra com fotografia, com a cor média de cada um
+MEDIDAS["texturas_polyhaven"] = polyhaven.aplicar(dict(polyhaven.PADRAO, chao_calcada=("square_cobblestone", 768, 0.4, 5.0, 1.7), chao_terra=("park_dirt", 512, 0.4, 2.0, 1.0)))       # madeira, ferro, telha, calçada e terra com fotografia, com a cor média de cada um
 MEDIDAS["texturas_foto"] = fontes_fotos()
 (AQUI / "dados" / "medidas.json").write_text(json.dumps(MEDIDAS, ensure_ascii=False, indent=1))
 print(json.dumps({k: v for k, v in MEDIDAS.items() if k not in ("ancoras", "texturas_foto", "torres", "panos")}, ensure_ascii=False))

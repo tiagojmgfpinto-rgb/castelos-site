@@ -90,8 +90,8 @@ def escorrer(co, nrm, ruido):
             alt = (zt - zb) * fr
             h = np.clip((zt - z) / alt, 0, None)
             sc2 = sc + 0.16 * np.sin(z * 1.1 + sc * 3)
-            ww = w * (1.0 - 0.35 * np.clip(h, 0, 1)) * (0.8 + 0.5 * r)
+            ww = w * 1.15 * (1.0 - 0.30 * np.clip(h, 0, 1)) * (0.55 + 0.9 * r)
             per = np.exp(-((s - sc2) / ww) ** 4)
-            g *= 1 - forca * per * np.clip((1.12 - h) / 0.35, 0, 1) * (0.8 + 0.35 * r)
+            g *= 1 - forca * per * np.clip((1.12 - h) / 0.35, 0, 1) * (0.55 + 0.85 * r)
         f[d] = np.minimum(f[d], g)
     return np.clip(f, 0.2, 1)
