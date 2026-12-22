@@ -205,9 +205,9 @@ def ondas(n=512):
 ZONA_SE = shapely.Polygon([(-2, -62), (6, -58), (30, -26), (52, 2), (64, 14), (60, 20), (40, -4), (18, -34), (2, -50)])
 
 
-def _tufo(x, y, z, r, h, g, cor):
+def _tufo(x, y, z, r, h, g, cor, folhas=(11, 18)):
     V, F, C = [], [], []
-    for _ in range(int(g.integers(16, 26))):
+    for _ in range(int(g.integers(*folhas))):
         a, d = g.uniform(0, 6.283), r * math.sqrt(g.random()) * 0.55
         p = np.array([x + d * math.cos(a), y + d * math.sin(a), z - 0.04])
         t = np.array([math.cos(a + 1.57), math.sin(a + 1.57), 0]) * r * g.uniform(0.035, 0.075)

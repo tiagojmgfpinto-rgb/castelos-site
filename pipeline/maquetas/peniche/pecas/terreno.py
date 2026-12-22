@@ -375,7 +375,7 @@ def pes_regulares(Z, fica):
 
 def _tremer(g, amp=0.32):
     """Contorno natural: arestas de 0,45 m deslocadas por ruído de 0,6 a 2,5 m (lajes sem cortes retos)."""
-    g = shapely.segmentize(g.buffer(0.35).buffer(-0.7).buffer(0.35), 0.45)
+    g = shapely.segmentize(g.buffer(0.35).buffer(-0.7).buffer(0.35), 0.7)
 
     def t(P):
         x, y = P[:, 0], P[:, 1]
@@ -545,7 +545,8 @@ def construir_chao(buracos=()):
     lajes = classes["rocha"].difference(muros).intersection(CONTORNO.buffer(-1.0))
     Z, densos = solo.relevo_rocha(LXS, LYS, Z, lajes, exagero=1.5, rugosidade=0.22, orla=0.7, semente=5)
     ZT[:] = [Z]
-    JUNTO.append(densos[amostra(D_MAR, densos[:, 0], densos[:, 1]) > 6.0])
+    densos = densos[amostra(D_MAR, densos[:, 0], densos[:, 1]) > 6.0]
+    JUNTO.append(densos[np.random.default_rng(6).random(len(densos)) < 0.5])       # metade dos nós chega para o relevo das lajes
     # o chão acaba numa linha corrida, 2 m para lá da beira da arriba, e daí para fora a rocha é a do volume
     ingreme, longe = costa_ingreme(Z)
     corte = recorte_arriba(ingreme, longe)
@@ -781,6 +782,8 @@ def afloramentos():
         _fila(pecas, g, fora_de(1, 15.0 + 3 * d, d), fora_de(1, 27.6, d), 0.25, zt, l, 1.0, prof)
         _fila(pecas, g, fora_de(1, 31.0, d), fora_de(2, 5.8 - d * 0.55, d), 0.2, zt, l, 1.0, prof)
         _fila(pecas, g, fora_de(3, 1.0 + d, d), fora_de(3, 25.0 - d * 1.6, d), 0.25, lambda u, z=zt: z(1 - u) - 0.9 * u, l, 1.0, prof)
+    # os cunhais ficam à vista até ao chão
+    pecas = [q for q in pecas if min(np.hypot(*(q[0][:, :2] - c).T).min() for c in P) > 1.0]
     m = len(pecas)
     # enrocamento
     enr = shapely.Polygon(T.ENROCAMENTO).buffer(0).buffer(-0.9)

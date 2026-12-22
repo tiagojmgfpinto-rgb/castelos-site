@@ -269,6 +269,8 @@ def cor_rocha(P, N, fundo=None, tom=None, baixo=0.0):
     r1, r2 = fbm(P[:, 0] / 6, P[:, 1] / 6 + P[:, 2] / 5, 1.0, 21), fbm(P[:, 0] / 1.7, P[:, 1] / 1.7 + P[:, 2], 1.0, 22)
     c = np.array([0.80, 0.775, 0.735]) * (0.74 + 0.36 * r1 + 0.16 * r2)[:, None]
     c = c * (np.ones(3) if tom is None else tom)
+    # zonas largas, de alto a baixo, de pedra escurecida e de pedra lavada (c08, c11)
+    c = c * (0.72 + 0.52 * np.clip((fbm(P[:, 0] / 11 + 3, P[:, 1] / 11 + P[:, 2] / 40, 1.0, 23) - 0.3) / 0.4, 0, 1))[:, None]
     cima = np.clip((N[:, 2] - 0.45) / 0.35, 0, 1)[:, None] * np.clip((z - 2.0) / 3.0, 0.2, 1)[:, None]
     c = c * (1 - cima) + (np.array([1.0, 0.95, 0.86]) * (0.80 + 0.28 * r2)[:, None]) * cima
     ferro = np.clip((r1 * 0.5 + r2 * 0.5 - 0.58) / 0.08, 0, 1)[:, None] * 0.18
