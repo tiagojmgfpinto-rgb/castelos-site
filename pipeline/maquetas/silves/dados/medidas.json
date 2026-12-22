@@ -1,4 +1,14 @@
 {
+ "pedra_metros_por_imagem": {
+  "panos": 8.0,
+  "torres": [
+   8.0,
+   16.0
+  ],
+  "cerca": 8.0,
+  "taipa": 6.0,
+  "nota": "UV seguida ao longo de cada pano"
+ },
  "esplanada": {
   "desvio_ao_lidar": 0.072
  },

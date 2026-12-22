@@ -43,7 +43,27 @@ faz-se sempre sem essa opção.
   largos têm amplitude pequena: as manchas eram restos das sombras da ortofoto. O grão de perto é o do visor (`detalheChao`).
 - **Terreiro norte** (`TXT.terreiro`): terra batida com lajes gastas e soltas (c092); as manchas largas vêm da cor por vértice.
 - **Draco** com uma só grelha de posições para a cena (16 bits): com uma grelha por peça os bordos comuns do chão abriam fendas.
-- Texturas em WebP com qualidade 72; GLB de c. 7,8 MB.
+- Texturas em WebP com qualidade 69; GLB de c. 8 MB.
+
+## Volta 2 (22 dez. 2026)
+
+- **Jardim sul** (`jardim.py`, `recinto.py`), traçado na ortofoto e conferido na 038, na c092 e na 035: anel curvo de tijolo entre o
+  terreiro oval e a plataforma do tanque, com três degraus concêntricos (LiDAR: 53,37 em cima, 52,76 em baixo); plataforma com quatro
+  degraus a nascente e a sul e dois patamares largos; fonte redonda sem taça de pedra; escadaria em leque para o átrio; muretes,
+  caleiras de seixo e sebes a seguir a curva. `JAR.niveis()` dá as cotas do terreno por baixo.
+- **Esplanada sul**: gravilha fina sem juntas, numa superfície quadrática ajustada ao LiDAR (desvio médio de 7 cm).
+- **Riscas dos panos**: a UV recomeçava em cada estação de 0,5 m e repetia sempre a mesma nesga de pedra. Agora corre seguida ao longo
+  do pano (`s_f`, `s_d` em `pano`), com 8 m por imagem. Os recortes da foto dentro da imagem também deixaram de alinhar.
+- **Merlões das torres** (`MERLOES_TORRE`, comprida/curta, cantos incluídos): menagem 9/6, Centro 7/5, Segredo 7/5, sueste 5/5, Mulheres 6/6,
+  porta 4/3, norte 4/3, oeste 3/3, albarrã sueste 3/3, albarrã nordeste 3/3 com 4 a nascente. São 147 nas torres, contados nas fotografias
+  (072, fa142, 046, fa134, fa136, fa146, fa151, 011, 000, 071, 020, HlbA-e-MT8I) e na nuvem do LiDAR. Nos panos são 132.
+- **Janelas dos merlões e vãos em arco** passantes no pano sueste, junto à torre do Centro (046).
+- **Guardas dos adarves** só no pano norte-oeste (005, 028, 071) e no sul-oeste (013, fb039, c079). Nos outros as fotografias mostram o
+  bordo sem guarda.
+- **Cerca**: `cerca_porta` a 20,72 m (os 24,37 da 0.2.2 vinham do telhado do torreão e da escada) e `norte_1` a 56,9 m (os 58,07 eram os
+  merlões do arco). O pilar ocre fica liso (030).
+- **Estátua** nas proporções da 023, **capeamento escuro** do murete de fora da Porta da Cidade (`capa_murete`, 087), **tufos** na face
+  nascente da menagem (c072, objeto `torres_hera`) e **taipa** sem veio vertical.
 
 ## Referencial
 
@@ -85,8 +105,8 @@ faz-se sempre sem essa opção.
   recinto (47,4 → 50,6 m) são hipótese (porta em cotovelo, como é típico das portas almóadas).
 - **Albarrãs.** Os braços têm arco por baixo (fotos 020, 030 e a de Marty B no Commons). Largura do braço (3,0–3,2 m)
   e altura dos arcos estimadas.
-- **Merlões.** Retangulares, c. 1,0 m com ameias de 0,5 m (fotos 004, 023, 076). Passo constante; não contados um a
-  um. Cada merlão tem uma seteira estreita nas duas faces (076), como vão escuro de 0,08 × 0,5 m.
+- **Merlões.** Retangulares, c. 1,0 m com ameias de 0,5 m (fotos 004, 023, 076). Nos panos vão a passo constante; os das
+  torres estão contados (ver Volta 2). Cada merlão tem uma seteira estreita nas duas faces (076), como vão escuro de 0,08 × 0,5 m.
 - **Cerca.** Só os troços que o OSM regista. O topo é o LiDAR (mediana em 7 m, em patamares, nunca menos de 1,5 m
   acima do chão de dentro): onde há casas encostadas pode ser a altura dos telhados. Sem merlões (as fotos dos troços
   e das torres da vila não os mostram). Torres da cerca com embasamento de grés e taipa à vista (081–083).
@@ -134,5 +154,5 @@ faz-se sempre sem essa opção.
 ## Por fazer / por confirmar
 
 - Cisterna dos Cães e Porta da Traição (norte): sem fotografias, não se desenharam.
-- Vegetação a escorrer na menagem (c072) e nos panos (fa140).
-- Confirmar no SIPA as datas e o traçado da porta em cotovelo; contar os merlões dos panos oeste e norte face a face.
+- Vegetação a escorrer nos panos (fa140).
+- Confirmar no SIPA as datas e o traçado da porta em cotovelo; contar os merlões dos panos oeste e norte.

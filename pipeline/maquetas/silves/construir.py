@@ -372,7 +372,7 @@ material("vidro", (0.12, 0.14, 0.16), 0.2)
 material("bronze", (0.25, 0.32, 0.26), 0.5)          # estátua de D. Sancho I (bronze patinado, foto 023)
 material("pedestal", (0.72, 0.68, 0.60), 0.8)
 material("branco", (0.88, 0.86, 0.81), 0.8)           # molduras e cimalhas de cantaria caiada
-_f = TXT.pedra_lisa(px(256), (0.46, 0.42, 0.36), semente=85)
+_f = TXT.pedra_lisa(px(256), (0.285, 0.26, 0.222), semente=85)
 material("capa_murete", (1, 1, 1), 0.95, imagem("capa_murete", _f[0]), normal=imagem("capa_murete_n", normais(_f[1], 1.0)), forca=0.8, escala=2.0 / 1.0)   # capeamento de pedra gasta do murete de fora (087)
 material("reboco_branco", (0.86, 0.84, 0.79), 0.9)    # face de fora do murete da escada da Porta da Cidade (fb008)
 material("degrau", (0.44, 0.43, 0.42), 0.9)           # degraus de pedra cinzento-escura (087)
@@ -639,6 +639,10 @@ def pano(m, nome):
     pe_f, pe_d = pe_muro(fora_l + n * 0.4), pe_muro(dent_l - n * 0.4)
     N = len(c)
     keep = _ficam(nome, fora_l, dent_l)
+    # a textura corre seguida ao longo do pano, a contar de um ponto próprio (cada troço tem c. 0,5 m: a recomeçar em cada um, a mesma nesga
+    # de pedra repetia-se e desenhava riscas)
+    u0 = 3.1 * MUR["panos"].index(nome) if isinstance(MUR["panos"], list) else 3.1 * list(MUR["panos"]).index(nome)
+    s_f, s_d = _s_linha(fora_l) + u0, _s_linha(dent_l) + u0 + 4.7
     cima = (0, 0, 1)
     for a in range(N - 1):
         b = a + 1
@@ -652,7 +656,7 @@ def pano(m, nome):
         P_ = Face(par_l[a], par_l[b], -nn)
         contp = [(0, ad[a]), (P_.L, ad[b]), (P_.L, sol[b]), (0, sol[a])]
         if fr is None:
-            PED.parede(m, F, cont, None, "muro", lados=(False, False), malha=(9, 2.0))
+            PED.parede(m, F, cont, None, "muro", lados=(False, False), malha=(9, 2.0), desloc=(s_f[a], u0))
             face_n(m, P_.pts(contp), -nn, "muro")
         else:
             z_ = float(max(ad[a], ad[b]))
@@ -661,11 +665,11 @@ def pano(m, nome):
             h_ = (zt - z_ - 0.03)
             larg_f = 0.30 if nome in PASSANTES else 0.09
             fora = [(F.L / 2 + (x - P_.L / 2) * larg_f / 0.40, z_ + 0.08 + (z - z_ - 0.03) * (h_ - 0.10) / h_) for x, z in dentro]
-            PED.parede(m, F, cont, [fora], "muro", lados=(False, False), malha=(9, 2.2))
+            PED.parede(m, F, cont, [fora], "muro", lados=(False, False), malha=(9, 2.2), desloc=(s_f[a], u0))
             parede_furada(m, P_, contp, [dentro], "muro")
             janela_fresta(m, F, P_, fora, dentro, 0.0, "muro", "fundo_vao", passante=nome in PASSANTES)
         D_ = Face(dent_l[a], dent_l[b], -nn)
-        PED.parede(m, D_, [(0, pe_d[a]), (D_.L, pe_d[b]), (D_.L, ad[b]), (0, ad[a])], None, "muro", lados=(False, False), malha=(9, 2.2))
+        PED.parede(m, D_, [(0, pe_d[a]), (D_.L, pe_d[b]), (D_.L, ad[b]), (0, ad[a])], None, "muro", lados=(False, False), malha=(9, 2.2), desloc=(s_d[a], u0 + 2.3))
         face_n(m, [(*dent_l[a], ad[a]), (*par_l[a], ad[a]), (*par_l[b], ad[b]), (*dent_l[b], ad[b])], cima, "muro_topo")
         face_n(m, [(*par_l[a], sol[a]), (*fora_l[a], sol[a]), (*fora_l[b], sol[b]), (*par_l[b], sol[b])], cima, "muro_topo")
     # topos dos troços (junto às torres e nas pontas)
@@ -2247,6 +2251,7 @@ _ZI = _aplanar(_ZI, [REC.OVAL], 3.0, 1.5)
 _l = shapely.contains_xy(REC.ESPLANADA, _TX, _TY)
 _M = lambda x, y: np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], -1)
 _c = np.linalg.lstsq(_M(_TX[_l], _TY[_l]), _ZI[_l], rcond=None)[0]
+MEDIDAS["pedra_metros_por_imagem"] = dict(panos=8.0, torres=[8.0, 16.0], cerca=8.0, taipa=6.0, nota="UV seguida ao longo de cada pano")
 MEDIDAS["esplanada"] = dict(desvio_ao_lidar=round(float(np.abs(_M(_TX[_l], _TY[_l]) @ _c - _ZI[_l]).mean()), 3))
 _w = np.clip(1 - shapely.distance(REC.ESPLANADA.buffer(0.3), shapely.points(_TX.ravel(), _TY.ravel())).reshape(_TX.shape) / 2.0, 0, 1)
 _ZI = _ZI * (1 - _w) + (_M(_TX, _TY) @ _c) * _w
@@ -2586,7 +2591,7 @@ if "--sem-glb" not in sys.argv:
                     "--quantize-texcoord", "14", str(glb), str(final)], check=True)
     # (posições numa só grelha de 7 mm para a cena: com uma grelha por peça os bordos comuns das peças do chão abriam fendas)
     # texturas JPEG -> WebP (pipeline/kit/webp.py), sem tocar na geometria Draco
-    subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final), "--qualidade", "72"], check=True)
+    subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final), "--qualidade", "69"], check=True)
     print("GLB Draco:", final, round(final.stat().st_size / 1e3), "kB")
 if "--blend" in sys.argv:
     bpy.ops.wm.save_as_mainfile(filepath=str(AQUI / "saida" / "silves.blend"))

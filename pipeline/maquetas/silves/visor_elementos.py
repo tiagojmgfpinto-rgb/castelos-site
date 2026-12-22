@@ -29,7 +29,7 @@ ESC = M["escavacoes"]
 CHA = M["casa_cha"]
 EL = [
     dict(id="menagem", nome="Torre de menagem", grupo="Torre", estado="estado-atual", confianca="alta",
-         descricao="A maior torre da alcáçova, no canto norte, saliente da muralha. Cunhais em silhares de grés vermelho e faces de pedra miúda com muita argamassa clara, com as escorrências escuras da face nascente; terraço com merlões retangulares, seis nas faces curtas e nove nas compridas, alguns com seteira. Entra-se pelo adarve, por uma porta em arco na face sul.",
+         descricao="A maior torre da alcáçova, no canto norte, saliente da muralha. Cunhais em silhares de grés vermelho e faces de pedra miúda com muita argamassa clara, com as escorrências escuras e a vegetação a pender da face nascente; terraço com merlões retangulares, seis nas faces curtas e nove nas compridas, alguns com seteira. Entra-se pelo adarve, por uma porta em arco na face sul.",
          medidas=f"Planta de {pl('menagem')}; merlões a {n(T['menagem']['merloes_pontas'], 2)} m e terraço a {n(T['menagem']['terraco'])} m de altitude, c. 12 m acima do chão de fora (LiDAR 2024).",
          fontes=["lidar", "osm", "commons"], resumo="A maior das onze torres", ancora=A["menagem"]),
     dict(id="porta", nome="Porta e casa da guarda", grupo="Muralhas", estado="estado-atual", confianca="média",
@@ -50,7 +50,7 @@ EL = [
          medidas=f"Planta de c. {n(CI['planta'][0])} × {n(CI['planta'][1])} m pelo LiDAR (20 × 16 × 7 m na Wikipédia); extradorso a {n(CI['extradorso'][0])}–{n(CI['extradorso'][1])} m.",
          fontes=["lidar", "wiki"], resumo="Quatro naves abobadadas, 1,3 milhões de litros", ancora=A["cisterna"]),
     dict(id="interior", nome="Jardim e casa de chá", grupo="Interior", estado="estado-atual", confianca="média",
-         descricao="O recinto de hoje: um pavilhão quadrado de vidro, com cobertura plana e platibanda de madeira, assente num espelho de água, e à volta a esplanada, o jardim de caminhos de tijolo com sebes, tanques e fonte circular, o terreiro oval e a esplanada de laje clara junto à entrada.",
+         descricao="O recinto de hoje: um pavilhão quadrado de vidro, com cobertura plana e platibanda de madeira, assente num espelho de água, e à volta a esplanada, o jardim de caminhos de tijolo com sebes, tanques, fonte circular e um anel curvo com três degraus de tijolo à volta do terreiro oval e a esplanada de gravilha clara junto à entrada.",
          medidas=f"Pavilhão de {n(CHA['lado'])} m de lado, com o topo a {n(CHA['topo'], 2)} m e platibanda de {n(CHA['platibanda'])} m (LiDAR); caminhos, canteiros e tanques traçados na ortofoto de 2025.",
          fontes=["lidar", "orto", "commons"], resumo="Pavilhão sobre água e jardim de tijolo", ancora=A["casa_cha"]),
     dict(id="escavacoes", nome="Escavações do Palácio das Varandas", grupo="Interior", estado="estado-atual", confianca="média",
@@ -66,7 +66,7 @@ EL = [
          medidas=f"Planta de {pl('mulheres')}; merlões a {n(T['mulheres']['merloes_pontas'], 2)} m (LiDAR).",
          fontes=["lidar", "osm", "commons"], resumo="Canto sudoeste, junto à porta", ancora=A["mulheres"]),
     dict(id="muralha_alcacova", nome="Muralha da alcáçova", grupo="Muralhas", estado="estado-atual", confianca="alta",
-         descricao="Nove panos de taipa forrada de grés vermelho, com adarve, guardas de ferro do lado de dentro e merlões retangulares, entre onze torres (dez medidas no LiDAR e a casa da guarda). Sobe-se ao adarve norte por uma escada de pedra com patamar, encostada ao muro.",
+         descricao="Nove panos de taipa forrada de grés vermelho, com adarve (guarda de ferro só por cima da escada e junto à casa da guarda) e merlões retangulares, entre onze torres (dez medidas no LiDAR e a casa da guarda). Sobe-se ao adarve norte por uma escada de pedra com patamar, encostada ao muro.",
          medidas=f"Perímetro de c. {M['alcacova']['perimetro_m']} m e área de c. {n(M['alcacova']['area_m2'] / 10000, 2)} ha; panos de 2,4 a 3,0 m de espessura; {M['merloes_alcacova']} merlões (LiDAR e fotografias).",
          fontes=["lidar", "commons", "wiki"], resumo="Caminho de ronda de c. 388 m", ancora=[-50.0, 62.0, 20.0]),
     dict(id="cerca", nome="Muralha da vila", grupo="Muralha_vila", estado="estado-atual", confianca="média",
@@ -91,7 +91,7 @@ F["commons"]["titulo"] = "Wikimedia Commons, categorias «Castelo de Silves», �
 F["flickr"] = {"titulo": "Flickr: fotografias de referência das torres, das escavações e da Porta da Cidade (não publicadas aqui)"}
 d["limitacoes"] = [
     "Não foi usada planta cotada nem o SIPA (não respondeu). A planta e as cotas vêm da nuvem de pontos do LiDAR de 2024: cada pano da alcáçova foi medido numa estação a cada 0,5 m e cada torre ajustada a um retângulo. O erro esperado em planta é de 0,2 a 0,4 m.",
-    "Os merlões estão contados nas fotografias na menagem, na torre do Centro, na torre da porta e na torre sueste e na superfície do LiDAR em três panos; nos outros panos vão a passo constante. A posição de cada seteira da menagem é aproximada.",
+    "Os merlões estão contados nas fotografias ou na nuvem do LiDAR nas dez torres e na superfície do LiDAR em três panos; nos outros panos vão a passo constante. A face poente da albarrã de nordeste não tem fotografia: leva os três das faces vizinhas. A posição de cada seteira da menagem é aproximada.",
     "A pedra é fotográfica mas não é a de cada parede: os silhares dos cunhais, as manchas de argamassa e as escorrências seguem o padrão das fotografias, não a pedra a pedra.",
     "O corredor da porta da alcáçova por dentro, que vira a norte e sobe em rampa até ao recinto, está desenhado por hipótese a partir de uma única fotografia. Na Porta da Cidade, a sala entre os três arcos também é hipótese.",
     "Os braços das duas albarrãs têm o arco por baixo, como nas fotografias, mas a largura do braço (3,0–3,2 m) e a altura do arco são estimadas.",
