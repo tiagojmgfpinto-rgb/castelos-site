@@ -77,12 +77,12 @@ def _lin(c):
 
 def img_alvenaria():
     n, m = 2048, 8.0
-    t, r = fotos.textura_foto("old_stone_wall", n=n, metros=m, cor=(0.70, 0.665, 0.60), contraste=1.25, saturacao=0.9, variacao=0.16, mosaico=2.0,
+    t, r = fotos.textura_foto("old_stone_wall", n=n, metros=m, cor=(0.70, 0.665, 0.60), contraste=1.45, saturacao=0.9, variacao=0.16, mosaico=2.0,
                               mosaico_borda=0.10, semente=5)
     # líquen ocre e negro em pintas, pedras soltas mais escuras e buracos dos andaimes
     lq, ng = _ruido(n, 26, 61, 4), _ruido(n, 34, 77, 4)
-    a = np.clip((lq - np.quantile(lq, 0.86)) / 0.05, 0, 1)[..., None] * 0.38
-    b = np.clip((ng - np.quantile(ng, 0.86)) / 0.05, 0, 1)[..., None] * 0.42
+    a = np.clip((lq - np.quantile(lq, 0.80)) / 0.06, 0, 1)[..., None] * 0.55
+    b = np.clip((ng - np.quantile(ng, 0.84)) / 0.05, 0, 1)[..., None] * 0.55
     L = _lin(t)
     L = L * (1 - a) + L.mean(-1, keepdims=True) * np.array([1.30, 0.92, 0.42]) * a
     L = L * (1 - b * 0.75)
@@ -248,8 +248,8 @@ IMAGENS = {
     "deque": (_simples("wood_planks", 3.0, 512, (0.78, 0.77, 0.75), contraste=0.7, saturacao=0.3), 3.0, 1.5, 256),
     "ferrugem": (_simples("rusty_metal_02", 2.0, 512, (0.76, 0.60, 0.48), contraste=0.7, saturacao=0.3), 2.0, 1.0, 256),
     "cubos": (_simples("square_cobblestone", 4.0, 1024, (0.80, 0.78, 0.74), contraste=0.7, saturacao=0.3, mosaico=2.0), 4.0, 2.5, 512),
-    "asfalto": (img_asfalto, 6.0, 1.0, 256), "saibro": (_simples("sandy_gravel", 6.0, 1024, (0.80, 0.77, 0.70), contraste=1.1, saturacao=0.5,
-                                                                                              mosaico=2.0), 6.0, 2.0, 512),
+    "asfalto": (img_asfalto, 6.0, 1.0, 256), "saibro": (_simples("sandy_gravel", 8.0, 1024, (0.80, 0.77, 0.70), contraste=0.9, saturacao=0.5, variacao=0.0,
+                                                                                              mosaico=2.67), 8.0, 2.0, 512),
     "telha": (_simples("clay_roof_tiles", 4.0, 512, (0.74, 0.66, 0.55), contraste=1.0, saturacao=0.6), 4.0, 3.0, 256),
 }
 MEDIAS = {}
@@ -286,7 +286,7 @@ ACABADOS = {
     # topos com erva seca
     "capa_merlao": ("erva", "#a39878", 0.97, "manchas"), "erva_merlao": ("erva", "#8b8058", 0.98, "manchas"), "erva_canteiro": ("erva", "#8d8a5e", 0.98, "manchas"),
     # reboco ocre (M02) e amarelo (M05)
-    "ocre": ("ocre", "#c99d4e", 0.92, "manchas"), "canhoneira": ("ocre", "#cfa24a", 0.92, "manchas"), "ocre_muro": ("ocre", "#d6a94a", 0.92, "manchas"),
+    "ocre": ("ocre", "#c99d4e", 0.92, "fortim"), "canhoneira": ("ocre", "#cfa24a", 0.92, "manchas"), "ocre_muro": ("ocre", "#d6a94a", 0.92, "manchas"),
     "ponte": ("ponte", "#dcb470", 0.92, "manchas"), "amarelo_capela": ("cal", "#e0bb74", 0.9, "leve"), "ponte_base": ("ponte", "#b9ab8a", 0.95, "manchas"),
     # cal (M03)
     "cal": ("cal", "#ffffff", 0.88, None), "cal_torre": ("cal", "#ffffff", 0.88, None), "cal_capela": ("cal", "#ffffff", 0.88, None),
@@ -296,7 +296,7 @@ ACABADOS = {
     # calçada e lajes (M10)
     "tabuleiro": ("calcada", "#e2d9cc", 0.95, "manchas"), "passadeira": ("betao", "#e0d8cb", 0.92, "leve"), "lajes_adarve": ("calcada", "#b9b2a4", 0.95, "manchas"), "lajes_fortim": ("calcada", "#c8bda8", 0.95, "manchas"),
     # madeira, ferro e telha
-    "madeira": ("madeira", "#3e2e23", 0.75, None), "porta_cinza": ("madeira", "#b4babd", 0.7, None), "portao_azul": ("madeira", "#98afc0", 0.65, None),
+    "madeira": ("madeira", "#3e2e23", 0.75, None), "porta_cinza": ("madeira", "#b4babd", 0.7, None), "portao_azul": ("madeira", "#6f97bd", 0.65, None),
     "passadico": ("deque", "#8f8a83", 0.9, "manchas"), "ferrugem": ("ferrugem", "#5d493d", 0.85, None), "corten": ("ferrugem", "#8a4f2e", 0.85, None),
     "telha": ("telha", "#8a7152", 0.9, None),
     # chão por classes (as outras, naturais, vêm da ortofoto limpa: natural.py)
@@ -320,9 +320,13 @@ def _tom(regra, P, N):
     t = (0.80 + 0.26 * larga + 0.14 * media)[:, None] * np.ones(3)
     if regra == "manchas":
         return t
+    if regra == "fortim":       # do cordão para cima a cal caiu quase toda: o parapeito é mais cinzento (c62)
+        a = np.clip((P[:, 2] - 17.0) / 0.4, 0, 1) * np.clip((media - 0.30) / 0.25, 0, 1) * (P[:, 2] < 19.4)
+        a = a[:, None] * 0.75
+        return t * (1 - a) + t * np.array([0.74, 0.86, 1.55]) * a
     if regra == "liquen":
-        a = np.clip((media - 0.5) / 0.15, 0, 1)[:, None] * 0.5
-        return t * (1 - a) + t * np.array([1.12, 0.92, 0.55]) * a
+        a = np.clip((media - 0.44) / 0.14, 0, 1)[:, None] * 0.75
+        return t * (1 - a) + t * np.array([1.18, 0.93, 0.52]) * a
     if regra == "pano":
         # líquen ocre por zonas, o pé dos panos mais escuro e com verdete, mais cinzento nas faces a norte e a nascente
         o = np.clip((fbm(q[0] / 13, q[1] / 6, 1.0, 43) - 0.46) / 0.14, 0, 1)
@@ -447,6 +451,6 @@ def acabar():
     img.colorspace_settings.name = "Non-Color"
     tn, nm = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeNormalMap")
     tn.image = img
-    nm.inputs["Strength"].default_value = 0.22
+    nm.inputs["Strength"].default_value = 0.16
     nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
     nt.links.new(nm.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])

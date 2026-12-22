@@ -96,10 +96,7 @@ def ala(m, md):
             v += [janela(s, 16.0, 17.12, 1.12), janela(s, 17.32, 17.82, 1.12, grelha=(3, 1))]
     for x, t in T.ALA_RETO:
         s = F.s_de_x(x, 8)
-        if t == "b":
-            v.append(janela(s, 15.9, 17.25, 0.8))
-        else:
-            v.append(janela(s, 14.4, 17.0, 1.9, "portao", folha="portao_azul"))
+        v.append(janela(s, 15.9, 17.25, 0.8))
     for s in (15.2, 16.8, 18.4):
         v += [janela(s, 16.0, 17.12, 1.12), janela(s, 17.32, 17.82, 1.12, grelha=(3, 1))]
     fachada(m, md, F, 12.9, 19.09, v)
@@ -113,6 +110,11 @@ def ala(m, md):
     for a, b in [(poli[n - 1], poli[n]), (poli[-1], poli[0])] + list(zip(poli[n:-1], poli[n + 1:])):
         fachada(m, md, Face(md, a, b), 12.9, 19.09)
     cobertura(m, poli, 19.25, 0.3)
+    # portão azul largo, recuado, a fechar o vão entre a ala e o pavilhão sul, encostado a este (V01)
+    a, b = np.array([-39.55, -1.55]), np.array([-37.62, -2.92])
+    Q = Face(md, a, b)
+    fachada(m, md, Q, 12.9, 18.7, [janela(Q.comp / 2 + 0.05, 14.4, 17.1, Q.comp - 0.3, "portao", folha="portao_azul", prof=0.2)])
+    m.face([Q.p(0, 18.7, 0), Q.p(Q.comp, 18.7, 0), Q.p(Q.comp, 18.7, -1.6), Q.p(0, 18.7, -1.6)], "terraco")
     MEDIDAS["ala"] = {"grupos": 5, "janelas_troco_reto": 5, "cobertura": 19.25}
 
 

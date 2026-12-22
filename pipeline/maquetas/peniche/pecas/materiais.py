@@ -51,7 +51,7 @@ CORES = {
     "capa_ponte": ("#a89b80", 0.9),        # capa de pedra das guardas
     "tabuleiro": ("#cfc5b8", 0.95),        # calçada do tabuleiro (M10)
     "passagem": ("#b9b1a2", 0.95),         # abóbada e paredes da passagem da porta
-    "caixilho_vermelho": ("#5a2623", 0.7),
+    "caixilho_vermelho": ("#46221e", 0.7),
     "lajes_adarve": ("#a89f8e", 0.95),
     "madeira": ("#3a2a20", 0.75),
     "sombra": ("#14120f", 1.0),
@@ -92,7 +92,7 @@ def material(nome, cor, rug=0.9, vcor=False):
 def criar():
     for nome, (cor, rug) in CORES.items():
         material(nome, cor, rug)
-    material("mar", "#ffffff", 0.35, vcor=True)
+    material("mar", "#ffffff", 0.40, vcor=True).node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.25
     material("vegetacao", "#ffffff", 0.95, vcor=True)
     material("tufos", "#ffffff", 0.98, vcor=True).use_backface_culling = True
     material("casca", "#ffffff", 0.95, vcor=True)
