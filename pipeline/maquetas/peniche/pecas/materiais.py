@@ -43,7 +43,8 @@ CORES = {
     "portao_azul": ("#8fa5b5", 0.6),
     "ocre_muro": ("#c79a3a", 0.9),         # muro amarelo da rampa
     # ponte e porta
-    "ponte": ("#dcd7c8", 0.9),             # reboco branco-creme da ponte (M05)
+    "ponte": ("#cba562", 0.9),             # reboco amarelo da ponte (M05, decisão do Tiago de 22 dez.)
+    "amarelo_capela": ("#d2ad69", 0.9),    # reboco amarelo do corpo baixo da capela, mais limpo (M05)
     "ponte_base": ("#b9ab8a", 0.95),       # pé dos pegões, com o reboco gasto
     "capa_ponte": ("#a89b80", 0.9),        # capa de pedra das guardas
     "tabuleiro": ("#cfc5b8", 0.95),        # calçada do tabuleiro (M10)

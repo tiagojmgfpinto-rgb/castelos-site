@@ -6,23 +6,23 @@
   },
   "asfalto": {
    "area_m2": 1877.6,
-   "triangulos": 1407
+   "triangulos": 1385
   },
   "calcada": {
    "area_m2": 3229.0,
-   "triangulos": 5815
+   "triangulos": 5806
   },
   "lajeado": {
    "area_m2": 9559.6,
-   "triangulos": 13551
+   "triangulos": 13479
   },
   "saibro": {
    "area_m2": 23581.0,
-   "triangulos": 23797
+   "triangulos": 24394
   },
   "rocha": {
    "area_m2": 12207.1,
-   "triangulos": 23010
+   "triangulos": 23009
   },
   "relva": {
    "area_m2": 419.7,
@@ -30,7 +30,7 @@
   },
   "erva": {
    "area_m2": 16422.8,
-   "triangulos": 32679
+   "triangulos": 32664
   },
   "mato": {
    "area_m2": 932.8,
@@ -38,7 +38,7 @@
   }
  },
  "terreno": {
-  "triangulos": 134578,
+  "triangulos": 135144,
   "area_ha": 11.3,
   "base_centro": [
    -22.0,
@@ -116,20 +116,20 @@
   "tabuleiro": 10.75,
   "arcos": 4,
   "vaos": [
-   3.6,
-   4.8,
-   6.4,
-   5.0
+   4.95,
+   4.55,
+   4.55,
+   3.4
   ],
   "nichos_por_lado": 4
  },
  "porta": {
   "soleira": 10.75,
-  "vao": 2.3,
-  "fecho": 3.45,
+  "vao": 2.24,
+  "fecho": 3.32,
   "largura": 4.48,
   "topo_muralha": 18.4,
-  "guarita_topo": 22.75,
+  "guarita_topo": 23.2,
   "passagem": 14.1,
   "saida": [
    55.5,
@@ -148,15 +148,15 @@
   "frontao": 18.82
  },
  "sineira": {
-  "topo": 24.9,
-  "vao": 0.9
+  "topo": 24.6,
+  "vao": 1.16
  },
  "fortim": {
   "raio": 12.0,
   "parapeito": 18.6,
   "terrapleno": 17.05,
   "patio": 14.3,
-  "blocos": 7
+  "blocos": 9
  },
  "pavilhoes": {
   "pav_sul": 21.4,

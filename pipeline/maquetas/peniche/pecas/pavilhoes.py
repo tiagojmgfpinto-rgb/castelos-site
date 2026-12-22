@@ -26,8 +26,8 @@ def pavilhoes(m, md):
     ss = np.linspace(1.15, comp - 1.15, 23)
     sul = [janela(s, z0, z1, 0.86) for s in ss for z0, z1 in ((16.45, 17.5), (19.15, 20.2))]
     nas = [janela(s, z0, z1, 0.9) for s in (1.85, 3.3) for z0, z1 in ((15.45, 16.65), (18.9, 20.15))]
-    # grelha de respiro 3 x 3 no canto superior direito
-    nas += [janela(10.0 + 0.36 * i, 18.95 + 0.42 * k, 19.25 + 0.42 * k, 0.24, "fresta", prof=0.4) for i in range(3) for k in range(3)]
+    # grelha de respiro 3 x 4 no canto superior direito
+    nas += [janela(10.0 + 0.36 * i, 18.75 + 0.42 * k, 19.05 + 0.42 * k, 0.24, "fresta", prof=0.4) for i in range(3) for k in range(4)]
     edificio(m, md, T.PAV_SUL, 12.6, TOPOS["pav_sul"], {0: sul, 1: nas}, sal=0.32)
     # soco a toda a volta
     for i, z in ((0, 15.05), (1, 14.7)):

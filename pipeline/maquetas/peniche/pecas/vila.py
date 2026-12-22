@@ -317,36 +317,70 @@ class Copas:
             a, d, rl = a0 + math.pi / 2 * k + rng.normal(0, 0.3), raio * (0.4 + 0.08 * rng.random()), raio * (0.5 + 0.08 * rng.random())
             self.lobo((x + d * math.cos(a), y + d * math.sin(a), base + alt * (0.36 + 0.12 * rng.random())), rl, min(rl, alt * 0.4), cor * (0.92 + 0.14 * rng.random()), base, topo, 1, 0.07)
 
-    def palmeira(self, x, y, z, alt, folha=4.4, n=52):
-        """Palmeira das Canárias: tronco grosso e escamoso e coroa de folhas pinadas em arco, umas a subir e outras a cair."""
-        t = np.linspace(0, 1, 14)
-        self.tronco([(x, y, z - 0.3 + (alt + 0.3) * q) for q in t], [0.62 - 0.2 * min(q * 4, 1) + 0.16 * max(0, q - 0.8) * 5 for q in t], (0.40, 0.33, 0.25), 10, 0.09)
+    def palmeira(self, x, y, z, alt, folha=4.4, n=46, raio=0.4):
+        """Palmeira das Canárias (c48, c49): tronco grosso, mais largo no pé e no molho das folhas cortadas, e a coroa de
+        folhas pinadas em arco — nervura fina e folíolos soltos dos dois lados —, umas a subir e outras a cair."""
+        k = 12
+        m_ = max(10, int(alt / 0.3))
+        t = np.linspace(0, 1, m_)
+        raios = [raio * (1 + 0.6 * max(0.0, 1 - q * alt / 0.9) ** 1.5 + 0.22 * np.clip((q - 0.72) * 6, 0, 1)) for q in t]
+        b = len(self.v)
+        g = np.random.default_rng(3)
+        for q, r in zip(t, raios):        # casca áspera sem riscas: o tom muda ao acaso de anel para anel e de face para face
+            tom = g.uniform(0.88, 1.08)
+            for i in range(k):
+                a, rr = 2 * math.pi * i / k, r * g.uniform(0.95, 1.05)
+                self.v.append((x + rr * math.cos(a), y + rr * math.sin(a), z - 0.3 + (alt + 0.3) * q))
+                self.c.append(tuple(np.array((0.33, 0.28, 0.22)) * tom * g.uniform(0.93, 1.07)))
+        for j in range(m_ - 1):
+            for i in range(k):
+                q = (i + 1) % k
+                self.f.append([b + j * k + i, b + j * k + q, b + (j + 1) * k + q, b + (j + 1) * k + i])
         zt = z + alt
-        self.lobo((x, y, zt), 0.6, 0.55, (0.42, 0.38, 0.22), zt - 0.5, zt + 0.5, 1, 0.05)
+        self.lobo((x, y, zt + 0.05), 0.5, 0.45, (0.40, 0.36, 0.22), zt - 0.4, zt + 0.5, 1, 0.05)
+        NJ, NF = 8, 44
         for i in range(n):
             a = 2 * math.pi * i * 0.382 + rng.normal(0, 0.08)
-            el = math.radians(78 - 95 * (i / (n - 1)) ** 0.9)
-            comp = folha * (0.92 + 0.12 * rng.random())
-            p, ang, pts = np.array([x, y, zt + 0.15]), el, []
-            for j in range(8):
-                pts.append(p.copy())
-                p = p + comp / 7 * np.array([math.cos(a) * math.cos(ang), math.sin(a) * math.cos(ang), math.sin(ang)])
-                ang -= math.radians(11 + 0.6 * j)
+            f = i / (n - 1)
+            el, comp = math.radians(86 - 46 * f ** 0.9), folha * (0.94 + 0.1 * rng.random())
+            seco = f > 0.6
+            verde = np.array((0.42, 0.36, 0.22) if seco else (0.22, 0.31, 0.14)) * rng.uniform(0.88, 1.1)
             lat = np.array([-math.sin(a), math.cos(a), 0.0])
-            b = len(self.v)
-            seco = i > n * 0.8
+            p, ang, pts = np.array([x, y, zt + 0.1]) + 0.25 * np.array([math.cos(a), math.sin(a), 0]) * f, el, []
+            for j in range(NJ):
+                pts.append(p.copy())
+                p = p + comp / (NJ - 1) * np.array([math.cos(a) * math.cos(ang), math.sin(a) * math.cos(ang), math.sin(ang)])
+                ang -= math.radians(2.5 + 1.1 * j + (1.5 if seco else 0))
+            pts = np.array(pts)
+            b = len(self.v)           # nervura: tubo de três faces que afina
             for j, q in enumerate(pts):
-                w = 0.4 * math.sin(math.pi * min(0.96, 0.1 + j / 7.6))
-                cor = np.array((0.42, 0.36, 0.2) if seco else (0.27, 0.36, 0.17)) * (0.8 + 0.35 * j / 7)
-                for sg in (-1, 0, 1):
-                    self.v.append(tuple(q + lat * sg * w - np.array([0, 0, 0.35 * w * abs(sg)])))
-                    self.c.append(tuple(cor * (0.85 if sg else 1.1)))
-            for j in range(7):
-                o = b + 3 * j
-                self.f += [[o, o + 1, o + 4, o + 3], [o + 1, o + 2, o + 5, o + 4]]
+                r = 0.035 * (1 - 0.8 * j / (NJ - 1))
+                for d in (lat * r, -lat * r, np.array([0, 0, 1.6 * r])):
+                    self.v.append(tuple(q + d))
+                    self.c.append((0.36, 0.37, 0.20))
+            for j in range(NJ - 1):
+                for e in range(3):
+                    e1 = (e + 1) % 3
+                    self.f.append([b + 3 * j + e, b + 3 * j + e1, b + 3 * j + 3 + e1, b + 3 * j + 3 + e])
+            for h in range(NF):       # folíolos: lâminas finas, dobradas em V para a frente e para cima
+                u_ = 0.1 + 0.89 * h / (NF - 1)
+                s = u_ * (NJ - 1)
+                j = min(int(s), NJ - 2)
+                q, dr = pts[j] + (pts[j + 1] - pts[j]) * (s - j), pts[j + 1] - pts[j]
+                dr = dr / np.linalg.norm(dr)
+                cima = np.cross(dr, lat) * (1 if np.cross(dr, lat)[2] >= 0 else -1)
+                lg = 0.62 * math.sin(math.pi * min(0.97, 0.16 + 0.8 * u_)) ** 0.7
+                for sg in (-1, 1):
+                    d = dr * 0.62 + lat * sg * 0.72 + cima * (0.05 if seco else 0.3) + rng.normal(0, 0.06, 3)
+                    pt = q + d / np.linalg.norm(d) * lg - np.array([0, 0, 0.16 * lg if seco else 0.0])
+                    b = len(self.v)
+                    self.v += [tuple(q - dr * 0.035), tuple(q + dr * 0.035), tuple(pt)]
+                    cor = verde * rng.uniform(0.85, 1.12)
+                    self.c += [tuple(cor * 0.85), tuple(cor * 0.85), tuple(cor * 1.12)]
+                    self.f.append([b, b + 1, b + 2])
 
 
-PALMEIRA_PRACA = (35.6, 8.9)
+PALMEIRA_PRACA = (36.0, 8.7)
 FIGUEIRA = (-35.6, 50.2)
 
 
@@ -356,7 +390,7 @@ def vegetacao():
         casario(Malha())
     casas = shapely.union_all([g.buffer(1.0) for g in PEGADAS])
     n = {"arvores": 0, "palmeiras": 0}
-    A.palmeira(*PALMEIRA_PRACA, float(cota_t(*PALMEIRA_PRACA)), 7.6)
+    A.palmeira(*PALMEIRA_PRACA, float(cota_t(*PALMEIRA_PRACA)), 6.75, folha=4.9)
     n["palmeiras"] = 1
     saltar = [PALMEIRA_PRACA, (36.5, 8.0), (35.5, 13.5), (-33.5, 51.5), (-25.0, 104.0)]
     for x, y, topo, _, r in LID["arvores"]:

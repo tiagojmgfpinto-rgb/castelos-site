@@ -16,7 +16,7 @@ from .terreno import TUNEL, cota_t
 
 TALUDE = 1 / 8.0
 # troços onde o pano se interrompe: a porta da ponte (peça de ponte.py) e as bocas do túnel (o pé sobe acima da abóbada)
-PORTA_MEIA = 2.45
+PORTA_MEIA = 2.08       # o pano encosta às pilastras do frontispício (c33)
 
 
 def _seccoes(w):
@@ -56,9 +56,15 @@ class Linha:
         self.L = self.ac[-1]
         self.f = w["fora"]
         self.dentro = {}
+        # cota do cordão, medida nas fotografias onde não acompanha o chão de dentro: [(troço, distância, cota)]
+        cz = w.get("cordao_z")
+        self.cz = None if cz is None else (np.array([self.ac[i] + s for i, s, _ in cz]), np.array([z for _, _, z in cz]))
 
     def z(self, s, v):
         return float(np.interp(s, self.ac, v))
+
+    def cordao(self, s):
+        return self.z(s, self.chao) - 0.05 if self.cz is None else float(np.interp(s, *self.cz))
 
     def fora(self, s, d):
         """Ponto à distância s, afastado d para fora (nos vértices, na bissetriz)."""
@@ -125,7 +131,7 @@ def pano(m, mc, L):
         for s in ss:
             ch = L.z(s, L.chao)
             zs = ch + w["soleira"]
-            zc = ch - 0.05
+            zc = min(L.cordao(s), zs - 0.1)
             zp = pe_do_pano(L, s, w["alv"]) if forcado is None else forcado
             zp = min(zp, zc - 0.4)
             aneis.append([(*L.fora(s, (zc - zp) * TALUDE), zp), (*L.fora(s, 0.0), zc), (*L.fora(s, 0.0), zs), (*L.fora(s, -esp), zs),
@@ -139,7 +145,7 @@ def pano(m, mc, L):
         m.face(aneis[-1][::-1], "muralha")
         if w.get("cordao", True):
             ss = L.paragens(s0, s1)
-            cs = [[(*L.fora(s, o), L.z(s, L.chao) - 0.05 + h) for o, h in perfil_c + [(-0.1, 0.2), (-0.1, -0.2)]] for s in ss]
+            cs = [[(*L.fora(s, o), L.cordao(s) + h) for o, h in perfil_c + [(-0.1, 0.2), (-0.1, -0.2)]] for s in ss]
             for a, b in zip(cs[:-1], cs[1:]):
                 for i in range(8):
                     j = (i + 1) % 8
@@ -162,7 +168,7 @@ def merloes(m, L):
         ext, dnt = [], []
         for k, s in enumerate(ss):
             zb, zt = L.z(s, L.chao) + w["soleira"] - 0.1, L.z(s, L.topo)     # entra 10 cm no pano
-            ze, zi = (zt - 0.42, zt + 0.12) if incl else (zt - 0.06, zt + 0.03)
+            ze, zi = (zt - 0.15, zt + 0.1) if incl else (zt - w.get("queda", 0.06), zt + 0.03)
             si = s
             if k == 0 and a > 0.01:
                 si = s + bis
@@ -189,8 +195,8 @@ def merloes(m, L):
             m.coluna([anel0, anel1], "erva_merlao")
     if w.get("tapa"):   # as frestas entre merlões não chegam à face de fora: um murete contínuo fecha-as (c62)
         for (_, a), (b, _) in zip(ms[:-1], ms[1:]):
-            aneis = [[(*L.fora(s, o), z) for s, o, z in ((a - .02, 0.0, h0(a)), (b + .02, 0.0, h0(b)), (b + .02, -w["tapa"], h0(b)), (a - .02, -w["tapa"], h0(a)))]
-                     for h0 in (lambda s: L.z(s, L.chao), lambda s: L.z(s, L.topo) - 0.40)]
+            aneis = [[(*L.fora(s, o), z) for s, o, z in ((a, -.012, h0(a)), (b, -.012, h0(b)), (b, -w["tapa"], h0(b)), (a, -w["tapa"], h0(a)))]
+                     for h0 in (lambda s: L.z(s, L.chao), lambda s: L.z(s, L.topo) - 0.15)]
             m.coluna(aneis, "merlao")
     return len([1 for a, b in ms if b - a >= 0.3])
 
@@ -334,6 +340,8 @@ def quarteis(mp, md, w, L, s0, s1, vaos, zf):
     G = "cantaria_clara"
     vs = []
     for s, t in vaos:
+        if not s0 < s < s1:     # o vão é do outro troço (o muro do adarve abre-se na saída da porta)
+            continue
         z = float(np.median([cota_t(*F.p(s + a, 0, 1.6)[:2]) for a in (-0.6, 0.0, 0.6)]))
         larg = {"j": 1.15, "f": 0.4, "p": 1.15}[t]
         if t == "p":

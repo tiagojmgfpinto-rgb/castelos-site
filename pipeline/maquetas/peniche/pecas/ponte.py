@@ -11,14 +11,15 @@ import shapely
 from kit.arquitetura import Quadro, guarda
 
 from . import tracado as T
-from .base import MEDIDAS, NIVEL, Malha, area, densificar, unit
+from .base import MEDIDAS, NIVEL, Malha, area, densificar, desvio, unit
 from .terreno import PONTE, TUNEL, cota_t
 
 N_PORTA = unit(PONTE["b"] - PONTE["a"])        # normal do pano, para o campo
 SAIDA_S, SAIDA_MEIA = 3.15, 1.75               # onde a passagem sai no muro branco do adarve
 _A, _B = np.array(T.MUROS_DENTRO[0]["pts"][0][:2]), np.array(T.MUROS_DENTRO[0]["pts"][1][:2])
 SAIDA = _A + unit(_B - _A) * SAIDA_S
-VAO = 1.15                                     # meia largura do vão da porta
+VAO = 1.12                                     # meia largura do vão da porta
+PATAMAR = 4.4                                  # do pano ao primeiro pegão: o tabuleiro direito da antiga levadiça
 
 
 def corredor(folga=0.0):
@@ -39,20 +40,19 @@ def buracos():
 
 
 def ponte_arcos(m):
-    """Ponte de quatro arcos desiguais, rebocada a branco-creme, com guardas cheias e capa de pedra; junto à porta,
-    um tabuleiro direito de 2,2 m com guardas de ferro (o sítio da antiga levadiça)."""
+    """Ponte de quatro arcos desiguais, rebocada a amarelo, com guardas cheias e capa de pedra; junto à porta, um
+    tabuleiro direito de 4,4 m com guardas de ferro (o sítio da antiga levadiça). As posições dos arcos e dos nichos
+    saem do ajuste conjunto das três fotografias em que se veem (c30, c33 e c34), com erro mediano de 2 px."""
     A, B, zd, W = PONTE["a"], PONTE["b"], PONTE["deck"], PONTE["largura"]
     u = unit(B - A)
     L = float(np.linalg.norm(B - A))
     Q = Quadro(m, A, np.array([-u[1], u[0]]))      # s ao longo da ponte, d para um dos lados
     if (Q.t @ u) < 0:
         Q = Quadro(m, A, np.array([u[1], -u[0]]))
-    PAT = 2.3
-    vaos, pilares, fechos = [3.6, 4.8, 6.4, 5.0], [1.8, 2.4, 1.8], [9.6, 9.4, 8.9, 8.9]
-    arcos, s = [], PAT + 0.9
-    for k, v in enumerate(vaos):
-        arcos.append((s, s + v, fechos[k]))
-        s += v + (pilares[k] if k < 3 else 0)
+    PAT = PATAMAR
+    # (início, fim, fecho) de cada arco, a contar do pano da porta
+    arcos = [(4.9, 9.85, 9.65), (11.95, 16.5, 9.6), (18.45, 23.0, 9.5), (24.8, 28.2, 9.45)]
+    vaos = [round(b_ - a_, 2) for a_, b_, _ in arcos]
     z0 = -1.6
     sil = [(PAT, z0), (PAT, zd), (L, zd), (L, z0)]
     for a_, b_, fe in reversed(arcos):
@@ -61,9 +61,9 @@ def ponte_arcos(m):
         sil += [(b_, z0), (b_, zn)]
         sil += [((a_ + b_) / 2 + r_ * math.cos(math.pi * k / 16), zn + r_ * math.sin(math.pi * k / 16)) for k in range(1, 16)]
         sil += [(a_, zn), (a_, z0)]
-    # nichos: abertos no pegão, com 0,45 m de fundo (dois sobrepostos no do meio, um no do lado da porta)
+    # nichos: abertos nos dois primeiros pegões, com 0,45 m de fundo, dois sobrepostos em cada
     p12, p23 = (arcos[0][1] + arcos[1][0]) / 2, (arcos[1][1] + arcos[2][0]) / 2
-    nichos = [(p12, 0.6, 8.0, 9.2), (p12, 0.6, 5.9, 7.5), (p23, 0.84, 7.5, 9.05), (p23, 0.84, 3.6, 6.9)]
+    nichos = [(p12, 0.62, 8.5, 9.55), (p12, 0.62, 6.4, 8.1), (p23, 0.84, 8.5, 9.5), (p23, 0.84, 4.4, 8.15)]
     meio = W / 2 - 0.45
     Q.placa(sil, -meio, meio, "ponte")
     corpo = shapely.Polygon(sil)
@@ -117,59 +117,75 @@ def porta_ponte(m):
     crista = PONTE["a"] - N_PORTA * 0.95
     Q = Quadro(m, crista, N_PORTA)
     D, DF = 0.95, -2.6
-    zn, ent = z + 2.3, z + 4.0             # nascença do arco e topo das pilastras
-    f0, f1 = 1.15, 1.5                     # as fendas da levadiça
+    zn, ent = z + 2.2, 14.53               # nascença do arco e topo das pilastras
+    f0, f1, pil = 1.1, 1.45, 2.11          # as fendas da levadiça e o limite de fora das pilastras
     # corpo com o vão
-    corpo = [(-2.24, z - 1.2), (-VAO, z - 1.2), (-VAO, zn)]
+    corpo = [(-pil, z - 1.2), (-VAO, z - 1.2), (-VAO, zn)]
     corpo += [(-VAO * math.cos(math.pi * k / 16), zn + VAO * math.sin(math.pi * k / 16)) for k in range(1, 16)]
-    corpo += [(VAO, zn), (VAO, z - 1.2), (2.24, z - 1.2), (2.24, ent), (-2.24, ent)]
+    corpo += [(VAO, zn), (VAO, z - 1.2), (pil, z - 1.2), (pil, ent), (-pil, ent)]
     Q.placa(corpo, DF, D - 0.1, CC)
     Q.bloco(-VAO, VAO, z - 1.2, z - 0.02, DF, D - 0.1, CC)
-    Q.arco_sz(0.0, VAO, VAO + 0.5, zn, D - 0.1, D - 0.02, CC, k=11, aduelas=True)
+    Q.arco_sz(0.0, VAO, VAO + 0.42, zn, D - 0.1, D - 0.02, CC, k=11, aduelas=True)
     # pilastras de fora
     for sg in (-1, 1):
-        a, b = sorted((sg * f1, sg * 2.24))
-        for k, zz in enumerate(np.arange(z - 0.6, ent - 0.05, 0.56)):
-            Q.bloco(a + (0.0 if k % 2 else 0.03), b - (0.03 if k % 2 else 0.0), zz + 0.01, min(zz + 0.55, ent), D - 0.1, D + 0.12, CC)
-    # friso e frontão curvo, em três partes separadas pelas fendas
-    R, meia, alt = 2.95, 2.5, 1.38
-    zc = ent + 0.15 + alt - R
-    for s0, s1 in ((-2.55, -f1), (-f0, f0), (f1, 2.55)):
-        Q.bloco(s0, s1, ent, ent + 0.15, DF, D + 0.26, CC)
-        a, b = max(s0, -meia + 0.02), min(s1, meia - 0.02)
-        arco = _arco_segmento(R, zc, a, b)
-        arco = [(s, max(v, ent + 0.151)) for s, v in arco]
-        Q.placa([(a, ent + 0.15), (b, ent + 0.15)] + arco[::-1], DF, D + 0.02, CC)
-        dentro = [(s, max(v - 0.2, ent + 0.15)) for s, v in arco]
+        a, b = sorted((sg * f1, sg * pil))
+        for k, zz in enumerate(np.arange(z - 0.6, ent - 0.05, 0.55)):
+            Q.bloco(a + (0.0 if k % 2 else 0.03), b - (0.03 if k % 2 else 0.0), zz + 0.01, min(zz + 0.54, ent), D - 0.1, D + 0.12, CC)
+    # friso e frontão curvo, em três partes separadas pelas fendas; a do meio está um palmo mais abaixo
+    R, zc = 2.64, 13.32
+    for s0, s1, f in ((-2.42, -f1, ent), (-f0, f0, ent - 0.13), (f1, 2.42, ent)):
+        topo_f = 14.7 if f == ent else 14.67
+        Q.bloco(s0, s1, f, topo_f, DF, D + 0.26, CC)
+        a, b = max(s0, -2.25), min(s1, 2.25)
+        arco = [(s, max(v, topo_f + 0.001)) for s, v in _arco_segmento(R, zc, a, b)]
+        Q.placa([(a, topo_f), (b, topo_f)] + arco[::-1], DF, D + 0.02, CC)
+        dentro = [(s, max(v - 0.2, topo_f)) for s, v in arco]
         Q.placa(arco + dentro[::-1], D + 0.02, D + 0.24, CC)
-    Q.escudo(-0.02, ent + 0.3, 0.52, 0.62, D + 0.02, D + 0.14, CC)
-    Q.bloco(0.3, 0.92, ent + 0.35, ent + 0.98, D + 0.02, D + 0.05, CC)
+    # armas coroadas ao centro e a cartela gasta à direita
+    Q.escudo(0.0, 14.76, 0.52, 0.62, D + 0.02, D + 0.14, CC)
+    Q.bloco(-0.32, 0.32, 15.42, 15.52, D + 0.02, D + 0.18, CC)
+    for k in range(5):
+        c0 = -0.29 + 0.145 * k
+        Q.placa([(c0 - 0.06, 15.52), (c0 + 0.06, 15.52), (c0 + 0.075, 15.66), (c0, 15.6), (c0 - 0.075, 15.66)], D + 0.02, D + 0.16, CC)
     # painel entre o frontão e a guarita, com molduras; e os plintos com as bolas de pedra
-    zg = z + 6.4                            # base da guarita
-    Q.bloco(-f0, f0, ent + 0.6, zg, DF, D - 0.04, CC)
-    for zz, sal in ((z + 5.62, 0.06), (z + 5.86, 0.12), (z + 6.16, 0.2)):
-        Q.bloco(-f0, f0, zz, zz + 0.2, DF, D + sal, CC)
+    zg, zo = 16.99, 17.95                   # base do pano da janela; onde começam os chanfros da guarita, por cima das fendas
+    Q.bloco(-f0, f0, 15.4, zg, DF, D - 0.04, CC)
+    for zz, h, sal in ((16.11, 0.2, 0.06), (16.33, 0.2, 0.12), (16.55, 0.21, 0.2)):
+        Q.bloco(-f0, f0, zz, zz + h, DF, D + sal, CC)
     for sg in (-1, 1):
-        a, b = sorted((sg * f1, sg * 2.45))
-        Q.bloco(a, b, ent + 0.6, z + 6.3, DF, D - 0.1, CC)
-        for zz, sal in ((z + 5.5, 0.05), (z + 5.75, 0.14), (z + 6.02, 0.2)):
-            Q.bloco(a, b, zz, zz + 0.2, DF, D + sal, CC)
-        c = Q.p(sg * 1.8, 0, D - 0.2)
-        m.cilindro(c, 0.2, z + 6.3, z + 6.55, CC, k=10, r1=0.12)
-        m.esfera((c[0], c[1], z + 6.8), 0.27, CC, k=12)
+        a, b = sorted((sg * f1, sg * 2.35))
+        Q.bloco(a, b, 15.0, 17.0, DF, D - 0.1, CC)
+        for zz, h, sal in ((16.11, 0.16, 0.05), (16.28, 0.16, 0.12), (16.45, 0.17, 0.2)):
+            Q.bloco(a, b, zz, zz + h, DF, D + sal, CC)
+        c = Q.p(sg * 1.73, 0, D - 0.3)
+        m.cilindro(c, 0.24, 17.0, 17.08, CC, k=12)
+        m.cilindro(c, 0.2, 17.08, 17.4, CC, k=12, r1=0.12)
+        m.esfera((c[0], c[1], 17.61), 0.25, CC, k=14)
+        # a alvenaria do pano por trás do plinto e da bola
+        a, b = sorted((sg * f1, sg * 2.3))
+        Q.bloco(a, b, 16.9, 17.97, DF, -0.02, "merlao")
         # a fenda: fundo escuro recuado, do frontão à guarita, aberta em cima
         s0, s1 = sorted((sg * f0, sg * f1))
-        Q.bloco(s0, s1, ent + 0.0, z + 7.6, DF, 0.15, "sombra")
+        Q.bloco(s0, s1, ent - 0.13, zo + 0.05, DF, 0.15, "sombra")
     # guarita oitavada: caixa de cantos chanfrados, com a frente à face do frontispício
-    hw, hf = 2.2, 1.27
+    hw, hf = 2.22, 1.15
     d1, d0 = D - 0.02, D - 0.02 - 2 * hw
     cd = (d0 + d1) / 2
     plan = [(-hf, d1), (hf, d1), (hw, cd + hf), (hw, cd - hf), (hf, d0), (-hf, d0), (-hw, cd - hf), (-hw, cd + hf)]
 
     def anel(f, zz):
         return [Q.p(s * f, zz, cd + (d - cd) * f) for s, d in plan]
-    zt = z + 8.8                            # cornija (19,6 m)
-    m.coluna([anel(1.0, zg), anel(1.0, zt)], "guarita")
+
+    def saliente(o, zz):
+        """Anel da planta com as faces todas afastadas o (molduras de saliência constante)."""
+        P2 = np.array(plan, float)
+        F2 = desvio(P2, o, True)
+        if np.abs(F2).max() < np.abs(P2).max():
+            F2 = desvio(P2, -o, True)
+        return [Q.p(s, zz, d) for s, d in F2]
+    zt = 19.17                              # cornija
+    m.coluna([anel(1.0, zo), anel(1.0, zt)], "guarita")
+    Q.bloco(-f0, f0, zg, zo + 0.02, DF, D - 0.021, CC)       # pano da janela, entre as fendas
     c_ = Q.p(0, 0, cd)[:2]
     lados = list(zip(plan, plan[1:] + plan[:1]))
     for (sa, da), (sb, db) in lados:
@@ -182,26 +198,31 @@ def porta_ponte(m):
         lg = float(np.linalg.norm(pb - pa)) / 2
         for sg in (-1, 1):
             a, b = sorted((sg * (lg - 0.24), sg * (lg + 0.02)))
-            q.bloco(a, b, zg + 0.01, zt - 0.01, -0.05, 0.06, CC)
-        q.bloco(-lg, lg, zg, zg + 0.3, -0.05, 0.08, CC)
+            q.bloco(a, b, zo + 0.01, zt - 0.01, -0.05, 0.06, CC)
+        q.bloco(-lg, lg, zo, zo + 0.12, -0.05, 0.05, CC)
         q.bloco(-lg, lg, zt - 0.25, zt, -0.05, 0.07, CC)
         if n @ N_PORTA > 0.9:   # janela da frente, de duas folhas, com moldura saliente
-            j0, j1 = z + 7.2, z + 8.25
-            q.bloco(-0.86, 0.86, zg + 0.3, zt - 0.25, -0.05, 0.03, CC)
-            for a, b, za, zb in ((-0.74, -0.54, j0, j1), (0.54, 0.74, j0, j1), (-0.74, 0.74, j0 - 0.2, j0), (-0.74, 0.74, j1, j1 + 0.2)):
+            j0, j1 = 17.73, 18.73
+            q.bloco(-0.84, 0.84, zg + 0.2, zt - 0.25, -0.05, 0.03, CC)
+            for a, b, za, zb in ((-0.77, -0.54, j0, j1), (0.54, 0.77, j0, j1), (-0.77, 0.77, j0 - 0.12, j0), (-0.82, 0.82, j1, j1 + 0.24)):
                 q.bloco(a, b, za, zb, 0.0, 0.1, CC)
             q.bloco(-0.54, 0.54, j0, j1, 0.0, 0.036, "vidro")
-            for st in (-0.51, 0.0, 0.51):
-                q.bloco(st - 0.03, st + 0.03, j0, j1, 0.03, 0.06, "caixilho_vermelho")
-            for hz in (0.0, 0.26, 0.52, 0.78, 1.0):
+            for st in (-0.5, 0.0, 0.5):     # duas folhas de 2 por 4 vidros
+                q.bloco(st - 0.04, st + 0.04, j0, j1, 0.03, 0.06, "caixilho_vermelho")
+            for st in (-0.25, 0.25):
+                q.bloco(st - 0.013, st + 0.013, j0, j1, 0.03, 0.052, "caixilho_vermelho")
+            for hz in (0.0, 0.24, 0.48, 0.72, 0.95):
                 q.bloco(-0.54, 0.54, j0 + hz, j0 + hz + 0.04, 0.03, 0.055, "caixilho_vermelho")
-    m.coluna([anel(1.01, zt - 0.02), anel(1.07, zt + 0.1), anel(1.14, zt + 0.24), anel(1.14, zt + 0.36), anel(0.98, zt + 0.4)], CC)
-    dom = [anel(0.96 * math.cos(f), zt + 0.38 + 1.72 * math.sin(f)) for f in np.linspace(0, math.pi / 2 * 0.95, 9)]
+    m.coluna([saliente(0.02, zt - 0.02), saliente(0.1, zt + 0.1), saliente(0.25, zt + 0.24), saliente(0.25, zt + 0.36), saliente(0.03, zt + 0.42)], CC)
+    # cúpula: um palmo a prumo e depois a calota (o fecho a 22,1 m)
+    dom = [anel(0.96, zt + 0.38)] + [anel(0.96 * math.cos(f), zt + 0.66 + 2.18 * math.sin(f)) for f in np.linspace(0, math.pi / 2 * 0.95, 11)]
     m.coluna(dom, "guarita_cupula")
     zp = dom[-1][0][2]
-    m.cilindro(c_, 0.24, zp - 0.05, zp + 0.12, CC, k=10)
-    m.cilindro(c_, 0.2, zp + 0.12, zp + 0.8, CC, k=10, r1=0.09)
-    m.esfera((c_[0], c_[1], zp + 0.95), 0.16, CC, k=10)
+    m.cilindro(c_, 0.26, zp - 0.05, zp + 0.1, CC, k=12)
+    m.cilindro(c_, 0.2, zp + 0.1, zp + 0.2, CC, k=12)
+    m.cilindro(c_, 0.24, zp + 0.2, zp + 0.9, CC, k=12, r1=0.1)
+    m.cilindro(c_, 0.14, zp + 0.9, zp + 0.94, CC, k=12)
+    m.esfera((c_[0], c_[1], zp + 1.06), 0.14, CC, k=12)
     # passagem abobadada aberta até ao pátio, com as folhas de madeira encostadas
     comp = float((np.array(crista) + N_PORTA * D - SAIDA) @ N_PORTA)
     zs1 = float(cota_t(*(SAIDA - N_PORTA * 1.6))) + 0.03
@@ -228,7 +249,7 @@ def porta_ponte(m):
         g = float(cota_t(p[0], p[1]))
         m.cilindro(p, 0.055, g - 0.2, 23.4, "aluminio", k=6, r1=0.035)
     MEDIDAS["porta"] = {"soleira": round(z, 2), "vao": 2 * VAO, "fecho": round(zn + VAO - z, 2), "largura": 4.48, "topo_muralha": 18.4,
-                        "guarita_topo": round(zp + 1.11, 2), "passagem": round(comp, 1), "saida": [round(float(v), 1) for v in SAIDA]}
+                        "guarita_topo": round(zp + 1.2, 2), "passagem": round(comp, 1), "saida": [round(float(v), 1) for v in SAIDA]}
 
 
 def tampa_do_corredor(m):
@@ -240,6 +261,9 @@ def tampa_do_corredor(m):
     esq = [a + (d - a) * k / n for k in range(n + 1)]
     dta = [b + (c2 - b) * k / n for k in range(n + 1)]
     zc = [max(float(cota_t(*((p + q) / 2))), 0) for p, q in zip(esq, dta)]
+    for k in range(1, n + 1):       # à saída o terreno cai para o pátio: a tampa segue de nível até às costas do muro
+        if zc[k] < zc[k - 1] - 1.2:
+            zc[k] = zc[k - 1]
     crista = PONTE["a"] - N_PORTA * 0.95
     for k in range(n):
         meio = (esq[k] + dta[k] + esq[k + 1] + dta[k + 1]) / 4
