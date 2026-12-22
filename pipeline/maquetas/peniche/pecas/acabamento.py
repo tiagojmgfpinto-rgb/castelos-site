@@ -95,8 +95,8 @@ def img_pedra():
                               mosaico=1.33, semente=15)
     L = _lin(t)
     cz, oc = _ruido(n, 9, 31, 5), _ruido(n, 13, 47, 5)
-    a = np.clip((cz - np.quantile(cz, 0.80)) / 0.08, 0, 1)[..., None] * 0.45
-    b = np.clip((oc - np.quantile(oc, 0.86)) / 0.06, 0, 1)[..., None] * 0.35
+    a = np.clip((cz - np.quantile(cz, 0.70)) / 0.20, 0, 1)[..., None] * 0.42
+    b = np.clip((oc - np.quantile(oc, 0.80)) / 0.14, 0, 1)[..., None] * 0.35
     L = L * (1 - a * np.array([0.75, 0.78, 0.8]))
     L = L * (1 - b) + L * np.array([1.05, 0.84, 0.52]) * b
     e = _escorridos(n, 91, 40, (0.05, 0.3), (0.003, 0.012))[..., None]
@@ -184,8 +184,10 @@ def img_rocha():
     onda = (_ruido(n, 14, 56, 4) - 0.5) * 45
     d, _ = cKDTree(pts * [1.25, 0.8]).query(np.column_stack([((xx + onda) * 1.25).ravel(), ((yy - onda) * 0.8).ravel()]), k=2, workers=3)
     j = (d[:, 1] - d[:, 0]).reshape(n, n)
-    f = np.clip(1 - j / 3.2, 0, 1) * np.clip(_ruido(n, 10, 57, 3) * 3 - 1.0, 0, 1)
-    L = L * (1 - 0.72 * f[..., None])
+    f = np.clip(1 - j / 4.0, 0, 1) * np.clip(_ruido(n, 10, 57, 3) * 3 - 0.8, 0, 1)
+    L = L * (1 - 0.85 * f[..., None])
+    # manchas largas: pedra lavada clara e pedra escurecida
+    L = L * (0.72 + 0.56 * _ruido(n, 7, 59, 5))[..., None]
     lq = _ruido(n, 40, 58, 4)
     b = np.clip((lq - np.quantile(lq, 0.88)) / 0.04, 0, 1)[..., None] * 0.30
     L = L * (1 - b * 0.7)
@@ -246,7 +248,7 @@ IMAGENS = {
     "deque": (_simples("wood_planks", 3.0, 512, (0.78, 0.77, 0.75), contraste=0.7, saturacao=0.3), 3.0, 1.5, 256),
     "ferrugem": (_simples("rusty_metal_02", 2.0, 512, (0.76, 0.60, 0.48), contraste=0.7, saturacao=0.3), 2.0, 1.0, 256),
     "cubos": (_simples("square_cobblestone", 4.0, 1024, (0.80, 0.78, 0.74), contraste=0.7, saturacao=0.3, mosaico=2.0), 4.0, 2.5, 512),
-    "asfalto": (img_asfalto, 6.0, 1.0, 256), "saibro": (_simples("sandy_gravel", 6.0, 1024, (0.80, 0.77, 0.70), contraste=0.5, saturacao=0.4,
+    "asfalto": (img_asfalto, 6.0, 1.0, 256), "saibro": (_simples("sandy_gravel", 6.0, 1024, (0.80, 0.77, 0.70), contraste=1.1, saturacao=0.5,
                                                                                               mosaico=2.0), 6.0, 2.0, 512),
     "telha": (_simples("clay_roof_tiles", 4.0, 512, (0.74, 0.66, 0.55), contraste=1.0, saturacao=0.6), 4.0, 3.0, 256),
 }
@@ -279,7 +281,7 @@ ACABADOS = {
     # cantaria e pedra lisa (M04)
     "cordao": ("pedra", "#b3a387", 0.9, "manchas"), "cunhal": ("pedra", "#c9bca0", 0.9, "manchas"), "cantaria_clara": ("pedra", "#d8ccb0", 0.88, "manchas"),
     "guarita_pedra": ("pedra", "#cfc3a8", 0.9, "manchas"), "guarita": ("pedra", "#bdb096", 0.9, "manchas"), "guarita_cupula": ("pedra", "#aa9e86", 0.92, "liquen"),
-    "capa_ponte": ("pedra", "#b9ad95", 0.9, "manchas"), "ocre_pedra": ("pedra", "#b09c74", 0.95, "manchas"), "degraus": ("pedra", "#cfc8ba", 0.9, "manchas"),
+    "capa_ponte": ("pedra", "#b9ad95", 0.9, "manchas"), "ocre_pedra": ("pedra", "#a89a7c", 0.95, "manchas"), "degraus": ("pedra", "#cfc8ba", 0.9, "manchas"),
     "lancil": ("pedra", "#e6e2d8", 0.9, "leve"), "passagem": ("pedra", "#c4bcab", 0.95, "manchas"),
     # topos com erva seca
     "capa_merlao": ("erva", "#a39878", 0.97, "manchas"), "erva_merlao": ("erva", "#8b8058", 0.98, "manchas"), "erva_canteiro": ("erva", "#8d8a5e", 0.98, "manchas"),
@@ -292,14 +294,14 @@ ACABADOS = {
     # betão e coberturas (M06, M09)
     "betao": ("betao", "#abaaa6", 0.9, None), "betao_junta": ("betao", "#7d7b76", 0.92, None), "terraco": ("betao", "#8f9197", 0.92, "manchas"),
     # calçada e lajes (M10)
-    "tabuleiro": ("calcada", "#e2d9cc", 0.95, "manchas"), "lajes_adarve": ("calcada", "#b9b2a4", 0.95, "manchas"), "lajes_fortim": ("calcada", "#c8bda8", 0.95, "manchas"),
+    "tabuleiro": ("calcada", "#e2d9cc", 0.95, "manchas"), "passadeira": ("betao", "#e0d8cb", 0.92, "leve"), "lajes_adarve": ("calcada", "#b9b2a4", 0.95, "manchas"), "lajes_fortim": ("calcada", "#c8bda8", 0.95, "manchas"),
     # madeira, ferro e telha
     "madeira": ("madeira", "#3e2e23", 0.75, None), "porta_cinza": ("madeira", "#b4babd", 0.7, None), "portao_azul": ("madeira", "#98afc0", 0.65, None),
-    "passadico": ("deque", "#8f8a83", 0.9, "manchas"), "ferrugem": ("ferrugem", "#6e4c36", 0.85, None), "corten": ("ferrugem", "#8a4f2e", 0.85, None),
+    "passadico": ("deque", "#8f8a83", 0.9, "manchas"), "ferrugem": ("ferrugem", "#5d493d", 0.85, None), "corten": ("ferrugem", "#8a4f2e", 0.85, None),
     "telha": ("telha", "#8a7152", 0.9, None),
     # chão por classes (as outras, naturais, vêm da ortofoto limpa: natural.py)
     "chao_lajeado": ("calcada", "#d8cfc1", 0.95, "manchas"), "chao_calcada": ("cubos", "#c3bcae", 0.95, "manchas"), "chao_asfalto": ("asfalto", "#8a8884", 0.95, "manchas"),
-    "chao_saibro": ("saibro", "#c9bfab", 0.96, "manchas"), "chao_rocha": ("rocha", "#9b8c74", 0.95, "manchas"),
+    "chao_saibro": ("saibro", "#beb4a2", 0.96, "manchas"), "chao_rocha": ("rocha", "#b7aa93", 0.95, "manchas"),
     "chao_encosta": ("rocha", "#a99b84", 0.95, "manchas"),
     # rocha (M07): a cor por vértice vem de arriba.cor_rocha
     "arriba": ("rocha", "#b3a48c", 0.95, "rocha"), "rochedo": ("rocha", "#b3a48c", 0.95, "rocha"), "casca": ("escamas", "#5b4a3a", 0.95, None),
@@ -327,8 +329,8 @@ def _tom(regra, P, N):
         sombra = np.clip((N[:, 0] * 0.55 + N[:, 1] * 0.83), 0, 1)
         o = (o * (1 - 0.75 * sombra))[:, None]
         t = t * (1 - 0.5 * o) + t * np.array([1.16, 0.95, 0.62]) * 0.5 * o
-        cz = (0.30 + 0.45 * (1 - larga))[:, None] * sombra[:, None]
-        t = t * (1 - cz) + t.mean(1, keepdims=True) * np.array([0.93, 0.94, 0.98]) * cz
+        cz = np.clip(0.55 + 0.45 * (1 - larga), 0, 1)[:, None] * sombra[:, None]
+        t = t * (1 - cz) + t.mean(1, keepdims=True) * np.array([0.80, 0.88, 1.02]) * cz
         pe = np.clip(1 - (P[:, 2] - cota_t(P[:, 0], P[:, 1]) - 0.2) / (1.6 + 1.6 * media), 0, 1) * (np.abs(N[:, 2]) < 0.6)
         return t * (1 - 0.40 * pe[:, None] * np.array([1.0, 0.92, 1.05]))
     raise KeyError(regra)

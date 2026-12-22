@@ -227,7 +227,7 @@ def memorial(md):
     for i in range(5):
         for j in range(5):
             a, b = -1.0 + 0.5 * i + g.uniform(-0.1, 0.1), -1.0 + 0.5 * j + g.uniform(-0.1, 0.1)
-            z = zb + g.uniform(7.3, 8.8)      # c. 10 % acima da medida da fase da forma (ponto de controlo, V09)
+            z = zb + g.uniform(7.4, 8.35)      # c. 10 % acima da medida da fase da forma (ponto de controlo, V09)
             a1, b1 = a + g.uniform(-0.2, 0.2), b + g.uniform(-0.2, 0.2)
             barra(md, q(a, b, zb - 0.05), q(a1, b1, z), 0.018, "ferrugem")
             ang = g.uniform(-0.5, 0.5) + (math.pi if g.random() < 0.3 else 0)

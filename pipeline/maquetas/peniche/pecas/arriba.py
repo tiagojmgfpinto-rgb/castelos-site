@@ -51,21 +51,22 @@ def mosaico(P, celula, semente):
     return (C * cel) @ np.linalg.inv(M).T, val, d2 - d1
 
 
-def escavar(Z, ingreme, longe, penedos=()):
+def escavar(Z, ingreme, longe, chao_fica, penedos=()):
     """Malha da arriba. Z é o relevo (grelha do LiDAR), `ingreme` a máscara das encostas de rocha da costa e `longe` a
-    distância (m) às muralhas, pontes e bocas do túnel. Devolve (vértices, faces, distância metida para dentro)."""
+    distância (m) às muralhas, pontes e bocas do túnel; `chao_fica` marca o chão que continua para lá da rocha. Devolve (vértices, faces, distância metida para dentro)."""
     zona = ndi.binary_dilation(ingreme, iterations=8) & (longe > 0)          # 4 m para cada lado
     for x, y, r_, _ in penedos:
         zona |= np.hypot(XG - x, YG - y) < r_ + 3
     zona &= shapely.contains_xy(CONTORNO.buffer(-0.05), XG, YG)
     borda = ndi.distance_transform_edt(zona) * LPASSO
+    ao_chao = ndi.distance_transform_edt(~chao_fica) * LPASSO
     r, c = np.nonzero(zona)
     xs = np.arange(LXS[c.min()] - 1, LXS[c.max()] + 1, H)
     ys = np.arange(LYS[r.min()] - 1, LYS[r.max()] + 1, H)
     zs = np.arange(ZB, ZT_, H)
     X, Y = np.meshgrid(xs, ys)
     alt = amostra(Z, X, Y).astype(np.float32)
-    bo, lo = amostra(borda, X, Y), amostra(longe, X, Y)
+    bo, lo, ac = amostra(borda, X, Y), amostra(longe, X, Y), amostra(ao_chao, X, Y)
     perto = bo > 0
     # distância com sinal (positiva dentro da rocha), em faixas para a memória não crescer
     ocup = zs[None, None, :] < alt[..., None]
@@ -106,10 +107,10 @@ def escavar(Z, ingreme, longe, penedos=()):
             n[nivel, :2] = 0.16 * (v[nivel, 1:] - 0.5)
             n /= np.linalg.norm(n, axis=1, keepdims=True)
             return ler(liso, C) + np.einsum("ij,ij->i", n, p - C) + sai * (v[:, 0] - 0.42), junta, v
-        f1, j1, _ = planos((4.4, 3.4, 2.4), 1.0, 1.5)
-        f2, j2, v2 = planos((1.9, 1.6, 1.0), 7.0, 0.55)
+        f1, j1, _ = planos((4.4, 3.4, 2.4), 1.0, 2.0)
+        f2, j2, v2 = planos((1.9, 1.6, 1.0), 7.0, 0.8)
         b = 0.62 * f1 + 0.38 * f2
-        b -= 0.42 * np.clip(1 - j1 / 0.13, 0, 1) + 0.15 * np.clip(1 - j2 / 0.16, 0, 1)
+        b -= 0.6 * np.clip(1 - j1 / 0.15, 0, 1) + 0.25 * np.clip(1 - j2 / 0.18, 0, 1)
         # fendas a prumo, de alto a baixo, de 6 em 6 a 10 em 10 m
         _, vf, jf = mosaico(np.column_stack([p[:, 0] + 0.5 * np.sin(p[:, 2] * 0.9), p[:, 1], np.zeros(len(p))]), (8.0, 8.0, 50.0), 3.0)
         b -= 1.3 * np.clip(1 - jf / 0.055, 0, 1)
@@ -117,9 +118,9 @@ def escavar(Z, ingreme, longe, penedos=()):
         m = fbm(p[:, 0] / 7.5, p[:, 1] / 7.5, 1.0, 31)
         teto = NIVEL + 1.0 + 24.0 * np.clip(m - 0.50, 0, 0.17)
         b -= 3.0 * np.clip((m - 0.50) / 0.05, 0, 1) * np.clip((teto - p[:, 2]) / 0.8, 0, 1)
-        w = np.minimum(np.clip((lo[col] - 0.9) / 1.5, 0, 1), np.clip((bo[col] - 2.1) / 1.3, 0, 1))
+        w = np.minimum(np.clip((lo[col] - 0.7) / 1.2, 0, 1), np.clip((ac[col] - 0.3) / 1.4, 0, 1))
         e = ler(fino, p) * 0.12 + 0.88 * b
-        f[s] = ler(fino, p) * (1 - w) + e * w - 0.4 * np.clip(1 - (bo[col] - 0.2) / 1.2, 0, 1) - 0.03 * (1 - w)
+        f[s] = ler(fino, p) * (1 - w) + e * w - 0.4 * np.clip(1 - (bo[col] - 0.2) / 1.2, 0, 1) * (lo[col] > 1.5) - 0.03 * (1 - w)
     vol = np.where(sdf > 0, 3.0, -3.0).astype(np.float32)
     vol[J, I, K] = f
     vol = ndi.gaussian_filter(vol, 0.5)       # as juntas entre blocos são saltos no campo: sem isto os cubos fazem degraus
@@ -150,10 +151,10 @@ def cor_rocha(P, N, fundo=None):
     escuro nas fendas, nas lapas e por baixo das saliências."""
     z = P[:, 2] - NIVEL
     r1, r2 = fbm(P[:, 0] / 5, P[:, 1] / 5 + P[:, 2] / 4, 1.0, 21), fbm(P[:, 0] / 1.7, P[:, 1] / 1.7 + P[:, 2], 1.0, 22)
-    lim = 2.4 + 2.6 * (r1 - 0.5)
-    t = np.clip((z - lim) / 2.2, 0, 1)[:, None]
+    lim = 2.9 + 5.0 * (r1 - 0.5)
+    t = np.clip((z - lim) / 2.4, 0, 1)[:, None]
     claro = np.array([1.0, 0.94, 0.84]) * (0.80 + 0.30 * r1 + 0.16 * r2)[:, None]
-    molhado = np.array([0.40, 0.36, 0.30]) * (0.8 + 0.4 * r2)[:, None]
+    molhado = np.array([0.36, 0.33, 0.29]) * (0.8 + 0.4 * r2)[:, None]
     c = molhado * (1 - t) + claro * t
     alga = np.clip(1 - np.abs(z - 0.45) / 0.5, 0, 1)[:, None] * np.clip((r2 - 0.4) * 4, 0, 1)[:, None]
     c = c * (1 - 0.6 * alga) + np.array([0.50, 0.43, 0.20]) * 0.6 * alga              # algas e cracas à linha de água
@@ -161,7 +162,7 @@ def cor_rocha(P, N, fundo=None):
     c = c * (1 - ferro) + c * np.array([1.0, 0.76, 0.50]) * ferro                     # escorridos de ferro
     c *= (1 - 0.45 * np.clip(-N[:, 2], 0, 1))[:, None]
     if fundo is not None:
-        c *= (1 - 0.72 * np.clip((fundo - 0.35) / 1.3, 0, 1))[:, None]
+        c *= (1.08 - 0.86 * np.clip((fundo - 0.05) / 1.0, 0, 1))[:, None]
     return np.clip(c, 0, 1)
 
 

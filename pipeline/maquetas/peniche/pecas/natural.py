@@ -100,8 +100,8 @@ def solo_limpo(classes, n=4096):
     ocre = np.clip(((larga[..., 0] / np.maximum(larga[..., 2], 1e-4)) - 1.25) / 0.9, 0, 1)      # terra ocre onde a foto é quente
     claro = np.clip((lu - np.quantile(lum[bom], 0.15)) / (np.quantile(lum[bom], 0.9) - np.quantile(lum[bom], 0.15)), 0, 1)
     pal = lambda s: np.array(ac.hexa(s)) ** 2.2  # noqa: E731
-    base = pal("#6f6648") * (1 - claro[..., None]) + pal("#a89674") * claro[..., None]           # oliva seca a palha
-    base = base * (1 - 0.75 * ocre[..., None]) + pal("#a5835a") * (0.75 + 0.5 * claro[..., None]) * 0.75 * ocre[..., None]
+    base = pal("#5b5338") * (1 - claro[..., None]) + pal("#98834f") * claro[..., None]           # oliva seca a palha
+    base = base * (1 - 0.75 * ocre[..., None]) + pal("#93714b") * (0.75 + 0.5 * claro[..., None]) * 0.75 * ocre[..., None]
     cls = _por_classe(classes, n)
     mancha = fotos_ruido(n, 48, 3)
     for k, cor_k, forca in (("relva", "#7b7f4f", 0.65), ("mato", "#5f6440", 0.75), ("terra", "#a48a63", 0.6)):
@@ -156,6 +156,7 @@ def vestir_solo(obs, classes, n=4096):
         nr = nr.reshape(-1, 3)
         ing = nr[:, 2] < math.cos(math.radians(58))
         me.polygons.foreach_set("material_index", ing.astype(np.int32))
+        me.polygons.foreach_set("use_smooth", ~ing)
         uv = np.stack([(V[lv, 0] - X0) / L, (V[lv, 1] - Y0) / L], 1)
         me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
         me.uv_layers.new(name="Pormenor").data.foreach_set("uv", (V[lv, :2] / 3.0).astype(np.float32).ravel())
@@ -229,7 +230,7 @@ def tufos():
     g = np.random.default_rng(77)
     V, F, C, pedras = [], [], [], []
     n = {"tufos": 0, "arbustos": 0, "pedras": 0}
-    for zona, dens in ((ZONA_SE, 1.6), (poente, 0.42)):
+    for zona, dens in ((ZONA_SE, 6.0), (poente, 0.36)):
         z_ = zona.intersection(nat).intersection(CONTORNO.buffer(-2)).difference(fora)
         x0, y0, x1, y1 = z_.bounds
         k = int((x1 - x0) * (y1 - y0) * dens)
@@ -243,7 +244,7 @@ def tufos():
                 continue
             q = g.random()
             if q < 0.72:
-                v, f, c = _tufo(x, y, z, g.uniform(0.22, 0.5), g.uniform(0.16, 0.38), g, np.array(ac.hexa(g.choice(["#9f8c58", "#8f7f4e", "#7d7a48"]))))
+                v, f, c = _tufo(x, y, z, g.uniform(0.22, 0.5), g.uniform(0.16, 0.38), g, np.array(ac.hexa(g.choice(["#a8915a", "#96824c", "#72703f"]))))
                 n["tufos"] += 1
             elif q < 0.86:          # arbusto seco rasteiro: muitos ramos curtos
                 v, f, c = [], [], []

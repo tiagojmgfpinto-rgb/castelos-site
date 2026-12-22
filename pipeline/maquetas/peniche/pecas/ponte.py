@@ -87,7 +87,7 @@ def ponte_arcos(m):
         guarda(m, [g0, g1], "ferro", alt=1.0, passo=0.8, r=0.03, travessas=(0.3, 0.6))
     Q.bloco(-0.35, PAT, zd - 0.3, zd, -W / 2 + 0.12, W / 2 - 0.12, "betao")
     Q.bloco(-0.35, L, zd, zd + 0.05, -W / 2 + 0.36, W / 2 - 0.36, "tabuleiro")
-    Q.bloco(-0.35, L, zd + 0.05, zd + 0.06, -0.62, 0.62, "cantaria_clara")   # passadeira de lajes ao eixo
+    Q.bloco(-0.35, L, zd + 0.05, zd + 0.06, -0.62, 0.62, "passadeira")   # passadeira de lajes ao eixo
     MEDIDAS["ponte"] = {"comprimento": L, "tabuleiro": zd + 0.05, "arcos": len(vaos), "vaos": vaos, "nichos_por_lado": len(nichos)}
 
 

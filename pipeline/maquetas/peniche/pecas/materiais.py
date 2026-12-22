@@ -31,6 +31,7 @@ CORES = {
     "betao_junta": ("#7d7b76", 0.92),
     "erva_canteiro": ("#8d8062", 0.95),    # erva seca dos canteiros junto do Fortim
     "muro_pedra": ("#a3937a", 0.95),       # panos de pedra à vista dos quartéis
+    "passadeira": ("#e0d8cb", 0.92),       # faixa clara ao eixo do tabuleiro da ponte (c33)
     "lancil": ("#d8d5cc", 0.9),            # lancil claro dos canteiros
     "degraus": ("#bdb6a8", 0.9),           # escadaria da capela
     "beiral": ("#b7b8b2", 0.85),           # beirais finos de betão

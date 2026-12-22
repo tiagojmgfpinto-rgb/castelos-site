@@ -383,8 +383,8 @@ def construir_chao(buracos=()):
             rocha_v.append(V)
             rocha_f.append(Fc[ing])
             pecas[nome] = (V, Fc[~ing])
-    V, Fa, fundo = arriba.escavar(Z, ingreme, longe, [p for p in PENEDOS if p[2] > 2.5])
-    ob = arriba.objeto("Terreno_arriba", V, Fa, "arriba", "terreno", "Terreno", fundo, alvo=95000)
+    V, Fa, fundo = arriba.escavar(Z, ingreme, longe, ~shapely.contains_xy(corte, XG, YG) & (Z > NIVEL + 0.3) & (longe > 0), [p for p in PENEDOS if p[2] > 2.5])
+    ob = arriba.objeto("Terreno_arriba", V, Fa, "arriba", "terreno", "Terreno", fundo, alvo=130000)
     MEDIDAS["arriba_triangulos"] = len(ob.data.polygons)
     # saia de rocha por baixo da linha onde o chão acaba: tapa as frestas junto às fendas
     vs, fs = [], []
