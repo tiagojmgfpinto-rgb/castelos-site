@@ -1,4 +1,4 @@
-# Maqueta do Castelo e da Muralha de Silves (estado atual, 0.1 provisória)
+# Maqueta do Castelo e da Muralha de Silves (estado atual, 0.3)
 
 Pedido do Tiago a 18 nov. 2026, pelo prompt-modelo v4 ("vamos fazer a maqueta do Castelo e Muralha de Silves… ao mais
 ínfimo detalhe"). Âmbito: a alcáçova ao máximo detalhe, os troços da cerca da vila que sobrevivem com a Porta da
@@ -26,6 +26,24 @@ faz-se sempre sem essa opção.
   canteiros). `chao_tracar.py` faz o mesmo para o chão de fora e grava `dados/chao.json`.
 - O que ficou da 0.2.2: planta, cotas e alturas dos panos e das torres, escavações e passadiços.
 - Onde esta secção e as de baixo não concordarem (merlões, porta, casa da guarda), vale esta e o código.
+
+## Acabamento da 0.3 (22 dez. 2026)
+
+- **Pedra, um material por elemento** (`texturas.py`, tudo a partir da foto castle_wall_varriation, exceto os silhares):
+  - `muro`: panos, em fiadas irregulares.
+  - `cantaria_torre`: centro das torres. A imagem cobre 8 × 16 m e conta da soleira das ameias para baixo e do eixo da face
+    para os lados (`uvc` em `torre_ret`). A argamassa avança dos bordos de cada pedra para dentro, mais no terço de cima e ao
+    centro, menos no pé e junto aos cunhais (023, fa136, fa140).
+  - `cunhal`: 16 fiadas de 0,30 m com silhares de 0,40–0,70 m. Os dentes da malha (`pedra.py`) entram um a três silhares na
+    face, à sorte por torre e face, e acabam sempre numa junta da imagem (`JUNTAS`).
+  - `cerca`, `cunhal_porta`, `muro_topo`, `reboco`, `taipa`, `cantaria_lisa`: Porta da Cidade, topos, taipa e aduelas.
+- **Escorrências** por cor de vértice, só nas faces nascentes da menagem, do Centro e do Segredo.
+- **Solo natural** (`solo_oliva.py`): um só material e uma só UV em todo o chão de erva. O ruído é calculado sobre o relevo (nas
+  encostas, nos planos verticais) e o pormenor da ortofoto apaga-se acima de c. 45°, por isso nada estica nem há costuras. Os tons
+  largos têm amplitude pequena: as manchas eram restos das sombras da ortofoto. O grão de perto é o do visor (`detalheChao`).
+- **Terreiro norte** (`TXT.terreiro`): terra batida com lajes gastas e soltas (c092); as manchas largas vêm da cor por vértice.
+- **Draco** com uma só grelha de posições para a cena (16 bits): com uma grelha por peça os bordos comuns do chão abriam fendas.
+- Texturas em WebP com qualidade 72; GLB de c. 7,8 MB.
 
 ## Referencial
 
@@ -115,6 +133,6 @@ faz-se sempre sem essa opção.
 
 ## Por fazer / por confirmar
 
-- Cisterna dos Cães, Porta da Traição (norte), outras escadas
-  dos adarves, casa de chá e o jardim de traçado islâmico.
-- Confirmar no SIPA as datas e o traçado da porta em cotovelo; contar os merlões face a face.
+- Cisterna dos Cães e Porta da Traição (norte): sem fotografias, não se desenharam.
+- Vegetação a escorrer na menagem (c072) e nos panos (fa140).
+- Confirmar no SIPA as datas e o traçado da porta em cotovelo; contar os merlões dos panos oeste e norte face a face.

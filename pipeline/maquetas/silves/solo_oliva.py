@@ -13,8 +13,8 @@ from kit.materiais import MATS, material
 from kit.texturas import fbm, imagem
 
 AQUI = Path(__file__).resolve().parent
-OLIVA = np.array([0.365, 0.375, 0.175])
-PALHA = np.array([0.60, 0.51, 0.29])
+OLIVA = np.array([0.345, 0.355, 0.163])
+PALHA = np.array([0.575, 0.485, 0.27])
 
 
 def textura(centro, raio, relevo, px=2048):

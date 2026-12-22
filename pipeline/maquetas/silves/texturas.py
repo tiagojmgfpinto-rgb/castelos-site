@@ -69,7 +69,7 @@ def torre(n, metros, pedra, junta, reboco_cor, foto_m=1.6, desvio=0.16, contrast
     larga, fina = larga * rampa, fina * rampa
     rng = np.random.default_rng(semente + 11)
     resiste = suave(rng.uniform(-0.016, 0.016, nl + 1)[lab])          # umas pedras ficam mais à vista do que outras
-    D = 0.042 * W[:, None] * C[None, :] * (1 + 1.3 * larga) + 0.055 * fina * (0.35 + W[:, None]) - resiste
+    D = 0.036 * W[:, None] * C[None, :] * (1 + 1.3 * larga) + 0.055 * fina * (0.35 + W[:, None]) - resiste
     a = 1 - _passo(d, D - 0.010, D + 0.014)
     gr = ru(7, int(metros * 14), 3)
     rc = _lin(reboco_cor) * (0.82 + 0.36 * gr)[..., None] * np.clip(0.55 + 0.45 * grao, 0.7, 1.15)[..., None]

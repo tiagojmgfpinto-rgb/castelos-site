@@ -319,7 +319,7 @@ for g in ["Terreno", "Torre", "Muralhas", "Interior", "Muralha_vila", "Envolvent
 
 # cores de albedo (sRGB) acertadas na vitrina contra as fotografias
 COR = {"muro": (0.63, 0.385, 0.235), "muro_junta": (0.70, 0.56, 0.41), "torre": (0.62, 0.375, 0.25), "torre_junta": (0.76, 0.63, 0.47),
-       "torre_reboco": (0.80, 0.665, 0.52), "cunhal": (0.545, 0.335, 0.225), "cunhal_porta": (0.60, 0.35, 0.23), "cunhal_junta": (0.55, 0.385, 0.28), "cerca": (0.60, 0.375, 0.245),
+       "torre_reboco": (0.745, 0.60, 0.445), "cunhal": (0.515, 0.312, 0.207), "cunhal_porta": (0.60, 0.35, 0.23), "cunhal_junta": (0.55, 0.385, 0.28), "cerca": (0.60, 0.375, 0.245),
        "cerca_junta": (0.88, 0.73, 0.54), "cerca_reboco": (0.82, 0.64, 0.45), "topo": (0.60, 0.40, 0.28), "topo_junta": (0.64, 0.51, 0.39),
        "taipa": (0.84, 0.63, 0.40), "taipa_falha": (0.62, 0.42, 0.27), "taipa_vila": (0.74, 0.57, 0.40), "aduelas": (0.56, 0.34, 0.23)}
 
