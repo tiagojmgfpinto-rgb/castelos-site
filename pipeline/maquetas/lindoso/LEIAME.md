@@ -69,3 +69,7 @@ O visor procura o grupo `Muralhas_grupo` para enquadrar e o objeto `Terreno` par
 ## Realismo (12 nov. 2026)
 
 - Pedra fotográfica (`kit/fotos.py`, fotos CC0 da Poly Haven) com o cinzento claro do granito de Lindoso: torre e cerca medieval em silhares (`stone_brick_wall_001`, fiadas de c. 0,37 m, contraste forte entre pedras), muralha abaluartada em alvenaria miúda (`old_stone_wall`). Espigueiros e telha mantêm as texturas próprias. Créditos em `dados/medidas.json` (`texturas_foto`). As casas da envolvente já eram cinzentas.
+
+## Pedra (0.12 piloto, volta 7, 22 dez. 2026)
+
+A pedra passou toda para `pedra.py` (substitui o que se diz acima sobre as texturas da pedra; as formas não mudaram): silharia da torre e da cerca com as fiadas medidas nas fotos (0,28–0,40 m e 0,30–0,46 m), alvenaria dos baluartes feita de pedras recortadas uma a uma de duas fotos da Poly Haven, lajes nos topos, penedos com diaclases e líquen, granito de grão grosso nos espigueiros. No passo Draco as UV levam 16 bits: com os 12 de origem as fiadas partiam-se à volta dos vãos da torre.
