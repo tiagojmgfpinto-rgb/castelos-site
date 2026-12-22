@@ -2222,6 +2222,9 @@ JUNHO_VERDE = np.array([0.39, 0.46, 0.19])   # volta 2 (lista 7, G21): c. 12 % m
 JUNHO_DOURADO = np.array([0.62, 0.55, 0.33])
 
 
+TERREIRO_V11 = ([(-80.0, -73.0), (-65.0, -66.0)], 6.0)   # eixo e meia largura (m) do chão dourado da foto V11
+
+
 def eira_seca(n):
     """0–1 por píxel da textura do solo (linha 0 = sul): 1 na eira dos espigueiros, dourada e seca (foto 250, V11), a cair
     em 12 m para a encosta verde do castelo (fotos 079 e 018)."""
@@ -2252,6 +2255,19 @@ def encosta_verde(n):
     return np.asarray(Image.fromarray(w, mode="F").resize((n, n), Image.BILINEAR), np.float32), np.asarray(g) > 0
 
 
+def erva_da_eira(n):
+    """0–1 por píxel da textura do solo (linha 0 = sul), para tl.solo_classes (volta 6): 1 onde a eira tem erva, 0 nos dois
+    terreiros dourados que as fotos mostram de perto: o da V10 (o disco de encosta_verde) e o da V11 (o chão à frente da
+    câmara, de (-80; -73) para NE). Passagem irregular de c. 3 m, por fora dos terreiros."""
+    m = 1024
+    c = (np.arange(m) + 0.5) / m * 2 * BASE_R
+    X, Y = np.meshgrid(c + BASE_C[0] - BASE_R, c + BASE_C[1] - BASE_R)
+    v11 = shapely.LineString(TERREIRO_V11[0]).buffer(TERREIRO_V11[1])
+    d = shapely.distance(shapely.union_all([v11, shapely.Point(-9.0, -113.5).buffer(7.5)]), shapely.points(X, Y)).astype(np.float32)
+    w = np.clip((d + 5.0 * (tl._ruido(m, m / (2 * BASE_R), 4.0, 409, 3) - 0.5) - 0.6) / 1.5, 0, 1) * (d > 0)
+    return np.asarray(Image.fromarray(w, mode="F").resize((n, n), Image.BILINEAR), np.float32)
+
+
 def solo_junho(obs, nomes=("erva", "mato")):
     """kit.solo.solo_orto com a textura passada a junho e, nas encostas a mais de 40°, sem a ortofoto esticada:
     a UV de cima estica 1/cos do declive (1,3× a 40°, 2× a 60°). Essas faces (c. 3 % do solo natural: taludes
@@ -2261,7 +2277,8 @@ def solo_junho(obs, nomes=("erva", "mato")):
     n_px = 4096                                             # 5,5 cm por píxel (volta 4; antes 11 cm, borrado de perto)
     t, x0, y0, L = solo.textura_solo_orto(AQUI, BASE_R, px=n_px, centro=BASE_C, copas_ficam=True)
     enc, nat = encosta_verde(n_px)
-    t, _ = tl.solo_classes(t.astype(np.float32), n_px / L, eira_seca(n_px), encosta=enc, natural=nat)
+    t, _ = tl.solo_classes(t.astype(np.float32), n_px / L, eira_seca(n_px), encosta=enc, natural=nat,
+                           erva_eira=erva_da_eira(n_px))
     mt_s = material("chao_solo", (1, 1, 1), 0.95, imagem("chao_solo", t), vcor=True)
     # pormenor de perto: mapa de normais de erva, 3 m por repetição, no segundo mapa UV ("Pormenor")
     nt = mt_s.node_tree

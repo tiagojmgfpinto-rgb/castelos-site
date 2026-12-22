@@ -234,14 +234,19 @@ def _pintar(s, lim, cores, fio):
 # manchas. As mesmas quatro classes, com outras cores e outras frações.
 CLASSES_ENCOSTA = ((0.295, 0.360, 0.150), (0.420, 0.470, 0.220), (0.590, 0.560, 0.300), (0.650, 0.585, 0.420))
 FRACOES_ENCOSTA = (0.32, 0.57, 0.095, 0.015)
+# a eira fora do saibro e do lajeado (volta 6): erva rasa verde-oliva clara, como na foto V03 (junho; #91915e na parte alta),
+# com erva seca e terra pisada em manchas. O dourado corrido fica só nos terreiros das fotos V10 e V11.
+CLASSES_EIRA = ((0.370, 0.420, 0.195), (0.500, 0.535, 0.270), (0.600, 0.580, 0.305), (0.670, 0.600, 0.420))
+FRACOES_EIRA = (0.20, 0.74, 0.055, 0.005)
 
 
-def solo_classes(t, k, seco, fracoes=(0.24, 0.42, 0.25, 0.09), semente=77, encosta=None, natural=None):
+def solo_classes(t, k, seco, fracoes=(0.24, 0.42, 0.25, 0.09), semente=77, encosta=None, natural=None, erva_eira=None):
     """O solo natural em classes nítidas: a ortofoto limpa `t` (sRGB, k px/m) só decide onde cai cada classe (escuro e
     verde → fetos; claro e seco → erva seca e terra pisada), com `seco` (0–1, a eira) a puxar para o dourado. Os
     contornos são irregulares (ruído de 0,3 a 4 m) e fecham em c. 10 cm; dentro de cada classe há tufos e grão.
     `encosta` (0–1, float32): onde o solo leva CLASSES_ENCOSTA; as frações dessas contam-se só nos píxeis de encosta que
-    são solo `natural` (bool). A eira (encosta = 0) fica igual, píxel a píxel."""
+    são solo `natural` (bool). `erva_eira` (0–1, float32): onde a eira leva CLASSES_EIRA, contadas da mesma maneira; onde
+    vale 0 (terreiros dourados) o solo fica igual, píxel a píxel, e a encosta também não muda."""
     n = t.shape[0]
     lum = t.mean(2)
     larga = ndi.gaussian_filter(lum, 1.6 * k)
@@ -254,6 +259,11 @@ def solo_classes(t, k, seco, fracoes=(0.24, 0.42, 0.25, 0.09), semente=77, encos
     out, amp = _pintar(s, lim, [c for _, c in CLASSES_SOLO], fio)
     if encosta is not None:
         se = s - 1.5 * (seco - 0.35)                        # na encosta não conta a distância à eira
+        if erva_eira is not None:
+            m = (erva_eira > 0.5) & (encosta < 0.5) & natural
+            o2, a2 = _pintar(se, np.quantile(se[m][::7], np.cumsum(FRACOES_EIRA)[:-1]), CLASSES_EIRA, fio)
+            out += (o2 - out) * erva_eira[..., None]
+            amp += (a2 - amp) * erva_eira
         m = (encosta > 0.5) & natural
         o2, a2 = _pintar(se, np.quantile(se[m][::7], np.cumsum(FRACOES_ENCOSTA)[:-1]), CLASSES_ENCOSTA, fio)
         out += (o2 - out) * encosta[..., None]
