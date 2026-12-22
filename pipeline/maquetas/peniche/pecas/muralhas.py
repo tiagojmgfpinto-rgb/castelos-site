@@ -158,17 +158,17 @@ def merloes(m, L):
     for a, b in ms:
         if b - a < 0.3:
             continue
-        ss = L.paragens(a, b)
+        ss = L.paragens(a, b, 1.2)
         ext, dnt = [], []
         for k, s in enumerate(ss):
-            zb, zt = L.z(s, L.chao) + w["soleira"], L.z(s, L.topo)
+            zb, zt = L.z(s, L.chao) + w["soleira"] - 0.1, L.z(s, L.topo)     # entra 10 cm no pano
             ze, zi = (zt - 0.42, zt + 0.12) if incl else (zt - 0.06, zt + 0.03)
             si = s
             if k == 0 and a > 0.01:
                 si = s + bis
             if k == len(ss) - 1 and b < L.L - 0.01:
                 si = s - bis
-            pe, pi = L.fora(s, 0.0), L.fora(si if abs(si - s) > 1e-6 else s, -esp)
+            pe, pi = L.fora(s, -0.012), L.fora(si if abs(si - s) > 1e-6 else s, -esp + 0.08)
             ext.append(((*pe, zb), (*pe, ze)))
             dnt.append(((*pi, zb), (*pi, zi)))
         lado = "canhoneira" if incl else "merlao"

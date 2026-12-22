@@ -300,7 +300,8 @@ def tunel_agua(m):
             m.face(P_, "muralha")
         # o paramento entra 1,5 m pelo terreno dos lados e por cima (sem frestas para o escuro de dentro)
         for sg in (-1, 1):
-            Q.bloco(sg * largo, sg * (largo + 1.5), zf_, z_alto, -2.5, 0.0, "muralha")
+            if any(cota_t(*Q.p(sg * (largo + a), 0, d)[:2]) < z_alto for a in (0.0, 0.75, 1.5) for d in (0.0, -2.5)):
+                Q.bloco(sg * largo, sg * (largo + 1.5), zf_, z_alto, -2.5, 0.0, "muralha")
         Q.bloco(-largo - 1.5, largo + 1.5, z_alto, z_alto + 0.8, -2.5, 0.0, "muralha")
         # arco de aduelas e pés-direitos
         Q.arco_sz(0.0, r, r + 0.5, zn, 0.0, 0.18, "cunhal", k=13, aduelas=True)
@@ -328,7 +329,7 @@ def construir():
     m.objeto("Porta_ponte", "porta", "Portas", uv=3.0)
     m = Malha()
     tampa_do_corredor(m)
-    m.objeto("Chao_passagem", "caminhos", "Terreno", uv=6.0)
+    m.objeto("Porta_ponte_adarve", "porta", "Portas", uv=6.0)
     m = Malha()
     tunel_agua(m)
     m.objeto("Tunel_agua", "tunel", "Ponte", uv=4.0)

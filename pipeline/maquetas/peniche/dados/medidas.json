@@ -1,112 +1,220 @@
 {
- "parapeitos": {
-  "troços": 53,
-  "comprimento": 1380.2,
-  "duplicados_tirados": 4,
-  "com_troços_a_descer": 32
- },
- "escarpas": {
-  "troços": 29,
-  "celulas_limpas": 71430
- },
- "arriba": {
-  "alvenaria_max": 5.0,
-  "junto_capela": 7.0,
-  "celulas_subidas": 2124
- },
  "chao": {
   "agua": {
-   "area_m2": 40933.7,
-   "triangulos": 11952
+   "area_m2": 45168.1,
+   "triangulos": 10637
   },
   "asfalto": {
-   "area_m2": 5229.3,
-   "triangulos": 3638
+   "area_m2": 1877.6,
+   "triangulos": 1407
   },
   "calcada": {
-   "area_m2": 8894.9,
-   "triangulos": 14924
+   "area_m2": 3229.0,
+   "triangulos": 5815
   },
   "lajeado": {
-   "area_m2": 11370.1,
-   "triangulos": 9436
+   "area_m2": 9559.6,
+   "triangulos": 13551
   },
   "saibro": {
-   "area_m2": 26550.5,
-   "triangulos": 19666
+   "area_m2": 23581.0,
+   "triangulos": 23797
   },
   "rocha": {
-   "area_m2": 8509.3,
-   "triangulos": 15112
+   "area_m2": 12207.1,
+   "triangulos": 23010
   },
   "relva": {
-   "area_m2": 704.7,
-   "triangulos": 857
+   "area_m2": 419.7,
+   "triangulos": 495
   },
   "erva": {
-   "area_m2": 12845.1,
-   "triangulos": 13663
+   "area_m2": 16422.8,
+   "triangulos": 32679
   },
   "mato": {
-   "area_m2": 962.1,
-   "triangulos": 748
+   "area_m2": 932.8,
+   "triangulos": 811
   }
  },
  "terreno": {
-  "triangulos": 104277,
-  "rocha": 14281,
-  "area_ha": 11.6
- },
- "muralhas": {
-  "plataformas": 13,
-  "merloes": 54,
-  "guaritas": 7
- },
- "fortim": {
-  "raio": 11.8,
-  "terrapleno": 17.1,
-  "parapeito": 18.5,
-  "sineira": 24.9,
-  "porta": 14.1
- },
- "ponte": {
-  "comprimento": 30.1,
-  "tabuleiro": 10.8,
-  "arcos": 4,
-  "vaos": [
-   4.6,
-   5.4,
-   5.4,
-   5.0
-  ]
- },
- "porta": {
-  "soleira": 10.8,
-  "vao": 2.3,
-  "fecho": 3.5,
-  "largura": 5.1,
-  "topo_muralha": 17.4,
-  "guarita_topo": 21.0
- },
- "tunel": {
-  "comprimento": 27.2,
-  "largura": 3.8,
-  "fecho": 3.2,
-  "agua": 0.4
+  "triangulos": 134578,
+  "area_ha": 11.3,
+  "base_centro": [
+   -22.0,
+   -6.0
+  ],
+  "base_raio": 190.0
  },
  "mar": {
   "nivel": 0.4,
-  "triangulos": 69999
+  "triangulos": 70000
  },
- "relvados": 766,
- "rochedos": 315,
+ "rochedos": 212,
+ "relvados": 1285,
+ "arco_mata_caes": {
+  "vao": 2.6,
+  "cachorros": 9
+ },
+ "merloes": {
+  "Poente_sul": 17,
+  "Baluarte_norte": 19,
+  "Porto": 23,
+  "Cavaleiro": 5,
+  "Mar_SO1": 6,
+  "Mar_SO2": 4,
+  "Mar_SO3": 10,
+  "Esporao": 1,
+  "Mar_SE1": 4,
+  "Mar_SE2": 14,
+  "Baia": 1
+ },
+ "guaritas": {
+  "Guarita_poente": [
+   -121.4,
+   23.6,
+   24.9
+  ],
+  "Guarita_bico_SO": [
+   -147.8,
+   -34.9,
+   22.9
+  ],
+  "Guarita_torre": [
+   -45.2,
+   62.5,
+   25.3
+  ],
+  "Guarita_ponta_norte": [
+   -24.8,
+   104.8,
+   25.5
+  ],
+  "Guarita_jardim": [
+   26.0,
+   76.3,
+   24.3
+  ],
+  "Guarita_fosso": [
+   98.1,
+   59.5,
+   20.7
+  ],
+  "Guarita_porto_NE": [
+   150.1,
+   60.1,
+   19.9
+  ],
+  "Guarita_porto_SE": [
+   122.4,
+   -11.8,
+   19.1
+  ]
+ },
+ "ponte": {
+  "comprimento": 30.1,
+  "tabuleiro": 10.75,
+  "arcos": 4,
+  "vaos": [
+   3.6,
+   4.8,
+   6.4,
+   5.0
+  ],
+  "nichos_por_lado": 4
+ },
+ "porta": {
+  "soleira": 10.75,
+  "vao": 2.3,
+  "fecho": 3.45,
+  "largura": 4.48,
+  "topo_muralha": 18.4,
+  "guarita_topo": 22.75,
+  "passagem": 14.1,
+  "saida": [
+   55.5,
+   34.9
+  ]
+ },
+ "tunel": {
+  "comprimento": 27.14,
+  "largura": 7.6,
+  "fecho": 5.2,
+  "agua": 0.4
+ },
+ "fortim_portal": {
+  "vao": 1.9,
+  "altura": 2.54,
+  "frontao": 18.82
+ },
+ "sineira": {
+  "topo": 24.9,
+  "vao": 0.9
+ },
+ "fortim": {
+  "raio": 12.0,
+  "parapeito": 18.6,
+  "terrapleno": 17.05,
+  "patio": 14.3,
+  "blocos": 7
+ },
+ "pavilhoes": {
+  "pav_sul": 21.4,
+  "corpo2": 23.82,
+  "braco": 24.1,
+  "alto": 27.9,
+  "saliente": 28.28,
+  "corpo20": 20.7,
+  "janelas_sul": [
+   23,
+   23
+  ],
+  "janelas_corpo2": 14,
+  "janelas_alto": 13
+ },
+ "ala": {
+  "grupos": 5,
+  "janelas_troco_reto": 5,
+  "cobertura": 19.25
+ },
+ "torre": {
+  "centro": [
+   -9.75,
+   60.15
+  ],
+  "beiral": 34.6,
+  "topo": 36.0,
+  "prisma_betao": 30.5,
+  "volutas": 2
+ },
+ "parlatorio": {
+  "cobertura": 15.85,
+  "platibanda": 16.2,
+  "frente_m": 15.7
+ },
+ "memorial": {
+  "gaiola": 2.9,
+  "gaivotas": 25
+ },
+ "capela": {
+  "pano": 24.3,
+  "degraus": 12,
+  "portal_arco": 2.1
+ },
+ "porta_museu": {
+  "arco": 2.6,
+  "topo": 17.3
+ },
+ "passadico": {
+  "comprimento": 103.2,
+  "largura": 3.0
+ },
  "vila": {
-  "edificios": 36,
-  "do_osm": 35
+  "edificios": 10
  },
  "vegetacao": {
-  "arvores": 23,
-  "palmeiras": 4
+  "arvores": 22,
+  "palmeiras": 2
  },
  "ancoras": {
   "fortim": [
@@ -115,14 +223,14 @@
    59.0
   ],
   "ponte": [
-   64.1,
-   16.8,
-   -64.2
+   63.7,
+   16.7,
+   -62.8
   ],
   "porta": [
-   61.6,
-   23.4,
-   -50.7
+   59.7,
+   25.5,
+   -49.4
   ],
   "prisao": [
    5.0,
@@ -140,9 +248,9 @@
    -22.0
   ],
   "guaritas": [
-   -64.0,
+   -121.2,
    27.5,
-   -18.5
+   -23.5
   ],
   "mar": [
    40.0,
@@ -150,9 +258,9 @@
    70.0
   ],
   "tunel": [
-   82.5,
-   8.2,
-   -45.0
+   87.5,
+   10.2,
+   -43.0
   ],
   "vila": [
    60.0,
@@ -160,61 +268,5 @@
    -125.0
   ]
  },
- "texturas_foto": {
-  "cliff_side": {
-   "titulo": "Cliff Side",
-   "autores": [
-    "Dario Barresi",
-    "James Ray Cock",
-    "Jenelle van Heerden"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/cliff_side",
-   "metros": [
-    1.8,
-    1.8
-   ],
-   "uso": "calcário de arriba em camadas partidas (arribas de Peniche)"
-  },
-  "old_stone_wall": {
-   "titulo": "Old Stone Wall",
-   "autores": [
-    "Charlotte Baglioni"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/old_stone_wall",
-   "metros": [
-    2.0,
-    2.0
-   ],
-   "uso": "alvenaria de pedra irregular (muralhas, cercas, muros)"
-  },
-  "roof_09": {
-   "titulo": "Roof 09",
-   "autores": [
-    "Rob Tuytel"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/roof_09",
-   "metros": [
-    4.0,
-    4.0
-   ],
-   "uso": "telha de canudo velha (telhados dos monumentos)"
-  },
-  "stone_brick_wall_001": {
-   "titulo": "Stone Brick Wall 001",
-   "autores": [
-    "Dimitrios Savva",
-    "Rico Cilliers"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/stone_brick_wall_001",
-   "metros": [
-    2.5,
-    2.5
-   ],
-   "uso": "cantaria de silhares grandes e rústicos (torres, cubelos)"
-  }
- }
+ "texturas_foto": {}
 }

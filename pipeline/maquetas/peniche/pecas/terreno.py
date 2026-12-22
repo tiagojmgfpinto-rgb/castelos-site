@@ -263,6 +263,7 @@ def compor():
     zb = amostra(Z, X - nq[0] * 3.8, Y - nq[1] * 3.8)
     sob = (s_ > 0.3) & (s_ < Lp - 0.3) & (np.abs(d_) < 2.8)
     Z = np.where(sob, np.minimum((za + zb) / 2, PONTE["deck"] - 1.2), Z)
+    Z = np.where((s_ > 21.0) & (s_ < 29.5) & (np.abs(d_) < 3.4), np.minimum(Z, 5.4), Z)     # o quarto arco fica desafogado
     # túnel: canais das bocas abaixo da água
     Z = np.where(canais_tunel(X, Y), np.minimum(Z, TUNEL["fundo"] - 0.3), Z)
     # fenda da arriba por baixo do arco com mata-cães, até ao mar

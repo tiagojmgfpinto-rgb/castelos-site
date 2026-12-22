@@ -145,12 +145,12 @@ def torre():
         w = np.array([-u[1], u[0]])
         return [(*(TORRE_C + u * r * x + w * r * y), z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     md.coluna([quad(ht + 0.02, zt - 0.14), quad(ht + 0.16, zt - 0.04), quad(ht + 0.16, zt)], "cal_torre")
-    md.coluna([quad(ht + 0.33, zt), quad(ht + 0.35, zt + 0.07), quad(0.42, zt + 0.44)], "telha")
+    md.coluna([quad(ht - 0.05, zt - 0.02), quad(ht + 0.33, zt), quad(ht + 0.35, zt + 0.07), quad(0.42, zt + 0.44)], "telha")
     c = TORRE_C
     md.cilindro((*c, 0), 0.38, zt + 0.36, zt + 0.52, "cal_torre", k=16)
     z = zt + 0.52
     for h, mt in ((0.2, "cal_torre"), (0.24, "preto"), (0.26, "cal_torre"), (0.1, "preto")):
-        md.cilindro((*c, 0), 0.095, z, z + h, mt, k=12)
+        md.cilindro((*c, 0), 0.115 if mt == "preto" else 0.095, z, z + h, mt, k=12)
         z += h
     md.esfera((*c, z + 0.0), 0.08, "preto", k=8)
     # volutas: nos lados noroeste e sudeste, encostadas à aresta norte
@@ -200,7 +200,7 @@ def torre():
         for k in range(6):
             zz = 27.62 - 0.24 + 0.095 * k
             h = math.sqrt(max(0.3 ** 2 - (zz - 27.62) ** 2, 0.01))
-            N.bloco(s - h, s + h, zz - 0.018, zz + 0.018, 0.09, 0.105, "vidro")
+            N.bloco(s - h, s + h, zz - 0.018, zz + 0.018, 0.07, 0.125, "vidro")
     # prisma de betão, com a junta a meio e o óculo na face poente
     cp, ang = np.array([-12.45, 52.15]), math.radians(149.0)
     up = np.array([math.cos(ang), math.sin(ang)])
@@ -209,7 +209,7 @@ def torre():
     md.caixa(cp, up, 2.54, 2.34, 30.42, 30.5, "betao")
     P = Quadro(md, cp + up * 1.25, up)
     P.arco_sz(0.35, 0.0001, 0.17, 29.85, 0.0, 0.03, "cal", a0=0, a1=2 * math.pi, k=16)
-    P.arco_sz(0.35, 0.0001, 0.11, 29.85, 0.03, 0.04, "sombra", a0=0, a1=2 * math.pi, k=12)
+    P.arco_sz(0.35, 0.0001, 0.11, 29.85, 0.03, 0.06, "sombra", a0=0, a1=2 * math.pi, k=12)
     m.objeto("Torre_panos", "torre", "Edificios", uv=3.0, recalc=False)
     md.objeto("Torre_pecas", "torre", "Edificios", uv=3.0)
     MEDIDAS["torre"] = {"centro": [-9.75, 60.15], "beiral": BEIRAL, "topo": round(z + 0.08, 2), "prisma_betao": 30.5, "volutas": 2}

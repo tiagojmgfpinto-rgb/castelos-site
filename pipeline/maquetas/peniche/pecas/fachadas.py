@@ -174,7 +174,7 @@ def anel_offset(poly, d):
     return Q
 
 
-def cobertura(m, poly, z, sal=0.25, esp=0.16, rim=0.24, fundo=0.2, borda="beiral", topo="terraco"):
+def cobertura(m, poly, z, sal=0.2, esp=0.16, rim=0.24, fundo=0.2, borda="beiral", topo="terraco"):
     """Cobertura plana: laje com beiral fino saliente, platibanda baixa e o terraço cinzento recuado para dentro dela."""
     poly = np.array(poly, float)
     if not shapely.Polygon(poly).exterior.is_ccw:
@@ -196,7 +196,7 @@ def cobertura(m, poly, z, sal=0.25, esp=0.16, rim=0.24, fundo=0.2, borda="beiral
     m.face([(*p, max(z - fundo, zb + 0.02)) for p in B], topo)
 
 
-def edificio(m, md, poly, z0, topo, vaos=None, omitir=(), sal=0.25, mat="cal", planta_cobertura=None, **k):
+def edificio(m, md, poly, z0, topo, vaos=None, omitir=(), sal=0.2, mat="cal", planta_cobertura=None, **k):
     """Volume de paredes direitas com os vãos por aresta {i: [janela, ...]} (s a partir da esquerda de quem olha)."""
     P = [tuple(p) for p in poly]
     if shapely.Polygon(P).exterior.is_ccw is False:

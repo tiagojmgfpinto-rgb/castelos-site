@@ -14,12 +14,17 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from pecas import base  # noqa: E402  (o bpy entra primeiro, na base)
 from pecas import materiais, terreno  # noqa: E402
 from pecas import capela, fortim, muralhas, pavilhoes, ponte, vila  # noqa: E402
 from pecas.base import AQUI, MEDIDAS, SAIDA, ancora, arred, bpy  # noqa: E402
+import bmesh  # noqa: E402  (só existe depois do bpy)
 
 PECAS = {  # pela ordem de construção
     "chao": lambda: terreno.construir_chao(ponte.buracos()),
@@ -35,6 +40,40 @@ PECAS = {  # pela ordem de construção
     "vila": vila.construir,
     "vegetacao": vila.vegetacao,
 }
+
+
+def podar_enterradas():
+    """Tira das peças de obra os bocados soltos que ficaram inteiros debaixo do terreno (fiadas de cunhal, soleiras):
+    não se veem e só pesam. A porta fica de fora, porque a passagem corre por baixo do adarve."""
+    fora = 0
+    for ob in list(bpy.data.objects):
+        if ob.type != "MESH" or ob.name.startswith(("Chao_", "Terreno", "Base", "Afloramentos", "Rochedos", "Vegetacao", "Mar", "Porta_ponte")):
+            continue
+        me = ob.data
+        V = np.array([v.co for v in me.vertices])
+        if not len(V):
+            continue
+        _, inv = np.unique(np.round(V, 3), axis=0, return_inverse=True)
+        inv = inv.ravel()
+        # nós = (vértice, material): cada material conta à parte, como no técnico
+        polys = [(p.material_index, list(p.vertices)) for p in me.polygons]
+        nm = max(m for m, _ in polys) + 1
+        a = np.array([inv[v[k]] * nm + m for m, v in polys for k in range(len(v))])
+        b = np.array([inv[v[0]] * nm + m for m, v in polys for k in range(len(v))])
+        n = (inv.max() + 1) * nm
+        _, lab = connected_components(coo_matrix((np.ones(len(a)), (a, b)), (n, n)), directed=False)
+        alto = V[:, 2] > terreno.cota_t(V[:, 0], V[:, 1]) + 0.05
+        vivos = {lab[inv[q] * nm + m] for m, v in polys for q in v if alto[q]}
+        morre = [k for k, (m, v) in enumerate(polys) if lab[inv[v[0]] * nm + m] not in vivos]
+        if morre:
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[bm.faces[k] for k in morre], context="FACES")
+            bm.to_mesh(me)
+            bm.free()
+            fora += len(morre)
+    print("faces enterradas retiradas:", fora)
 
 
 def exportar(glb):
@@ -71,6 +110,7 @@ def main():
         t = time.time()
         faz()
         print(f"{nome}: {time.time() - t:.1f} s", flush=True)
+    podar_enterradas()
     exportar(destino)
     if so:
         return

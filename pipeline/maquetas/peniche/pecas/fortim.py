@@ -140,8 +140,8 @@ def portal(m):
 def sineira(m):
     """Sineira: corpo alto e estreito com um vão em arco que deixa ver o céu, varandim, ombros em curva, cornija e remate
     em volutas com pedestal e bola (c54, c59, c60)."""
-    Q = Quadro(m, (-10.5, -57.2), (0, 1))
-    hw, d1, d0 = 1.55, 0.62, -0.68
+    Q = Quadro(m, (-10.4, -57.2), (0, 1))
+    hw, d1, d0 = 1.68, 0.62, -0.68
     r, zs, zn = 0.45, 20.55, 22.02
     O = "ocre"
     ombro, corn = 22.05, 22.95

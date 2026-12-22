@@ -80,7 +80,9 @@ def bloco_alto(m, md, Q):
     zp = 14.15
     vaos = [janela(40.3 - s0, 15.0, 17.2, 0.95, "vidro", prof=0.5, caixilho="preto"),
             janela(50.3 - s0, zp, 17.15, 2.1, "escuro", arco=True, prof=1.35, lado="cantaria_clara")]
-    fachada(m, md, F, 11.8, 19.5, vaos, CAP)
+    # em dois troços: a fiada abaixo da soleira só fica à vista a meio, onde o terreno desce a 13,7
+    fachada(m, md, F, 11.8, 19.5, vaos[:1], CAP, s0=0.0, s1=6.0)
+    fachada(m, md, F, 11.8, 19.5, vaos[1:], CAP, s0=6.0, s1=s1 - s0)
     for a, b in ((Q.p(s0, 0, -1.2), Q.p(s0, 0, dd)), (Q.p(s1, 0, dd), Q.p(s1, 0, -0.1))):
         fachada(m, md, Face(md, a[:2], b[:2]), 11.8, 19.5, (), CAP)
     m.face([Q.p(s0, 19.5, dd), Q.p(s1, 19.5, dd), Q.p(s1, 19.5, -0.3), Q.p(s0, 19.5, -1.2)], "terraco")
