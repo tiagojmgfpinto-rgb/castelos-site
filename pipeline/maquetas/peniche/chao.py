@@ -40,12 +40,12 @@ LAT0, LON0 = CFG["origem"]["lat"], CFG["origem"]["lon"]
 KX = 111320 * math.cos(math.radians(LAT0))
 KY = 110574
 NIVEL = 0.4  # o mesmo de construir.py
-CONTORNO = shapely.box(-200.0, -140.0, 200.0, 150.0)  # o mesmo de construir.py
-FORTIM = shapely.Point(-10.5, -63.3).buffer(12.3)  # o Fortim Redondo (FORTIM em construir.py, com 0,5 m de folga)
+CONTORNO = shapely.Point(-22.0, -6.0).buffer(190.0, quad_segs=60)  # base redonda, a mesma de pecas/base.py
+FORTIM = shapely.Point(-10.5, -62.2).buffer(12.5)  # o Fortim Redondo (FORTIM em construir.py, com 0,5 m de folga)
 
 
 def ll(c):
-    return np.array([(c[0] - LON0) * KX, (c[1] - LAT0) * KY])  # CENTRO = (0, 0), como em construir.py
+    return np.array([(c[0] - LON0) * KX, (c[1] - LAT0) * KY])  # CENTRO = (0, 0), como em pecas/base.py
 
 
 def geom(f):
@@ -70,6 +70,18 @@ RELVADOS_OSM = shapely.union_all([geom(f) for f in F["usos"] if f["classe"] in (
 URBANO = shapely.union_all([geom(f).buffer(10.0) for f in F["edificios"]
                             if f["geometria"]["type"] == "Polygon"]).difference(FORTALEZA.buffer(3.0))
 LARGURA = {"secondary": 8.0, "tertiary": 7.0, "unclassified": 6.0, "residential": 6.0, "service": 4.5}
+# traçado à mão sobre a ortofoto de 2025 (as linhas são as de pecas/tracado.py)
+ESPLANADA = shapely.Polygon([(-157.0, 39.0), (-83.6, 60.0), (-87.6, 85.0), (-66.4, 74.0), (-35.8, 139.0), (8.0, 114.0), (37.6, 97.4),
+                             (79.0, 121.0), (70, 135), (55, 175), (-30, 178), (-38, 158), (-145, 66), (-162, 47)])
+PASSEIO = shapely.LineString([(-26, 176), (-40, 160), (-145, 66)]).buffer(2.6, cap_style="flat")
+FOSSO_SECO = shapely.Polygon([(-171.5, -34.5), (-131.6, 4.5), (-157.0, 39.0), (-83.6, 60.0), (-87.6, 85.0), (-66.4, 74.0), (-35.8, 139.0),
+                              (8.0, 114.0), (31.6, 95.0), (25.8, 76.2), (-24.9, 104.6), (-44.9, 62.5), (-32.8, 47.6), (-64.4, 19.4),
+                              (-79.3, 36.0), (-121.2, 23.5), (-104.3, 0.7), (-147.6, -34.8), (-160, -42)])
+TERRAPLENOS = shapely.union_all([
+    shapely.Polygon([(-99.5, -16), (-110.9, -23.2), (-130.5, -37.3), (-147.6, -34.8), (-117.3, -4.8), (-104.3, 0.7), (-121.2, 23.5),
+                     (-79.3, 36), (-64.4, 19.4), (-32.8, 47.6), (-22, 52), (-36, 18.6), (-50, 14), (-60, 7.3), (-73.7, 10), (-84.5, 21.2),
+                     (-99, 15.6), (-93.4, 7.4), (-92, -3), (-98, -12)]),
+    shapely.Polygon([(-35.3, 52.2), (-44.9, 62.5), (-24.9, 104.6), (25.8, 76.2), (20.1, 59), (11.2, 64.2), (-14.3, 88.3), (-26.3, 56.8)])])
 NOMES = ["agua", "relva", "erva", "rocha", "saibro", "mato"]
 _CACHE = {}
 
@@ -162,6 +174,12 @@ CORRECOES = [
     ("asfalto", lambda cl: chao.pela_cor(AQUI, URBANO.difference(FORTALEZA.buffer(12.0)).difference(mar().buffer(15.0)), lum_min=0.40, lum_max=0.70, sat_max=0.06, verde_max=0.01,
                                           fechar=4, abrir=3, area_min=60.0, alisar=1.0),
      "parques de estacionamento e ruas da vila sem traçado no OSM: o cinzento médio (os carros ficam por baixo)"),
+    ("saibro", chao.pela_classe(ESPLANADA, "erva", "relva", "rocha", "asfalto", "calcada", "mato"),
+     "Campo da República: a esplanada clara em seta, toda de saibro (ortofoto 2025; os carrosséis da feira não contam)"),
+    ("lajeado", PASSEIO, "o passeio claro que atravessa a esplanada e liga ao passadiço"),
+    ("erva", chao.pela_classe(FOSSO_SECO, "saibro", "asfalto", "calcada", "mato"), "o fosso seco: erva rasteira e laje, nunca saibro"),
+    ("erva", chao.pela_classe(TERRAPLENOS, "saibro", "rocha", "lajeado", "mato", "relva"),
+     "os terraplenos dos baluartes poente e norte são de erva seca"),
     ("agua", mar(), "o mar (o MDT abaixo de 0,4 m em manchas grandes), debaixo do plano de água"),
 ]
 
