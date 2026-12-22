@@ -194,6 +194,38 @@ def img_rocha():
     return L ** (1 / 2.2), r - 0.7 * ndi.gaussian_filter(f, 0.6)
 
 
+def img_arriba():
+    """A pedra da arriba: o calcário partido em bancadas de 0,3 a 1,1 m e juntas a prumo desencontradas (c07, c08, c57)."""
+    n, m = 1024, 7.0
+    t, r = _imagens_brutas("rocha")
+    L = _lin(t)
+    g = np.random.default_rng(61)
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    y = (yy + (_ruido(n, 5, 62, 4) - 0.5) * 95 + (_ruido(n, 26, 63, 3) - 0.5) * 16) % n
+    x = (xx + (_ruido(n, 6, 64, 4) - 0.5) * 70 + (_ruido(n, 30, 65, 3) - 0.5) * 14) % n
+    esp = g.uniform(0.3, 1.15, 10)
+    lim = np.concatenate([[0], np.cumsum(esp / esp.sum() * n)])
+    f, tom, alt = np.zeros((n, n)), np.ones((n, n)), np.zeros((n, n))
+    for k in range(10):
+        s = (y >= lim[k]) & (y < lim[k + 1])
+        d = np.minimum(y - lim[k], lim[k + 1] - y)
+        num = int(g.integers(4, 9))
+        jx = np.sort((np.arange(num) + g.uniform(-0.38, 0.38, num)) * n / num) % n
+        jx = np.sort(jx)
+        q = np.searchsorted(jx, x) % num
+        dx = np.min([np.abs((x - a + n / 2) % n - n / 2) for a in jx], axis=0)
+        forca_z, forca_x = g.uniform(0.45, 1.0), g.uniform(0.5, 1.0, num)[q]
+        ff = np.maximum(np.clip(1 - d / 3.6, 0, 1) * forca_z, np.clip(1 - dx / 3.0, 0, 1) * forca_x)
+        f = np.where(s, ff, f)
+        tom = np.where(s, g.uniform(0.80, 1.14, num)[q], tom)
+        alt = np.where(s, g.uniform(0, 1, num)[q], alt)
+    f *= np.clip(_ruido(n, 8, 66, 4) * 3.4 - 0.9, 0, 1)          # as juntas abrem e fecham
+    sombra = ndi.gaussian_filter(f, 3.0, mode="wrap")
+    tom = ndi.gaussian_filter(tom, 1.5, mode="wrap")
+    L = L * tom[..., None] * (1 - 0.88 * f[..., None]) * (1 - 0.5 * np.clip(sombra * 1.6, 0, 1))[..., None]
+    return np.clip(L * 1.12, 0, 1) ** (1 / 2.2), r * 0.6 + 0.25 * ndi.gaussian_filter(alt, 1.2, mode="wrap") - 0.8 * ndi.gaussian_filter(f, 0.8, mode="wrap")
+
+
 def img_erva():
     """Erva seca e rapada dos merlões, dos canteiros e dos topos (c12, c47): palha, verde-oliva e terra."""
     n, m = 1024, 9.0
@@ -243,7 +275,7 @@ def img_escamas():
 IMAGENS = {
     "alvenaria": (img_alvenaria, 8.0, 7.0, 1024), "pedra": (img_pedra, 4.0, 2.0, 512), "ocre": (img_ocre, 9.0, 9.0, 1024),
     "cal": (img_cal, 6.0, 0.8, 512), "ponte": (img_ponte, 10.0, 5.0, 512), "calcada": (img_calcada, 5.0, 4.5, 1024),
-    "rocha": (img_rocha, 7.0, 7.0, 1024), "erva": (img_erva, 9.0, 4.0, 512), "betao": (img_betao, 5.0, 1.2, 512), "escamas": (img_escamas, 1.0, 3.0, 256),
+    "rocha": (img_rocha, 7.0, 7.0, 1024), "arriba": (img_arriba, 7.0, 7.0, 1024), "erva": (img_erva, 9.0, 4.0, 512), "betao": (img_betao, 5.0, 1.2, 512), "escamas": (img_escamas, 1.0, 3.0, 256),
     "madeira": (_simples("dark_wooden_planks", 2.0, 512, (0.78, 0.76, 0.73), rodar=True, contraste=0.8, saturacao=0.5), 2.0, 2.0, 512),
     "deque": (_simples("wood_planks", 3.0, 512, (0.78, 0.77, 0.75), contraste=0.7, saturacao=0.3), 3.0, 1.5, 256),
     "ferrugem": (_simples("rusty_metal_02", 2.0, 512, (0.76, 0.60, 0.48), contraste=0.7, saturacao=0.3), 2.0, 1.0, 256),
@@ -256,12 +288,18 @@ MEDIAS = {}
 _FEITAS = {}
 
 
+def _imagens_brutas(nome):
+    """Cor e relevo de uma imagem, da cache; a chave leva o código que a faz, para se refazer quando ele muda."""
+    import inspect
+    faz, metros = IMAGENS[nome][:2]
+    return _guardar([nome, metros, inspect.getsource(faz) if inspect.isfunction(faz) and faz.__name__.startswith("img_") else str([IMAGENS[nome][1:], [str(c.cell_contents) for c in faz.__closure__ or ()]])
+                     + inspect.getsource(_simples) + nome, 1], faz)
+
+
 def _imagens(nome):
     if nome not in _FEITAS:
-        faz, metros, forca, npx = IMAGENS[nome]
-        import inspect
-        t, r = _guardar([nome, metros, inspect.getsource(faz) if inspect.isfunction(faz) and faz.__name__.startswith("img_") else str([IMAGENS[nome][1:], [str(c.cell_contents) for c in faz.__closure__ or ()]])
-                         + inspect.getsource(_simples) + nome, 1], faz)
+        _, metros, forca, npx = IMAGENS[nome]
+        t, r = _imagens_brutas(nome)
         MEDIAS[nome] = (_lin(t[::4, ::4]).reshape(-1, 3).mean(0)) ** (1 / 2.2)
         n = r.shape[0]
         rr = r if n == npx else r.reshape(npx, n // npx, npx, n // npx).mean((1, 3))
@@ -304,7 +342,7 @@ ACABADOS = {
     "chao_saibro": ("saibro", "#beb4a2", 0.96, "manchas"), "chao_rocha": ("rocha", "#b7aa93", 0.95, "manchas"),
     "chao_encosta": ("rocha", "#a99b84", 0.95, "manchas"),
     # rocha (M07): a cor por vértice vem de arriba.cor_rocha
-    "arriba": ("rocha", "#b3a48c", 0.95, "rocha"), "rochedo": ("rocha", "#b3a48c", 0.95, "rocha"), "casca": ("escamas", "#5b4a3a", 0.95, None),
+    "arriba": ("arriba", "#b3a48c", 0.95, "rocha"), "rochedo": ("arriba", "#b3a48c", 0.95, "rocha"), "casca": ("escamas", "#5b4a3a", 0.95, None),
 }
 
 
@@ -417,7 +455,7 @@ def vestir(ob):
         if regra == "rocha":
             col[s] = np.clip(col[s] * alvo, 0, 1)
             continue
-        if img not in ("rocha",) and nome != "casca":
+        if img not in ("rocha", "arriba") and nome != "casca":
             vv = v - (PONTE["deck"] + 1.05 if img == "ponte" else 0)
             uv[s] = np.stack([u, vv], 1)[s] / metros
         col[s] = np.clip(alvo * _tom(regra, p[s], n[s]), 0, 1)

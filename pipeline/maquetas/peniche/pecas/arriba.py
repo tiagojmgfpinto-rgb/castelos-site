@@ -1,7 +1,7 @@
 """Peniche: a arriba de calcário e os rochedos (c07, c08, c57, c62, c64).
 
 A costa não cabe numa grelha de alturas: tem faces a prumo, bancadas, lapas e fendas. Aqui o relevo da maqueta passa a um
-volume (campo de distâncias, células de 0,4 m) e cada célula de um mosaico de blocos de 2 a 4 m toma o plano da rocha no
+volume (campo de distâncias, células de 0,4 m) e cada célula de um aparelho de bancadas e juntas a prumo toma o plano da rocha no
 seu centro, a prumo ou de nível, saído ou metido ao acaso: ficam faces planas, juntas e degraus, como no calcário partido.
 Por cima abrem-se fendas a prumo e lapas junto à água. A superfície tira-se por cubos marchantes e simplifica-se.
 Junto às muralhas e às bocas do túnel a rocha fica no sítio exato do relevo, e nas bordas mergulha por baixo do chão.
@@ -51,6 +51,38 @@ def mosaico(P, celula, semente):
     return (C * cel) @ np.linalg.inv(M).T, val, d2 - d1
 
 
+def _fiada(q, chave, semente):
+    """Divide uma direção em troços desiguais (0,6 a 1,4 da célula): índice, centro e distância à junta mais próxima."""
+    def lim(i):
+        return i + 0.42 * (np.modf(np.abs(np.sin(i * 12.9898 + chave * 78.233 + semente) * 43758.5453))[0] - 0.5)
+    i = np.floor(q)
+    i = np.where(q < lim(i), i - 1, i)
+    i = np.where(q >= lim(i + 1), i + 1, i)
+    a, b = lim(i), lim(i + 1)
+    return i, (a + b) / 2, np.minimum(q - a, b - q)
+
+
+ANG = 0.5      # rumo da família principal de fraturas
+
+
+def caixotes(P, celula, semente):
+    """Bloco de calcário de cada ponto: bancadas quase de nível, cortadas a prumo por duas famílias de juntas que mudam de
+    sítio de bancada para bancada. Devolve centro, valores ao acaso e distância à junta (m)."""
+    cel = np.array(celula)
+    R = np.array([[math.cos(ANG), math.sin(ANG), 0.0], [-math.sin(ANG), math.cos(ANG), 0.0], [0.0, 0.0, 1.0]])
+    M = np.array([[1, 0, 0], [0, 1, 0], [0.07, 0.04, 1.0]]) @ R
+    Q = P @ M.T / cel
+    k, cz, dz = _fiada(Q[:, 2], 0.0, semente)
+    # de duas em duas bancadas as juntas continuam a direito: os blocos altos leem-se como pilares curtos
+    kk = np.floor(k / 2)
+    i, cx, dx = _fiada(Q[:, 0] + 0.37 * kk, kk, semente + 1)
+    j, cy, dy = _fiada(Q[:, 1] + 0.61 * kk, kk + 0.3 * i, semente + 2)
+    val = np.stack(_acaso(np.stack([i, j, k], 1), semente)[:3], 1)
+    C = np.stack([cx - 0.37 * kk, cy - 0.61 * kk, cz], 1)
+    junta = np.minimum(np.minimum(dx * cel[0], dy * cel[1]), dz * cel[2] * 1.6)
+    return (C * cel) @ np.linalg.inv(M).T, val, junta
+
+
 def escavar(Z, ingreme, longe, chao_fica, penedos=()):
     """Malha da arriba. Z é o relevo (grelha do LiDAR), `ingreme` a máscara das encostas de rocha da costa e `longe` a
     distância (m) às muralhas, pontes e bocas do túnel; `chao_fica` marca o chão que continua para lá da rocha. Devolve (vértices, faces, distância metida para dentro)."""
@@ -97,33 +129,38 @@ def escavar(Z, ingreme, longe, chao_fica, penedos=()):
             return ndi.map_coordinates(G, [(q[:, 1] - ys[0]) / H, (q[:, 0] - xs[0]) / H, (q[:, 2] - zs[0]) / H], order=1, mode="nearest")
 
         def planos(cel, semente, sai):
-            C, v, junta = mosaico(p, cel, semente)
+            C, v, junta = caixotes(p, cel, semente)
             C = np.clip(C, [xs[0], ys[0], zs[0]], [xs[-1], ys[-1], zs[-1]])
             n = np.stack([ler(G, C) for G in grad], 1)
             n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)       # aponta para dentro da rocha
             up = -n[:, 2]
-            prumo, nivel = up < 0.62, up > 0.86
-            n[prumo, 2] = 0.22 * (v[prumo, 1] - 0.45)
-            n[nivel, :2] = 0.16 * (v[nivel, 1:] - 0.5)
+            prumo, nivel = up < 0.74, up >= 0.74
+            # as faces a prumo seguem as juntas (rumos de 45 em 45 graus), para os blocos terem quinas e não almofadas
+            az = np.arctan2(n[:, 1], n[:, 0]) - ANG
+            alvo_ = np.round(az / (math.pi / 4)) * (math.pi / 4)
+            az = ANG + 0.8 * alvo_ + 0.2 * az + 0.16 * (v[:, 2] - 0.5)
+            n[prumo] = np.stack([np.cos(az), np.sin(az), 0.20 * (v[:, 1] - 0.45)], 1)[prumo]
+            n[nivel, :2] = 0.12 * (v[nivel, 1:] - 0.5)
+            n[nivel, 2] = -1
             n /= np.linalg.norm(n, axis=1, keepdims=True)
             return ler(liso, C) + np.einsum("ij,ij->i", n, p - C) + sai * (v[:, 0] - 0.42), junta, v
-        f1, j1, _ = planos((4.4, 3.4, 2.4), 1.0, 2.0)
-        f2, j2, v2 = planos((1.9, 1.6, 1.0), 7.0, 0.8)
+        f1, j1, _ = planos((4.6, 3.6, 2.6), 1.0, 1.7)
+        f2, j2, v2 = planos((1.9, 1.6, 0.95), 7.0, 0.9)
         b = 0.62 * f1 + 0.38 * f2
-        b -= 0.6 * np.clip(1 - j1 / 0.15, 0, 1) + 0.25 * np.clip(1 - j2 / 0.18, 0, 1)
+        b -= 0.55 * np.clip(1 - j1 / 0.4, 0, 1) + 0.15 * np.clip(1 - j2 / 0.3, 0, 1)
         # fendas a prumo, de alto a baixo, de 6 em 6 a 10 em 10 m
         _, vf, jf = mosaico(np.column_stack([p[:, 0] + 0.5 * np.sin(p[:, 2] * 0.9), p[:, 1], np.zeros(len(p))]), (8.0, 8.0, 50.0), 3.0)
         b -= 1.3 * np.clip(1 - jf / 0.055, 0, 1)
         # lapas junto à água
         m = fbm(p[:, 0] / 7.5, p[:, 1] / 7.5, 1.0, 31)
         teto = NIVEL + 1.0 + 24.0 * np.clip(m - 0.50, 0, 0.17)
-        b -= 3.0 * np.clip((m - 0.50) / 0.05, 0, 1) * np.clip((teto - p[:, 2]) / 0.8, 0, 1)
+        b -= 3.0 * np.clip((m - 0.50) / 0.05, 0, 1) * np.clip((teto - p[:, 2]) / 0.8, 0, 1) * np.clip((bo[col] - 1.2) / 1.5, 0, 1)      # sem furar até ao fim do volume
         w = np.minimum(np.clip((lo[col] - 0.7) / 1.2, 0, 1), np.clip((ac[col] - 0.3) / 1.4, 0, 1))
         e = ler(fino, p) * 0.12 + 0.88 * b
         f[s] = ler(fino, p) * (1 - w) + e * w - 0.4 * np.clip(1 - (bo[col] - 0.2) / 1.2, 0, 1) * (lo[col] > 1.5) - 0.03 * (1 - w)
     vol = np.where(sdf > 0, 3.0, -3.0).astype(np.float32)
     vol[J, I, K] = f
-    vol = ndi.gaussian_filter(vol, 0.5)       # as juntas entre blocos são saltos no campo: sem isto os cubos fazem degraus
+    vol = ndi.gaussian_filter(vol, 0.42)       # as juntas entre blocos são saltos no campo: sem isto os cubos fazem degraus
     from skimage.measure import marching_cubes
     mask = np.broadcast_to(perto[..., None], vol.shape)
     V, F, _, _ = marching_cubes(vol, 0.0, mask=ndi.binary_erosion(mask, iterations=1))
@@ -189,7 +226,7 @@ def _normais(me):
     return N.reshape(-1, 3)
 
 
-def objeto(nome, V, F, mat, elemento, grupo, fundo=None, alvo=None, metros=6.0, angulo=26):
+def objeto(nome, V, F, mat, elemento, grupo, fundo=None, alvo=None, metros=6.0, angulo=9):
     me = bpy.data.meshes.new(nome)
     me.from_pydata(V.tolist(), [], F.tolist())
     me.update()
