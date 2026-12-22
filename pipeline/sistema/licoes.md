@@ -63,3 +63,13 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Alargar a base redonda para caber o conjunto (63 espigueiros) obrigou a alargar o `lidar.npz` com a nuvem de pontos (`lidar_alargar.py`): ver o raio necessário logo na investigação.
 - Solo da ortofoto nas encostas acima de 40°: segundo material com UV ao longo da encosta (`chao_encosta`), em vez de esticar a UV de cima.
 - O limite de 5 h cortou quatro modeladores: commit e push em cada paragem.
+
+### Silves 0.3 (22 dez. 2026, nota 10,0)
+
+- Identificar a torre de cada foto pelo fundo e pela vizinhança antes de escrever as condições: a 046 comparava a menagem com a torre do Centro, e o "pilar ocre da albarrã nordeste" era a torre da cerca ao lado do Segredo.
+- Dizer nas condições que merlões podem mudar. O modelador mudou a contagem de sete torres sem prova escrita; a revisão apanhou-o e a volta 2 fez-se com uma tabela torre a torre (face, foto, número).
+- Pedra em dois tons com manchas grandes lê-se como camuflado ao longe, tal como a relva: grão do tamanho da pedra e transição suave. Ver sempre a vista aérea, não só o recorte de perto.
+- UV que recomeça em cada troço do pano dá riscas horizontais: correr o comprimento seguido ao longo do pano.
+- As vistas de controlo com a vegetação oculta não mostram o jardim: pedir vistas extra com tudo visível.
+- `tecnico.py` amostrava pontos ao acaso e o mesmo GLB ora passava ora não: o contacto entre peças mede-se agora por distância exata.
+- O limite de 5 h cortou o modelador e o revisor; os commits a cada passo e a `revisao.json` já gravada evitaram repetir trabalho.
