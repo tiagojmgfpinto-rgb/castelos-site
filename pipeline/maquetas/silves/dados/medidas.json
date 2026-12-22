@@ -1,4 +1,7 @@
 {
+ "esplanada": {
+  "desvio_ao_lidar": 0.072
+ },
  "panos": {
   "norte_oeste": {
    "adarve_mediana": 57.91,
@@ -90,10 +93,12 @@
    "merloes_pontas": 66.53,
    "terraco": 64.53,
    "merloes": 26,
-   "merloes_por_face": {
-    "compridas": 9,
-    "curtas": 6
-   }
+   "merloes_por_face": [
+    9,
+    6,
+    9,
+    6
+   ]
   },
   "segredo": {
    "planta": [
@@ -103,10 +108,12 @@
    "merloes_pontas": 64.38,
    "terraco": 62.38,
    "merloes": 20,
-   "merloes_por_face": {
-    "compridas": 7,
-    "curtas": 5
-   }
+   "merloes_por_face": [
+    7,
+    5,
+    7,
+    5
+   ]
   },
   "norte": {
    "planta": [
@@ -115,11 +122,13 @@
    ],
    "merloes_pontas": 62.03,
    "terraco": 60.03,
-   "merloes": 12,
-   "merloes_por_face": {
-    "compridas": 5,
-    "curtas": 3
-   }
+   "merloes": 10,
+   "merloes_por_face": [
+    4,
+    3,
+    4,
+    3
+   ]
   },
   "albarra_nordeste": {
    "planta": [
@@ -128,11 +137,13 @@
    ],
    "merloes_pontas": 61.65,
    "terraco": 59.65,
-   "merloes": 8,
-   "merloes_por_face": {
-    "compridas": 3,
-    "curtas": 3
-   }
+   "merloes": 9,
+   "merloes_por_face": [
+    3,
+    4,
+    3,
+    3
+   ]
   },
   "centro": {
    "planta": [
@@ -142,10 +153,12 @@
    "merloes_pontas": 59.14,
    "terraco": 57.14,
    "merloes": 20,
-   "merloes_por_face": {
-    "compridas": 7,
-    "curtas": 5
-   }
+   "merloes_por_face": [
+    7,
+    5,
+    7,
+    5
+   ]
   },
   "albarra_sueste": {
    "planta": [
@@ -155,10 +168,12 @@
    "merloes_pontas": 54.9,
    "terraco": 52.9,
    "merloes": 8,
-   "merloes_por_face": {
-    "compridas": 3,
-    "curtas": 3
-   }
+   "merloes_por_face": [
+    3,
+    3,
+    3,
+    3
+   ]
   },
   "sueste": {
    "planta": [
@@ -168,10 +183,12 @@
    "merloes_pontas": 56.33,
    "terraco": 54.33,
    "merloes": 16,
-   "merloes_por_face": {
-    "compridas": 5,
-    "curtas": 5
-   }
+   "merloes_por_face": [
+    5,
+    5,
+    5,
+    5
+   ]
   },
   "porta": {
    "planta": [
@@ -180,11 +197,13 @@
    ],
    "merloes_pontas": 59.46,
    "terraco": 57.46,
-   "merloes": 12,
-   "merloes_por_face": {
-    "compridas": 4,
-    "curtas": 4
-   }
+   "merloes": 10,
+   "merloes_por_face": [
+    3,
+    4,
+    3,
+    4
+   ]
   },
   "mulheres": {
    "planta": [
@@ -194,10 +213,12 @@
    "merloes_pontas": 62.78,
    "terraco": 60.78,
    "merloes": 20,
-   "merloes_por_face": {
-    "compridas": 6,
-    "curtas": 6
-   }
+   "merloes_por_face": [
+    6,
+    6,
+    6,
+    6
+   ]
   },
   "oeste": {
    "planta": [
@@ -206,11 +227,13 @@
    ],
    "merloes_pontas": 61.21,
    "terraco": 59.21,
-   "merloes": 12,
-   "merloes_por_face": {
-    "compridas": 4,
-    "curtas": 4
-   }
+   "merloes": 8,
+   "merloes_por_face": [
+    3,
+    3,
+    3,
+    3
+   ]
   }
  },
  "porta_centro": {
@@ -257,6 +280,11 @@
     57.51
    ]
   }
+ },
+ "vegetacao_menagem": {
+  "tufos": 10,
+  "folhas": 639,
+  "fonte": "c072"
  },
  "casa_guarda": {
   "planta": [
@@ -364,8 +392,8 @@
   "comprimento_passadicos_m": 54.0
  },
  "estatua": {
-  "altura": 3.27,
-  "pedestal": 0.28,
+  "altura": 3.07,
+  "pedestal": 0.15,
   "chao": 47.14
  },
  "casa_cha": {
@@ -393,14 +421,28 @@
  },
  "jardim": {
   "degraus": [
-   0.27,
-   0.54,
-   0.45,
-   0.36,
    0.36,
    0.36
   ],
-  "tanques": 3,
+  "jardim_sul": {
+   "anel_largura": [
+    1.53,
+    1.24
+   ],
+   "espelhos": 3,
+   "espelho_m": 0.21,
+   "plataforma": [
+    5.2,
+    6.2
+   ],
+   "degraus_plataforma": 4,
+   "fonte": [
+    -14.1,
+    -42.4,
+    3.55
+   ]
+  },
+  "tanques": 2,
   "mesas": 9
  },
  "porta_cidade": {
@@ -517,19 +559,19 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 81762
+   "faces": 81720
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 158371,
+ "terreno_triangulos": 160605,
  "edificios_vila": 559,
- "arvores": 445,
+ "arvores": 446,
  "arvores_info": {
   "recinto": {
-   "plantadas": 64,
-   "retiradas": 3,
+   "plantadas": 65,
+   "retiradas": 2,
    "encolhidas": 12,
-   "triangulos": 27060
+   "triangulos": 27924
   },
   "vila": {
    "plantadas": 373,
@@ -538,10 +580,10 @@
    "triangulos": 74112
   },
   "arbustos": {
-   "plantadas": 28,
+   "plantadas": 34,
    "retiradas": 6,
    "encolhidas": 12,
-   "triangulos": 4872
+   "triangulos": 5916
   }
  },
  "alcacova": {

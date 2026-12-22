@@ -372,6 +372,8 @@ material("vidro", (0.12, 0.14, 0.16), 0.2)
 material("bronze", (0.25, 0.32, 0.26), 0.5)          # estátua de D. Sancho I (bronze patinado, foto 023)
 material("pedestal", (0.72, 0.68, 0.60), 0.8)
 material("branco", (0.88, 0.86, 0.81), 0.8)           # molduras e cimalhas de cantaria caiada
+_f = TXT.pedra_lisa(px(256), (0.46, 0.42, 0.36), semente=85)
+material("capa_murete", (1, 1, 1), 0.95, imagem("capa_murete", _f[0]), normal=imagem("capa_murete_n", normais(_f[1], 1.0)), forca=0.8, escala=2.0 / 1.0)   # capeamento de pedra gasta do murete de fora (087)
 material("reboco_branco", (0.86, 0.84, 0.79), 0.9)    # face de fora do murete da escada da Porta da Cidade (fb008)
 material("degrau", (0.44, 0.43, 0.42), 0.9)           # degraus de pedra cinzento-escura (087)
 material("cha_cobertura", (0.64, 0.50, 0.47), 0.9)    # cobertura plana rosa-acastanhada da casa de chá (ortofoto 2025)
@@ -383,6 +385,9 @@ material("fundo_vao", (1, 1, 1), 1.0, imagem("fundo_vao", _f), escala=2.0 / 1.5)
 material("piso_sombra", (0.36, 0.33, 0.29), 1.0)
 _f = arvores.textura_folhagem("folhosa", n=256, cor=(0.27, 0.36, 0.17), densidade=0.0)[..., :3]
 material("sebe", (1, 1, 1), 0.95, imagem("sebe", _f), escala=2.0 / 1.4)
+_f = arvores.textura_folhagem("folhosa", n=256, cor=(0.33, 0.47, 0.17), densidade=0.0)[..., :3]
+material("hera", (1, 1, 1), 0.9, imagem("hera", _f))      # tufos nas faces das torres (c072)
+material("seixo", (0.76, 0.66, 0.55), 0.95)           # caleiras de seixo miúdo no tijolo do jardim (038, 064)
 material("agua_fonte", (0.30, 0.40, 0.40), 0.2)
 COR_TIJOLO = (0.68, 0.37, 0.28)                       # ladrilho terracota do jardim (c092, 064)
 _tj, _ta = TXT.tijolo(px(1024), COR_TIJOLO, (0.66, 0.50, 0.40))
@@ -534,6 +539,8 @@ MERLOES = []   # (x, y, z) de cada merlão, para medir e conferir
 # merlões dos panos da alcáçova: largos, com intervalos estreitos (contados nas fotos 038, 046, 065, fa140 e fa151 e na
 # superfície do LiDAR: 9 no troço baixo do pano sul, 17–18 em 44 m do pano leste, 7 em 14 m do pano nordeste)
 PER_PANO, L_PANO = 2.35, 1.65
+# no pano a sul da torre do Centro as janelas dos merlões e os vãos do parapeito veem-se de lado a lado (046, 043)
+PASSANTES = ("sueste",)
 
 
 def _troco_visivel(p):
@@ -645,17 +652,18 @@ def pano(m, nome):
         P_ = Face(par_l[a], par_l[b], -nn)
         contp = [(0, ad[a]), (P_.L, ad[b]), (P_.L, sol[b]), (0, sol[a])]
         if fr is None:
-            PED.parede(m, F, cont, None, "muro", lados=(False, False), malha=(9, 2.2))
+            PED.parede(m, F, cont, None, "muro", lados=(False, False), malha=(9, 2.0))
             face_n(m, P_.pts(contp), -nn, "muro")
         else:
             z_ = float(max(ad[a], ad[b]))
             zt = min(z_ + 0.72, float(sol[a]) - 0.08)
             dentro = arco_redondo(P_.L / 2, 0.40, z_ + 0.03, zt - 0.20, 8)
             h_ = (zt - z_ - 0.03)
-            fora = [(F.L / 2 + (x - P_.L / 2) * 0.09 / 0.40, z_ + 0.08 + (z - z_ - 0.03) * (h_ - 0.10) / h_) for x, z in dentro]
+            larg_f = 0.30 if nome in PASSANTES else 0.09
+            fora = [(F.L / 2 + (x - P_.L / 2) * larg_f / 0.40, z_ + 0.08 + (z - z_ - 0.03) * (h_ - 0.10) / h_) for x, z in dentro]
             PED.parede(m, F, cont, [fora], "muro", lados=(False, False), malha=(9, 2.2))
             parede_furada(m, P_, contp, [dentro], "muro")
-            janela_fresta(m, F, P_, fora, dentro, 0.0, "muro", "fundo_vao")
+            janela_fresta(m, F, P_, fora, dentro, 0.0, "muro", "fundo_vao", passante=nome in PASSANTES)
         D_ = Face(dent_l[a], dent_l[b], -nn)
         PED.parede(m, D_, [(0, pe_d[a]), (D_.L, pe_d[b]), (D_.L, ad[b]), (0, ad[a])], None, "muro", lados=(False, False), malha=(9, 2.2))
         face_n(m, [(*dent_l[a], ad[a]), (*par_l[a], ad[a]), (*par_l[b], ad[b]), (*dent_l[b], ad[b])], cima, "muro_topo")
@@ -676,14 +684,15 @@ def pano(m, nome):
             sm = (s0 + s1) / 2
             F = Face(pa, pb, np.append(_no_s(n, s, sm), 0))
             z0, z1 = float(np.interp(sm, s, sol)), float(np.interp(sm, s, topo))
-            merlao(m, F, 0.0, F.L, z0, z1, ESP_PAR, "muro", mat_vao="fundo_vao")
+            merlao(m, F, 0.0, F.L, z0, z1, ESP_PAR, "muro", mat_vao="fundo_vao", passante=nome in PASSANTES)
             MERLOES.append((*((pa + pb) / 2), z1))
     return dict(ext=fora_l, dent=dent_l, ad=ad, sol=sol, topo=topo, merloes=sum(len(g) for g in grupos))
 
 
-# guardas de ferro: só no pano norte-oeste, por cima da escada (foto 004); as fotos 038, 046 e c072 mostram os adarves sul,
-# sueste, leste e nordeste sem guarda
-GUARDAS = ("norte_oeste",)
+# guardas de ferro: pano norte-oeste, por cima da escada (005, 028, 071), e sul-poente, junto à casa da guarda (013, fb039, c079). Nos outros as
+# fotografias mostram a borda de dentro do adarve sem guarda: norte e diagonal 004, 005 e 028; nordeste 029 e c072; leste 046 e fb041; sueste
+# e sul 038, 016 e fb108; oeste 064
+GUARDAS = ("norte_oeste", "sul_oeste")
 
 
 def muralhas():
@@ -730,11 +739,14 @@ def _inset(q, d):
     return out
 
 
-# merlões por face, cantos incluídos: (faces compridas, faces curtas, largura), contados nas fotografias (046 e c072
-# menagem e Centro; fa136 e fa146 Segredo; fa151 sueste e albarrã sueste; 023 porta e Mulheres; 020 albarrã nordeste)
+# merlões por face, cantos incluídos: (faces compridas, faces curtas, largura), contados nas fotografias e conferidos na nuvem do LiDAR
+# (pontos a menos de 0,75 m da face: 1,0 m entre a soleira e a capa): menagem c072, fa142; Centro 046, fa134; Segredo fa136, fa146; sueste e
+# albarrã sueste fa151; Mulheres 011; porta 000, 011, 047; norte 071, fa142; oeste e albarrã nordeste HlbA-e-MT8I (de cima) e 020
 MERLOES_TORRE = {"menagem": (9, 6, 1.10), "centro": (7, 5, 1.00), "segredo": (7, 5, 0.95), "sueste": (5, 5, 0.95),
-                 "porta": (4, 4, 1.00), "mulheres": (6, 6, 1.00), "oeste": (4, 4, 0.95), "norte": (5, 3, 0.95),
-                 "albarra_sueste": (3, 3, 1.80), "albarra_nordeste": (3, 3, 1.70)}
+                 "porta": (4, 3, 1.15), "mulheres": (6, 6, 1.00), "oeste": (3, 3, 1.35), "norte": (4, 3, 1.10),
+                 "albarra_sueste": (3, 3, 1.80), "albarra_nordeste": (3, 3, 1.60)}
+# faces que não seguem o par comprida/curta: (nome, ponto cardeal) -> (número, largura)
+MERLOES_FACE = {("albarra_nordeste", "E"): (4, 1.15)}
 
 
 def _inicios(L, k, w):
@@ -767,7 +779,11 @@ def torre_ret(m, nome, q, topo, mat="cantaria_torre", base=None, vaos=None):
     Ls = [float(np.linalg.norm(q[(i + 1) % n] - q[i])) for i in range(n)]
     nl, nc, w = MERLOES_TORRE[nome]
     longa = [Ls[i] >= max(Ls) - 0.4 for i in range(n)]
-    ks = [nl if longa[i] else nc for i in range(n)]
+    ks, ws = [nl if longa[i] else nc for i in range(n)], [w] * n
+    for i in range(n):
+        t_ = unit(q[(i + 1) % n] - q[i])
+        lado_ = "NESO"[int(((math.degrees(math.atan2(t_[1], -t_[0])) + 45) % 360) // 90)]
+        ks[i], ws[i] = MERLOES_FACE.get((nome, lado_), (ks[i], ws[i]))
     total = 0
     k_t = list(MERLOES_TORRE).index(nome)
     for i in range(n):
@@ -783,6 +799,7 @@ def torre_ret(m, nome, q, topo, mat="cantaria_torre", base=None, vaos=None):
         alt_ = max(16.0, sol - min(pe[i], pe[j]) + 0.6)
         esp_, du, dv = (1 if (k_t + i) % 2 else -1), 0.55 * math.sin(k_t * 2.3 + i * 1.9), 0.45 * math.sin(k_t * 1.1 + i * 2.7)
         uvc = lambda s, z, L=F.L, a=alt_, e=esp_, x=du, y=dv: (e * (s - L / 2) + (4.0 if L < 11 else 8.0) + x, (1 - (sol - z + y) / a) * 8.0)  # noqa: E731
+        w = ws[i]
         ini = _inicios(Ls[i], ks[i], w)
         furos, furos_d = [], []
         for a, b in list(zip(ini[:-1], ini[1:]))[::2 if ks[i] > 4 else 1]:
@@ -807,14 +824,14 @@ def torre_ret(m, nome, q, topo, mat="cantaria_torre", base=None, vaos=None):
         h = (i - 1) % n
         t0 = unit(q[i] - q[h])
         nin0, nin1 = np.array([-t0[1], t0[0]]), np.array([-t[1], t[0]])
-        caixa(m, [q[i] - t0 * w, q[i], q[i] + t * w, q[i] + t * w + nin1 * ESP_PAR, qi[i], q[i] - t0 * w + nin0 * ESP_PAR],
+        caixa(m, [q[i] - t0 * ws[h], q[i], q[i] + t * w, q[i] + t * w + nin1 * ESP_PAR, qi[i], q[i] - t0 * ws[h] + nin0 * ESP_PAR],
               sol - 0.02, topo, "cunhal")
         total += len(ini) - 1
         MERLOES.append((*q[i], topo))
     face_n(m, [(*p, piso) for p in qi], (0, 0, 1), "terraco")
     MEDIDAS.setdefault("torres", {})[nome] = {"planta": [round(Ls[0], 2), round(Ls[1], 2)], "merloes_pontas": round(topo, 2),
                                               "terraco": round(piso, 2), "merloes": total,
-                                              "merloes_por_face": {"compridas": nl, "curtas": nc}}
+                                              "merloes_por_face": ks}
 
 
 def merloes_face(m, F, s0, s1, sol, topo, mat, k, w, janela=False):
@@ -984,7 +1001,40 @@ def torres():
     BRACOS["albarra_nordeste"] = dict(eixo=[A.tolist(), fm.tolist()], adarve=ad, chao=round(ch, 2), arco=[2.6, round(ch + 6.9, 2)])
     MEDIDAS["bracos_albarras"] = BRACOS
     _patamares_portas(m)
+    _tufos_menagem()
     m.objeto("torres", "torres", GRUPOS["Torre"], uv=2.0, vcor=patine_torre, recalc=False)
+
+
+def _tufos_menagem():
+    """Vegetação a escorrer na face nascente da menagem (c072): duas colunas de tufos por baixo das ameias, feitas de folhas soltas que
+    nascem na parede e pendem."""
+    c = TORRES["menagem"]["cantos"]
+    F = Face(c[0], c[1], np.array([0.96, -0.28]))
+    sul = 0.0 if c[0][1] < c[1][1] else F.L
+    sg = 1 if sul == 0.0 else -1
+    sol = TORRES["menagem"]["topo"] - ALT_MERLAO
+    r = np.random.default_rng(72)
+    m = Malha(["hera"])
+    # (abcissa do canto sul, topo abaixo da soleira, altura, meia largura): lidos na c072
+    tufos = [(6.0, 0.75, 0.45, 0.20), (6.0, 1.55, 1.25, 0.42), (6.1, 3.75, 0.55, 0.28), (12.0, 0.55, 1.0, 0.42), (12.05, 1.35, 1.55, 0.40), (12.45, 2.6, 0.5, 0.25),
+             (12.1, 4.0, 0.7, 0.26), (11.9, 4.9, 0.45, 0.24), (12.2, 5.5, 1.5, 0.40), (12.0, 8.9, 0.4, 0.16)]
+    nf = 0
+    for s0, dz, h, w in tufos:
+        for _ in range(int(70 * h * w / 0.4) + 14):
+            u = r.beta(1.6, 1.9)
+            s = sul + sg * s0 + r.normal(0, 0.45) * w * (1.0 - 0.45 * u)
+            z = sol - dz - h * u
+            t = r.uniform(0.13, 0.24)                                    # comprimento da folha
+            la = t * r.uniform(0.35, 0.55)
+            d = r.uniform(0.10, 0.26) * (1.0 - 0.4 * u)
+            v = r.uniform(-0.6, 0.6)
+            q = [F.p(s, z + 0.02, -0.03), F.p(s + la * 0.6 + v * t * 0.3, z - t * 0.35, d * 0.65), F.p(s + v * t, z - t, d), F.p(s - la * 0.6 + v * t * 0.3, z - t * 0.35, d * 0.65)]
+            tm = r.uniform(0.0, 1.0)
+            m.face(q, "hera", [(tm, 0), (tm + 0.12, 0.06), (tm, 0.2), (tm - 0.12, 0.06)])
+            nf += 1
+    MATS["hera"].use_backface_culling = False
+    m.objeto("torres_hera", "torres", GRUPOS["Torre"], uv=1.4, recalc=False)
+    MEDIDAS["vegetacao_menagem"] = dict(tufos=len(tufos), folhas=nf, fonte="c072")
 
 
 Z_OCRE = 47.7     # limite do embasamento ocre da albarrã sueste (fa151)
@@ -1430,61 +1480,95 @@ ESTATUA = np.array([-32.6, -71.4])   # diante da face poente da torre da porta (
 
 
 def estatua_mastro():
-    """Estátua de D. Sancho I (Leopoldo de Almeida, 1965; foto 023): figura de pé, de c. 3,4 m, sobre um pedestal baixo,
-    virada ao largo (poente): cabeça de cabelo comprido e barba, gola redonda, túnica até aos tornozelos com cinto, manto
-    pelas costas, mão direita no punho da espada apontada ao chão e escudo do lado esquerdo. Mastro da bandeira no terraço
-    da torre da porta (o LiDAR tem o topo a 68,5 m; posição conferida na 023)."""
+    """Estátua de D. Sancho I (Leopoldo de Almeida, 1965; fotos 023, c104 e c105): figura de pé, de c. 3 m, sobre um pedestal baixo, virada ao
+    largo (poente): pernas afastadas, túnica até meio da canela com cinto, capeirão redondo, manto curto pelas costas, mão direita no punho
+    da espada inclinada até ao chão, pergaminho e marco do lado esquerdo. Mastro da bandeira no terraço da torre da porta (o LiDAR tem o topo a
+    68,5 m; posição conferida na 023)."""
     m = Malha(["pedestal", "bronze", "ferro", "aco", "bandeira", "bandeira_vermelha"])
     fig = Malha(["bronze"])                                   # as formas redondas, com sombreado liso
     c = ESTATUA
     z0 = float(chao_final(*c))
-    caixa(m, [c + (-0.8, -0.75), c + (0.75, -0.75), c + (0.75, 0.75), c + (-0.8, 0.75)], z0 - 0.4, z0 + 0.28, "pedestal")
-    z = z0 + 0.28
+    PEDEST = 0.15
+    caixa(m, [c + (-0.62, -0.62), c + (0.55, -0.62), c + (0.55, 0.60), c + (-0.62, 0.60)], z0 - 0.4, z0 + PEDEST, "pedestal")
+    z = z0 + PEDEST
     f, r = np.array([-1.0, 0.0]), np.array([0.0, 1.0])       # frente (poente) e a direita da figura (norte)
+    E_ = 0.93                                                # escala: 3,05 m dos pés ao cabelo (023)
 
     def P(a, b, h):                                          # a para a direita, b para a frente
-        q = c + r * a + f * b
-        return (float(q[0]), float(q[1]), z + h)
+        q = c + r * a * E_ + f * b * E_
+        return (float(q[0]), float(q[1]), z + h * E_)
 
     def corpo_(sec, k=18):
-        solto(fig, [(*P(a, b, 0)[:2], z + h, ry, rx, 0.0) for (a, b, h, rx, ry) in sec], "bronze", k)
-    # pés e túnica
-    for s in (-1, 1):
-        corpo_([(0.17 * s, 0.10, 0.0, 0.11, 0.24), (0.17 * s, 0.10, 0.12, 0.10, 0.20), (0.17 * s, 0.02, 0.2, 0.09, 0.10)], 10)
-    corpo_([(0, 0, 0.12, 0.46, 0.33), (0, 0, 0.5, 0.42, 0.30), (0, 0, 1.2, 0.36, 0.26), (0, 0, 1.75, 0.31, 0.23), (0, 0, 1.80, 0.34, 0.26),
-            (0, 0, 1.90, 0.34, 0.26), (0, 0, 1.94, 0.31, 0.23), (0, 0, 2.3, 0.39, 0.26), (0, 0, 2.55, 0.43, 0.25), (0, 0, 2.70, 0.36, 0.22),
-            (0, 0, 2.80, 0.17, 0.16)])
-    corpo_([(0, 0, 2.66, 0.27, 0.24), (0, 0, 2.76, 0.25, 0.22), (0, 0, 2.82, 0.15, 0.14)])                     # gola
-    # manto pelas costas, dos ombros ao chão, mais largo em baixo
-    corpo_([(0, -0.22, 0.06, 0.62, 0.20), (0, -0.20, 1.0, 0.55, 0.18), (0, -0.16, 2.0, 0.50, 0.16), (0, -0.10, 2.55, 0.47, 0.18),
-            (0, -0.06, 2.72, 0.33, 0.16)])
-    # cabeça: rosto, cabelo até aos ombros e barba
-    corpo_([(0, 0.03, 2.78, 0.09, 0.09), (0, 0.04, 2.88, 0.115, 0.13), (0, 0.04, 3.00, 0.135, 0.155), (0, 0.03, 3.12, 0.13, 0.15),
-            (0, 0.01, 3.22, 0.10, 0.12), (0, 0, 3.27, 0.05, 0.06)], 16)
-    corpo_([(0, -0.07, 2.72, 0.21, 0.12), (0, -0.06, 2.88, 0.185, 0.13), (0, -0.05, 3.04, 0.175, 0.15), (0, -0.04, 3.17, 0.155, 0.15),
-            (0, -0.03, 3.26, 0.10, 0.10), (0, -0.03, 3.30, 0.04, 0.04)], 16)
-    corpo_([(0, 0.13, 2.68, 0.03, 0.03), (0, 0.14, 2.78, 0.075, 0.06), (0, 0.12, 2.90, 0.10, 0.075), (0, 0.10, 2.95, 0.05, 0.04)], 12)
-    # braço direito, espada com guarda e pomo
-    fig.barra(P(0.42, 0.0, 2.55), P(0.56, 0.12, 2.05), 0.105, "bronze", k=8)
-    fig.barra(P(0.56, 0.12, 2.08), P(0.40, 0.40, 1.80), 0.085, "bronze", k=8)
-    m.barra(P(0.40, 0.40, 1.95), P(0.40, 0.42, 1.68), 0.045, "bronze", k=6)
-    m.barra(P(0.21, 0.42, 1.66), P(0.59, 0.42, 1.66), 0.035, "bronze", k=6)
-    q = [P(0.35, 0.42, 1.66), P(0.45, 0.42, 1.66), P(0.52, 0.46, 0.05), P(0.46, 0.46, 0.05)]
-    for d_, sg in ((0.02, 1), (-0.02, -1)):
-        face_n(m, [tuple(np.array(p) + np.array([*(f * d_), 0])) for p in q], np.array([*(f * sg), 0]), "bronze")
-    # braço esquerdo e escudo em amêndoa
-    fig.barra(P(-0.42, 0.0, 2.55), P(-0.58, 0.05, 2.05), 0.105, "bronze", k=8)
-    fig.barra(P(-0.58, 0.05, 2.08), P(-0.50, 0.32, 1.72), 0.085, "bronze", k=8)
-    esc = [(-0.78, 1.70), (-0.70, 1.80), (-0.50, 1.84), (-0.30, 1.80), (-0.22, 1.70), (-0.26, 1.15), (-0.50, 0.55), (-0.74, 1.15)]
-    fr, tr = [P(a, 0.44, h) for a, h in esc], [P(a, 0.36, h) for a, h in esc]
+        solto(fig, [(*P(a, b, 0)[:2], z + h * E_, ry * E_, rx * E_, 0.0) for (a, b, h, rx, ry) in sec], "bronze", k)
+    # pernas afastadas e sapatos: o direito avançado e virado para fora (c104, c105)
+    corpo_([(0.24, 0.34, 0.0, 0.10, 0.20), (0.24, 0.32, 0.07, 0.09, 0.18), (0.23, 0.22, 0.15, 0.075, 0.09), (0.22, 0.14, 0.24, 0.085, 0.095), (0.20, 0.10, 0.50, 0.11, 0.12)], 12)
+    corpo_([(-0.20, 0.10, 0.0, 0.09, 0.19), (-0.20, 0.08, 0.07, 0.08, 0.17), (-0.19, 0.0, 0.15, 0.075, 0.09), (-0.18, -0.04, 0.24, 0.085, 0.095), (-0.16, -0.03, 0.50, 0.11, 0.12)], 12)
+    # túnica até meio da canela, estreita na cinta e pouco mais larga na bainha
+    corpo_([(0.02, 0.04, 0.33, 0.37, 0.25), (0.02, 0.04, 0.36, 0.385, 0.26), (0.02, 0.03, 0.80, 0.37, 0.25), (0.01, 0.02, 1.30, 0.345, 0.235), (0, 0, 1.70, 0.315, 0.22),
+            (0, 0, 1.90, 0.29, 0.205)], 22)
+    corpo_([(0, 0, 1.87, 0.31, 0.225), (0, 0, 1.95, 0.31, 0.225)], 22)                                          # cinto
+    corpo_([(0, 0, 1.92, 0.29, 0.205), (0, 0.01, 2.15, 0.335, 0.235), (0, 0.02, 2.42, 0.37, 0.25), (0, 0, 2.62, 0.35, 0.22), (0, 0, 2.74, 0.20, 0.17)], 22)
+    # pano da frente da túnica, em dois panos direitos que abrem a silhueta (023)
+    for a0, a1, b_ in ((-0.27, -0.05, 0.275), (0.06, 0.13, 0.30)):
+        q = [P(a0 * 1.05, b_ + 0.02, 0.36), P(a1 * 1.05, b_ + 0.02, 0.36), P(a1 * 0.8, b_ - 0.045, 1.72), P(a0 * 0.8, b_ - 0.045, 1.72)]
+        face_n(m, q, (*f, 0), "bronze")
+        t_ = [tuple(np.array(p) - np.array([*(f * 0.07), 0])) for p in q]
+        for i in (1, 3):
+            k_ = (i + 1) % 4
+            face_n(m, [q[i], q[k_], t_[k_], t_[i]], np.array([*(r * (1 if i == 1 else -1) * (1 if a1 > a0 else -1)), 0]), "bronze")
+        face_n(m, [q[0], q[1], t_[1], t_[0]], (0, 0, -1), "bronze")
+    # capeirão redondo sobre os ombros e manto curto pelas costas, dentro da largura do corpo
+    corpo_([(0, 0.0, 2.47, 0.47, 0.28), (0, 0.0, 2.50, 0.48, 0.285), (0, 0.0, 2.60, 0.40, 0.25), (0, 0.0, 2.68, 0.26, 0.20), (0, 0.0, 2.72, 0.155, 0.15), (0, 0.01, 2.80, 0.145, 0.14)], 24)
+    corpo_([(0, -0.16, 0.42, 0.33, 0.13), (0, -0.14, 1.2, 0.31, 0.12), (0, -0.12, 1.9, 0.27, 0.12), (0, -0.09, 2.45, 0.34, 0.16), (0, -0.05, 2.58, 0.26, 0.14)])
+    # cabeça: pescoço, rosto com nariz e sobrancelhas, cabelo comprido aos lados e barba curta
+    corpo_([(0, 0.02, 2.70, 0.10, 0.10), (0, 0.03, 2.84, 0.10, 0.11), (0, 0.05, 2.88, 0.115, 0.135), (0, 0.05, 2.98, 0.135, 0.155), (0, 0.05, 3.08, 0.14, 0.155),
+            (0, 0.04, 3.16, 0.135, 0.15), (0, 0.02, 3.24, 0.10, 0.12), (0, 0.01, 3.27, 0.04, 0.05)], 18)
+    corpo_([(0, -0.09, 2.76, 0.15, 0.08), (0, -0.07, 2.84, 0.185, 0.11), (0, -0.05, 2.98, 0.185, 0.14), (0, -0.04, 3.12, 0.18, 0.155), (0, -0.02, 3.21, 0.155, 0.16),
+            (0, 0.0, 3.275, 0.11, 0.13), (0, 0.0, 3.30, 0.04, 0.05)], 18)
+    corpo_([(0, 0.12, 2.76, 0.035, 0.03), (0, 0.14, 2.81, 0.075, 0.06), (0, 0.14, 2.90, 0.10, 0.075), (0, 0.13, 2.955, 0.085, 0.07), (0, 0.12, 2.975, 0.04, 0.04)], 14)
+    b_ = [P(-0.022, 0.19, 2.985), P(0.022, 0.19, 2.985), P(0.010, 0.195, 3.08), P(-0.010, 0.195, 3.08)]
+    pt = P(0.0, 0.245, 2.995)
+    for k_ in range(4):
+        q = [b_[k_], b_[(k_ + 1) % 4], pt]
+        face_n(m, q, np.mean(q, 0) - np.array(P(0, 0.10, 3.02)), "bronze")
+    for sg in (-1, 1):
+        fig.barra(P(0.02 * sg, 0.198, 3.095), P(0.10 * sg, 0.155, 3.085), 0.017, "bronze", k=6)
+    # braço direito caído, com a mão no punho da espada
+    fig.barra(P(0.44, 0.0, 2.52), P(0.57, 0.04, 2.02), 0.100, "bronze", k=10)
+    fig.barra(P(0.57, 0.03, 2.06), P(0.54, 0.22, 1.60), 0.080, "bronze", k=10)
+    corpo_([(0.53, 0.24, 1.42, 0.05, 0.06), (0.53, 0.24, 1.50, 0.075, 0.08), (0.54, 0.22, 1.62, 0.07, 0.075), (0.54, 0.22, 1.66, 0.04, 0.04)], 10)
+    # espada inclinada, do punho à direita até ao chão diante do pedestal, à esquerda
+    A_, B_ = np.array(P(0.52, 0.28, 1.50)), np.array(P(-0.44, 0.72, -0.10))
+    e_ = unit(B_ - A_)
+    lat = unit(np.cross(e_, [-1.0, 0.0, 0.0]))
+    fr_ = unit(np.cross(lat, e_))
+    ln = float(np.linalg.norm(B_ - A_))
+    q = [A_ + e_ * 0.10 + lat * 0.045, A_ + e_ * 0.10 - lat * 0.045, B_ - e_ * 0.10 - lat * 0.028, B_, B_ - e_ * 0.10 + lat * 0.028]
+    for sg in (1, -1):
+        face_n(m, [tuple(p + fr_ * 0.015 * sg) for p in q], fr_ * sg, "bronze")
+    for i in range(5):
+        k_ = (i + 1) % 5
+        face_n(m, [tuple(q[i] + fr_ * 0.015), tuple(q[k_] + fr_ * 0.015), tuple(q[k_] - fr_ * 0.015), tuple(q[i] - fr_ * 0.015)], (q[i] + q[k_]) / 2 - np.mean(q, 0), "bronze")
+    # guarda em argola aberta
+    g_ = A_ + e_ * 0.10
+    ar = [g_ + (lat * math.cos(t) - e_ * math.sin(t)) * 0.125 for t in np.linspace(-0.5, math.pi + 0.5, 11)]
+    for a_, b_ in zip(ar[:-1], ar[1:]):
+        m.barra(a_, b_, 0.026, "bronze", k=6)
+    # braço esquerdo caído, com o pergaminho, e o marco atrás da perna
+    fig.barra(P(-0.44, 0.0, 2.52), P(-0.55, 0.0, 2.02), 0.100, "bronze", k=10)
+    fig.barra(P(-0.55, 0.0, 2.06), P(-0.53, 0.10, 1.62), 0.080, "bronze", k=10)
+    corpo_([(-0.53, 0.12, 1.42, 0.05, 0.06), (-0.53, 0.12, 1.50, 0.07, 0.08), (-0.53, 0.11, 1.64, 0.06, 0.07), (-0.53, 0.11, 1.68, 0.03, 0.03)], 10)
+    pg = [(-0.40, 1.44), (-0.66, 1.50), (-0.63, 1.10), (-0.60, 0.80), (-0.42, 0.86), (-0.39, 1.15)]
+    fr, tr = [P(a, 0.10, h) for a, h in pg], [P(a, 0.05, h) for a, h in pg]
     face_n(m, fr, (*f, 0), "bronze")
     face_n(m, tr, (*(-f), 0), "bronze")
     ce = np.mean(fr, 0)
-    for i in range(len(esc)):
-        j = (i + 1) % len(esc)
-        face_n(m, [fr[i], fr[j], tr[j], tr[i]], (np.array(fr[i]) + fr[j]) / 2 - ce, "bronze")
+    for i in range(len(pg)):
+        k_ = (i + 1) % len(pg)
+        face_n(m, [fr[i], fr[k_], tr[k_], tr[i]], (np.array(fr[i]) + fr[k_]) / 2 - ce, "bronze")
+    caixa(m, [P(a, b, 0)[:2] for a, b in ((-0.34, -0.12), (-0.64, -0.12), (-0.64, -0.44), (-0.34, -0.44))], z - 0.02, z + 0.78, "bronze")
     fig.objeto("estatua_figura", "estatua", GRUPOS["Interior"], uv=None, recalc=False, liso=True)
-    MEDIDAS["estatua"] = dict(altura=3.27, pedestal=0.28, chao=round(z0, 2))
+    MEDIDAS["estatua"] = dict(altura=round(3.30 * E_, 2), pedestal=PEDEST, chao=round(z0, 2))
     # mastro
     p = np.array([-29.9, -73.3])
     t = TORRES["porta"]["topo"]
@@ -1555,8 +1639,8 @@ def casa_cha():
 
 
 def jardins():
-    """Sebes e fonte do jardim sudoeste e centro da roda do jardim exterior."""
-    m = Malha(["sebe", "pedestal", "agua_fonte", "tijolo_obra", "muro", "muro_topo", "sombra", "aco", "cha_madeira", "toldo"])
+    """Sebes e peças do jardim sudoeste (jardim.py) e centro da roda do jardim exterior."""
+    m = Malha(["sebe", "pedestal", "agua_fonte", "tijolo_obra", "muro", "muro_topo", "sombra", "aco", "cha_madeira", "toldo", "seixo"])
     MEDIDAS["jardim"] = JAR.pecas(m, lambda x, y: float(chao_final(x, y)))
     feito = shapely.Polygon()
     for eixo, w, h in REC.SEBES:
@@ -1568,16 +1652,6 @@ def jardins():
             c = np.array(g.exterior.coords)
             zs = [float(chao_final(*p)) for p in c]
             laje(m, g, min(zs) - 0.25, float(np.median(zs)) + h, "sebe")
-    # fonte circular: murete, água e repuxo de pedra
-    p = shapely.Point(*REC.FONTE)
-    z = float(np.median([chao_final(REC.FONTE[0] + 4.2 * math.cos(a), REC.FONTE[1] + 4.2 * math.sin(a)) for a in np.linspace(0, 6.28, 16)]))
-    r = REC.R_FONTE
-    laje(m, p.buffer(r, 16).difference(p.buffer(r - 0.4, 16)), z - 0.5, z + 0.45, "tijolo_obra")
-    laje(m, p.buffer(r + 1.5, 16).difference(p.buffer(r + 1.1, 16)), z - 0.5, z + 0.22, "tijolo_obra")   # anel de fora, baixo (c092)
-    for t in triangulos(p.buffer(r - 0.38, 16)):
-        face_n(m, [(*v, z + 0.28) for v in t], (0, 0, 1), "agua_fonte")
-    laje(m, p.buffer(0.55, 8), z + 0.0, z + 0.75, "pedestal")
-    laje(m, p.buffer(0.95, 8), z + 0.75, z + 0.86, "pedestal")
     m.objeto("jardim_recinto", "interior", GRUPOS["Interior"], uv=2.0, recalc=False)
     # centro da roda exterior: disco claro com murete baixo
     m = Malha(["pedestal", "claro"])
@@ -1682,7 +1756,7 @@ def cerca():
         mt.face([(*p, topo) for p in q], "muro_topo")
         tinfo[nome] = {"topo": round(topo, 2), "altura": round(topo - t["chao"], 2)}
     mp = Malha(["cerca", "muro_topo", "terraco", "cantaria_lisa", "vidro", "branco", "madeira", "ferro", "telha", "reboco_amarelo",
-                "reboco_branco", "pedestal", "degrau", "calcada", "penumbra", "piso_sombra", "cunhal_porta", "cantaria_clara", "vidro_janela", "aro_verde", "piso_hall"])
+                "reboco_branco", "pedestal", "capa_murete", "degrau", "calcada", "penumbra", "piso_sombra", "cunhal_porta", "cantaria_clara", "vidro_janela", "aro_verde", "piso_hall"])
     porta_cidade(mp)
     mp.objeto("porta_cidade", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro, recalc=False)
     mt.objeto("torres_vila", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro)
@@ -1931,7 +2005,7 @@ def porta_cidade(m):
     # amarelo do lado da escada, alvenaria da cerca por fora, e segue pela cerca para poente
     _murete(m, [(22.40, -8.0, 21.75), (22.38, -7.0, 22.35), (22.32, -6.0, 22.95), (22.26, -5.0, 23.55), (22.20, -4.0, 24.15), (22.17, -3.0, 24.6),
                 (22.12, -2.0, 24.85), (21.98, -1.0, 25.25), (21.83, 0.0, 25.95), (21.75, 1.0, 26.55), (21.73, 2.6, 27.40)], 0.80, 18.4, "reboco_branco",
-            "reboco_amarelo", capa="pedestal")
+            "reboco_amarelo", capa="capa_murete")
     _murete(m, [(21.05, -16.0, 21.35), (21.05, -13.0, 21.40), (21.02, -10.0, 21.52), (20.95, -8.4, 21.65), (20.80, -7.0, 22.4), (20.72, -6.0, 23.0),
                 (20.62, -5.0, 23.6), (20.52, -4.0, 24.2), (20.42, -3.0, 24.75), (20.32, -2.0, 25.15), (20.26, -1.25, 25.45)], 0.52, 15.6,
             "reboco_amarelo", "cerca", mat_topo="reboco_amarelo")
@@ -2168,7 +2242,14 @@ def _aplanar(Z, geoms, sigma, margem=1.0):
     return chao.aplanar(TXS, Z, geoms, sigma=sigma, margem=margem, ys=TYS)
 
 
-_ZI = _aplanar(_ZI, [REC.ESPLANADA, REC.OVAL], 3.0, 1.5)
+_ZI = _aplanar(_ZI, [REC.OVAL], 3.0, 1.5)
+# a esplanada é gravilha rasada: superfície quadrática ajustada ao LiDAR, com 2 m de transição
+_l = shapely.contains_xy(REC.ESPLANADA, _TX, _TY)
+_M = lambda x, y: np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], -1)
+_c = np.linalg.lstsq(_M(_TX[_l], _TY[_l]), _ZI[_l], rcond=None)[0]
+MEDIDAS["esplanada"] = dict(desvio_ao_lidar=round(float(np.abs(_M(_TX[_l], _TY[_l]) @ _c - _ZI[_l]).mean()), 3))
+_w = np.clip(1 - shapely.distance(REC.ESPLANADA.buffer(0.3), shapely.points(_TX.ravel(), _TY.ravel())).reshape(_TX.shape) / 2.0, 0, 1)
+_ZI = _ZI * (1 - _w) + (_M(_TX, _TY) @ _c) * _w
 _ZI = _aplanar(_ZI, [REC.TIJOLO, REC.JARDIM], 1.5, 1.0)
 _ZE = _aplanar(_ZE, [shapely.union_all([REC.RODA_CLARO, REC.RODA_CANTEIROS]).buffer(1.0)], 4.0, 2.0)
 # à volta da casa de chá o pavimento é nivelado
@@ -2180,6 +2261,10 @@ _l = shapely.contains_xy(shapely.box(-46, -78, -26.0, -61.0), _TX, _TY)
 _ZE = np.where(_l, np.minimum(_ZE, 47.38), _ZE)
 _l = shapely.contains_xy(shapely.box(-23.0, -52.4, -17.6, -49.6), _TX, _TY)
 _ZI = np.where(_l, 50.58, _ZI)
+# jardim sul: os níveis do LiDAR em arestas vivas (as lajes de tijolo de jardim.py tapam os saltos)
+for _g, _z in JAR.niveis():
+    _l = shapely.contains_xy(_g, _TX, _TY)
+    _ZI = np.where(_l, _z(_TX, _TY) if callable(_z) else _z, _ZI)
 TZ = np.where(_DENTRO, _ZI, _ZE)
 
 
@@ -2236,7 +2321,7 @@ def construir_terreno():
     dom = disco.difference(buracos_terreno())
     # as escavações têm muros e desníveis: aí a malha leva todos os nós da grelha; no resto basta a árvore quaternária
     esc = shapely.contains_xy(REC.AREIA, _TX, _TY)
-    esc |= shapely.contains_xy(shapely.box(-46, -51, 5, 18), _TX, _TY) & _DENTRO     # e o jardim, onde os muretes e os degraus assentam no chão
+    esc |= shapely.contains_xy(shapely.box(-46, -51, 5, 18).union(REC.ESPLANADA.buffer(1.0)), _TX, _TY) & _DENTRO     # e o jardim, onde os muretes e os degraus assentam no chão
     extra = np.stack([_TX[esc], _TY[esc]], 1)
     gx, gy = np.meshgrid(np.arange(-50, 52, 1.5), np.arange(12, 78, 1.5))      # terreiro norte: vértices para as manchas largas de cor
     gx = gx + 0.75 * (np.arange(len(gx)) % 2)[:, None]
@@ -2286,7 +2371,7 @@ PALETA_CHAO = {
     "terra": {"px": 64, "px_normal": 64, "cor": (0.60, 0.43, 0.34), "metros": 9.0}, "saibro": {"px": 512, "px_normal": 512, "cor": (0.80, 0.68, 0.51), "metros": 6.0},
     "areia": {"px": 512, "px_normal": 512, "cor": (0.82, 0.69, 0.51), "metros": 6.0, "textura": "saibro"},
     "tijolo": {"cor": (0.72, 0.42, 0.33), "metros": 1.76, "textura": "lajes_retas"},
-    "esplanada": {"px": 768, "px_normal": 512, "cor": (0.84, 0.79, 0.73), "metros": 3.6, "textura": "lajes_retas"},
+    "esplanada": {"px": 768, "px_normal": 512, "cor": (0.84, 0.79, 0.73), "metros": 3.2, "textura": "saibro"},
     "claro": {"px": 512, "px_normal": 512, "cor": (0.84, 0.79, 0.72), "metros": 6.0, "textura": "saibro"},
     "canteiro": {"px": 512, "px_normal": 512, "cor": (0.50, 0.46, 0.33), "metros": 8.0, "textura": "erva"},
     "relva": {"px": 512, "px_normal": 512, "cor": (0.37, 0.41, 0.21), "metros": 8.0}, "erva": {"cor": (0.68, 0.60, 0.42), "metros": 8.0},

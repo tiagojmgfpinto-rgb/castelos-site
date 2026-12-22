@@ -165,33 +165,41 @@ def laje(m, poly, z0, z1, mat, mat_topo=None):
                 m.face([(*a, z0), (*b, z0), (*b, z1), (*a, z1)], mat)
 
 
-def merlao(m, F, s0, s1, z0, z1, esp, mat, janela=True, mat_vao=None):
+def merlao(m, F, s0, s1, z0, z1, esp, mat, janela=True, mat_vao=None, passante=False):
     """Merlão retangular de capa plana, de espessura esp para dentro da face F. Com janela: vão quadrado de 0,37 × 0,55 m
-    por dentro, que afunila até uma fresta de 0,09 m por fora (046 por dentro, c072 por fora)."""
+    por dentro, que afunila até uma fresta de 0,09 m por fora (c072). passante: o vão abre-se de lado a lado (0,35 × 0,50 m), como na 046."""
     sc = (s0 + s1) / 2
     zb = z0 - 0.02
     D = -esp
     if janela and s1 - s0 > 1.0:
         fo = ret(sc - 0.045, sc + 0.045, z0 + 0.10, z0 + 0.60)
         de = ret(sc - 0.185, sc + 0.185, z0 + 0.06, z0 + 0.62)
+        if passante:
+            fo = ret(sc - 0.175, sc + 0.175, z0 + 0.09, z0 + 0.59)
     else:
         fo = de = None
     parede_furada(m, F, ret(s0, s1, zb, z1), [fo] if fo else [], mat, 0.0)
     parede_furada(m, F, ret(s0, s1, zb, z1), [de] if de else [], mat, D, -1)
     if fo:
-        janela_fresta(m, F, F, fo, de, D, mat, mat_vao or mat)
+        janela_fresta(m, F, F, fo, de, D, mat, mat_vao or mat, passante=passante)
     t3 = np.array([*F.t, 0.0])
     for s, sg in ((s0, -1), (s1, 1)):
         face_n(m, [F.p(s, zb), F.p(s, zb, D), F.p(s, z1, D), F.p(s, z1)], t3 * sg, mat)
     face_n(m, [F.p(s0, z1), F.p(s1, z1), F.p(s1, z1, D), F.p(s0, z1, D)], (0, 0, 1), mat)
 
 
-def janela_fresta(m, F, G, fo, de, D, mat, mat_fundo, prof=0.34):
+def janela_fresta(m, F, G, fo, de, D, mat, mat_fundo, prof=0.34, passante=False):
     """Vão que é uma janela larga por dentro (contorno de na face G, recuada D) e uma fresta por fora (contorno fo na face F):
     a janela entra direita `prof` m, tem um fundo em penumbra e só a fresta atravessa o resto do muro."""
     sg = 1.0 if G.n @ F.n > 0 else -1.0                     # G pode ser a face de dentro, com a normal ao contrário
     d0 = D if G is F else 0.0
     d1 = d0 + prof if sg > 0 else d0 - prof
+    if passante:                                             # sem fundo: as ombreiras vão direitas de uma face à outra
+        g2 = de if G is F else [(float((np.array(G.p(s, z)[:2]) - F.A) @ F.t), z) for s, z in de]
+        a, b = np.array(F.pts(fo)), np.array(F.pts(g2, D if G is F else -float(abs((G.A - F.A) @ F.n))))
+        if (np.array(fo[1]) - fo[0])[0] * (np.array(g2[1]) - g2[0])[0] < 0:
+            b = b[[1, 0, *range(len(b) - 1, 1, -1)]]          # contorno da outra face corrido ao contrário
+        return tunel(m, a, b, mat)
     tunel(m, G.pts(de, d0), G.pts(de, d1), mat)
     fo2 = fo if G is F else [(float((np.array(F.p(s, z)[:2]) - G.A) @ G.t), z) for s, z in fo]
     if G is not F:

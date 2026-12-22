@@ -117,7 +117,7 @@ def _alvenaria(n, metros, pedra, junta, foto_m, desvio, contraste, semente, tint
 
 def gres(n, metros, pedra, junta, foto_m=2.0, desvio=0.16, reboco=0.0, reboco_cor=None, contraste=0.75, semente=41, tintas=None, miudo=False):
     """(cor sRGB n × n, relevo) de alvenaria de grés. pedra, junta e reboco_cor em sRGB."""
-    t, r, arg, lab, nl, grao, suave = _alvenaria(n, metros, pedra, junta, foto_m, desvio, contraste, semente, tintas, miudo)
+    t, r, arg, lab, nl, grao, suave = _alvenaria(n, metros, pedra, junta, foto_m, desvio, contraste, semente, tintas, miudo, vertical=True)
     rng = np.random.default_rng(semente + 1)
     if reboco:
         # argamassa que cobre as pedras em manchas e faixas: primeiro as mais fundas e pequenas, as salientes ficam à vista
@@ -135,7 +135,7 @@ def gres(n, metros, pedra, junta, foto_m=2.0, desvio=0.16, reboco=0.0, reboco_co
         t = (t * (1 - a[..., None]) + rc * a[..., None]) * (1 - borda)[..., None]
         r = r * (1 - 0.75 * a) + 0.75 * a * 0.62
     v = _fbm_periodico(n, semente + 9, base=max(2, int(metros / 2)), oit=3)
-    t = t * (1 + 0.16 * (v - 0.5) * 2)[..., None]
+    t = t * (1 + 0.22 * (v - 0.5) * 2)[..., None]
     return np.clip(t, 0, 1) ** (1 / 2.2), ndi.gaussian_filter(r, 0.6, mode="wrap")
 
 
@@ -246,17 +246,29 @@ def tijolo(n, cor, junta, semente=61):
 
 
 def taipa(n, metros, cor, falha, semente=71):
-    """Reboco ocre liso com manchas largas, escorridos e poucas falhas onde se vê a taipa (020, fa136, fa151)."""
-    a = _fbm_periodico(n, semente, base=3, oit=5)
+    """Reboco ocre sobre taipa (020, fa136, fa151): manchas largas deitadas, umas mais claras e outras húmidas, os taipais mal se leem, e falhas
+    irregulares em cachos onde o reboco caiu. Nada corre na vertical."""
+    px = n / metros
+    a = _fbm_periodico(n, semente, base=max(2, int(metros * 0.5)), oit=5)
+    faixa = np.tile(_fbm_periodico(n, semente + 2, base=2, oit=5)[::2], (2, 1))                       # o dobro da frequência na vertical
     fino = _fbm_periodico(n, semente + 1, base=int(metros * 16), oit=3)
-    e = ndi.gaussian_filter(_fbm_periodico(n, semente + 2, base=int(metros * 2.5), oit=4), (n * 0.10, 1), mode="wrap")
-    e = _passo((e - e.mean()) / e.std(), 0.7, 2.0)
-    t = _lin(cor) * ((0.72 + 0.56 * a) * (0.92 + 0.16 * fino) * (1 - 0.28 * e))[..., None]
-    f = _fbm_periodico(n, semente + 4, base=int(metros * 1.0), oit=5)
-    q = np.quantile(f, 0.985)
-    m = _passo(f, q, q + 0.03)[..., None]
-    t = t * (1 - m) + _lin(falha) * (0.7 + 0.6 * fino)[..., None] * m
-    return np.clip(t, 0, 1) ** (1 / 2.2), ndi.gaussian_filter(0.6 + 0.1 * fino - 0.35 * m[..., 0], 1.0, mode="wrap")
+    med = _fbm_periodico(n, semente + 3, base=int(metros * 3), oit=4)
+    hum = _passo((faixa - faixa.mean()) / faixa.std(), 0.0, 2.6)
+    cla = _passo((a.mean() - a) / a.std(), 0.9, 2.2)
+    t = _lin(cor) * ((0.76 + 0.30 * a + 0.18 * med) * (0.90 + 0.20 * fino) * (1 - 0.20 * hum) * (1 + 0.16 * cla))[..., None]
+    t = t * (1 - 0.10 * hum[..., None] * np.array([1.0, 0.6, 0.35]))
+    # juntas dos taipais a cada 0,85 m, onduladas e interrompidas
+    y = np.arange(n)[:, None] / px + 0.10 * (med - 0.5)
+    nt = max(1, round(metros / 0.85))
+    dj = np.abs((y * nt / metros + 0.5) % 1 - 0.5) * metros / nt
+    t = t * (1 - 0.13 * np.clip(1 - dj / 0.025, 0, 1) * _passo(faixa, 0.45, 0.65))[..., None]
+    # falhas: ruído de bordo picado, só dentro de cachos largos
+    f = 0.55 * _fbm_periodico(n, semente + 4, base=int(metros * 2.2), oit=6) + 0.45 * np.tile(_fbm_periodico(n, semente + 6, base=int(metros * 1.4), oit=6)[::2], (2, 1))
+    f = f + 0.35 * (_fbm_periodico(n, semente + 5, base=2, oit=2) - 0.5)
+    q = np.quantile(f, 0.976)
+    m = _passo(f, q, q + 0.02)[..., None]
+    t = t * (1 - m) + _lin(falha) * (0.6 + 0.8 * fino)[..., None] * m
+    return np.clip(t, 0, 1) ** (1 / 2.2), ndi.gaussian_filter(0.6 + 0.08 * fino + 0.08 * med - 0.30 * m[..., 0], 1.0, mode="wrap")
 
 
 def pedra_lisa(n, cor, semente=81):
