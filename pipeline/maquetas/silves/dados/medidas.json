@@ -56,6 +56,22 @@
   }
  },
  "merloes_alcacova": 132,
+ "seteiras_altas": {
+  "menagem": {
+   "do_canto_sueste": 5.0,
+   "z": [
+    60.15,
+    61.95
+   ]
+  },
+  "centro": {
+   "do_canto_sueste": 6.75,
+   "z": [
+    53.4,
+    55.2
+   ]
+  }
+ },
  "porta_menagem": {
   "centro": [
    17.95,
@@ -620,19 +636,6 @@
     4.0
    ],
    "uso": "telha de canudo velha (telhados dos monumentos)"
-  },
-  "seaworn_stone_tiles": {
-   "titulo": "Seaworn Stone Tiles",
-   "autores": [
-    "Dimitrios Savva"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/seaworn_stone_tiles",
-   "metros": [
-    2.0,
-    2.0
-   ],
-   "uso": "cantaria regular de fiadas baixas (portas, paramentos aparelhados)"
   }
  }
 }

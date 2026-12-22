@@ -11,14 +11,13 @@ Dados (em dados/): lidar.npz, superficie.npz e orto_lidar.jpg (lidar.py: LiDAR 2
 cerca, retângulos das torres), fontes.json (recolher.py: plantas do OSM via Overture).
 
 O que se modela, e de onde vem:
-- a alcáçova: nove panos medidos estação a estação (face de fora, espessura, adarve, soleira das ameias, merlões
-  retangulares de 1,0 m com ameias de 0,5 m, contados nas fotografias), as dez torres retangulares medidas no LiDAR
-  (torre de menagem, do Segredo, das Mulheres, do Centro, da porta e as duas albarrãs com os braços em arco), a
-  porta em arco no pano sul-poente com a escada do átrio, a casa da guarda, a cisterna da Moura com as quatro
-  abóbadas, a estátua de D. Sancho I e o mastro da bandeira;
-- a cerca da vila: os seis troços que sobrevivem (planta do OSM, alturas do LiDAR), as torres que o OSM regista e o
-  torreão da Porta da Cidade (Porta de Loulé), com o arco de passagem;
-- o chão do LiDAR, a vila em volumes cinzentos (edifícios do LiDAR) e as árvores do LiDAR.
+- a alcáçova: nove panos medidos estação a estação (face de fora, espessura, adarve, soleira das ameias) com merlões
+  largos de janela e vãos em arco no parapeito, as dez torres retangulares medidas no LiDAR com os merlões contados nas
+  fotografias, as portas da torre do Centro e da menagem, a porta em arco no pano sul-poente com a casa da guarda, a
+  cisterna da Moura com as quatro abóbadas, a casa de chá, os jardins (recinto.py), a estátua de D. Sancho I e a bandeira;
+- a cerca da vila: os seis troços que sobrevivem (planta do OSM, alturas do LiDAR), as torres que o OSM regista, a torre
+  albarrã rebocada a ocre a norte e o torreão da Porta da Cidade (Porta de Loulé), com os três arcos e a escada;
+- o chão por classes com bordos traçados (recinto.py e dados/chao.json) sobre o relevo do LiDAR, a vila em volumes cinzentos (edifícios do LiDAR) e as árvores do LiDAR.
 Coordenadas da cena: x para este, y para norte (PT-TM06 menos a origem, que é o centro da alcáçova), z = altitude,
 em metros (1:1). O glTF converte para y para cima (-z é o norte no visor).
 """
@@ -39,8 +38,7 @@ from kit.geometria import normais, amostra, _anc  # noqa: E402
 from kit.texturas import fbm, textura_relva, imagem  # noqa: E402
 from kit.cena import cor_vertices, uv_mundo  # noqa: E402
 from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
-from kit.silhares import textura_silhares  # noqa: E402
-from kit.materiais import MATS, malha_rapida, material  # noqa: E402
+from kit.materiais import MATS, material  # noqa: E402
 from kit.arquitetura import guarda  # noqa: E402
 from kit import chao, solo  # noqa: E402
 
@@ -328,9 +326,6 @@ material("reboco_amarelo", (0.86, 0.72, 0.42), 0.9)   # murete da escada da Port
 material("terraco", (0.62, 0.36, 0.27), 0.9)          # terraços das torres (tijoleira vermelha nas fotos aéreas)
 # chão do recinto: lajes irregulares de grés vermelho com juntas de terra (foto 004); a foto seaworn_stone_tiles
 # (Poly Haven, CC0) recolorida, cada imagem cobre 4 m
-TEX, ALT = textura_foto("seaworn_stone_tiles", n=512, metros=4.0, cor=(0.60, 0.40, 0.31), contraste=1.1, saturacao=0.4,
-                        variacao=0.12, semente=47)
-material("lajeado", (1, 1, 1), 0.95, imagem("lajeado", TEX), normal=imagem("lajeado_n", normais(ALT, 4.0)), forca=0.5)
 material("abobada", (0.72, 0.35, 0.30), 0.9)          # extradorso rebocado e pintado de vermelho-rosa (fotos 008, 032, 053)
 material("sombra", (0.05, 0.045, 0.04), 1.0)
 material("ferro", (0.13, 0.13, 0.14), 0.5)
@@ -359,7 +354,6 @@ material("bandeira_verde", (0.10, 0.40, 0.18), 0.8)
 material("bandeira_vermelha", (0.80, 0.12, 0.12), 0.8)
 TEX, ALT = textura_relva()
 material("relva", (1, 1, 1), 0.95, imagem("relva", TEX), normal=imagem("relva_n", normais(ALT, 1.0)), forca=0.4)
-material("mato", (0.52, 0.47, 0.33), 0.95)
 # chão de terra: nas fotos ao sol é ocre-bege (c. 200/160/110 sRGB, fotos 053 e 060), não rosado; fotos dry_ground_rocks
 # e gravelly_sand (Poly Haven, CC0) recoloridas
 TEX, ALT = textura_foto("dry_ground_rocks", n=1024, metros=8.0, cor=(0.74, 0.53, 0.33), contraste=1.25, saturacao=0.6,
@@ -784,16 +778,45 @@ def braco_arco(m, A, B, w, z_pe, ad, sc, larg, zs, zimp, mat, merl=(3, 1.8), s_m
 BRACOS = {}
 
 
+def _bloco_saliente(m, F, pts, e, mat):
+    """Pedra de contorno pts (s, z), qualquer polígono, saliente e metros da face F."""
+    pl = shapely.geometry.polygon.orient(shapely.Polygon(pts))
+    c = list(pl.exterior.coords)[:-1]
+    for t in triangulos(pl):
+        face_n(m, F.pts(t, e), F.n3, mat)
+    for (s0, z0), (s1, z1) in zip(c, c[1:] + c[:1]):
+        face_n(m, [F.p(s0, z0), F.p(s1, z1), F.p(s1, z1, e), F.p(s0, z0, e)], np.array([*(F.t * (z1 - z0)), s0 - s1]), mat)
+
+
+def _seteira_alta(m, nome, s_canto, z0, z1):
+    """Seteira alta e estreita da face leste (c072 na menagem, fa140 no Centro): abcissa contada do canto sueste."""
+    def f(F):
+        s_ = float((np.array(TORRES[nome]["cantos"][0]) - F.A) @ F.t)
+        sc = s_ + (s_canto if s_ < F.L / 2 else -s_canto)
+        cont = ret(sc - 0.065, sc + 0.065, z0, z1)
+        nicho(m, F, cont, 0.9, "cantaria_lisa", "sombra")
+        MEDIDAS.setdefault("seteiras_altas", {})[nome] = dict(do_canto_sueste=s_canto, z=[z0, z1])
+        return [cont]
+    return f
+
+
 def _porta_centro(m):
     """Porta da torre do Centro (046): vão em arco quebrado aberto, 1,1 m de largo, soleira a 52,85 m, fecho a 54,8 m, eixo a
-    4,25 m do canto sudoeste, com duas voltas de aduelas largas (arquivolta de 2,25 m)."""
+    4,25 m do canto sudoeste, com quatro aduelas grandes (arquivolta de 2,2 m)."""
     def f(F):
         s_ = float((np.array(TORRES["centro"]["cantos"][3]) - F.A) @ F.t)     # canto sudoeste nesta face
         sc = s_ + (4.25 if s_ < F.L / 2 else -4.25)
         cont = arco_quebrado(sc, 1.10, 52.85, 54.10, 54.82, 12)
         nicho(m, F, cont, 2.4, "cantaria_lisa", "sombra", "terraco")
-        d1, d2 = linha_quebrada(sc, 0.56, 54.10, 0.73, 14), linha_quebrada(sc, 1.12, 54.10, 1.32, 14)
-        aduelas_arco(m, F, d1, d2, ["cantaria_lisa"], 0.04)
+        # quatro aduelas grandes, duas por lado, de extradorso direito (046): a de baixo alarga até 1,08 m do eixo e a de
+        # cima fecha em bico, a 1,25 m da nascença
+        arco = linha_quebrada(sc, 0.56, 54.10, 0.73, 16)
+        for sg, meio in ((1, arco[:9]), (-1, arco[8:][::-1])):           # da nascença ao fecho
+            x = lambda d: sc + sg * d  # noqa: B023, E731
+            baixo = meio[:6] + [(x(0.60), 55.00), (x(0.77), 55.01), (x(1.08), 54.11)]
+            cima = [(meio[5][0], meio[5][1] + 0.02)] + meio[6:8] + [(x(0.012), meio[8][1]), (x(0.012), 55.35), (x(0.56), 55.01)]
+            for pts in (baixo, cima):
+                _bloco_saliente(m, F, pts, 0.045, "cantaria_lisa")
         for sg in (-1, 1):                                                  # ombreiras em blocos
             for z0, z1 in ((52.87, 53.27), (53.29, 53.69), (53.71, 54.08)):
                 a, b = sorted((sc + sg * 0.56, sc + sg * 1.08))
@@ -862,9 +885,11 @@ def torres():
             continue
         vaos = None
         if nome == "centro":
-            vaos = {_face_de(q, t["cantos"][3], t["cantos"][2]): _porta_centro(m)}
+            vaos = {_face_de(q, t["cantos"][3], t["cantos"][2]): _porta_centro(m),
+                    _face_de(q, t["cantos"][0], t["cantos"][1]): _seteira_alta(m, nome, 6.75, 53.40, 55.20)}
         elif nome == "menagem":
-            vaos = {_face_de(q, t["cantos"][3], t["cantos"][0]): _porta_menagem(m)}
+            vaos = {_face_de(q, t["cantos"][3], t["cantos"][0]): _porta_menagem(m),
+                    _face_de(q, t["cantos"][0], t["cantos"][1]): _seteira_alta(m, nome, 5.0, 60.15, 61.95)}
         torre_ret(m, nome, q, t["topo"], vaos=vaos)
     # braço da albarrã nordeste: do canto do pano nordeste/leste à face poente da torre, com arco por baixo (foto 020:
     # vão de c. 2,6 m, fecho c. 7 m acima do chão, merlões largos)
@@ -1468,7 +1493,7 @@ ESP_CERCA = 2.8    # Wikipédia: muros de taipa de 2,8 m forrados de grés
 
 
 def cerca():
-    m = Malha(["cerca", "muro_topo", "calcada"])
+    m = Malha(["cerca", "muro_topo", "calcada", "reboco_branco"])
     info = {}
     for nome, v in MUR["cerca"].items():
         e = v["estacoes"]
@@ -1502,7 +1527,8 @@ def cerca():
                 continue
             a, b = i, i + 1
             m.face([(*fora_l[a], pe_f[a]), (*fora_l[b], pe_f[b]), (*fora_l[b], tp[b]), (*fora_l[a], tp[a])], "cerca")
-            m.face([(*dent_l[b], pe_d[b]), (*dent_l[a], pe_d[a]), (*dent_l[a], tp[a]), (*dent_l[b], tp[b])], "cerca")
+            m.face([(*dent_l[b], pe_d[b]), (*dent_l[a], pe_d[a]), (*dent_l[a], tp[a]), (*dent_l[b], tp[b])],
+                   "reboco_branco" if nome == "cerca_porta" and tp[a] < 21 and tp[b] < 21 else "cerca")    # rebocado do lado da vila (087)
             m.face([(*dent_l[a], tp[a]), (*fora_l[a], tp[a]), (*fora_l[b], tp[b]), (*dent_l[b], tp[b])],
                    "calcada" if nome == "cerca_porta" and tp[a] < 21 and tp[b] < 21 else "muro_topo")
         for i in (0, len(c) - 1):
@@ -1621,6 +1647,7 @@ def _janela(m, F, sc, w, z0, z1, sacada=None, cornija=True, porta=False, mold=0.
     pecas = [(sc - w / 2 - mold, sc - w / 2, z0, z1), (sc + w / 2, sc + w / 2 + mold, z0, z1), (sc - w / 2 - mold, sc + w / 2 + mold, z1, z1 + mold)]
     if cornija:
         pecas.append((sc - w / 2 - mold - 0.12, sc + w / 2 + mold + 0.12, z1 + mold + 0.25, z1 + mold + 0.40))
+        pecas.append((sc - w / 2 - mold, sc + w / 2 + mold, z1 + mold, z1 + mold + 0.25))     # friso entre a moldura e a cornija
     for k, (a, b, c_, d) in enumerate(pecas):
         e = 0.16 if k == 3 else 0.07
         caixa(m, [F.p(a, 0, -0.02)[:2], F.p(b, 0, -0.02)[:2], F.p(b, 0, e)[:2], F.p(a, 0, e)[:2]], c_, d, "branco", fundo=True)

@@ -16,6 +16,17 @@ python pipeline/maquetas/silves/visor_elementos.py  # elementos do JSON do visor
 
 `dados/castelo.npz` (pontos do LiDAR à volta da alcáçova, 68 MB) não vai para o repositório: refaz-se com `lidar.py`.
 
+Para rever só a forma: `construir.py --rascunho` (texturas fotográficas a 64 px, cerca de um minuto). O GLB publicado
+faz-se sempre sem essa opção.
+
+## Forma refeita (dez. 2026, condições em `refs/silves/condicoes.json`)
+
+- `formas.py`: paredes furadas com vãos de profundidade real, arcos, nichos, merlões e frestas, com normais explícitas.
+- `recinto.py`: polígonos do recinto traçados sobre a ortofoto de 2025 (casa de chá, espelho de água, roda, saibro,
+  canteiros). `chao_tracar.py` faz o mesmo para o chão de fora e grava `dados/chao.json`.
+- O que ficou da 0.2.2: planta, cotas e alturas dos panos e das torres, escavações e passadiços.
+- Onde esta secção e as de baixo não concordarem (merlões, porta, casa da guarda), vale esta e o código.
+
 ## Referencial
 
 - Origem: centro da alcáçova, PT-TM06 E −27050, N −274940 (lat 37,191034, lon −8,437765). Não é a torre de menagem,
