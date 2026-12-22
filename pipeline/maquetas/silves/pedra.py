@@ -102,7 +102,7 @@ def escorrer(co, nrm, ruido):
         for sc, w, fr, forca in faixas:
             alt = (zt - zb) * fr
             h = np.clip((zt - z) / alt, 0, None)
-            sc2 = sc + 0.16 * np.sin(z * 1.1 + sc * 3)
+            sc2 = sc + 0.04 * np.sin(z * 1.1 + sc * 3)
             ww = w * 1.15 * (1.0 - 0.30 * np.clip(h, 0, 1)) * (0.55 + 0.9 * r)
             per = np.exp(-((s - sc2) / ww) ** 4)
             g *= 1 - forca * per * np.clip((1.12 - h) / 0.35, 0, 1) * (0.55 + 0.85 * r)

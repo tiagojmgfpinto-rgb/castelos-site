@@ -319,7 +319,7 @@ for g in ["Terreno", "Torre", "Muralhas", "Interior", "Muralha_vila", "Envolvent
 
 # cores de albedo (sRGB) acertadas na vitrina contra as fotografias
 COR = {"muro": (0.63, 0.385, 0.235), "muro_junta": (0.70, 0.56, 0.41), "torre": (0.62, 0.375, 0.25), "torre_junta": (0.76, 0.63, 0.47),
-       "torre_reboco": (0.79, 0.67, 0.53), "cunhal": (0.545, 0.335, 0.225), "cunhal_porta": (0.60, 0.35, 0.23), "cunhal_junta": (0.55, 0.385, 0.28), "cerca": (0.60, 0.375, 0.245),
+       "torre_reboco": (0.80, 0.665, 0.52), "cunhal": (0.545, 0.335, 0.225), "cunhal_porta": (0.60, 0.35, 0.23), "cunhal_junta": (0.55, 0.385, 0.28), "cerca": (0.60, 0.375, 0.245),
        "cerca_junta": (0.88, 0.73, 0.54), "cerca_reboco": (0.82, 0.64, 0.45), "topo": (0.60, 0.40, 0.28), "topo_junta": (0.64, 0.51, 0.39),
        "taipa": (0.84, 0.63, 0.40), "taipa_falha": (0.62, 0.42, 0.27), "taipa_vila": (0.74, 0.57, 0.40), "aduelas": (0.56, 0.34, 0.23)}
 
@@ -389,7 +389,7 @@ _tj, _ta = TXT.tijolo(px(1024), COR_TIJOLO, (0.66, 0.50, 0.40))
 _tj, _tn = imagem("tijolo_jardim", _tj), imagem("tijolo_jardim_n", normais(_ta, 1.76))
 material("tijolo_jardim", (1, 1, 1), 0.92, _tj, normal=_tn, forca=0.6, vcor=True)
 material("tijolo_obra", (1, 1, 1), 0.92, _tj, normal=_tn, forca=0.6, escala=2.0 / 1.76)
-_tt, _ta = TXT.terreiro(px(1024), 9.0, (0.585, 0.415, 0.33), (0.66, 0.51, 0.43))
+_tt, _ta = TXT.terreiro(px(1024), 9.0, (0.53, 0.375, 0.295), (0.61, 0.47, 0.39))
 material("chao_terreiro", (1, 1, 1), 0.97, imagem("chao_terreiro", _tt), normal=imagem("chao_terreiro_n", normais(_ta[::2, ::2], 3.0)), forca=0.6, vcor=True)
 material("claro", (0.86, 0.82, 0.76), 0.9)            # centro da roda do jardim exterior
 TEX, ALT = textura_foto("roof_09", n=512, metros=4.0, cor=(0.60, 0.42, 0.30), contraste=1.0, saturacao=0.5, semente=45)
@@ -2501,7 +2501,7 @@ if "--sem-glb" not in sys.argv:
                     "--quantize-texcoord", "14", str(glb), str(final)], check=True)
     # (posições numa só grelha de 7 mm para a cena: com uma grelha por peça os bordos comuns das peças do chão abriam fendas)
     # texturas JPEG -> WebP (pipeline/kit/webp.py), sem tocar na geometria Draco
-    subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final)], check=True)
+    subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final), "--qualidade", "72"], check=True)
     print("GLB Draco:", final, round(final.stat().st_size / 1e3), "kB")
 if "--blend" in sys.argv:
     bpy.ops.wm.save_as_mainfile(filepath=str(AQUI / "saida" / "silves.blend"))

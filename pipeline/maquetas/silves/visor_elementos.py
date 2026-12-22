@@ -81,7 +81,7 @@ EL = [
 ]
 d = json.loads(JS.read_text())
 d["elementos"] = EL
-d["versao"], d["data"], d["detalheChao"] = "0.3", "2026-12-22", {"escalas": [3.2, 11], "forca": 0.6}
+d["versao"], d["data"], d["detalheChao"] = "0.3", "2026-12-22", {"escalas": [1.8, 6.5], "forca": 1.2}
 F = d["fontes"]
 F["orto"] = {"titulo": "DGT, Ortofotomapa 2025, 25 cm (CC BY 4.0). Solo natural da maqueta (limpo de sombras, telhados e árvores), ruas, caminhos da encosta, casa de chá, jardim e esplanadas do recinto.",
              "url": "https://cdd.dgterritorio.gov.pt"}

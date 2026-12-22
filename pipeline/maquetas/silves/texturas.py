@@ -222,10 +222,12 @@ def terreiro(n, metros, terra, laje, semente=91):
     q = gl.shape[0]
     g1 = gl[(yy.astype(int) + rng.integers(0, q, m)[i]) % q, (xx.astype(int) + rng.integers(0, q, m)[i]) % q]
     fino = _fbm_periodico(n, semente + 6, base=int(metros * 22), oit=3)
-    tom = np.exp(rng.normal(0, 0.16, m))[i]
+    tom = np.exp(rng.normal(0, 0.09, m))[i]
     te = _lin(terra) * ((0.80 + 0.40 * gr) * (0.72 + 0.56 * fino))[..., None]
     la = _lin(laje) * (tom * (0.5 + 0.5 * g1) * (0.85 + 0.30 * gr))[..., None]
-    t = te * (1 - 0.8 * v[..., None]) + la * 0.8 * v[..., None]
+    # nenhuma laje sai limpa: a terra fica-lhe agarrada, umas mais do que outras
+    v = v * rng.uniform(0.30, 0.75, m)[i] * (0.55 + 0.9 * fino)
+    t = te * (1 - v[..., None]) + la * v[..., None]
     pe = np.zeros((n, n))                                              # pedrinhas soltas, claras e escuras
     c = rng.integers(0, n, (int(metros ** 2 * 14), 2))
     pe[c[:, 0], c[:, 1]] = rng.choice([-1.0, 1.0], len(c), p=[0.4, 0.6])
