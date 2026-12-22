@@ -270,6 +270,37 @@ def penedo(x, y, z, r, achata, semente):
     return p[us], inv.reshape(-1, 3)
 
 
+def bloco_partido(x, y, z, dims, rumo, semente, inclina=0.09):
+    """Bloco de calcário fraturado: caixa de faces quase planas com os cantos cortados ao acaso. (x, y, z) é o centro."""
+    g = np.random.default_rng(semente)
+    p = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                c = np.array([sx, sy, sz]) * 0.5 * g.uniform(0.86, 1.06, 3)
+                if g.random() < 0.55 and sz > 0:       # canto partido: três vértices em vez de um
+                    f = g.uniform(0.12, 0.38, 3)
+                    p += [c * [1 - f[0], 1, 1], c * [1, 1 - f[1], 1], c * [1, 1, 1 - f[2]]]
+                else:
+                    p.append(c)
+    p = np.array(p) * np.array(dims)
+    a, b = g.normal(0, inclina), g.normal(0, inclina)
+    p = p @ np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]])
+    p = p @ np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
+    p = p @ np.array([[math.cos(rumo), math.sin(rumo), 0], [-math.sin(rumo), math.cos(rumo), 0], [0, 0, 1]]) + (x, y, z)
+    return _casco(p)
+
+
+def _casco(p):
+    h = ConvexHull(p)
+    F = h.simplices.copy()
+    n = np.cross(p[F[:, 1]] - p[F[:, 0]], p[F[:, 2]] - p[F[:, 0]])
+    vira = np.einsum("ij,ij->i", n, h.equations[:, :3]) < 0
+    F[vira] = F[vira][:, ::-1]
+    us, inv = np.unique(F, return_inverse=True)
+    return p[us], inv.reshape(-1, 3)
+
+
 def juntar(lista):
     n, Vs, Fs = 0, [], []
     for V, F in lista:

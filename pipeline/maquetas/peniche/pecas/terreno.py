@@ -277,8 +277,140 @@ def compor():
     t = np.array([n[1], -n[0]])
     rs, rd = (X - c[0]) * t[0] + (Y - c[1]) * t[1], (X - c[0]) * n[0] + (Y - c[1]) * n[1]
     Z = np.where((np.abs(rs) < 1.25) & (rd > -2.0) & (rd < 9.0), np.minimum(Z, NIVEL - 0.8), Z)
+    Z = pes_regulares(Z, sob | AGUA | canais_tunel(X, Y))
     ZT[:] = [Z]
     return Z
+
+
+def pes_regulares(Z, fica):
+    """O pé dos muros corre certo: numa faixa à frente de cada pano (e dos dois lados dos muros baixos) o chão toma a
+    cota alisada ao longo do muro, com ±0,3 m de folga até 6 m dele. O LiDAR deixa aí restos do muro e dos arbustos, que
+    faziam morros a trepar pela parede. A costa, a rocha do fosso da ponte e as bocas do túnel ficam como estão."""
+    livre = fica | shapely.contains_xy(GULLY.buffer(2.0), XG, YG) | (D_MAR < 14.0) | (Z < NIVEL + 0.6)
+    ponte_ = shapely.LineString([PONTE["a"], PONTE["b"]]).buffer(4.5)
+    livre |= shapely.contains_xy(ponte_, XG, YG)
+    linhas = [(np.array([p[:2] for p in w["pts"]], float), w["fora"], 1.4) for w in T.MURALHAS if w["nome"] in ("Poente_sul", "Baluarte_norte", "Porto")]
+    linhas.append((np.array([p[:2] for p in T.REVELIM_FORA], float), 1, 1.0))
+    linhas += [(np.array(g, float), s, 0.6) for g in T.GLACIS for s in (1, -1)]
+    Z0, dmin = Z.copy(), np.full(Z.shape, np.inf)
+    out = Z.copy()
+    for pts, f, pe in linhas:
+        ac = comprimentos(pts)
+        ss = np.arange(0, ac[-1] + 0.5, 1.0)
+        base = np.full((len(ss), 12), np.nan)
+        for i in range(len(pts) - 1):
+            t = unit(pts[i + 1] - pts[i])
+            n = np.array([-t[1], t[0]]) * f
+            k = np.nonzero((ss >= ac[i]) & (ss <= ac[i + 1]))[0]
+            for j, o in enumerate(np.linspace(pe + 1.0, pe + 6.5, 12)):
+                q = pts[i] + np.outer(ss[k] - ac[i], t) + n * o
+                z = amostra(Z0, q[:, 0], q[:, 1])
+                lv = amostra(livre.astype(float), q[:, 0], q[:, 1]) > 0.2
+                # nos ângulos reentrantes o ponto cai do outro lado do muro seguinte
+                d, _, _ = lado_da_linha(q[:, 0], q[:, 1], pts)
+                base[k, j] = np.where(lv | (d * f < o * 0.7), np.nan, z)
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            b = np.nanpercentile(base, 35, axis=1)
+        ok = np.isfinite(b)
+        if ok.sum() < 4:
+            continue
+        b = np.interp(ss, ss[ok], b[ok])
+        b = ndi.gaussian_filter1d(ndi.median_filter(b, 9, mode="nearest"), 4.0, mode="nearest")
+        x0, y0 = pts.min(0) - 9
+        x1, y1 = pts.max(0) + 9
+        c0, c1 = np.searchsorted(LXS, [x0, x1])
+        r0, r1 = np.searchsorted(LYS, [y0, y1])
+        X, Y = XG[r0:r1, c0:c1], YG[r0:r1, c0:c1]
+        d, qx, qy = lado_da_linha(X, Y, pts)
+        d = d * f
+        s = np.zeros(X.shape)
+        perto = (d > -0.6) & (d < 8.5)
+        lin = shapely.LineString(pts)
+        s[perto] = shapely.line_locate_point(lin, shapely.points(X[perto], Y[perto]))
+        z_b = np.interp(s, ss, b)
+        z = Z0[r0:r1, c0:c1]
+        u = np.clip((d - pe - 1.0) / 5.5, 0, 1)
+        u = u * u * (3 - 2 * u)
+        alvo = z_b + np.clip(z - z_b, -0.3, 0.3) * np.clip((d - pe) / 2.5, 0, 1)
+        novo = alvo * (1 - u) + z * u
+        k = perto & ~livre[r0:r1, c0:c1] & (d < dmin[r0:r1, c0:c1]) & (np.abs(z - z_b) < 6.0)
+        out[r0:r1, c0:c1][k], dmin[r0:r1, c0:c1][k] = novo[k], d[k]
+    # terreiro do porto: pavimento alisado; enrocamento: talude corrido, os blocos vêm em rochedos()
+    for pol, sg, desce in ((T.TERREIRO, 1.6, 0.0), (T.ENROCAMENTO, 2.2, 0.45)):
+        pol = shapely.Polygon(pol).buffer(0)
+        k = shapely.contains_xy(pol, XG, YG) & ~AGUA & (Z < 9.0)
+        p = np.maximum(ndi.gaussian_filter(k.astype(float), sg / LPASSO), 1e-3)
+        lis = ndi.gaussian_filter(np.where(k, out, 0.0), sg / LPASSO) / p
+        f = np.clip(ndi.distance_transform_edt(k) * LPASSO / 0.8, 0, 1)
+        out = np.where(k, out * (1 - f) + (np.maximum(lis - desce, NIVEL + 0.1)) * f, out)
+    return out
+
+
+def _tremer(g, amp=0.32):
+    """Contorno natural: arestas de 0,45 m deslocadas por ruído de 0,6 a 2,5 m (lajes sem cortes retos)."""
+    g = shapely.segmentize(g.buffer(0.35).buffer(-0.7).buffer(0.35), 0.45)
+
+    def t(P):
+        x, y = P[:, 0], P[:, 1]
+        dx = (fbm(x / 2.4, y / 2.4, 1.0, 81) - 0.5) * 2.2 + (fbm(x / 0.7, y / 0.7, 1.0, 82) - 0.5) * 0.9
+        dy = (fbm(x / 2.4, y / 2.4, 1.0, 83) - 0.5) * 2.2 + (fbm(x / 0.7, y / 0.7, 1.0, 84) - 0.5) * 0.9
+        return P + np.column_stack([dx, dy]) * amp * 2
+    return shapely.make_valid(shapely.transform(g, t)).buffer(0)
+
+
+def classes_do_chao():
+    """As classes de dados/chao.json com as correções da volta 2: a rocha só onde a ortofoto e as fotografias a mostram (a
+    classificação tomava por rocha a sombra dos muros e os pavimentos do porto e do revelim) e com o bordo irregular."""
+    cl = chao.ler(AQUI / "dados" / "chao.json")
+    U, P = shapely.union_all, shapely.Polygon
+    rocha = cl["rocha"].buffer(0)
+    tirar = {}      # destino -> zonas de onde a rocha sai
+    revf = P([p[:2] for p in T.REVELIM_FORA] + T.REVELIM_DENTRO[1:-1]).buffer(0)
+    talude_rev = P([p[:2] for p in T.REVELIM_FORA[:2]] + [(84.6, 113.0), (81.6, 106.4), (74.0, 101.6), (65.0, 96.7), (48.2, 86.6)]).buffer(0)
+    glac = U([shapely.LineString(g).buffer(2.6) for g in T.GLACIS])
+    porto = P([(97.0, 60.0), (97.0, 125.0), (190.0, 125.0), (190.0, -60.0), (124.0, -40.0), (118.0, -15.0), (112.0, 0.0), (117.0, 12.0), (126.0, 37.5), (133.0, 35.5), (148.0, 59.5)]).buffer(0)
+    fosso_p = P([(20, 48), (20, 80), (44, 86), (66, 95), (69.5, 78), (65.5, 60), (61.0, 47)]).buffer(0)
+    nas = P([(28, 78), (28, 125), (125, 125), (125, 77), (104, 77), (86, 77), (70, 77), (64, 86), (48, 82)]).buffer(0)
+    quarteis = P([(-101, -14.5), (-96, 16), (-60, 10), (-36, 24), (-36, 0), (-100, -14.5)]).buffer(0)
+    fortim_ = shapely.Point(*FORTIM["c"]).buffer(24).intersection(P([(-40, -40), (-26, -62), (-21, -76), (-6, -80), (2, -73), (8, -58), (12, -40)]))
+    tirar["erva"] = U([talude_rev, glac.difference(nas), fosso_p.difference(nas)])
+    tirar["calcada"] = nas.intersection(P([(40, 78), (48, 86), (74, 101), (86, 78), (86, 70), (60, 74)]))
+    tirar["lajeado"] = U([quarteis, fortim_])
+    tirar["saibro"] = U([nas, porto])
+    feito = shapely.Polygon()
+    for k, z in tirar.items():
+        g = rocha.intersection(z.difference(feito)).buffer(0)
+        cl[k] = cl[k].union(g).buffer(0) if k in cl else g
+        feito = feito.union(z)
+    rocha = rocha.difference(feito)
+    # à volta do Fortim e no revelim, as nesgas de erva que a classificação deixou na calçada
+    nesgas = cl["erva"].intersection(fortim_.buffer(0.5)).buffer(0)
+    cl["erva"], cl["lajeado"] = cl["erva"].difference(nesgas), cl["lajeado"].union(nesgas).buffer(0)
+    # o porto: terreiro claro, estacionamento escuro, rocha ao pé dos panos e no enrocamento
+    fora_porto = porto.difference(revf).intersection(P([(118, -40), (190, -60), (190, 60), (152, 60), (133, 35), (117, 12)]))
+    terreiro, enroc = P(T.TERREIRO).buffer(0), P(T.ENROCAMENTO).buffer(0)
+    for k in cl:
+        if k != "agua":
+            cl[k] = cl[k].difference(fora_porto)
+    agua = cl["agua"]
+    cl["saibro"] = cl["saibro"].union(terreiro.intersection(fora_porto)).buffer(0)
+    cl["asfalto"] = cl["asfalto"].union(fora_porto.difference(terreiro).difference(enroc).difference(agua)).buffer(0)
+    rocha = rocha.difference(fora_porto).union(enroc.intersection(fora_porto).difference(agua)).buffer(0)
+    for k in ("saibro", "asfalto"):
+        cl[k] = cl[k].difference(enroc)
+    # contorno irregular, sem ilhas de menos de 1,5 m2
+    natural_ = U([p for p in shapely.get_parts(_tremer(rocha)) if p.area > 1.5])
+    fixo = U([cl[k] for k in cl if k not in ("rocha", "erva", "relva", "mato", "terra")])
+    natural_ = natural_.difference(fixo)
+    largou = cl["rocha"].difference(natural_).difference(U([fixo, feito, fora_porto]))
+    for k in ("erva", "relva", "mato", "terra"):
+        if k in cl:
+            cl[k] = cl[k].difference(natural_)
+    cl["erva"] = cl["erva"].union(largou).buffer(0)
+    cl["rocha"] = natural_.buffer(0)
+    return cl
 
 
 def cota_t(x, y):
@@ -351,7 +483,7 @@ def recorte_arriba(ingreme, longe):
 def construir_chao(buracos=()):
     """Chão por classes (dados/chao.json) numa só malha adaptativa; as faces a pique passam a arriba. E a base."""
     Z = ZT[0]
-    classes = chao.ler(AQUI / "dados" / "chao.json")
+    classes = classes_do_chao()
     # a crista nascente é erva seca até à beira da arriba (V12)
     from .natural import ZONA_SE
     classes["erva"] = classes["erva"].union(classes["rocha"].intersection(ZONA_SE)).buffer(0)
@@ -550,6 +682,75 @@ def rochedos():
     V, Fa = arriba.juntar(pecas)
     arriba.objeto("Rochedos", V, Fa, "rochedo", "mar", "Rochedos", angulo=12)
     MEDIDAS["rochedos"] = len(pecas)
+    afloramentos()
+
+
+def _fila(pecas, g, a, b, esp, zt, l, alt, prof, fora=None):
+    """Fiada de blocos de calcário ao longo de a-b, com topos desiguais à volta de zt (função da distância)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    L, t = np.linalg.norm(b - a), unit(b - a)
+    n = np.array([-t[1], t[0]])
+    s = 0.3
+    while s < L:
+        c = g.uniform(*l)
+        q = a + t * min(s + c / 2, L) + n * g.uniform(-esp, esp)
+        z0 = float(cota_t(*q))
+        topo = zt(s / L) + g.uniform(-0.35, 0.3)
+        h = max(topo - z0 + 0.7, alt)
+        if fora is None or not fora.contains(shapely.Point(*q)):
+            pecas.append(arriba.bloco_partido(q[0], q[1], topo - h / 2, (c * 1.12, prof * g.uniform(0.8, 1.2), h), math.atan2(t[1], t[0]) + g.normal(0, 0.12), int(g.integers(1e6))))
+        s += c * g.uniform(0.82, 1.0)
+
+
+def afloramentos():
+    """Rocha com volume onde a ortofoto a mostra ao pé dos muros: bancadas ao longo da cortina do porto (c16, c24), o
+    enrocamento atrás do muro de betão e o lajedo a poente da ponte (V06). Os blocos encostam aos panos sem lhes subir."""
+    g = np.random.default_rng(91)
+    P = {w["nome"]: np.array(w["pts"], float)[:, :2] for w in T.MURALHAS}["Porto"]
+    pecas = []
+
+    def fora_de(i, s, d):
+        t = unit(P[i + 1] - P[i])
+        return P[i] + t * s + np.array([-t[1], t[0]]) * d
+    # baluarte norte do porto: só a ponta de baixo; ângulo e cortina; ressalto do baluarte sul
+    for d, zt, prof, l in ((2.3, lambda u: 6.6 + 0.5 * u, 1.9, (1.6, 3.4)), (3.8, lambda u: 5.5 + 0.3 * u, 1.8, (1.4, 3.2)), (5.2, lambda u: 4.8, 1.5, (1.0, 2.4))):
+        _fila(pecas, g, fora_de(1, 15.0 + 3 * d, d), fora_de(1, 30.0, d), 0.25, zt, l, 1.0, prof)
+        _fila(pecas, g, fora_de(1, 31.0, d), fora_de(2, 5.8 - d * 0.55, d), 0.2, zt, l, 1.0, prof)
+        _fila(pecas, g, fora_de(3, 1.0 + d, d), fora_de(3, 25.0 - d * 1.6, d), 0.25, lambda u, z=zt: z(1 - u) - 0.9 * u, l, 1.0, prof)
+    m = len(pecas)
+    # enrocamento
+    enr = shapely.Polygon(T.ENROCAMENTO).buffer(0).buffer(-0.9)
+    muros = shapely.LineString(P).buffer(2.6)
+    x0, y0, x1, y1 = enr.bounds
+    postos = []
+    for _ in range(4000):
+        q = np.array([g.uniform(x0, x1), g.uniform(y0, y1)])
+        r = g.uniform(0.75, 1.5)
+        pt = shapely.Point(*q)
+        if len(postos) >= 330 or not enr.contains(pt) or muros.contains(pt) or not CONTORNO.buffer(-r - 1.2).contains(pt) or any(np.hypot(*(q - p)) < 0.72 * (r + s) for p, s in postos):
+            continue
+        z = float(cota_t(*q))
+        if z < NIVEL - 0.6:
+            continue
+        postos.append((q, r))
+        pecas.append(arriba.bloco_partido(q[0], q[1], z + 0.28 * r, (r * 2.1, r * g.uniform(1.3, 1.9), r * g.uniform(1.1, 1.6)), g.uniform(0, 3.14), int(g.integers(1e6)), inclina=0.32))
+    e = len(pecas)
+    # lajedo da ponte: bancadas baixas que mergulham para nascente
+    laj = shapely.Polygon(T.LAJEDO_PONTE)
+    x0, y0, x1, y1 = laj.bounds
+    postos = []
+    for _ in range(2500):
+        q = np.array([g.uniform(x0, x1), g.uniform(y0, y1)])
+        l = g.uniform(0.7, 2.0)
+        if not laj.contains(shapely.Point(*q)) or any(np.hypot(*(q - p)) < 0.36 * (l + s) for p, s in postos):
+            continue
+        postos.append((q, l))
+        z = float(cota_t(*q))
+        h = g.uniform(0.7, 1.3)
+        pecas.append(arriba.bloco_partido(q[0], q[1], z + g.uniform(0.12, 0.5) - h / 2, (l, l * g.uniform(0.5, 0.8), h), 0.35 + g.normal(0, 0.25), int(g.integers(1e6)), inclina=0.10))
+    V, Fa = arriba.juntar(pecas)
+    arriba.objeto("Afloramentos", V, Fa, "rochedo", "terreno", "Terreno", angulo=12)
+    MEDIDAS["afloramentos"] = {"porto": m, "enrocamento": e - m, "ponte": len(pecas) - e}
 
 
 # canteiros de erva seca com lancil baixo entre a ala, o parapeito SO e o Fortim (ortofoto de 2025, c02 e c43)

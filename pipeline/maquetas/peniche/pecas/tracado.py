@@ -6,7 +6,7 @@ conferidos na contagem das fotografias. Todas as linhas em metros da cena (x est
 
 Cada muralha: pts = [(x, y, topo do parapeito, chão de dentro)], fora = +1 se o exterior fica à esquerda de quem percorre
 a linha (−1 à direita), esp = espessura do parapeito, alv = altura máxima da alvenaria abaixo do topo (por baixo é rocha),
-vaos = {índice do troço: [(distância ao início do troço, largura)]}, soleira = altura da soleira acima do chão de dentro.
+vaos = {índice do troço: [(distância ao início do troço, largura por fora[, início e fim por dentro])]}, soleira = altura da soleira acima do chão de dentro.
 """
 import numpy as np
 
@@ -22,7 +22,7 @@ MURALHAS = [
         (-117.26, -4.75, 19.9, 18.5), (-113.81, -8.17, 20.1, 18.6), (-104.3, 0.65, 20.3, 19.0),
         (-121.23, 23.5, 21.2, 20.0), (-79.31, 35.99, 21.5, 20.1), (-64.42, 19.35, 21.5, 20.2),
         (-54.71, 28.0, 24.0, 23.0), (-32.77, 47.55, 23.9, 23.4), (-23.4, 51.9, 23.9, 23.3)],
-        vaos={3: [(6.0, 1.0), (13.0, 1.0)], 6: [(10.2, 1.0), (18.2, 1.0), (26.9, 1.0), (35.0, 1.0)], 8: [(6.5, 0.9)],
+        vaos={3: [(6.0, 1.0), (13.0, 1.0)], 6: [(9.0, 5.4, 10.2, 11.7), (17.0, 4.8, 18.0, 19.35), (26.6, 2.4, 26.0, 27.6), (34.9, 2.0, 34.2, 35.6)], 8: [(6.5, 0.9)],
               9: [(5.8, 1.0), (13.4, 1.0), (21.1, 1.0)], 10: [(9.9, 1.0), (18.0, 1.0), (26.4, 1.0), (34.6, 1.0)],
               11: [(7.6, 1.0), (14.3, 1.0)]}),
     # aqui o topo cai para fora e o cordão corre mais baixo do que o chão de dentro (cotas tiradas de c33 e c34)
@@ -163,3 +163,13 @@ VAOS_MUROS = {
 
 # muro branco da rampa que sobe da praça para o portal, encostado ao parlatório (c44, c48)
 MURO_RAMPA = [(21.3, 10.3, 12.74), (31.9, 26.9, 14.17)]
+
+# lado do porto (ortofoto de 2025, c16 e c24): muro baixo de betão entre o terreiro ao pé dos panos e o estacionamento,
+# e o muro que segura o enrocamento
+MURO_PORTO_BAIXO = [(153.8, 59.0), (157.1, 53.8), (154.5, 45.8), (151.9, 39.7), (146.8, 28.9), (145.6, 22.8), (145.8, 17.6), (147.7, 14.3), (154.3, 8.7), (163.7, 1.6)]
+MURO_ENROCAMENTO = [(126.4, 1.2), (132.2, -1.7), (145.0, -8.4), (163.0, -17.9)]
+ENROCAMENTO = [(124.6, 0.6), (132.0, -2.6), (145.0, -9.4), (171.0, -23.4), (171.0, -36.0), (145.0, -28.0), (131.0, -19.0), (118.0, -15.5), (102.0, -13.0), (102.0, -8.6), (124.2, -13.2)]
+TERREIRO = [(98.0, 60.5), (150.5, 60.8), (153.8, 59.0), (157.1, 53.8), (154.5, 45.8), (151.9, 39.7), (146.8, 28.9), (145.6, 22.8), (145.8, 17.6), (147.7, 14.3), (154.3, 8.7), (163.7, 1.6), (176.0, -10.0),
+            (171.0, -22.6), (145.0, -8.8), (132.2, -2.0), (122.0, 2.0), (115.0, 12.0), (124.0, 37.0), (131.0, 36.0), (146.0, 58.0)]
+# lajedo à vista a poente da ponte, ao pé do pano (V06, ortofoto de 2025)
+LAJEDO_PONTE = [(53.0, 62.0), (58.5, 62.6), (60.6, 58.5), (58.6, 51.4), (55.8, 50.0), (52.4, 52.0)]

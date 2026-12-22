@@ -19,12 +19,21 @@ CORDAO = 16.9
 PORTAL_X, PORTAL_MEIA = -10.6, 1.45
 # blocos virados ao mar, lidos no MDS anel a anel: largos por dentro e estreitos por fora, porque as canhoneiras abrem para
 # fora — (ângulos por dentro, ângulos por fora, cota por dentro, cota por fora, raio de dentro); 0 = nascente, 90 = norte
+# Cotas e comprimentos tirados do MDS (perfis a 11,2 e 11,6 m) e de d094: não há dois iguais, e o quinto pega com o muro
+# alto de nascente, num só bloco em L.
 BLOCOS = [
-    ((172.0, 183.5), (167.5, 182.5), 18.66, 18.5, 8.7), ((193.0, 212.8), (199.2, 211.5), 18.72, 18.25, 8.25),
-    ((223.8, 247.0), (229.0, 242.5), 18.76, 18.3, 8.15), ((257.2, 279.8), (260.2, 272.5), 18.72, 18.35, 7.95),
-    ((293.0, 304.5), (298.2, 312.0), 18.74, 18.3, 8.1)]
-# muro alto e fino: a nascente, partido em dois, até ao bloco da ponta (c54); a poente, só a ponta
-MUROS_ALTOS = [(312.0, 330.5, 18.4), (334.0, 374.0, 18.45), (374.0, 393.0, 18.75), (146.5, 163.0, 18.55)]
+    ((174.5, 187.0), (168.5, 183.0), 18.68, 18.62, 8.9), ((191.5, 212.5), (199.5, 212.0), 18.70, 18.38, 8.0),
+    ((225.5, 246.5), (229.5, 243.5), 18.72, 18.44, 8.35), ((258.5, 281.0), (261.0, 272.5), 18.82, 18.14, 7.8),
+    ((292.0, 306.0), (296.0, 313.9), 18.70, 18.52, 7.95)]
+DEGRAUS_BLOCO = [((168.0, 175.5), (163.2, 169.0), 17.98, 17.86, 10.2), ((246.0, 250.5), (243.0, 246.5), 17.98, 17.80, 9.6)]   # d094: restos baixos encostados
+
+
+def alto_nascente(a):
+    """Topo gasto do muro alto e fino de nascente, lido no MDS grau a grau."""
+    return float(np.interp(a, [310, 326, 334, 341, 344, 350, 356, 366, 374.0, 376, 385, 393], [18.52, 18.46, 18.52, 18.36, 18.06, 18.2, 18.12, 18.3, 18.34, 18.6, 18.75, 18.72]))
+
+
+MUROS_ALTOS = [(314.0, 328.0, alto_nascente), (333.0, 393.0, alto_nascente), (146.5, 163.0, 18.55)]
 
 
 def pol(r, a, z):
@@ -108,7 +117,7 @@ def corpo(m):
         if k == n - 1:
             m.face(sc[1], "ocre")
     anel(m, 312.5, 371.0, RI, R, CORDAO, 17.55)
-    for b in BLOCOS:
+    for b in BLOCOS + DEGRAUS_BLOCO:
         bloco(m, *b)
     for b0, b1, zt in MUROS_ALTOS:
         anel(m, b0, b1, RI, R - 0.02, 17.4, zt)

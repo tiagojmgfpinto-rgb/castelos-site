@@ -21,7 +21,7 @@ from . import acabamento as ac
 from . import arriba
 from . import tracado as T
 from .base import AQUI, BASE_C, BASE_R, CONTORNO, GRUPOS, MEDIDAS, NIVEL, amostra, bpy, rng
-from .terreno import AGUA, D_AGUA, RELVADOS, cota_t, edificios_shp, malha_vcor
+from .terreno import AGUA, D_AGUA, RELVADOS, classes_do_chao, cota_t, edificios_shp, malha_vcor
 
 L = 2 * BASE_R + 4.0
 X0, Y0 = BASE_C[0] - L / 2, BASE_C[1] - L / 2
@@ -222,7 +222,7 @@ def _tufo(x, y, z, r, h, g, cor):
 
 def tufos():
     """Tufos de erva seca, arbustos rasteiros e pedras soltas na crista nascente e na ponta poente, sobre o chão."""
-    classes = chao.ler(AQUI / "dados" / "chao.json")
+    classes = classes_do_chao()
     nat = shapely.union_all([classes[k] for k in ("erva", "rocha") if k in classes])
     fora = shapely.union_all([shapely.LineString([p[:2] for p in w["pts"]]).buffer(2.4) for w in (*T.MURALHAS, *T.MUROS_DENTRO)]
                              + [edificios_shp().buffer(1.0)] + [r.buffer(0.5) for r in RELVADOS])

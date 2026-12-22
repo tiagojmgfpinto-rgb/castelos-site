@@ -35,8 +35,8 @@ def pano_capela(m, md, Q):
     # posições medidas em c48, com a câmara resolvida sobre os cantos do MDS
     fachada(m, md, Q, 11.6, z1 - 0.1, vaos, AMA, s0=s0, s1=s1, d=talude)
     Q_bloco(md, Q, s0, s1 - 0.3, z1 - 0.16, z1, -1.35, talude(z1) + 0.05, AMA)
-    # rodapé caiado de branco, dois palmos acima da calçada, até à escadaria
-    zr = 13.25
+    # rodapé caiado de branco, 0,5 m acima da calçada, até à escadaria (c45)
+    zr = 13.55
     Q.placa([(s0, 11.8), (25.4, 11.8), (25.4, zr), (s0, zr)], talude(zr) - 0.3, talude(12.4) + 0.03, CAP)
     m.face([Q.p(s0, 11.6, 0), Q.p(s0, 11.6, talude(11.6)), Q.p(s0, 16.3, 0.45), Q.p(s0, 18.9, 0)], AMA)   # aresta viva do talude
     # nicho grande: soleira, moldura fina em ogiva, base curva por baixo e a janela de arco escura à direita
@@ -51,10 +51,16 @@ def pano_capela(m, md, Q):
             Q_bloco(md, Q, c + x0, c + x1, za, zt, talude(zt) - 0.2, talude(za) + 0.04, CAP)
     Q.arco_sz(c, 0.97, 1.09, 19.8, talude(20.9) - 0.1, talude(19.8) + 0.04, CAP, k=12)
     Q.placa([(c - 0.3, 20.83), (c + 0.3, 20.83), (c, 21.05)], talude(20.9) - 0.1, talude(20.8) + 0.05, CAP)
+    # vidraça em arco de 0,62 por 1,25 m no fundo do nicho, inteira à vista em V09, com caixilho de ferro
     di = min(talude(zb), talude(20.75)) - 0.75
-    ar = [(c + 0.52 - 0.33 * math.cos(math.pi * k / 10), 19.15 + 0.33 * math.sin(math.pi * k / 10)) for k in range(11)]
-    Q.placa([(c + 0.19, zb)] + ar + [(c + 0.85, zb)], di, di + 0.03, "sombra")
-    Q.arco_sz(c + 0.52, 0.33, 0.42, 19.15, di, di + 0.07, "cantaria_clara", k=8)
+    cv, rv, zv = c + 0.08, 0.33, 18.95
+    ar = [(cv - rv * math.cos(math.pi * k / 10), zv + rv * math.sin(math.pi * k / 10)) for k in range(11)]
+    Q.placa([(cv - rv, zb + 0.02)] + ar + [(cv + rv, zb + 0.02)], di - 0.02, di + 0.03, "vidro")
+    Q.arco_sz(cv, rv - 0.02, rv + 0.05, zv, di, di + 0.09, "preto", k=10)
+    for x0, x1 in ((-rv - 0.05, -rv + 0.02), (rv - 0.02, rv + 0.05), (-0.018, 0.018)):
+        Q_bloco(md, Q, cv + x0, cv + x1, zb + 0.02, zv + (rv - 0.02 if abs(x0) < 0.1 else 0.0), di, di + (0.055 if abs(x0) < 0.1 else 0.09), "preto")
+    for h in (18.05, 18.38, 18.71, 18.98):
+        Q_bloco(md, Q, cv - rv, cv + rv, h, h + 0.03, di, di + 0.05, "preto")
     # sineira da capela: nicho com sino, soleira de pedra, pilastras e frontão curvo
     c, zb = 23.6, 17.9
     ds = talude(zb)
@@ -102,6 +108,10 @@ def bloco_alto(m, md, Q):
     m.face([Q.p(s0, 19.5, dd), Q.p(s1, 19.5, dd), Q.p(s1, 19.5, -0.3), Q.p(s0, 19.5, -1.2)], "terraco")
     Q_bloco(md, Q, s0 - 0.02, s1 + 0.02, 20.1, 20.3, dd - 0.3, dd + 0.02, AMA)
     Q_bloco(md, Q, s0, s1, 19.3, 20.2, dd - 0.28, dd - 0.02, AMA)      # costas do parapeito
+    # rodapé branco ao pé do corpo baixo, da escada pequena ao portal e daí ao canto
+    for a, b in ((37.42, 39.58), (41.02, PORTAL - 2.32), (PORTAL + 2.32, s1)):
+        zc = max(float(cota_t(*Q.p(q, 0, dd + 0.6)[:2])) for q in np.linspace(a, b, 7))
+        Q_bloco(md, Q, a, b, 11.9, zc + 0.5, dd - 0.1, dd + 0.03, CAP)
     # degraus da porta pequena
     for k in range(4):
         Q_bloco(md, Q, 39.6, 41.0, 13.2, 15.0 - 0.27 * k, dd - 0.1, dd + 0.6 + 0.3 * k, "degraus")
@@ -117,6 +127,21 @@ def bloco_alto(m, md, Q):
         a, b = sorted((sg * 1.1, sg * 1.42))
         F.bloco(c + a, c + b, zp, 16.85, -0.05, 0.1, P)
     F.arco_sz(c, 1.1, 1.42, 16.85, -0.05, 0.12, P, k=11, aduelas=True)
+    # porta de madeira de duas folhas: a da esquerda fechada, a da direita entreaberta para dentro (c48)
+    r = 1.08
+    meio_arco = [(-r * math.cos(math.pi / 2 * k / 8), 16.85 + r * math.sin(math.pi / 2 * k / 8)) for k in range(9)]
+    F.placa([(c + s, z) for s, z in [(-r, zp + 0.02)] + meio_arco + [(-0.02, zp + 0.02)]], -0.62, -0.55, "madeira")
+    for z in (zp + 0.35, zp + 1.35, zp + 2.35):       # almofadas
+        F.bloco(c - 0.92, c - 0.18, z, z + 0.75, -0.55, -0.52, "madeira")
+    F.bloco(c - 0.13, c - 0.02, zp + 0.05, 17.8, -0.55, -0.5, "madeira")
+    ang = math.radians(38)
+    g_, t_, n_ = np.array(F.p(c + r, 0, -0.58)), np.array([*F.t, 0.0]), np.array([*F.n, 0.0])
+    G = Face(md, (g_ - (t_ * math.cos(ang) + n_ * math.sin(ang)) * r)[:2], g_[:2])
+    if G.n @ F.n < 0:
+        G = Face(md, G.p(G.comp, 0, 0)[:2], G.p(0, 0, 0)[:2])
+    G.placa([(0.0, zp + 0.02)] + [(r * math.sin(f), 16.85 + r * math.cos(f)) for f in np.linspace(0.0, math.pi / 2, 9)] + [(r, zp + 0.02)], -0.035, 0.035, "madeira")
+    for z in (zp + 0.35, zp + 1.35, zp + 2.35):
+        G.bloco(0.18, 0.92, z, z + 0.75, 0.035, 0.06, "madeira")
     F.bloco(c - 0.17, c + 0.17, 17.93, 18.55, -0.05, 0.22, P)                 # fecho saliente
     F.bloco(c - 2.25, c + 2.25, 18.75, 19.02, -0.05, 0.16, P)
     F.bloco(c - 2.25, c + 2.25, 19.02, 19.4, -0.05, 0.22, P)

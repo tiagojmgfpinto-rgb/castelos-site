@@ -105,7 +105,11 @@ class Linha:
         fim = self.L
         if w.get("fim_parapeito"):
             fim = self.ac[w["fim_parapeito"]] + 21.9
-        gs = sorted((self.ac[i] + s, lg) for i, v in w.get("vaos", {}).items() for s, lg in v)
+        gs = sorted((self.ac[i] + s, lg) for i, v in w.get("vaos", {}).items() for s, lg, *_ in v)
+        for i, v in w.get("vaos", {}).items():      # canhoneiras de faces oblíquas: a boca de dentro é a medida no MDS
+            for s, lg, *d in v:
+                if d:
+                    self.dentro[round(self.ac[i] + s - lg / 2, 3)], self.dentro[round(self.ac[i] + s + lg / 2, 3)] = self.ac[i] + d[0], self.ac[i] + d[1]
         out, a = [], 0.0
         for s, lg in gs:
             out.append((a, s - lg / 2))
@@ -167,6 +171,36 @@ def pano(m, mc, L):
             mc.face(cs[-1][::-1], "cordao")
 
 
+CAIXAS = []       # interiores dos merlões em caixa do parapeito SO (planta, cota da terra), para os tufos de natural.py
+
+
+def caixa_de_erva(m, L, a, b, esp):
+    """Topo de um merlão em caixa (d088, c03, c11): rebordo de alvenaria de 0,4 m gasto pelo tempo, a terra 0,45 m mais
+    abaixo e uma moita de erva a sair por cima. Devolve (planta do interior, cota da terra)."""
+    g = np.random.default_rng(int(a * 100) + int(L.xy[0][0] * -10))
+    ss = L.paragens(a, b, 0.8)
+    n = len(ss)
+    r = 0.42
+    dent = [min(max(s, a + r), b - r) for s in ss]
+    # contorno: lado de fora de a para b, lado de dentro de b para a
+    fora = [(*L.fora(s, -0.012), L.z(s, L.topo) - L.w.get("queda", 0.06)) for s in ss] + [(*L.dentro_de(s, esp - 0.08), L.z(s, L.topo) + 0.03) for s in ss[::-1]]
+    inte = [L.fora(s, -r) for s in dent] + [L.dentro_de(s, esp - r - 0.08) for s in dent[::-1]]
+    fundo = float(L.z((a + b) / 2, L.topo)) - 0.45
+    borda = [(*q, f[2] + 0.02 + g.uniform(-0.05, 0.05)) for q, f in zip(inte, fora)]
+    k = 2 * n
+    for i in range(k):
+        j = (i + 1) % k
+        m.face([fora[i], fora[j], borda[j], borda[i]], "merlao")
+        m.face([borda[i], borda[j], (*inte[j], fundo), (*inte[i], fundo)], "merlao")
+    c = np.mean(inte, axis=0)
+    # terra com erva: sobe do rebordo para o meio, em monte irregular
+    aneis = [[(*q, fundo + 0.02) for q in inte]]
+    for f_, h in ((0.86, 0.38), (0.55, 0.6)):
+        aneis.append([(*(c + (np.array(q) - c) * f_), fundo + h * g.uniform(0.75, 1.15)) for q in inte])
+    m.coluna(aneis, "erva_merlao")
+    return [tuple(q) for q in inte], fundo + 0.45
+
+
 def merloes(m, L):
     """Merlões nos intervalos medidos. Canhoneiras com as faces a abrir para dentro; no parapeito SE o topo é
     inclinado para fora e o amarelo só está nas faces das canhoneiras e do lado de dentro."""
@@ -187,6 +221,8 @@ def merloes(m, L):
                 si = s + bis
             if k == len(ss) - 1 and b < L.L - 0.01:
                 si = s - bis
+            obl = L.dentro.get(round(s, 3)) if k in (0, len(ss) - 1) else None
+            si = obl if obl is not None else si
             pe, pi = L.fora(s, -0.012), L.dentro_de(si if abs(si - s) > 1e-6 else s, esp - 0.08)
             ext.append(((*pe, zb), (*pe, ze)))
             dnt.append(((*pi, zb), (*pi, zi)))
@@ -194,18 +230,12 @@ def merloes(m, L):
         for (e0, e1), (f0, f1), (d0, d1), (g0, g1) in zip(ext[:-1], ext[1:], dnt[:-1], dnt[1:]):
             m.face([e0, f0, f1, e1], "merlao")
             m.face([g0, d0, d1, g1], lado)
-            m.face([e1, f1, g1, d1], "capa_merlao")
+            if not (caixa and b - a > 1.6):
+                m.face([e1, f1, g1, d1], "capa_merlao")
         m.face([dnt[0][0], ext[0][0], ext[0][1], dnt[0][1]], lado)
         m.face([ext[-1][0], dnt[-1][0], dnt[-1][1], ext[-1][1]], lado)
-        if caixa and b - a > 1.6:  # erva em cima dos merlões em caixa: uma almofada baixa recolhida
-            anel0, anel1 = [], []
-            for s, si in ((a + 0.35, 0), (b - 0.35, 0)):
-                anel0.append((*L.fora(s, -0.35), L.z(s, L.topo) - 0.06))
-                anel1.append((*L.fora(s + (0.25 if s < (a + b) / 2 else -0.25), -0.7), L.z(s, L.topo) + 0.2))
-            for s in (b - 0.35, a + 0.35):
-                anel0.append((*L.fora(s, -esp + 0.35), L.z(s, L.topo) - 0.02))
-                anel1.append((*L.fora(s + (0.25 if s < (a + b) / 2 else -0.25), -esp + 0.7), L.z(s, L.topo) + 0.2))
-            m.coluna([anel0, anel1], "erva_merlao")
+        if caixa and b - a > 1.6:
+            CAIXAS.append(caixa_de_erva(m, L, a, b, esp))
     if w.get("tapa"):   # as frestas entre merlões não chegam à face de fora: um murete contínuo fecha-as (c62)
         for (_, a), (b, _) in zip(ms[:-1], ms[1:]):
             aneis = [[(*L.fora(s, o), z) for s, o, z in ((a, -.012, h0(a)), (b, -.012, h0(b)), (b, -w["tapa"], h0(b)), (a, -w["tapa"], h0(a)))]

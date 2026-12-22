@@ -1,45 +1,45 @@
 {
- "arriba_triangulos": 110000,
+ "arriba_triangulos": 109999,
  "chao": {
   "agua": {
    "area_m2": 45155.8,
-   "triangulos": 10727
+   "triangulos": 10756
   },
   "asfalto": {
-   "area_m2": 1877.6,
-   "triangulos": 1450
+   "area_m2": 5489.8,
+   "triangulos": 2995
   },
   "calcada": {
-   "area_m2": 3079.5,
-   "triangulos": 5896
+   "area_m2": 2980.0,
+   "triangulos": 5544
   },
   "lajeado": {
-   "area_m2": 9257.0,
-   "triangulos": 13830
+   "area_m2": 9623.9,
+   "triangulos": 15354
   },
   "saibro": {
-   "area_m2": 21925.4,
-   "triangulos": 25148
+   "area_m2": 23621.0,
+   "triangulos": 25182
   },
   "rocha": {
-   "area_m2": 10289.1,
-   "triangulos": 79865
+   "area_m2": 7559.1,
+   "triangulos": 127674
   },
   "relva": {
    "area_m2": 342.8,
-   "triangulos": 415
+   "triangulos": 337
   },
   "erva": {
-   "area_m2": 17547.0,
-   "triangulos": 54223
+   "area_m2": 17630.1,
+   "triangulos": 121751
   },
   "mato": {
    "area_m2": 932.8,
-   "triangulos": 950
+   "triangulos": 821
   }
  },
  "terreno": {
-  "triangulos": 192504,
+  "triangulos": 310414,
   "area_ha": 11.3,
   "base_centro": [
    -22.0,
@@ -52,6 +52,11 @@
   "triangulos": 70000
  },
  "rochedos": 164,
+ "afloramentos": {
+  "porto": 44,
+  "enrocamento": 158,
+  "ponte": 77
+ },
  "relvados": 1285,
  "arco_mata_caes": {
   "vao": 2.6,
@@ -157,7 +162,7 @@
   "parapeito": 18.6,
   "terrapleno": 17.05,
   "patio": 14.3,
-  "blocos": 9
+  "blocos": 8
  },
  "pavilhoes": {
   "pav_sul": 21.4,
@@ -204,7 +209,7 @@
  },
  "porta_museu": {
   "arco": 2.6,
-  "topo": 17.3
+  "topo": 17.2
  },
  "passadico": {
   "comprimento": 103.2,
@@ -218,9 +223,9 @@
   "palmeiras": 2
  },
  "tufos": {
-  "tufos": 2057,
-  "arbustos": 614,
-  "pedras": 245
+  "tufos": 1895,
+  "arbustos": 530,
+  "pedras": 250
  },
  "ancoras": {
   "fortim": [

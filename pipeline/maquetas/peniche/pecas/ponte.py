@@ -135,12 +135,16 @@ def porta_ponte(m):
     R, zc = 2.64, 13.32
     for s0, s1, f in ((-2.42, -f1, ent), (-f0, f0, ent - 0.13), (f1, 2.42, ent)):
         topo_f = 14.7 if f == ent else 14.67
-        Q.bloco(s0, s1, f, topo_f, DF, D + 0.26, CC)
+        # cornija da base em dois ressaltos, o de cima 0,25 m à frente do tímpano
+        Q.bloco(s0 + 0.06, s1 - 0.06, f, f + (topo_f - f) * 0.45, DF, D + 0.19, CC)
+        Q.bloco(s0, s1, f + (topo_f - f) * 0.45, topo_f, DF, D + 0.36, CC)
         a, b = max(s0, -2.25), min(s1, 2.25)
         arco = [(s, max(v, topo_f + 0.001)) for s, v in _arco_segmento(R, zc, a, b)]
         Q.placa([(a, topo_f), (b, topo_f)] + arco[::-1], DF, D + 0.02, CC)
-        dentro = [(s, max(v - 0.2, topo_f)) for s, v in arco]
-        Q.placa(arco + dentro[::-1], D + 0.02, D + 0.24, CC)
+        # arquivolta em dois ressaltos: a de fora avança 0,34 m e a de dentro 0,18 m (c33)
+        meio_a, dentro = [(s, max(v - 0.11, topo_f)) for s, v in arco], [(s, max(v - 0.22, topo_f)) for s, v in arco]
+        Q.placa(arco + meio_a[::-1], D + 0.02, D + 0.36, CC)
+        Q.placa(meio_a + dentro[::-1], D + 0.02, D + 0.2, CC)
         # fundo dos tímpanos, de pedra mais escura e rebocada: é o que faz ler o arco, o escudo e a coroa (c33)
         for u0, u1 in (((a + 0.06, b - 0.06),) if f != ent else ((a + 0.12, b - 0.06),) if s0 < 0 else ((a + 0.06, b - 0.12),)):
             cima = [(q, v - 0.24) for q, v in _arco_segmento(R, zc, u0, u1) if v - 0.24 > 14.80]
