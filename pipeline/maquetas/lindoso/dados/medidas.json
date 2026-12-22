@@ -1296,6 +1296,19 @@
   "lancil": "rock_01"
  },
  "texturas_foto": {
+  "castle_wall_varriation": {
+   "titulo": "Castle Wall Variation",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/castle_wall_varriation",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "aparelho de blocos em fiadas irregulares com juntas largas (grés de Silves)"
+  },
   "dark_wooden_planks": {
    "titulo": "Dark Wooden Planks",
    "autores": [
@@ -1335,6 +1348,19 @@
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
   },
+  "rustic_stone_wall": {
+   "titulo": "Rustic Stone Wall",
+   "autores": [
+    "Dimitrios Savva"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rustic_stone_wall",
+   "metros": [
+    1.52,
+    1.52
+   ],
+   "uso": "alvenaria rústica de pedras arredondadas com argamassa"
+  },
   "square_cobblestone": {
    "titulo": "Square Cobblestone",
    "autores": [
@@ -1347,20 +1373,6 @@
     2.0
    ],
    "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
-  },
-  "stone_wall": {
-   "titulo": "Stone Wall",
-   "autores": [
-    "Charlotte Baglioni",
-    "Dario Barresi"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/stone_wall",
-   "metros": [
-    2.0,
-    2.0
-   ],
-   "uso": "alvenaria de pedra seca irregular (muros de pedra solta)"
   }
  }
 }

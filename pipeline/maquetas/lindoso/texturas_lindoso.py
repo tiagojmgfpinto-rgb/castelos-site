@@ -1,4 +1,4 @@
-"""Texturas próprias do Lindoso (volta 4, 0.11): líquen e musgo da pedra, topos dos muros, folhas de hera, erva alta e
+"""Texturas próprias do Lindoso (volta 4, 0.11): líquen e musgo da pedra, folhas de hera, erva alta e
 fetos em cartão, e as lajes dos espigueiros. Todas repetem sem costura; as cores são sRGB 0–1."""
 import math
 
@@ -67,22 +67,6 @@ def pranchas(n=512, metros=1.0, larg=0.125, semente=27, cor=(0.47, 0.45, 0.42)):
     junta = np.minimum(f, 1 - f) < 0.05
     t = np.where(np.broadcast_to(junta[None, :, None], t.shape), t * 0.30, t)
     return np.clip(t, 0, 1), np.where(junta, 0.0, 1.0)[None, :] + veio * 0.15
-
-
-def topo(tex, alt, metros, semente, terra=(0.56, 0.52, 0.42), erva=(0.42, 0.44, 0.24), f_terra=0.35, f_erva=0.25):
-    """Topo de muro (P1-2; fotos 084, 096, 079): as pedras do aparelho à vista, com terra entre elas e mato rasteiro em
-    manchas."""
-    n = tex.shape[0]
-    t = tex.copy()
-    fino = fbm_p(n, semente + 5, base=int(metros * 14), oit=3)
-    juntas = np.clip((np.quantile(alt, 0.45) - alt) / max(alt.std(), 1e-6), 0, 1) * 0.35
-    m = fbm_p(n, semente, base=max(2, int(metros * 2.2)), oit=5) + 0.45 * juntas
-    a = np.clip((m - np.quantile(m, 1 - f_terra)) / 0.03, 0, 1)[..., None]
-    t = t * (1 - a) + np.array(terra) * (0.75 + 0.5 * fino[..., None]) * a
-    m2 = fbm_p(n, semente + 3, base=max(2, int(metros * 2.6)), oit=5) + 0.45 * juntas
-    b = np.clip((m2 - np.quantile(m2, 1 - f_erva)) / 0.03, 0, 1)[..., None]
-    t = t * (1 - b) + np.array(erva) * (0.55 + 0.9 * fino[..., None]) * b
-    return np.clip(t, 0, 1), alt * (1 - 0.6 * a[..., 0]) * (1 - 0.6 * b[..., 0])
 
 
 def _folha_hera():
