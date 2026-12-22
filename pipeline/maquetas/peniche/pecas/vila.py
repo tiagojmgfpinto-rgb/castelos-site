@@ -1,10 +1,396 @@
+"""Peniche: o lado da vila — muro do glacis, revelim com a porta do museu e o painel de corten, passadiço, casario neutro —
+e a vegetação (árvores do LiDAR, palmeiras e a figueira encostada à muralha)."""
+import json
+import math
+
+import numpy as np
+import shapely
+
+from kit.arquitetura import altura_telhado, barra, telhado_4aguas, telhado_generico
+from kit.cena import arvore_modelo
+from kit.geometria import area, partir, simplificar
+
+from . import tracado as T
+from .base import AQUI, CONTORNO, LID, LXS, LYS, F, MEDIDAS, MDS, Malha, amostra, comprimentos, desvio, geom, ponto_em as _ponto_em, rng, unit
+from .fachadas import Face, Q_bloco, fachada, janela
+from .terreno import cota_t, malha_vcor
+
+
+def ponto_em(linha, s):
+    return _ponto_em(linha, s)[0]
+
+
+# ---------------------------------------------------------------- muros
+def muro_corrido(m, pts, esp, topo, base, mat, capa=None, passo=2.0, sal=0.06, h_capa=0.12):
+    """Muro de secção retangular ao longo da linha; topo(x, y, s) e base(x, y, s) dão as cotas."""
+    P = np.array(pts, float)
+    A, B = desvio(P, esp / 2), desvio(P, -esp / 2)
+    ac = comprimentos(P)
+    aneis, capas = [], []
+    for i in range(len(P) - 1):
+        n = max(1, int(math.ceil((ac[i + 1] - ac[i]) / passo)))
+        for k in range(n + (i == len(P) - 2)):
+            f = k / n
+            a, b = A[i] * (1 - f) + A[i + 1] * f, B[i] * (1 - f) + B[i + 1] * f
+            c, s = (a + b) / 2, ac[i] + (ac[i + 1] - ac[i]) * f
+            zt, zb = topo(*c, s), base(*c, s)
+            aneis.append([(*a, zb), (*a, zt), (*b, zt), (*b, zb)])
+            v = unit(a - b) * sal
+            capas.append([(*(a + v), zt), (*(a + v), zt + h_capa), (*(b - v), zt + h_capa), (*(b - v), zt)])
+    for an, mt in ((aneis, mat), (capas, capa)):
+        if not mt:
+            continue
+        for a, b in zip(an[:-1], an[1:]):
+            for i in range(4):
+                j = (i + 1) % 4
+                m.face([a[i], a[j], b[j], b[i]], mt)
+        m.face(an[0], mt)
+        m.face(an[-1][::-1], mt)
+
+
+def _em_volta(x, y, r, f):
+    a = np.linspace(0, 2 * math.pi, 8, endpoint=False)
+    return float(f(cota_t(x + r * np.cos(a), y + r * np.sin(a))))
+
+
+def glacis(m):
+    """Muro baixo de pedra que fecha o fosso seco: 0,9 m acima do lado de fora, topo de lajes (c13, c17)."""
+    for linha in T.GLACIS:
+        P = np.array(linha, float)
+        ac = comprimentos(P)
+        ss = np.arange(0, ac[-1] + 1, 2.0)
+        zs = np.array([_em_volta(*ponto_em(P, min(s, ac[-1])), 1.6, np.max) for s in ss])
+        zs = np.array([np.median(zs[max(0, i - 4):i + 5]) for i in range(len(zs))])
+        zs = np.convolve(np.pad(zs, 3, mode="edge"), np.ones(7) / 7, "valid")
+        muro_corrido(m, linha, 0.75, lambda x, y, s: float(np.interp(s, ss, zs)) + 0.72, lambda x, y, s: _em_volta(x, y, 1.2, np.min) - 0.6,
+                     "glacis", "capa_ponte", h_capa=0.14)
+
+
+def revelim(m, md):
+    """Revelim: pano de pedra com cordão, porta do museu a nordeste, muros brancos por dentro e o painel de corten."""
+    P = np.array([p[:2] for p in T.REVELIM_FORA], float)
+    zt, zp = [p[2] for p in T.REVELIM_FORA], [p[3] for p in T.REVELIM_FORA]
+    portal_s = 0.558
+    for i in range(2):
+        Q = Face(md, P[i + 1], P[i])                       # quem olha de fora tem o vértice seguinte à esquerda
+        if np.dot(Q.n, P[i] - np.array([75, 88])) < 0:
+            Q = Face(md, P[i], P[i + 1])
+        esq = 1 if np.allclose(Q.o, P[i + 1]) else 0
+        za, zb = (zt[i + 1], zt[i]) if esq else (zt[i], zt[i + 1])
+        L = Q.comp
+        cp = L * (1 - portal_s if esq else portal_s)
+        blocos = [(0.0, L)] if i == 0 else [(0.0, cp - 2.35), (cp + 2.35, L)]
+        for a, b in blocos:
+            n = max(1, int((b - a) / 3))
+            an, cd = [], []
+            for k in range(n + 1):
+                s = a + (b - a) * k / n
+                z = za + (zb - za) * s / L
+                pe = float(cota_t(*Q.p(s, 0, 1.6)[:2])) - 0.8
+                t = (z - pe) * 0.09
+                an.append([Q.p(s, pe, t), Q.p(s, z, 0), Q.p(s, z, -1.5), Q.p(s, pe, -1.5)])
+                zc = z - 1.45
+                cd.append([Q.p(s, zc + h, 1.45 * 0.09 + o) for o, h in ((-0.1, -0.13), (0.1, -0.13), (0.17, 0), (0.1, 0.13), (-0.1, 0.13))])
+            for lst, mt in ((an, "muralha"), (cd, "cordao")):
+                for u, v in zip(lst[:-1], lst[1:]):
+                    for q in range(len(u)):
+                        r = (q + 1) % len(u)
+                        m.face([u[q], u[r], v[r], v[q]], ("capa_merlao" if q == 1 and mt == "muralha" else mt))
+                m.face(lst[0], mt)
+                m.face(lst[-1][::-1], mt)
+        if i == 1:
+            porta_museu(md, Q, cp, float(cota_t(*Q.p(cp, 0, 2.0)[:2])))
+    # muros brancos por dentro, com a capa de pedra
+    D = np.array(T.REVELIM_DENTRO, float)
+    muro_corrido(m, D[:4], 0.55, lambda x, y, s: 14.35, lambda x, y, s: _em_volta(x, y, 1.0, np.min) - 0.6, "muro_branco", "capa_ponte")
+    muro_corrido(m, D[3:], 0.6, lambda x, y, s: 14.9, lambda x, y, s: _em_volta(x, y, 1.0, np.min) - 0.6, "muralha", "capa_merlao")
+    # arco da passagem no muro branco, do lado do pátio
+    A, B = D[1], D[2]
+    q = A + (B - A) * 0.485
+    R = Face(md, B, A) if np.dot(Face(md, B, A).n, np.array([68, 86]) - q) > 0 else Face(md, A, B)
+    s = float(np.dot(q - R.o, R.t))
+    zc = float(cota_t(*R.p(s, 0, 1.5)[:2]))
+    for a, b in ((s - 1.75, s - 1.25), (s + 1.25, s + 1.75)):
+        Q_bloco(md, R, a, b, zc - 0.4, zc + 1.7, 0.2, 0.36, "cantaria_clara")
+    R.arco_sz(s, 1.25, 1.72, zc + 1.7, 0.2, 0.36, "cantaria_clara", k=12, aduelas=True)
+    R.placa([(s - 1.25, zc - 0.3), (s + 1.25, zc - 0.3)] + [(s + 1.25 * math.cos(math.pi * k / 12), zc + 1.7 + 1.25 * math.sin(math.pi * k / 12)) for k in range(13)],
+            0.2, 0.3, "sombra")
+    # painel de corten à frente do pano, em 8 chapas
+    a, b = np.array(T.CORTEN, float)
+    C = Face(md, a, b)
+    if np.dot(C.n, np.array([68, 80]) - a) < 0:
+        C = Face(md, b, a)
+    zc = float(np.median([cota_t(*C.p(s, 0, 1.0)[:2]) for s in np.linspace(1, C.comp - 1, 9)]))
+    for k in range(8):
+        w = C.comp / 8
+        Q_bloco(md, C, k * w + 0.012, (k + 1) * w - 0.012, zc - 0.5, zc + 3.35, 0.42, 0.52, "corten")
+    # muro de suporte do fosso, a nascente
+    M = np.array(T.MURO_FOSSO, float)
+    ac = comprimentos(M[:, :2])
+    muro_corrido(m, M[:, :2], 0.6, lambda x, y, s: float(np.interp(s, ac, M[:, 2])), lambda x, y, s: _em_volta(x, y, 1.3, np.min) - 0.6, "muralha", "capa_ponte")
+
+
+def porta_museu(md, Q, c, z):
+    """Porta do Museu: arco de volta perfeita entre pilastras almofadadas, ático ocre com frontão e dois pináculos (c27, c28)."""
+    P, O = "cantaria_clara", "ocre_muro"
+    zi, r = z + 2.35, 1.3
+    m = md
+    # pano de cantaria recortado pelo arco, com a passagem funda atrás
+    meia = [(c - 1.75, z - 0.6), (c - r, z - 0.6), (c - r, zi)] + [(c - r * math.cos(math.pi * k / 16), zi + r * math.sin(math.pi * k / 16)) for k in range(1, 9)] + [(c, zi + 2.0), (c - 1.75, zi + 2.0)]
+    Q.placa(meia, -1.5, 0.3, P)
+    Q.placa([(2 * c - s, h) for s, h in meia[::-1]], -1.5, 0.3, P)
+    Q.placa([(c - r, z - 0.6), (c + r, z - 0.6)] + [(c + r * math.cos(math.pi * k / 14), zi + r * math.sin(math.pi * k / 14)) for k in range(15)], -1.5, -1.2, "sombra")
+    Q.arco_sz(c, r, r + 0.36, zi, 0.3, 0.36, P, k=13, aduelas=True)
+    zc = zi + 2.0
+    for sg in (-1, 1):
+        a, b = sorted((c + sg * 1.72, c + sg * 2.4))
+        for k in range(9):
+            h = (zc - z + 0.3) / 9
+            Q.bloco(a + (0.03 if k % 2 else 0), b - (0.03 if k % 2 else 0), z - 0.3 + h * k + 0.012, z - 0.3 + h * (k + 1) - 0.012, -1.5, 0.52, P)
+        Q.bloco(a - 0.08, b + 0.08, zc, zc + 0.16, -1.5, 0.62, P)
+        Q.bloco(a, b, zc + 0.16, zc + 1.45, -0.6, 0.46, O)
+        Q.bloco(a - 0.08, b + 0.08, zc + 1.45, zc + 1.62, -0.68, 0.56, O)
+        q = Q.p((a + b) / 2, 0, -0.07)
+        w = 0.36
+        t, n = Q.t, Q.n
+        base = [(*(np.array(q[:2]) + t * w * x + n * w * y), zc + 1.62) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        topo = [(*(np.array(q[:2]) + t * 0.03 * x + n * 0.03 * y), zc + 2.75) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        m.coluna([base, topo], O)
+    Q.bloco(c - 1.75, c + 1.75, zc, zc + 0.16, -1.5, 0.42, P)
+    Q.placa([(c - 1.75, zc + 0.16), (c + 1.75, zc + 0.16), (c + 1.75, zc + 1.6), (c, zc + 3.25), (c - 1.75, zc + 1.6)], -0.5, 0.3, O)
+    from kit.arquitetura import faixa_inclinada
+    faixa_inclinada(Q, [(c - 1.75, zc + 1.6), (c, zc + 3.25), (c + 1.75, zc + 1.6)], 0.16, -0.55, 0.42, O)
+    Q.bloco(c - 0.5, c + 0.5, zc + 0.35, zc + 0.8, 0.3, 0.36, P)
+    MEDIDAS["porta_museu"] = {"arco": 2 * r, "topo": round(zc + 3.4, 1)}
+
+
+PASSADICO = [(-140.0, 68.0), (-148.0, 62.3), (-155.5, 55.5), (-163.0, 47.0), (-168.5, 39.0), (-173.0, 30.5), (-176.6, 19.5), (-179.6, 8.0),
+             (-182.0, -3.0), (-184.0, -12.0), (-185.6, -20.5)]
+
+
+def passadico(m):
+    """Passadiço curvo de madeira sobre as rochas, com o remate em T virado ao mar."""
+    P = np.array(PASSADICO, float)
+    ac = comprimentos(P)
+    ss = np.linspace(0, ac[-1], 60)
+    zs = np.array([max(_em_volta(*ponto_em(P, s), 1.5, np.max), float(cota_t(*ponto_em(P, s)))) for s in ss])
+    zs = np.array([zs[max(0, i - 3):i + 4].max() for i in range(60)])
+    zs = np.convolve(np.pad(zs, 4, mode="edge"), np.ones(9) / 9, "valid") + 0.28
+    zs[:4] = np.linspace(float(cota_t(*P[0])) + 0.06, zs[4], 4, endpoint=False)
+    A, B = desvio(P, 1.5), desvio(P, -1.5)
+    aneis = []
+    for s, z in zip(ss, zs):
+        a, b = ponto_em(A, s / ac[-1] * comprimentos(A)[-1]), ponto_em(B, s / ac[-1] * comprimentos(B)[-1])
+        aneis.append([(*a, z - 0.2), (*a, z), (*b, z), (*b, z - 0.2)])
+    for u, v in zip(aneis[:-1], aneis[1:]):
+        for i in range(4):
+            j = (i + 1) % 4
+            m.face([u[i], u[j], v[j], v[i]], "passadico")
+    m.face(aneis[0], "passadico")
+    m.face(aneis[-1][::-1], "passadico")
+    for u in aneis[::3]:
+        for q in (u[0], u[3]):
+            c = np.array(q[:2]) * 0.9 + (np.array(u[0][:2]) + np.array(u[3][:2])) / 2 * 0.1
+            m.caixa(c, (1, 0), 0.16, 0.16, float(cota_t(*c)) - 0.5, q[2] + 0.02, "passadico")
+    # remate em T
+    d = unit(P[-1] - P[-2])
+    c = P[-1] + d * 1.6
+    t = np.array([-d[1], d[0]])
+    zt = max(zs[-1], max(float(cota_t(*(c + t * a + d * b))) for a in np.linspace(-5, 5, 11) for b in (-1.7, 0, 1.7)) + 0.2)
+    m.caixa(c, t, 10.5, 3.6, zt - 0.22, zt, "passadico", fundo=True)
+    for a in (-4.9, -2.4, 0, 2.4, 4.9):
+        for b in (-1.5, 1.5):
+            q = c + t * a + d * b
+            m.caixa(q, t, 0.18, 0.18, float(cota_t(*q)) - 0.5, zt - 0.1, "passadico")
+    MEDIDAS["passadico"] = {"comprimento": round(float(ac[-1]), 1), "largura": 3.0}
+
+
+# ---------------------------------------------------------------- casario
+FORT_SHP = shapely.Polygon([(-182, -52), (-182, 96), (-100, 102), (-45, 128), (40, 128), (112, 122), (162, 66),
+                            (162, -22), (124, -22), (60, -12), (0, -98), (-60, -62), (-150, -52)])
+PEGADAS = []
+
+
+def _casa(m, poly, altura):
+    """Volume simples e neutro: paredes até à cornija (cume do LiDAR menos o telhado) e telhado de quatro águas."""
+    C = "cinza_viz"
+    zt = cota_t(poly[:, 0], poly[:, 1])
+    X, Y = np.meshgrid(LXS, LYS)
+    x0, y0 = poly.min(0) - 1
+    x1, y1 = poly.max(0) + 1
+    c0, c1 = np.searchsorted(LXS, [x0, x1])
+    r0, r1 = np.searchsorted(LYS, [y0, y1])
+    k = shapely.contains_xy(shapely.Polygon(poly).buffer(-0.4), X[r0:r1, c0:c1], Y[r0:r1, c0:c1])
+    v = MDS[r0:r1, c0:c1][k]
+    cume = float(np.percentile(v, 95)) if len(v) >= 3 else float("nan")
+    chao = float(np.median(zt))
+    z1 = max(cume - altura_telhado(poly), chao + 2.6) if cume > chao + 2.0 else chao + altura
+    m.prisma(poly, float(zt.min()) - 1.0, z1, C, topo=False)
+    s = simplificar(poly)
+    if len(s) == 4 and abs(area(s)) > 0.85 * abs(area(poly)):
+        telhado_4aguas(m, s, z1, mat=C)
+    else:
+        telhado_generico(m, poly, z1, mat=C)
+
+
+def casario(m):
+    plantas = [(geom(f), f.get("altura") or ((f.get("pisos") or 2) * 3.0 + 0.6)) for f in F["edificios"] if f["geometria"]["type"] == "Polygon"]
+    plantas += [(np.array(c["planta"], float), 6.0) for c in json.loads((AQUI / "dados" / "casas.json").read_text())]
+    for poly, h in plantas:
+        poly = np.array(poly, float)
+        if area(poly) < 0:
+            poly = poly[::-1]
+        g = shapely.Polygon(poly).buffer(0)
+        if not CONTORNO.buffer(-0.5).contains(g) or FORT_SHP.intersects(g) or any(q.intersects(g.buffer(-0.5)) for q in PEGADAS):
+            continue
+        for pp in partir(poly):
+            _casa(m, np.array(pp, float), h)
+        PEGADAS.append(g)
+    MEDIDAS["vila"] = {"edificios": len(PEGADAS)}
+
+
 def construir():
-    pass
+    m, md = Malha(), Malha()
+    glacis(m)
+    m.objeto("Glacis", "muralhas", "Muralhas", uv=4.0)
+    m = Malha()
+    revelim(m, md)
+    m.objeto("Revelim", "muralhas", "Muralhas", uv=4.0)
+    md.objeto("Revelim_porta", "muralhas", "Muralhas", uv=3.0)
+    m = Malha()
+    passadico(m)
+    m.objeto("Passadico", "caminhos", "Vila", uv=3.0)
+    m = Malha()
+    casario(m)
+    m.objeto("Casario", "vila", "Vila", uv=3.0)
 
 
-def torre():
-    pass
+# ---------------------------------------------------------------- vegetação
+ICO = {k: arvore_modelo(k) for k in (0, 1, 2)}
+
+
+class Copas:
+    """Malha única das árvores, com cor por vértice."""
+
+    def __init__(self):
+        self.v, self.f, self.c = [], [], []
+
+    def lobo(self, c, rx, rz, cor, base, topo, sub, irregular):
+        v0, f0 = ICO[sub]
+        b = len(self.v)
+        p = (v0 + rng.normal(0, irregular, v0.shape)) * np.array([rx, rx, rz]) + np.array(c)
+        self.v.extend(map(tuple, p))
+        self.f.extend([[b + i for i in fa] for fa in f0])
+        t = np.clip((p[:, 2] - base) / max(topo - base, 0.1), 0, 1)
+        self.c.extend(map(tuple, np.clip(np.array(cor)[None] * (0.6 + 0.5 * t ** 0.8)[:, None], 0, 1)))
+
+    def tronco(self, pts, raios, cor, k=8, escamas=0.0):
+        """Tubo por anéis ao longo de pts (tronco, haste)."""
+        b = len(self.v)
+        for j, (p, r) in enumerate(zip(pts, raios)):
+            for i in range(k):
+                a = 2 * math.pi * i / k
+                rr = r * (1 + escamas * ((i + j) % 2))
+                self.v.append((p[0] + rr * math.cos(a), p[1] + rr * math.sin(a), p[2]))
+                self.c.append(tuple(np.array(cor) * (0.85 + 0.25 * ((i + j) % 2))))
+        for j in range(len(pts) - 1):
+            for i in range(k):
+                q = (i + 1) % k
+                self.f.append([b + j * k + i, b + j * k + q, b + (j + 1) * k + q, b + (j + 1) * k + i])
+
+    def folhosa(self, x, y, z, raio, alt, tronco):
+        rt = 0.12 + 0.045 * raio
+        self.tronco([(x, y, z - 0.3), (x, y, z + tronco + alt * 0.3)], [rt, 0.7 * rt], (0.36, 0.30, 0.24), 6)
+        base, topo = z + tronco, z + tronco + alt
+        cor = np.clip(np.array((0.30, 0.37, 0.19)) * (0.88 + 0.24 * rng.random()), 0, 1)
+        if raio < 1.8:
+            return self.lobo((x, y, base + alt / 2), raio, alt / 2, cor, base, topo, 1, 0.07)
+        self.lobo((x, y, topo - alt * 0.42), raio * 0.7, alt * 0.42, cor, base, topo, 2 if raio > 3 else 1, 0.07)
+        a0 = rng.random() * 2 * math.pi
+        for k in range(4):
+            a, d, rl = a0 + math.pi / 2 * k + rng.normal(0, 0.3), raio * (0.4 + 0.08 * rng.random()), raio * (0.5 + 0.08 * rng.random())
+            self.lobo((x + d * math.cos(a), y + d * math.sin(a), base + alt * (0.36 + 0.12 * rng.random())), rl, min(rl, alt * 0.4), cor * (0.92 + 0.14 * rng.random()), base, topo, 1, 0.07)
+
+    def palmeira(self, x, y, z, alt, folha=4.4, n=34):
+        """Palmeira das Canárias: tronco grosso e escamoso e coroa de folhas pinadas em arco, umas a subir e outras a cair."""
+        t = np.linspace(0, 1, 14)
+        self.tronco([(x, y, z - 0.3 + (alt + 0.3) * q) for q in t], [0.62 - 0.2 * min(q * 4, 1) + 0.16 * max(0, q - 0.8) * 5 for q in t], (0.40, 0.33, 0.25), 10, 0.09)
+        zt = z + alt
+        self.lobo((x, y, zt), 0.6, 0.55, (0.42, 0.38, 0.22), zt - 0.5, zt + 0.5, 1, 0.05)
+        for i in range(n):
+            a = 2 * math.pi * i * 0.382 + rng.normal(0, 0.08)
+            el = math.radians(78 - 95 * (i / (n - 1)) ** 0.9)
+            comp = folha * (0.92 + 0.12 * rng.random())
+            p, ang, pts = np.array([x, y, zt + 0.15]), el, []
+            for j in range(8):
+                pts.append(p.copy())
+                p = p + comp / 7 * np.array([math.cos(a) * math.cos(ang), math.sin(a) * math.cos(ang), math.sin(ang)])
+                ang -= math.radians(11 + 0.6 * j)
+            lat = np.array([-math.sin(a), math.cos(a), 0.0])
+            b = len(self.v)
+            seco = i > n * 0.8
+            for j, q in enumerate(pts):
+                w = 0.62 * math.sin(math.pi * min(0.96, 0.1 + j / 7.6))
+                cor = np.array((0.42, 0.36, 0.2) if seco else (0.27, 0.36, 0.17)) * (0.8 + 0.35 * j / 7)
+                for sg in (-1, 0, 1):
+                    self.v.append(tuple(q + lat * sg * w - np.array([0, 0, 0.35 * w * abs(sg)])))
+                    self.c.append(tuple(cor * (0.85 if sg else 1.1)))
+            for j in range(7):
+                o = b + 3 * j
+                self.f += [[o, o + 1, o + 4, o + 3], [o + 1, o + 2, o + 5, o + 4]]
+
+
+PALMEIRA_PRACA = (35.6, 8.9)
+FIGUEIRA = (-33.3, 51.6)
 
 
 def vegetacao():
-    pass
+    A = Copas()
+    if not PEGADAS:
+        casario(Malha())
+    casas = shapely.union_all([g.buffer(1.0) for g in PEGADAS])
+    n = {"arvores": 0, "palmeiras": 0}
+    A.palmeira(*PALMEIRA_PRACA, float(cota_t(*PALMEIRA_PRACA)), 7.6)
+    n["palmeiras"] = 1
+    saltar = [PALMEIRA_PRACA, (36.5, 8.0), (35.5, 13.5), (-33.5, 51.5), (-25.0, 104.0)]
+    for x, y, topo, _, r in LID["arvores"]:
+        x, y = float(x), float(y)
+        ponto = shapely.Point(x, y)
+        if not CONTORNO.contains(ponto.buffer(float(r) + 1.0)) or casas.contains(ponto) or any(math.hypot(x - a, y - b) < 1.5 for a, b in saltar):
+            continue
+        z = float(cota_t(x, y))
+        h = float(amostra(MDS, x, y))
+        h = max(h, _topo(x, y, float(r))) - z
+        if h < 2.2:
+            continue
+        if math.hypot(x - 79.0, y - 83.0) < 1.5:      # a palmeira do revelim (c74)
+            A.palmeira(x, y, z, max(h - 2.6, 3.5), folha=3.6)
+            n["palmeiras"] += 1
+            continue
+        r = float(np.clip(r, 1.0, 5.5))
+        alt = float(np.clip(h * 0.72, 1.4, 2.2 * r))
+        A.folhosa(x, y, z, r, alt, max(h - alt, 0.5))
+        n["arvores"] += 1
+    figueira(A)
+    n["arvores"] += 1
+    malha_vcor("Vegetacao", "vegetacao", "Vegetacao", A.v, A.f, A.c, "vegetacao", liso=False)
+    MEDIDAS["vegetacao"] = n
+
+
+def _topo(x, y, r):
+    c0, c1 = np.searchsorted(LXS, [x - r * 0.6, x + r * 0.6])
+    r0, r1 = np.searchsorted(LYS, [y - r * 0.6, y + r * 0.6])
+    return float(np.percentile(MDS[r0:r1 + 1, c0:c1 + 1], 90))
+
+
+def figueira(A):
+    """Figueira grande no ângulo da muralha, à direita da guarita da torre: nasce no terrapleno e cai para o fosso (c17, c20)."""
+    x, y = FIGUEIRA
+    z = float(cota_t(x, y))
+    A.tronco([(x, y, z - 0.4), (x, y, 23.4)], [0.45, 0.35], (0.36, 0.30, 0.24), 8)
+    g = np.random.default_rng(17)
+    verde = np.array((0.24, 0.33, 0.14))
+    copa = [(0, 0, 23.3, 3.3, 2.3), (2.6, 1.4, 23.2, 2.4, 1.8), (-1.8, 2.2, 22.6, 2.4, 1.9), (1.2, -2.2, 23.2, 2.3, 1.7), (-2.6, -0.6, 21.6, 2.4, 2.0), (3.4, 3.0, 22.7, 1.7, 1.3),
+            (-3.6, -2.0, 19.2, 2.2, 2.2), (-3.9, -3.4, 16.4, 2.1, 2.4), (-4.6, -1.8, 14.4, 1.7, 2.2), (-4.4, -4.2, 13.2, 1.9, 2.0), (-2.9, 3.4, 20.8, 1.6, 1.5)]
+    for dx, dy, zc, rx, rz in copa:
+        A.lobo((x + dx, y + dy, zc), rx, rz, verde * g.uniform(0.9, 1.1), zc - rz, zc + rz, 2, 0.08)

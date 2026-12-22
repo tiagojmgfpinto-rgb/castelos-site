@@ -77,6 +77,10 @@ PASSEIO = shapely.LineString([(-26, 176), (-40, 160), (-145, 66)]).buffer(2.6, c
 FOSSO_SECO = shapely.Polygon([(-171.5, -34.5), (-131.6, 4.5), (-157.0, 39.0), (-83.6, 60.0), (-87.6, 85.0), (-66.4, 74.0), (-35.8, 139.0),
                               (8.0, 114.0), (31.6, 95.0), (25.8, 76.2), (-24.9, 104.6), (-44.9, 62.5), (-32.8, 47.6), (-64.4, 19.4),
                               (-79.3, 36.0), (-121.2, 23.5), (-104.3, 0.7), (-147.6, -34.8), (-160, -42)])
+# por fora das muralhas do mar só há rocha e mato: nada de lajes nem saibro na arriba
+ARRIBA = shapely.Polygon([(-230, -30), (-171.5, -34.5), (-160, -42), (-147.6, -35.5), (-130.5, -38.0), (-110.9, -24.0), (-99.5, -16.8), (-66, -20.5), (-62, -28),
+                          (-22, -57.5), (-23, -68), (-14, -76.5), (-5, -76), (3.2, -66), (2.5, -55), (12, -46), (47, 8), (55, 18), (66, 28), (78, 33), (100, 24), (105, 0), (103, -7),
+                          (122, -13), (156, 60), (108, 77), (103, 77), (69, 74), (62, 45), (96, 40), (97, 60), (149, 59.5), (170, 80), (230, 80), (230, -260), (-230, -260)]).buffer(0)
 TERRAPLENOS = shapely.union_all([
     shapely.Polygon([(-99.5, -16), (-110.9, -23.2), (-130.5, -37.3), (-147.6, -34.8), (-117.3, -4.8), (-104.3, 0.7), (-121.2, 23.5),
                      (-79.3, 36), (-64.4, 19.4), (-32.8, 47.6), (-22, 52), (-36, 18.6), (-50, 14), (-60, 7.3), (-73.7, 10), (-84.5, 21.2),
@@ -180,6 +184,8 @@ CORRECOES = [
     ("erva", chao.pela_classe(FOSSO_SECO, "saibro", "asfalto", "calcada", "mato"), "o fosso seco: erva rasteira e laje, nunca saibro"),
     ("erva", chao.pela_classe(TERRAPLENOS, "saibro", "rocha", "lajeado", "mato", "relva"),
      "os terraplenos dos baluartes poente e norte são de erva seca"),
+    ("lajeado", chao.pela_classe(shapely.Point(36, 11).buffer(9), "relva", "erva", "mato"), "a sombra da palmeira e do memorial na praça não é relva"),
+    ("rocha", chao.pela_classe(ARRIBA, "saibro", "lajeado", "calcada", "asfalto"), "por fora das muralhas do lado do mar o claro é o calcário da arriba"),
     ("agua", mar(), "o mar (o MDT abaixo de 0,4 m em manchas grandes), debaixo do plano de água"),
 ]
 

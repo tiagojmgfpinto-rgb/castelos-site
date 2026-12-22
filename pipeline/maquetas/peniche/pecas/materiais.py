@@ -26,6 +26,11 @@ CORES = {
     "cantaria_clara": ("#c8bb9e", 0.88),   # portal, porta da ponte e molduras (M04)
     # antiga prisão
     "cal": ("#dddbd6", 0.88),              # paredes caiadas (M03)
+    "cal_torre": ("#e0ded9", 0.88),        # torre de vigia (caiada como os pavilhões, em material próprio)
+    "cal_capela": ("#dcdad4", 0.88),       # bloco da capela
+    "betao_junta": ("#7d7b76", 0.92),
+    "erva_canteiro": ("#8d8062", 0.95),    # erva seca dos canteiros junto do Fortim
+    "degraus": ("#bdb6a8", 0.9),           # escadaria da capela
     "beiral": ("#b7b8b2", 0.85),           # beirais finos de betão
     "terraco": ("#8c8d92", 0.92),          # coberturas planas (M09)
     "betao": ("#9c9a95", 0.9),             # prisma ao lado da torre (M06)

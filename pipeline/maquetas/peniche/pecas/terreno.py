@@ -80,10 +80,19 @@ D_AGUA = ndi.distance_transform_edt(AGUA) * LPASSO        # distância à costa,
 D_MAR = ndi.distance_transform_edt(~MAR_ABERTO) * LPASSO  # distância ao mar aberto, em terra
 
 
+def _fn(s, d):
+    """Ponto da fachada nascente: s ao longo dela, d para fora."""
+    t = unit(T.FN_B - T.FN_A)
+    return tuple(T.FN_A + t * s + np.array([t[1], -t[0]]) * d)
+
+
+FRENTE_CAPELA = [_fn(36.2, -2.0), _fn(36.2, 1.45), _fn(58.0, 1.45), _fn(58.0, -2.0)]   # corpo baixo com o portal
+
+
 def edificios_shp():
     """Plantas de todos os edifícios da fortaleza (o chão por baixo deles é o que está à volta)."""
     ala = shapely.LineString(T.ALA).buffer(7.5, single_sided=True, cap_style="flat")   # corpo da ala, para dentro
-    ps = [T.PAV_SUL, T.CORPO2, T.BRACO, T.ALTO, T.CORPO20, T.GALERIA, T.GALERIA_NAS, T.GALERIA_SUL, T.PARLATORIO, T.LIGACAO, T.PRISMA]
+    ps = [T.PAV_SUL, T.CORPO2, T.BRACO, T.ALTO, T.CORPO20, T.GALERIA, T.GALERIA_NAS, T.GALERIA_SUL, T.PARLATORIO, T.LIGACAO, T.PRISMA, FRENTE_CAPELA]
     return shapely.union_all([shapely.Polygon(p).buffer(0) for p in ps] + [ala])
 
 
@@ -107,11 +116,14 @@ def linhas_de_terra():
         p = np.array(w["pts"], float)
         out.append((p[:, :2], w["fora"], w["esp"], p[:, 2], 99.0, 1.2))
     p = np.array(T.REVELIM_FORA, float)
-    out.append((p[:, :2], 1, 0.9, p[:, 2], 99.0, 1.4))
+    out.append((p[:, :2], 1, 1.5, p[:, 2], 99.0, 1.4))
     out.append((np.array(T.REVELIM_DENTRO, float), 1, 0.6, np.full(len(T.REVELIM_DENTRO), 14.0), 99.0, 1.2))
     p = np.array(T.MURO_FOSSO, float)
     out.append((p[:, :2], -1, 0.6, p[:, 2], 99.0, 1.2))
     return out
+
+
+SOB, JUNTO = [], []   # chão por baixo dos edifícios; nós da grelha junto dos muros (vão todos para a malha)
 
 
 def compor():
@@ -155,16 +167,22 @@ def compor():
             faixas[r0:r1, c0:c1] |= (d > -esp - 1.6) & (d < fx)
     limpo = ~faixas & ~nu
     _preencher(Z, nu & ~faixas, limpo)
-    limpo = ~faixas
+    # por baixo dos edifícios o chão desce: nenhuma encosta vizinha pode furar as paredes
+    baixo = shapely.contains_xy(ed.buffer(-0.3), X, Y)
+    parl = shapely.contains_xy(shapely.Polygon(T.PARLATORIO).buffer(-0.3), X, Y)
+    limpo = ~faixas & ~shapely.contains_xy(ed, X, Y)
+    SOB[:] = [(baixo, np.where(parl, 11.2, 13.0))]
     for (pts, fora, esp, topo, alv, fx), (jan, d, qx, qy) in zip(lin, dados):
         r0, r1, c0, c1 = jan
         z, lp = Z[r0:r1, c0:c1], limpo[r0:r1, c0:c1]
+        corte = -esp * 0.5 if esp >= 1.5 else -esp * 0.5 - 0.3    # onde o terreno dá o salto, escondido pelo muro
         with np.errstate(invalid="ignore"):
-            dentro_f, fora_f = (d > -esp - 1.6) & (d <= -esp * 0.5), (d > -esp * 0.5) & (d < fx)
+            JUNTO.append(np.column_stack([a[np.abs(d - corte) < 0.8] for a in (X[r0:r1, c0:c1], Y[r0:r1, c0:c1])]))
+            dentro_f, fora_f = (d > -esp - 1.6) & (d <= corte), (d > corte) & (d < fx)
             _preencher(z, dentro_f, lp & (d <= -esp - 1.6) & (d > -esp - 8))
             _preencher(z, fora_f, lp & (d >= fx) & (d < fx + 7))
             # alisa o pé do pano sem misturar os dois lados: nada de dentes de rocha encostados à parede
-            lado = d > -esp * 0.5
+            lado = d > corte
             peso = ndi.gaussian_filter(lado.astype(float), 2.0)
             alis = ndi.gaussian_filter(np.where(lado, z, 0.0), 2.0) / np.maximum(peso, 1e-3)
             k_ = lado & (d < fx + 1.5)
@@ -184,6 +202,8 @@ def compor():
                     best[m], zt[m] = dd[m], (topo[i] + (topo[i + 1] - topo[i]) * t)[m]
                 k = fora_f & (d < 1.4)
                 z[k] = np.maximum(z[k], (zt - alv)[k])
+    k, zz = SOB[0]
+    Z[k] = np.minimum(Z, zz)[k]
     # fundo do mar
     prof = np.clip(0.6 + 0.22 * D_AGUA, 0.6, 14.0)
     seco = Z > MDT + 1.5
@@ -235,19 +255,21 @@ def construir_chao(buracos=()):
     Z = ZT[0]
     classes = chao.ler(AQUI / "dados" / "chao.json")
     dominio = CONTORNO.difference(shapely.union_all(list(buracos))) if buracos else CONTORNO
-    pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio)
+    pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio, pontos_extra=np.unique(np.vstack(JUNTO), axis=0))
     rocha_v, rocha_f = [], []
     gy_, gx_ = np.gradient(ndi.gaussian_filter(Z, 2.0), LPASSO)
     NZ_S = 1.0 / np.sqrt(1.0 + gx_ ** 2 + gy_ ** 2)
     for nome in list(pecas):
         V, Fc = pecas[nome]
-        if nome == "agua" or not len(Fc):
+        if not len(Fc):
             continue
         a_, b_, c_ = V[Fc[:, 0]], V[Fc[:, 1]], V[Fc[:, 2]]
         nrm = np.cross(b_ - a_, c_ - a_)
         nz = nrm[:, 2] / np.maximum(np.linalg.norm(nrm, axis=1), 1e-12)
         cen = (a_ + b_ + c_) / 3
         ing = ((nz < 0.64) & (amostra(NZ_S, cen[:, 0], cen[:, 1]) < 0.72)) | shapely.contains_xy(GULLY, cen[:, 0], cen[:, 1])
+        if nome == "agua":     # o fundo do mar fica como está; o que sobe acima da água é rocha
+            ing = V[Fc][:, :, 2].max(axis=1) > NIVEL + 0.02
         if ing.any():
             rocha_v.append(V)
             rocha_f.append(Fc[ing])
@@ -415,20 +437,15 @@ def rochedos():
     MEDIDAS["rochedos"] = n_roc
 
 
-RELVADOS = []
-# relvados com lancil branco (fotografias: em frente do Fortim e ao longo da muralha da costa, até ao cruzeiro)
-_costa = shapely.LineString([(12.0, -44.0), (14.0, -36.0), (24.0, -28.0), (45.0, -1.0)])
-_faixa = shapely.Polygon(list(_costa.offset_curve(3.6).coords) + list(_costa.offset_curve(9.5).coords)[::-1]).buffer(0)
-for _corte in (shapely.box(-1e3, -1e3, 1e3, -33.0), shapely.box(-1e3, -31.0, 1e3, -13.0), shapely.box(-1e3, -11.0, 1e3, 1e3)):
-    _pp = _faixa.intersection(_corte)
-    if _pp.area > 10:
-        RELVADOS.append(_pp)
-RELVADOS += [shapely.Polygon([(-28.0, -47.5), (-13.2, -47.5), (-13.2, -33.0), (-31.0, -33.0)]),
-             shapely.Polygon([(-7.8, -47.5), (4.0, -47.5), (8.0, -42.0), (8.0, -33.0), (-7.8, -33.0)])]
+# canteiros de erva seca com lancil baixo entre a ala, o parapeito SO e o Fortim (ortofoto de 2025, c02 e c43)
+RELVADOS = [shapely.Polygon(p) for p in (
+    [(-63.0, -14.5), (-49.0, -8.8), (-44.5, -8.8), (-38.3, -14.0), (-44.0, -35.6), (-60.0, -33.6), (-60.5, -22.0)],
+    [(-37.6, -17.5), (-35.0, -20.6), (-30.0, -18.6), (-14.0, -29.0), (-12.2, -33.0), (-12.2, -43.0), (-15.8, -47.3), (-23.0, -51.6), (-42.6, -35.4)],
+    [(-74.0, -3.6), (-62.0, -2.6), (-51.5, -4.2), (-49.6, -7.0), (-62.0, -11.6), (-74.0, -8.0)])]
 
 
 def relvados():
-    """Relvados da praça e da costa (0.8): malha 5 cm acima do terreno e lancil branco à volta."""
+    """Canteiros: malha 6 cm acima do terreno e lancil de pedra à volta."""
     m = Malha()
     area_ = 0.0
     for poly in RELVADOS:
@@ -450,11 +467,11 @@ def relvados():
             a, b, c_ = pts[t]
             if (b - a)[0] * (c_ - a)[1] - (b - a)[1] * (c_ - a)[0] < 0:
                 t = t[::-1]
-            m.face([(*pts[i], zz[i]) for i in t], "relva")
+            m.face([(*pts[i], zz[i]) for i in t], "erva_canteiro")
         anel = np.vstack([borda, borda[:1]])
         for a, b in zip(anel[:-1], anel[1:]):
             c, t = (a + b) / 2, unit(b - a)
             z = float(cota_t(*c))
-            m.caixa(c, t, float(np.hypot(*(b - a))) + 0.02, 0.2, z - 0.15, z + 0.12, "cal")
-    m.objeto("Relvados", "vegetacao", "Vegetacao", uv=4.0)
+            m.caixa(c, t, float(np.hypot(*(b - a))) + 0.02, 0.16, z - 0.2, z + 0.13, "degraus")
+    m.objeto("Relvados", "vegetacao", "Terreno", uv=4.0)
     MEDIDAS["relvados"] = round(area_)
