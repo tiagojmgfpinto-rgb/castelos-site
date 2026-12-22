@@ -1,0 +1,274 @@
+"""Peniche: o solo natural (erva seca, terra e tufos da ponta poente, dos fossos e da crista das arribas) e a cor do mar.
+
+O desenho largo vem do ortofotomapa de 2025 da DGT, mas nunca cru: tiram-se as sombras, os muros, as copas, os carros e
+as tendas, preenche-se com o chão limpo à volta e a luminância que sobra é passada a uma paleta de palha, oliva seca e
+terra ocre (c12, c62), com o grão da erva por cima. De perto há um mapa de normais de erva de 3 m por repetição.
+"""
+import json
+import math
+
+import numpy as np
+import shapely
+from PIL import Image
+from scipy import ndimage as ndi
+
+from kit import chao, solo
+from kit import materiais as km
+from kit.geometria import normais
+from kit.texturas import fbm, imagem
+
+from . import acabamento as ac
+from . import arriba
+from . import tracado as T
+from .base import AQUI, BASE_C, BASE_R, CONTORNO, GRUPOS, MEDIDAS, NIVEL, amostra, bpy, rng
+from .terreno import AGUA, D_AGUA, RELVADOS, cota_t, edificios_shp, malha_vcor
+
+L = 2 * BASE_R + 4.0
+X0, Y0 = BASE_C[0] - L / 2, BASE_C[1] - L / 2
+NATURAIS = ("erva", "relva", "mato", "terra")
+
+
+def ortofoto():
+    """Ortofoto de 2025 em cor linear; linha 0 a norte; 4 px por metro, x de -270 e y até 215."""
+    return (np.asarray(Image.open(AQUI / "dados" / "orto2025.jpg"), np.float32) / 255) ** 2.2
+
+
+def ler_orto(O, x, y, ordem=1):
+    r, c = (215 - np.asarray(y)) * 4 - 0.5, (np.asarray(x) + 270) * 4 - 0.5
+    return np.stack([ndi.map_coordinates(O[..., k], [r, c], order=ordem, mode="nearest") for k in range(3)], -1)
+
+
+def _por_classe(classes, n):
+    """Rasters (n x n, linha 0 a norte) das classes naturais."""
+    from PIL import ImageDraw
+    out = {}
+    for k in NATURAIS:
+        im = Image.new("L", (n, n), 0)
+        d = ImageDraw.Draw(im)
+        g = classes.get(k)
+        for p in (shapely.get_parts(g) if g is not None else []):
+            if p.geom_type != "Polygon":
+                continue
+
+            def px(r):
+                q = np.array(r.coords)[:, :2]
+                return [tuple(v) for v in np.column_stack([(q[:, 0] - X0) / L * n, (1 - (q[:, 1] - Y0) / L) * n])]
+            d.polygon(px(p.exterior), fill=255)
+            for h in p.interiors:
+                d.polygon(px(h), fill=0)
+        out[k] = np.asarray(im) > 127
+    return out
+
+
+def solo_limpo(classes, n=4096):
+    """Textura do solo natural (n x n, sRGB, norte em cima)."""
+    O = ortofoto()
+    m4 = 4.0
+    lum = O.mean(-1)
+    h, w = lum.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    x, y = (xx + 0.5) / m4 - 270, 215 - (yy + 0.5) / m4
+    nat = shapely.union_all([classes[k] for k in NATURAIS if k in classes])
+    rocha = classes.get("rocha", shapely.Polygon())
+    muros = shapely.union_all([shapely.LineString([p[:2] for p in w_["pts"]]).buffer(1.6) for w_ in (*T.MURALHAS, *T.MUROS_DENTRO)])
+    bom = shapely.contains_xy(nat.buffer(-0.35), x, y) & ~shapely.contains_xy(shapely.union_all([muros, edificios_shp().buffer(2.0), rocha.buffer(0.15)]), x, y)
+    ls = ndi.gaussian_filter(lum, 1.5)
+    verde = O[..., 1] - (O[..., 0] + O[..., 2]) / 2
+    sombra = (ls < 0.075) | (ndi.gaussian_filter(verde, 2) > 0.012)
+    bom &= ~ndi.binary_dilation(sombra, iterations=5)
+    bom &= ~ndi.binary_dilation((lum > 0.52) | (lum < 0.05), iterations=1)
+    bom &= ~((x > -4) & (x < 20) & (y > 90) & (y < 112))             # carros estacionados junto à ponta da coroa
+    # a cor limpa: média das células boas à volta, cada vez mais longe até haver alguma
+    cor, falta = np.zeros_like(O), np.ones(lum.shape, bool)
+    for s in (1.4, 4.0, 14.0, 60.0):
+        p = ndi.gaussian_filter(bom.astype(np.float32), s)
+        q = np.stack([ndi.gaussian_filter(O[..., k] * bom, s) for k in range(3)], -1) / np.maximum(p, 1e-5)[..., None]
+        k = falta & (p > (0.25 if s < 10 else 0.02))
+        cor[k], falta[k] = q[k], False
+    med = O[bom].mean(0)
+    cor[falta] = med
+    det = np.where(bom, lum / np.maximum(cor.mean(-1), 1e-4), 1.0)              # pormenor de 25 cm, só onde a foto é boa
+    peso = ndi.gaussian_filter(bom.astype(np.float32), 1.0)
+    det = 1 + (np.clip(det, 0.6, 1.6) - 1) * peso
+    # para a imagem da maqueta
+    c = (np.arange(n) + 0.5) / n
+    gx, gy = np.meshgrid(X0 + c * L, Y0 + (1 - c) * L)
+    r_, c_ = (215 - gy) * m4 - 0.5, (gx + 270) * m4 - 0.5
+    le = lambda A: ndi.map_coordinates(A, [r_, c_], order=1, mode="nearest").astype(np.float32)  # noqa: E731
+    larga, D = np.stack([le(cor[..., k]) for k in range(3)], -1), le(det)
+    lu = larga.mean(-1)
+    ocre = np.clip(((larga[..., 0] / np.maximum(larga[..., 2], 1e-4)) - 1.25) / 0.9, 0, 1)      # terra ocre onde a foto é quente
+    claro = np.clip((lu - np.quantile(lum[bom], 0.15)) / (np.quantile(lum[bom], 0.9) - np.quantile(lum[bom], 0.15)), 0, 1)
+    pal = lambda s: np.array(ac.hexa(s)) ** 2.2  # noqa: E731
+    base = pal("#6f6648") * (1 - claro[..., None]) + pal("#a89674") * claro[..., None]           # oliva seca a palha
+    base = base * (1 - 0.75 * ocre[..., None]) + pal("#a5835a") * (0.75 + 0.5 * claro[..., None]) * 0.75 * ocre[..., None]
+    cls = _por_classe(classes, n)
+    mancha = fotos_ruido(n, 48, 3)
+    for k, cor_k, forca in (("relva", "#7b7f4f", 0.65), ("mato", "#5f6440", 0.75), ("terra", "#a48a63", 0.6)):
+        a = (cls[k] * forca * (0.6 + 0.8 * mancha))[..., None].clip(0, 1)
+        base = base * (1 - a) + pal(cor_k) * a
+    # grão: a erva fina do kit, 8 m por repetição, e pintas de calcário miúdo
+    e, _ = solo.textura_erva_fina(1024, 8.0, 19)
+    e = np.asarray(e, np.float32) ** 2.2
+    e = e / e.reshape(-1, 3).mean(0)
+    px = n / L * 8.0
+    iy, ix = (np.arange(n) / px * 1024).astype(int) % 1024, (np.arange(n) / px * 1024).astype(int) % 1024
+    g = ndi.gaussian_filter(e, (0.8, 0.8, 0))[np.ix_(iy, ix)]
+    base = base * (0.45 + 0.55 * np.clip(g, 0.3, 2.2)) * np.clip(D, 0.7, 1.45)[..., None] ** 0.85
+    base *= (0.9 + 0.2 * mancha)[..., None]
+    return np.clip(base, 0, 1) ** (1 / 2.2), np.zeros((8, 8))
+
+
+def fotos_ruido(n, cel, semente):
+    return ac._ruido(n, cel, semente)
+
+
+def vestir_solo(obs, classes, n=4096):
+    """Põe a textura limpa nas classes naturais; nas faces a mais de 58°, erva com UV ao longo da encosta."""
+    import inspect
+    t, _ = ac._guardar(["solo", n, inspect.getsource(solo_limpo), hash_ficheiro(AQUI / "dados" / "chao.json")], lambda: solo_limpo(classes, n))
+    mt = km.material("chao_solo", (1, 1, 1), 0.96, imagem("chao_solo", t[::-1]), vcor=True)
+    nt = mt.node_tree
+    uvn, tn, nm = nt.nodes.new("ShaderNodeUVMap"), nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeNormalMap")
+    uvn.uv_map = nm.uv_map = "Pormenor"
+    _, rel = solo.textura_erva_fina(1024, 3.0, 19)
+    tn.image = imagem("chao_solo_n", normais(np.asarray(rel, float), 3.5))
+    tn.image.colorspace_settings.name = "Non-Color"
+    nm.inputs["Strength"].default_value = 1.0
+    nt.links.new(uvn.outputs["UV"], tn.inputs["Vector"])
+    nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
+    solo.materiais({"encosta": {"cor": tuple(ac.hexa("#8d7f5c")), "textura": "erva"}}, classes={"encosta"})
+    for nome in NATURAIS:
+        ob = obs.get(nome)
+        if ob is None:
+            continue
+        me = ob.data
+        me.materials.clear()
+        me.materials.append(mt)
+        me.materials.append(km.MATS["chao_encosta"])
+        V, lv = np.empty(len(me.vertices) * 3, np.float32), np.empty(len(me.loops), np.int32)
+        me.vertices.foreach_get("co", V), me.loops.foreach_get("vertex_index", lv)
+        V = V.reshape(-1, 3)
+        nf = len(me.polygons)
+        nr = np.empty(nf * 3, np.float32)
+        me.polygons.foreach_get("normal", nr)
+        nr = nr.reshape(-1, 3)
+        ing = nr[:, 2] < math.cos(math.radians(58))
+        me.polygons.foreach_set("material_index", ing.astype(np.int32))
+        uv = np.stack([(V[lv, 0] - X0) / L, (V[lv, 1] - Y0) / L], 1)
+        sel = np.repeat(ing, 3)
+        if sel.any():
+            nn, P, m = np.repeat(nr, 3, 0)[sel], V[lv[sel]], float(km.MATS["chao_encosta"].get("metros", 8.0))
+            hz = np.stack([-nn[:, 1], nn[:, 0]], 1)
+            hz /= np.maximum(np.linalg.norm(hz, axis=1), 1e-6)[:, None]
+            uv[sel] = np.stack([(P[:, :2] * hz).sum(1) / m, P[:, 2] / np.maximum(np.sqrt(1 - np.clip(nn[:, 2], 0, 1) ** 2), 0.3) / m], 1)
+        me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
+        me.uv_layers.new(name="Pormenor").data.foreach_set("uv", (V[lv, :2] / 3.0).astype(np.float32).ravel())
+        me.uv_layers.active_index = 0
+
+
+def hash_ficheiro(p):
+    import hashlib
+    return hashlib.md5(p.read_bytes()).hexdigest()
+
+
+# ---------------------------------------------------------------- mar
+
+def cor_mar(x, y):
+    """Cor (sRGB) do mar: azul-petróleo, turquesa só nos baixios de areia que a ortofoto mostra, verde-claro no fosso."""
+    global _BAIXIO
+    if "_BAIXIO" not in globals():
+        O = ndi.gaussian_filter(ortofoto(), (10, 10, 0))[::2, ::2]
+        _BAIXIO = np.stack([np.clip((O[..., 1] / np.maximum(O[..., 2], 1e-4) - 0.62) / 0.15, 0, 1), np.clip((O.mean(-1) - 0.035) / 0.05, 0, 1)])
+    r, c = ((215 - y) * 4 - 0.5) / 2, ((x + 270) * 4 - 0.5) / 2
+    b, luz = (ndi.map_coordinates(q, [r, c], order=1, mode="nearest") for q in _BAIXIO)
+    h = np.array(ac.hexa("#3a5d79")), np.array(ac.hexa("#4b8a8d")), np.array(ac.hexa("#86aa98"))
+    larga = fbm(x / 22, y / 22, 1.0, 71)[:, None]
+    cor = h[0] * (0.84 + 0.14 * larga + 0.12 * luz[:, None]) * (1 - b[:, None]) + h[1] * b[:, None]
+    fosso = shapely.contains_xy(shapely.Polygon([(62, 44), (66, 80), (110, 80), (122, 62), (99, 58), (96, 38), (80, 40)]), x, y)
+    return np.where(fosso[:, None], h[2] * (0.92 + 0.16 * larga), cor)
+
+
+def ondas(n=512):
+    """Relevo da ondulação miúda, periódico: soma de ondas de várias direções."""
+    y, x = np.mgrid[0:n, 0:n] * 2 * math.pi / n
+    g, s = np.random.default_rng(9), np.zeros((n, n))
+    for _ in range(46):
+        a, k = g.normal(0.9, 0.6), g.uniform(3, 26)
+        i, j = round(k * math.cos(a)), round(k * math.sin(a))
+        s += np.sin(i * x + j * y + g.uniform(0, 6.28)) / max(math.hypot(i, j), 1) ** 1.1
+    return (s - s.min()) / np.ptp(s)
+
+
+# ---------------------------------------------------------------- tufos, arbustos secos e pedras soltas (L12, L13)
+
+ZONA_SE = shapely.Polygon([(-2, -62), (6, -58), (30, -26), (52, 2), (64, 14), (60, 20), (40, -4), (18, -34), (2, -50)])
+
+
+def _tufo(x, y, z, r, h, g, cor):
+    V, F, C = [], [], []
+    for _ in range(int(g.integers(16, 26))):
+        a, d = g.uniform(0, 6.283), r * math.sqrt(g.random()) * 0.55
+        p = np.array([x + d * math.cos(a), y + d * math.sin(a), z - 0.04])
+        t = np.array([math.cos(a + 1.57), math.sin(a + 1.57), 0]) * r * g.uniform(0.035, 0.075)
+        ponta = p + np.array([math.cos(a) * r * g.uniform(0.35, 1.0), math.sin(a) * r * g.uniform(0.35, 1.0), h * g.uniform(0.6, 1.1)])
+        b = len(V)
+        V += [p - t, p + t, ponta]
+        F += [(b, b + 1, b + 2)]
+        e = g.uniform(0.8, 1.15)
+        C += [cor * 0.7 * e, cor * 0.7 * e, np.clip(cor * 1.15 * e, 0, 1)]
+    return V, F, C
+
+
+def tufos():
+    """Tufos de erva seca, arbustos rasteiros e pedras soltas na crista nascente e na ponta poente, sobre o chão."""
+    classes = chao.ler(AQUI / "dados" / "chao.json")
+    nat = shapely.union_all([classes[k] for k in ("erva", "rocha") if k in classes])
+    fora = shapely.union_all([shapely.LineString([p[:2] for p in w["pts"]]).buffer(2.4) for w in (*T.MURALHAS, *T.MUROS_DENTRO)]
+                             + [edificios_shp().buffer(1.0)] + [r.buffer(0.5) for r in RELVADOS])
+    poente = shapely.Polygon([(-190, -60), (-190, 70), (-140, 60), (-118, 30), (-122, -20), (-100, -45), (-120, -70)])
+    g = np.random.default_rng(77)
+    V, F, C, pedras = [], [], [], []
+    n = {"tufos": 0, "arbustos": 0, "pedras": 0}
+    for zona, dens in ((ZONA_SE, 0.75), (poente, 0.12)):
+        z_ = zona.intersection(nat).intersection(CONTORNO.buffer(-2)).difference(fora)
+        x0, y0, x1, y1 = z_.bounds
+        k = int((x1 - x0) * (y1 - y0) * dens)
+        P = np.column_stack([g.uniform(x0, x1, k), g.uniform(y0, y1, k)])
+        P = P[shapely.contains_xy(z_, P[:, 0], P[:, 1])]
+        P = P[fbm(P[:, 0] / 4, P[:, 1] / 4, 1.0, 15) > 0.42]
+        for x, y in P:
+            z = float(cota_t(x, y))
+            incl = max(abs(float(cota_t(x + 0.5, y)) - z), abs(float(cota_t(x, y + 0.5)) - z))
+            if z < NIVEL + 3 or incl > 0.45:
+                continue
+            q = g.random()
+            if q < 0.72:
+                v, f, c = _tufo(x, y, z, g.uniform(0.22, 0.5), g.uniform(0.16, 0.38), g, np.array(ac.hexa(g.choice(["#b3a06f", "#a3925f", "#8f8a55"]))))
+                n["tufos"] += 1
+            elif q < 0.84:          # arbusto seco rasteiro: muitos ramos curtos
+                v, f, c = [], [], []
+                cor = np.array(ac.hexa(g.choice(["#7a7350", "#6c6e48", "#8a7a56"])))
+                for _ in range(3):
+                    a, b_, d = _tufo(x + g.normal(0, 0.18), y + g.normal(0, 0.18), z, g.uniform(0.35, 0.6), g.uniform(0.3, 0.5), g, cor)
+                    f += [tuple(i + len(v) for i in t) for t in b_]
+                    v, c = v + a, c + d
+                n["arbustos"] += 1
+            else:
+                r = g.uniform(0.14, 0.42)
+                pedras.append(arriba.penedo(x, y, z + r * 0.12, r, g.uniform(0.45, 0.8), int(g.integers(1e6))))
+                n["pedras"] += 1
+                continue
+            b = len(V)
+            V += v
+            F += [tuple(i + b for i in t) for t in f]
+            C += c
+    ob = malha_vcor("Relvados_tufos", "vegetacao", "Terreno", np.array(V), F, np.array(C), "tufos")
+    # a erva recebe a luz como o chão: normais ao alto dos dois lados (as folhas são lâminas de uma face só)
+    me = ob.data
+    me.shade_smooth()
+    me.normals_split_custom_set_from_vertices([(0.0, 0.0, 1.0)] * len(me.vertices))
+    vp, fp = arriba.juntar(pedras)
+    arriba.objeto("Relvados_pedras", vp, fp, "rochedo", "terreno", "Terreno", angulo=12)
+    MEDIDAS["tufos"] = n

@@ -45,7 +45,10 @@ def _guardar(chave, faz):
 
 
 def _ruido(n, cel, semente, oit=4):
-    return fotos._fbm_periodico(n, semente, base=cel, oit=oit)
+    from kit.chao_blender import pfbm      # o mesmo ruído periódico de kit.fotos, mais depressa
+    m = min(n, 1024)
+    r = pfbm(m, cel, semente, oit)
+    return r if m == n else ndi.zoom(r, n / m, order=1, mode="grid-wrap", grid_mode=True)
 
 
 def _escorridos(n, semente, num, comp=(0.1, 0.5), larg=(0.002, 0.012), do_topo=False):
@@ -108,14 +111,14 @@ def img_ocre():
     g = _lin(t).mean(-1)
     g /= g.mean()
     v1, v2, v3 = _ruido(n, 9, 8, 6), _ruido(n, 5, 9, 3), _ruido(n, 30, 10, 4)
-    campo = v1 + 0.55 * (v2 - 0.5) + 0.28 * (v3 - 0.5)
-    lim = np.quantile(campo, 0.80)
-    falha = np.clip((campo - lim) / 0.012, 0, 1)
+    campo = v1 + 0.45 * (v2 - 0.5) + 0.5 * (v3 - 0.5)
+    lim = np.quantile(campo, 0.85)
+    falha = np.clip((campo - lim) / 0.03, 0, 1)
     orla = np.clip(1 - np.abs(campo - lim + 0.012) / 0.02, 0, 1)
     am = np.array(_lin((0.84, 0.655, 0.32))) * (0.86 + 0.28 * _ruido(n, 6, 12, 5))[..., None] * (g ** 0.8)[..., None]
     lav = np.clip((_ruido(n, 7, 55, 5) - 0.52) / 0.12, 0, 1)[..., None] * 0.5         # zonas lavadas, mais claras e cremes
     am = am * (1 - lav) + np.array(_lin((0.86, 0.76, 0.54))) * g[..., None] * lav
-    cz = np.array(_lin((0.67, 0.635, 0.575))) * (0.8 + 0.4 * v3)[..., None] * (g ** 1.4)[..., None]
+    cz = np.array(_lin((0.70, 0.64, 0.54))) * (0.8 + 0.4 * v3)[..., None] * (g ** 1.4)[..., None]
     L = am * (1 - falha[..., None]) + cz * falha[..., None]
     L = L * (1 - 0.38 * orla[..., None])
     e = _escorridos(n, 17, 90, (0.05, 0.35), (0.0015, 0.008))[..., None]
@@ -144,8 +147,8 @@ def img_ponte():
     e = _escorridos(n, 41, 170, (0.05, 0.42), (0.0012, 0.006), do_topo=True)[..., None]
     L = L * (1 - 0.72 * e * np.array([0.92, 1.0, 1.05]))
     c = _ruido(n, 16, 88, 5)
-    f = np.clip((c - np.quantile(c, 0.955)) / 0.015, 0, 1)[..., None]
-    L = L * (1 - f) + np.array(_lin((0.60, 0.56, 0.50))) * g[..., None] * f
+    f = np.clip((c - np.quantile(c, 0.965)) / 0.015, 0, 1)[..., None]
+    L = L * (1 - f) + np.array(_lin((0.68, 0.61, 0.50))) * g[..., None] * f
     v = np.linspace(0, 1, n)[:, None, None]
     L = L * (1 - 0.30 * np.clip((v - 0.62) / 0.3, 0, 1) * (0.5 + _ruido(n, 7, 19, 4))[..., None])
     L[:6] = L[:6].mean(1, keepdims=True)
@@ -164,10 +167,10 @@ def img_calcada():
 
 
 def img_rocha():
-    """Calcário partido: fendas da foto da arriba (rodadas, para não fazerem camadas corridas) sobre o grão da rocha."""
-    n, m = 2048, 7.0
-    t1, r1 = fotos.textura_foto("cliff_side", n=n, metros=m, metros_foto=2.33, cor=(0.80, 0.77, 0.71), contraste=0.85, saturacao=0.22, variacao=0.0,
-                                mosaico=2.0, mosaico_borda=0.18, semente=51)
+    """Calcário partido: a foto da rocha em duas escalas, com fendas finas por cima."""
+    n, m = 1024, 7.0
+    t1, r1 = fotos.textura_foto("rock_face", n=n, metros=m, metros_foto=3.5, cor=(0.80, 0.77, 0.71), contraste=0.85, saturacao=0.22, variacao=0.0,
+                                mosaico=3.5, mosaico_borda=0.3, semente=51)
     t2, r2 = fotos.textura_foto("rock_face", n=n, metros=m, metros_foto=2.33, cor=(0.80, 0.77, 0.71), contraste=0.9, saturacao=0.25, variacao=0.0,
                                 mosaico=2.33, mosaico_borda=0.2, semente=52)
     a = np.clip((_ruido(n, 5, 53, 4) - 0.44) / 0.12, 0, 1)[..., None]
@@ -178,15 +181,15 @@ def img_rocha():
     pts = np.vstack([pts + (i * n, j * n) for i in (-1, 0, 1) for j in (-1, 0, 1)])
     from scipy.spatial import cKDTree
     yy, xx = np.mgrid[0:n, 0:n].astype(float)
-    onda = (_ruido(n, 14, 56, 4) - 0.5) * 90
+    onda = (_ruido(n, 14, 56, 4) - 0.5) * 45
     d, _ = cKDTree(pts * [1.25, 0.8]).query(np.column_stack([((xx + onda) * 1.25).ravel(), ((yy - onda) * 0.8).ravel()]), k=2, workers=3)
     j = (d[:, 1] - d[:, 0]).reshape(n, n)
-    f = np.clip(1 - j / 6.0, 0, 1) * np.clip(_ruido(n, 10, 57, 3) * 3 - 1.0, 0, 1)
+    f = np.clip(1 - j / 3.2, 0, 1) * np.clip(_ruido(n, 10, 57, 3) * 3 - 1.0, 0, 1)
     L = L * (1 - 0.72 * f[..., None])
     lq = _ruido(n, 40, 58, 4)
     b = np.clip((lq - np.quantile(lq, 0.88)) / 0.04, 0, 1)[..., None] * 0.30
     L = L * (1 - b * 0.7)
-    return L ** (1 / 2.2), r - 0.7 * ndi.gaussian_filter(f, 1.0)
+    return L ** (1 / 2.2), r - 0.7 * ndi.gaussian_filter(f, 0.6)
 
 
 def img_erva():
@@ -197,13 +200,18 @@ def img_erva():
     p, q = _ruido(n, 6, 101, 5), _ruido(n, 11, 102, 5)
     a, b = np.clip((p - 0.5) / 0.1, 0, 1)[..., None], np.clip((q - 0.56) / 0.07, 0, 1)[..., None]
     lum = L.mean(-1, keepdims=True) / L.mean()
-    L = lum ** 1.1 * (np.array(_lin((0.60, 0.53, 0.36))) * (1 - a) + np.array(_lin((0.52, 0.51, 0.31))) * a)
-    L = L * (1 - b) + np.array(_lin((0.68, 0.58, 0.44))) * lum ** 0.6 * b
+    L = lum ** 1.1 * (np.array(_lin((0.60, 0.53, 0.36))) * (1 - a) + np.array(_lin((0.55, 0.52, 0.34))) * a)
+    L = L * (1 - b) + np.array(_lin((0.64, 0.56, 0.42))) * lum ** 0.6 * b
     return L ** (1 / 2.2), r
 
 
 def _simples(tid, m, n, cor, **kw):
     return lambda: fotos.textura_foto(tid, n=n, metros=m, cor=cor, **kw)
+
+
+def img_asfalto():
+    t, r = solo.textura_asfalto_fino(512, 6.0)          # média 1
+    return np.clip(np.asarray(t, float) * 0.62, 0, 1), np.asarray(r, float)
 
 
 def img_betao():
@@ -236,7 +244,10 @@ IMAGENS = {
     "rocha": (img_rocha, 7.0, 7.0, 1024), "erva": (img_erva, 5.0, 4.0, 512), "betao": (img_betao, 5.0, 1.2, 512), "escamas": (img_escamas, 1.0, 3.0, 256),
     "madeira": (_simples("dark_wooden_planks", 2.0, 512, (0.78, 0.76, 0.73), rodar=True, contraste=0.8, saturacao=0.5), 2.0, 2.0, 512),
     "deque": (_simples("wood_planks", 3.0, 512, (0.78, 0.77, 0.75), contraste=0.7, saturacao=0.3), 3.0, 1.5, 256),
-    "ferrugem": (_simples("rusty_metal_02", 2.0, 512, (0.76, 0.60, 0.48), contraste=0.8, saturacao=0.7), 2.0, 1.0, 256),
+    "ferrugem": (_simples("rusty_metal_02", 2.0, 512, (0.76, 0.60, 0.48), contraste=0.7, saturacao=0.3), 2.0, 1.0, 256),
+    "cubos": (_simples("square_cobblestone", 4.0, 1024, (0.80, 0.78, 0.74), contraste=0.7, saturacao=0.3, mosaico=2.0), 4.0, 2.5, 512),
+    "asfalto": (img_asfalto, 6.0, 1.0, 256), "saibro": (_simples("sandy_gravel", 6.0, 1024, (0.80, 0.77, 0.70), contraste=0.5, saturacao=0.4,
+                                                                                              mosaico=2.0), 6.0, 2.0, 512),
     "telha": (_simples("clay_roof_tiles", 4.0, 512, (0.74, 0.66, 0.55), contraste=1.0, saturacao=0.6), 4.0, 3.0, 256),
 }
 MEDIAS = {}
@@ -247,7 +258,7 @@ def _imagens(nome):
     if nome not in _FEITAS:
         faz, metros, forca, npx = IMAGENS[nome]
         import inspect
-        t, r = _guardar([nome, metros, inspect.getsource(faz) if not nome.startswith(("madeira", "deque", "ferr", "telha")) else str(IMAGENS[nome][1:])
+        t, r = _guardar([nome, metros, inspect.getsource(faz) if inspect.isfunction(faz) and faz.__name__.startswith("img_") else str([IMAGENS[nome][1:], [str(c.cell_contents) for c in faz.__closure__ or ()]])
                          + inspect.getsource(_simples) + nome, 1], faz)
         MEDIAS[nome] = (_lin(t[::4, ::4]).reshape(-1, 3).mean(0)) ** (1 / 2.2)
         n = r.shape[0]
@@ -269,7 +280,7 @@ ACABADOS = {
     "cordao": ("pedra", "#b3a387", 0.9, "manchas"), "cunhal": ("pedra", "#c9bca0", 0.9, "manchas"), "cantaria_clara": ("pedra", "#d8ccb0", 0.88, "manchas"),
     "guarita_pedra": ("pedra", "#cfc3a8", 0.9, "manchas"), "guarita": ("pedra", "#bdb096", 0.9, "manchas"), "guarita_cupula": ("pedra", "#aa9e86", 0.92, "liquen"),
     "capa_ponte": ("pedra", "#b9ad95", 0.9, "manchas"), "ocre_pedra": ("pedra", "#b09c74", 0.95, "manchas"), "degraus": ("pedra", "#cfc8ba", 0.9, "manchas"),
-    "passagem": ("pedra", "#c4bcab", 0.95, "manchas"),
+    "lancil": ("pedra", "#e6e2d8", 0.9, "leve"), "passagem": ("pedra", "#c4bcab", 0.95, "manchas"),
     # topos com erva seca
     "capa_merlao": ("erva", "#a39878", 0.97, "manchas"), "erva_merlao": ("erva", "#8b8058", 0.98, "manchas"), "erva_canteiro": ("erva", "#a08e66", 0.98, "manchas"),
     # reboco ocre (M02) e amarelo (M05)
@@ -286,6 +297,9 @@ ACABADOS = {
     "madeira": ("madeira", "#3e2e23", 0.75, None), "porta_cinza": ("madeira", "#b4babd", 0.7, None), "portao_azul": ("madeira", "#98afc0", 0.65, None),
     "passadico": ("deque", "#8f8a83", 0.9, "manchas"), "ferrugem": ("ferrugem", "#6e4c36", 0.85, None), "corten": ("ferrugem", "#8a4f2e", 0.85, None),
     "telha": ("telha", "#8a7152", 0.9, None),
+    # chão por classes (as outras, naturais, vêm da ortofoto limpa: natural.py)
+    "chao_lajeado": ("calcada", "#d8cfc1", 0.95, "manchas"), "chao_calcada": ("cubos", "#c3bcae", 0.95, "manchas"), "chao_asfalto": ("asfalto", "#8a8884", 0.95, "manchas"),
+    "chao_saibro": ("saibro", "#c9bfab", 0.96, "manchas"), "chao_rocha": ("rocha", "#c9bda7", 0.95, "manchas"),
     # rocha (M07): a cor por vértice vem de arriba.cor_rocha
     "arriba": ("rocha", "#c4b6a0", 0.95, "rocha"), "rochedo": ("rocha", "#c4b6a0", 0.95, "rocha"), "casca": ("escamas", "#5b4a3a", 0.95, None),
 }
@@ -400,9 +414,35 @@ def vestir(ob):
             vv = v - (PONTE["deck"] + 1.05 if img == "ponte" else 0)
             uv[s] = np.stack([u, vv], 1)[s] / metros
         col[s] = np.clip(alvo * _tom(regra, p[s], n[s]), 0, 1)
+    cup = [i for i, x in enumerate(nomes) if x == "guarita_cupula"]
+    if cup:             # cúpulas com normais suaves; os seis gomos das guaritas (60°) ficam vivos
+        me.set_sharp_from_angle(angle=math.radians(50))
+        me.polygons.foreach_set("use_smooth", np.isin(mi, cup))
     velho.data.foreach_set("uv", uv.astype(np.float32).ravel())
     if tinha is not None:
         me.color_attributes.remove(tinha)
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     ca.data.foreach_set("color", np.hstack([col, np.ones((nl, 1))]).astype(np.float32).ravel())
     me.color_attributes.active_color = ca
+
+
+PARTIR = {"muralha", "ocre", "ponte", "muro_pedra", "ocre_muro", "glacis"}
+
+
+def acabar():
+    """Veste todos os objetos da cena."""
+    for ob in list(bpy.data.objects):
+        if ob.type == "MESH":
+            dividir(ob, PARTIR)
+            vestir(ob)
+    # ondulação do mar
+    from .natural import ondas
+    mt = MATS["mar"]
+    nt = mt.node_tree
+    img = imagem("mar_n", normais(ondas(), 9.0))
+    img.colorspace_settings.name = "Non-Color"
+    tn, nm = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeNormalMap")
+    tn.image = img
+    nm.inputs["Strength"].default_value = 0.35
+    nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])

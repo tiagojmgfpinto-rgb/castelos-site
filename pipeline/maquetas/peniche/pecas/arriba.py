@@ -121,6 +121,7 @@ def escavar(Z, ingreme, longe, penedos=()):
         f[s] = ler(fino, p) * (1 - w) + e * w - 0.32 * np.clip(1 - (bo[col] - 0.4) / 1.6, 0, 1) - 0.1 * (1 - w)
     vol = np.where(sdf > 0, 3.0, -3.0).astype(np.float32)
     vol[J, I, K] = f
+    vol = ndi.gaussian_filter(vol, 0.5)       # as juntas entre blocos são saltos no campo: sem isto os cubos fazem degraus
     from skimage.measure import marching_cubes
     mask = np.broadcast_to(perto[..., None], vol.shape)
     V, F, _, _ = marching_cubes(vol, 0.0, mask=ndi.binary_erosion(mask, iterations=1))
@@ -186,7 +187,7 @@ def _normais(me):
     return N.reshape(-1, 3)
 
 
-def objeto(nome, V, F, mat, elemento, grupo, fundo=None, alvo=None, metros=6.0, angulo=20):
+def objeto(nome, V, F, mat, elemento, grupo, fundo=None, alvo=None, metros=6.0, angulo=26):
     me = bpy.data.meshes.new(nome)
     me.from_pydata(V.tolist(), [], F.tolist())
     me.update()

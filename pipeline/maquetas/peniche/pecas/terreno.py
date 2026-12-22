@@ -11,7 +11,7 @@ import shapely
 from scipy import ndimage as ndi
 from scipy.spatial import Delaunay
 
-from kit import chao, chao_blender
+from kit import chao, chao_blender, solo
 from kit.cena import arvore_modelo
 from kit.geometria import area, densificar
 from kit.texturas import fbm
@@ -324,7 +324,11 @@ def costa_ingreme(Z):
     dentro = np.zeros(Z.shape, bool)         # a rocha entra 0,4 m na alvenaria; do lado de dentro das muralhas não há arriba
     for pts, f, esp, *_ in linhas_de_terra():
         d, _, _ = lado_da_linha(XG, YG, pts)
-        dentro |= (d * f < -min(0.4, esp * 0.45)) & (d * f > -esp - 1.5)
+        d_f = d * f
+        for e, o in ((0, 1), (-1, -2)):      # nas pontas a faixa acaba com a linha
+            t = unit(pts[e] - pts[o])
+            d_f = np.where((XG - pts[e][0]) * t[0] + (YG - pts[e][1]) * t[1] > 0.1, 99.0, d_f) if np.hypot(*(pts[0] - pts[-1])) > 1 else d_f
+        dentro |= (d_f < -min(0.4, esp * 0.45)) & (d_f > -esp - 1.5)
     longe = ndi.distance_transform_edt(~(fora | dentro)) * LPASSO
     ing = (np.hypot(gx_, gy_) > 0.9) & (D_MAR < 16.0) & (longe > 0) & shapely.contains_xy(CONTORNO.buffer(-0.3), XG, YG)
     return ndi.binary_opening(ing, iterations=1), longe
@@ -334,6 +338,12 @@ def construir_chao(buracos=()):
     """Chão por classes (dados/chao.json) numa só malha adaptativa; as faces a pique passam a arriba. E a base."""
     Z = ZT[0]
     classes = chao.ler(AQUI / "dados" / "chao.json")
+    # lajes calcárias com relevo próprio (V10): longe dos muros, para nada ficar no ar
+    muros = shapely.union_all([shapely.LineString([p[:2] for p in w["pts"]]).buffer(3.0) for w in (*T.MURALHAS, *T.MUROS_DENTRO)] + [edificios_shp().buffer(2.0), GULLY])
+    lajes = classes["rocha"].difference(muros).intersection(CONTORNO.buffer(-1.0))
+    Z, densos = solo.relevo_rocha(LXS, LYS, Z, lajes, exagero=1.5, rugosidade=0.22, orla=0.7, semente=5)
+    ZT[:] = [Z]
+    JUNTO.append(densos[amostra(D_MAR, densos[:, 0], densos[:, 1]) > 6.0])
     dominio = CONTORNO.difference(shapely.union_all(list(buracos))) if buracos else CONTORNO
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio, pontos_extra=np.unique(np.vstack(JUNTO), axis=0))
     rocha_v, rocha_f = [], []
@@ -372,6 +382,8 @@ def construir_chao(buracos=()):
     for nome, o2 in obs.items():
         if nome in ("asfalto", "calcada", "lajeado", "saibro"):
             o2["elemento"] = "caminhos"
+    from .natural import vestir_solo
+    vestir_solo(obs, classes)
     MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}
                        for k, g in classes.items()}
     MEDIDAS["terreno"] = {"triangulos": sum(len(f) for _, f in pecas.values()), "area_ha": round(CONTORNO.area / 1e4, 1),
@@ -432,13 +444,12 @@ def construir_mar():
     V = np.stack([X[usa], Y[usa], np.full(usa.sum(), NIVEL)], 1)
     I, J = np.nonzero(usa[:-1, :-1] & usa[1:, :-1] & usa[:-1, 1:] & usa[1:, 1:])
     Fq = np.stack([idx[I, J], idx[I, J + 1], idx[I + 1, J + 1], idx[I + 1, J]], 1)
+    from .natural import cor_mar
     p = np.clip(prof[usa], 0, 12)
-    t = np.clip(p / 6.0, 0, 1)[:, None]
-    raso, fundo = np.array([0.42, 0.62, 0.56]), np.array([0.235, 0.373, 0.478])
-    cor = raso * (1 - t) + fundo * t
+    cor = cor_mar(X[usa], Y[usa])
     ruido_ = fbm(X[usa] / 3, Y[usa] / 3, 1.0, 12)
-    esp = np.clip((1.6 - dcosta[usa]) / 1.6, 0, 1) * (0.6 + 0.6 * ruido_)
-    esp = np.clip(esp + np.clip(0.4 - p, 0, 0.4), 0, 1)[:, None]
+    esp = np.clip((1.3 - dcosta[usa]) / 1.3, 0, 1) * np.clip(ruido_ * 2.4 - 0.75, 0, 1)
+    esp = np.clip(esp, 0, 0.85)[:, None]
     cor = cor * (1 - esp) + np.array([0.88, 0.93, 0.92]) * esp
     me = bpy.data.meshes.new("mar")
     me.vertices.add(len(V))
@@ -543,6 +554,6 @@ def relvados():
         for a, b in zip(anel[:-1], anel[1:]):
             c, t = (a + b) / 2, unit(b - a)
             z = float(cota_t(*c))
-            m.caixa(c, t, float(np.hypot(*(b - a))) + 0.02, 0.16, z - 0.2, z + 0.13, "degraus")
+            m.caixa(c, t, float(np.hypot(*(b - a))) + 0.02, 0.16, z - 0.2, z + 0.13, "lancil")
     m.objeto("Relvados", "vegetacao", "Terreno", uv=4.0)
     MEDIDAS["relvados"] = round(area_)

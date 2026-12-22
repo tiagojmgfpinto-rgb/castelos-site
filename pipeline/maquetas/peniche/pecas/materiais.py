@@ -31,6 +31,7 @@ CORES = {
     "betao_junta": ("#7d7b76", 0.92),
     "erva_canteiro": ("#8d8062", 0.95),    # erva seca dos canteiros junto do Fortim
     "muro_pedra": ("#a3937a", 0.95),       # panos de pedra à vista dos quartéis
+    "lancil": ("#d8d5cc", 0.9),            # lancil claro dos canteiros
     "degraus": ("#bdb6a8", 0.9),           # escadaria da capela
     "beiral": ("#b7b8b2", 0.85),           # beirais finos de betão
     "terraco": ("#8c8d92", 0.92),          # coberturas planas (M09)
@@ -92,5 +93,7 @@ def criar():
         material(nome, cor, rug)
     material("mar", "#ffffff", 0.35, vcor=True)
     material("vegetacao", "#ffffff", 0.95, vcor=True)
+    material("tufos", "#ffffff", 0.98, vcor=True).use_backface_culling = True
+    material("casca", "#ffffff", 0.95, vcor=True)
     material("rochedo", "#ffffff", 0.95, vcor=True)
     material("arriba", "#ffffff", 0.95, vcor=True)

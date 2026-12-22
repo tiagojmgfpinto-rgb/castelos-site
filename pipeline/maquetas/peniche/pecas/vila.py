@@ -281,6 +281,7 @@ class Copas:
 
     def __init__(self):
         self.v, self.f, self.c = [], [], []
+        self.casca = []     # troncos de palmeira: (x, y, cotas e raios dos anéis), num objeto à parte com a textura de escamas
 
     def lobo(self, c, rx, rz, cor, base, topo, sub, irregular):
         v0, f0 = ICO[sub]
@@ -325,18 +326,7 @@ class Copas:
         m_ = max(10, int(alt / 0.3))
         t = np.linspace(0, 1, m_)
         raios = [raio * (1 + 0.6 * max(0.0, 1 - q * alt / 0.9) ** 1.5 + 0.22 * np.clip((q - 0.72) * 6, 0, 1)) for q in t]
-        b = len(self.v)
-        g = np.random.default_rng(3)
-        for q, r in zip(t, raios):        # casca áspera sem riscas: o tom muda ao acaso de anel para anel e de face para face
-            tom = g.uniform(0.88, 1.08)
-            for i in range(k):
-                a, rr = 2 * math.pi * i / k, r * g.uniform(0.95, 1.05)
-                self.v.append((x + rr * math.cos(a), y + rr * math.sin(a), z - 0.3 + (alt + 0.3) * q))
-                self.c.append(tuple(np.array((0.33, 0.28, 0.22)) * tom * g.uniform(0.93, 1.07)))
-        for j in range(m_ - 1):
-            for i in range(k):
-                q = (i + 1) % k
-                self.f.append([b + j * k + i, b + j * k + q, b + (j + 1) * k + q, b + (j + 1) * k + i])
+        self.casca.append((x, y, [(z - 0.3 + (alt + 0.3) * q, r) for q, r in zip(t, raios)], k))
         zt = z + alt
         self.lobo((x, y, zt + 0.05), 0.5, 0.45, (0.40, 0.36, 0.22), zt - 0.4, zt + 0.5, 1, 0.05)
         NJ, NF = 8, 44
@@ -385,6 +375,27 @@ PALMEIRA_PRACA = (36.0, 8.7)
 FIGUEIRA = (-35.2, 50.4)
 
 
+def troncos_palmeira(lista):
+    """Troncos com UV à volta e ao alto (1 m por repetição), para as escamas das folhas cortadas."""
+    V, F, uv = [], [], []
+    g = np.random.default_rng(3)
+    for x, y, aneis, k in lista:
+        b, volta = len(V), max(1, round(2 * math.pi * 0.45))
+        for zz, r in aneis:
+            for i in range(k):
+                a, rr = 2 * math.pi * i / k, r * g.uniform(0.96, 1.05)
+                V.append((x + rr * math.cos(a), y + rr * math.sin(a), zz))
+        for j in range(len(aneis) - 1):
+            for i in range(k):
+                q = (i + 1) % k
+                F.append([b + j * k + i, b + j * k + q, b + (j + 1) * k + q, b + (j + 1) * k + i])
+                u0, u1, v0, v1 = i / k * volta, (i + 1) / k * volta, aneis[j][0], aneis[j + 1][0]
+                uv += [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+    if F:
+        ob = malha_vcor("Vegetacao_troncos", "vegetacao", "Vegetacao", V, F, np.ones((len(V), 3)), "casca", liso=True)
+        ob.data.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(uv, np.float32).ravel())
+
+
 def vegetacao():
     A = Copas()
     if not PEGADAS:
@@ -416,6 +427,7 @@ def vegetacao():
         n["arvores"] += 1
     figueira(A)
     n["arvores"] += 1
+    troncos_palmeira(A.casca)
     malha_vcor("Vegetacao", "vegetacao", "Vegetacao", A.v, A.f, A.c, "vegetacao", liso=True)
     MEDIDAS["vegetacao"] = n
 

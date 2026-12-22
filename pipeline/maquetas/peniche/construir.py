@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from pecas import base  # noqa: E402  (o bpy entra primeiro, na base)
 from pecas import materiais, terreno  # noqa: E402
+from pecas import acabamento, natural  # noqa: E402
 from pecas import capela, fortim, muralhas, pavilhoes, ponte, vila  # noqa: E402
 from pecas.base import AQUI, MEDIDAS, SAIDA, ancora, arred, bpy  # noqa: E402
 import bmesh  # noqa: E402  (só existe depois do bpy)
@@ -39,6 +40,7 @@ PECAS = {  # pela ordem de construção
     "capela": capela.construir,
     "vila": vila.construir,
     "vegetacao": vila.vegetacao,
+    "tufos": natural.tufos,
 }
 
 
@@ -114,6 +116,10 @@ def main():
         faz()
         print(f"{nome}: {time.time() - t:.1f} s", flush=True)
     podar_enterradas()
+    t = time.time()
+    if "--liso" not in sys.argv:
+        acabamento.acabar()
+    print(f"acabamento: {time.time() - t:.1f} s", flush=True)
     exportar(destino)
     if so:
         return
