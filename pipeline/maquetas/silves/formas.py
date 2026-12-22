@@ -171,7 +171,7 @@ def merlao(m, F, s0, s1, z0, z1, esp, mat, janela=True, mat_vao=None):
     sc = (s0 + s1) / 2
     zb = z0 - 0.02
     D = -esp
-    if janela and s1 - s0 > 1.2:
+    if janela and s1 - s0 > 1.0:
         fo = ret(sc - 0.045, sc + 0.045, z0 + 0.10, z0 + 0.60)
         de = ret(sc - 0.185, sc + 0.185, z0 + 0.06, z0 + 0.62)
     else:

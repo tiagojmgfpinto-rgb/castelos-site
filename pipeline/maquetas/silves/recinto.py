@@ -5,6 +5,8 @@ import math
 import numpy as np
 import shapely
 
+import jardim as JAR
+
 P = shapely.Polygon
 box = shapely.box
 
@@ -83,11 +85,12 @@ CLASSES = [  # por ordem: a primeira manda
     ("claro", shapely.union_all([RODA_CLARO, RODA_ACESSOS])),
     ("relva", shapely.union_all([RODA_CANTEIROS, RELVADO])),
     ("canteiro", shapely.union_all([FLOREIRA, elipse(-41, -11.4, 1.6, 1.1), elipse(-37.3, -11.4, 1.5, 1.1), elipse(-30.2, -2.2, 1.1, 0.8)])),
+    ("claro", JAR.ISL_OVAL), ("saibro", JAR.ISL_CRUZ.buffer(0)), ("canteiro", JAR.ISL_QUAD),
     ("tijolo", TIJOLO), ("saibro", SAIBRO), ("esplanada", ESPLANADA), ("calcada", ATRIO), ("areia", AREIA), ("canteiro", JARDIM)]
 
 # sebes: eixo, largura, altura (ortofoto; alturas de c. 0,8–1,1 m na 064 e na 065)
-SEBES = [([(-42.0, 1.5), (-33.5, 1.5)], 1.7, 1.0), ([(-42.0, -5.8), (-23.4, -5.8)], 1.7, 1.0), ([(-42.7, 0.4), (-42.7, -4.7)], 0.9, 0.9),
-         ([(-24.2, 2.0), (-21.9, 0.4), (-21.4, -2.0), (-21.9, -4.6)], 1.3, 1.0), ([(-30.6, -14.6), (-28.3, -18.6)], 1.2, 0.9),
+# (o canteiro de quatro quadrantes junto à casa de chá está em jardim.py)
+SEBES = [([(-31.4, -5.8), (-23.4, -5.8)], 1.2, 0.9), ([(-24.2, 2.0), (-21.9, 0.4), (-21.4, -2.0), (-21.9, -4.6)], 1.3, 1.0), ([(-30.6, -14.6), (-28.3, -18.6)], 1.2, 0.9),
          ([(-27.2, -20.2), (-24.0, -19.0), (-20.4, -18.0)], 0.9, 0.9), ([(-20.3, -17.0), (-20.3, -14.4)], 0.9, 0.9),
          ([(-29.4, -13.2), (-26.0, -12.4), (-21.4, -13.2)], 1.2, 0.9), ([(-25.6, -22.05), (-20.0, -23.2)], 0.9, 0.8),
          ([(-15.8, -24.6), (-15.8, -28.0), (-13.6, -32.6)], 0.8, 0.8), ([(-12.6, -33.4), (-8.7, -33.4)], 0.8, 0.8),

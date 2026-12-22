@@ -391,6 +391,18 @@
    ]
   ]
  },
+ "jardim": {
+  "degraus": [
+   0.27,
+   0.54,
+   0.45,
+   0.36,
+   0.36,
+   0.36
+  ],
+  "tanques": 3,
+  "mesas": 9
+ },
  "porta_cidade": {
   "arco_poente": [
    2.35,
@@ -503,9 +515,36 @@
    "altura": 5.86
   }
  },
- "terreno_triangulos": 193356,
+ "solo_orto": {
+  "erva": {
+   "faces": 136433,
+   "encosta_40": 20240
+  },
+  "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
+ },
+ "terreno_triangulos": 222881,
  "edificios_vila": 559,
- "arvores": 547,
+ "arvores": 467,
+ "arvores_info": {
+  "recinto": {
+   "plantadas": 180,
+   "retiradas": 3,
+   "encolhidas": 10,
+   "triangulos": 87504
+  },
+  "vila": {
+   "plantadas": 279,
+   "retiradas": 0,
+   "encolhidas": 10,
+   "triangulos": 54276
+  },
+  "arbustos": {
+   "plantadas": 28,
+   "retiradas": 6,
+   "encolhidas": 10,
+   "triangulos": 4872
+  }
+ },
  "alcacova": {
   "area_m2": 10810,
   "perimetro_m": 542,
@@ -571,6 +610,12 @@
    32.0
   ]
  },
+ "texturas_polyhaven": {
+  "madeira": "dark_wooden_planks",
+  "chao_calcada": "square_cobblestone",
+  "calcada": "square_cobblestone",
+  "chao_terra": "park_dirt"
+ },
  "texturas_foto": {
   "castle_wall_varriation": {
    "titulo": "Castle Wall Variation",
@@ -584,6 +629,19 @@
     2.0
    ],
    "uso": "aparelho de blocos em fiadas irregulares com juntas largas (grés de Silves)"
+  },
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
   },
   "dry_ground_rocks": {
    "titulo": "Dry Ground Rocks",
@@ -611,18 +669,31 @@
    ],
    "uso": "areia com cascalho (saibro dos recintos)"
   },
-  "old_stone_wall": {
-   "titulo": "Old Stone Wall",
+  "park_dirt": {
+   "titulo": "Park Dirt",
    "autores": [
-    "Charlotte Baglioni"
+    "Christopher Melani"
    ],
    "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/old_stone_wall",
+   "pagina": "https://polyhaven.com/a/park_dirt",
    "metros": [
-    2.0,
-    2.0
+    3.0,
+    3.0
    ],
-   "uso": "alvenaria de pedra irregular (muralhas, cercas, muros)"
+   "uso": "terra batida de parque (recintos sem calçada)"
+  },
+  "rock_01": {
+   "titulo": "Rock 01",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rock_01",
+   "metros": [
+    1.5,
+    1.5
+   ],
+   "uso": "granito em afloramento (penedos e rocha à vista)"
   },
   "roof_09": {
    "titulo": "Roof 09",
@@ -636,6 +707,19 @@
     4.0
    ],
    "uso": "telha de canudo velha (telhados dos monumentos)"
+  },
+  "square_cobblestone": {
+   "titulo": "Square Cobblestone",
+   "autores": [
+    "Sơn Nguyễn"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/square_cobblestone",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
   }
  }
 }
