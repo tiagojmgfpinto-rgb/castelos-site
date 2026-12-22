@@ -52,11 +52,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # pipeline/, para 
 import muralha as mu  # noqa: E402 (sólidos fechados das muralhas, volta 4)
 from kit.geometria import normais, amostra, quad, arco_pts, ogiva, orientar, _sd, _anc  # noqa: E402
 from kit.texturas import ruido, fbm, textura_cantaria, textura_cubos, textura_rocha, textura_telha, textura_terra, imagem  # noqa: E402
-from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
+from kit.fotos import fontes_fotos  # noqa: E402
 from kit.silhares import textura_silhares  # noqa: E402
 from kit.cena import Obra, uv_mundo  # noqa: E402
 from kit.materiais import MATS, malha_rapida, material  # noqa: E402
 import texturas_lindoso as tl  # noqa: E402
+import pedra  # noqa: E402
 from kit.arquitetura import aduelas, contorno_vao, guarda, parede, passagem, vao  # noqa: E402
 
 _cfg = RAIZ / "src" / "data" / "maquetas" / "lindoso.json"
@@ -289,11 +290,6 @@ def textura_tabuas(n=512, metros=2.0, semente=21):
     return np.clip(tex, 0, 1), (~fresta).astype(float) * (0.8 + 0.2 * veio)
 
 
-def reduzir(t, n):
-    """Imagem 0–1 reamostrada para n × n (os topos veem-se menos do que os panos: metade dos bytes)."""
-    return np.asarray(Image.fromarray((np.clip(t, 0, 1) * 255).astype(np.uint8)).resize((n, n), Image.LANCZOS), float) / 255
-
-
 def textura_erva(n=512, metros=8.0, semente=17):
     """Erva do monte dos espigueiros: verde vivo com manchas mais amareladas (Street View e fotografias de drone)."""
     m_px = n / metros
@@ -336,47 +332,46 @@ PAL_T = np.array([(0.615, 0.600, 0.565), (0.670, 0.655, 0.620), (0.545, 0.530, 0
 # aparelho pseudo-isódomo de juntas muito estreitas, sem argamassa (L. Fontes, p. 95), fiadas de 0,40–0,70 m e
 # silhares de 0,6–1,4 m. Com uv=3,0 e escala=0,5 cada imagem cobre 6 m.
 PAL_LINDOSO = [((1.0, 1.0, 1.0), 0.66), ((1.025, 1.0, 0.96), 0.16), ((0.97, 0.98, 1.0), 0.18)]
-TEX, ALT = textura_silhares(n=1536, metros=6.0, fiada=(0.38, 0.60), comp=(0.6, 1.3), cor=(0.72, 0.705, 0.665), desvio=0.10,
-                            paleta=PAL_LINDOSO, junta_m=0.008, junta_cor=(0.36, 0.35, 0.33), liquen=0.14,
-                            escorrencias=0.35, semente=91)
-TEX = tl.liquen(TEX, ALT, 6.0, 301, amarelo=0.012, preto=0.03, branco=0.03)   # volta 4 (P2-1): pouco na torre
-material("cantaria_torre", (1, 1, 1), 0.9, imagem("cantaria_torre", TEX), normal=imagem("cantaria_torre_n", normais(ALT, 4.0)),
-         forca=0.8, escala=0.5, vcor=True)
-LQ_AM = (0.62, 0.62, 0.31)   # volta 5 (L11): líquen amarelo-esverdeado da cerca e dos baluartes, a 3–5 % da área
-# cerca medieval: mais quente e um pouco mais clara que a torre (M02 #b6aa98, fotos 180 e 189 ao sol da tarde)
-TEX, ALT = textura_silhares(n=1536, metros=6.0, fiada=(0.40, 0.70), comp=(0.6, 1.4), cor=(0.77, 0.73, 0.65), desvio=0.12,
-                            paleta=PAL_LINDOSO, junta_m=0.008, junta_cor=(0.32, 0.34, 0.27), liquen=0.15,
-                            escorrencias=0.35, irregular=0.02, semente=92)   # volta 2 (L11): musgo nas juntas
-TEX = tl.liquen(TEX, ALT, 6.0, 311, amarelo=0.055, preto=0.05, branco=0.04, musgo=0.35, amarelo_cor=LQ_AM, amarelo_f=0.6)
-TEX_MED, ALT_MED = TEX, ALT
+# Volta 7 (0.12 piloto, ordem do Tiago de 22 dez. 2026 «Toda a pedra, como piloto»): as pedras passam a pedra.py; só mudam as
+# imagens, nunca as formas. Medidas nas fotos: torre com fiadas de 0,28–0,40 m (087), cerca de 0,30–0,46 m com muito líquen
+# branco (180); imagens de 8 m, em vez de 6, para as fiadas não se verem a repetir.
+
+
+def pedra_mat(nome, par, relevo, escala, rug=0.92, forca=1.0, n_rel=None, nrm=None):
+    """Material de pedra com cor por vértice a partir do par (cor, relevo) de pedra.py; devolve (cor, normais) para outro
+    material poder usar as mesmas imagens. `n_rel`: lado (px) do mapa de normais, se for menor do que o da cor (peso do GLB);
+    `nrm`: mapa de normais já feito."""
+    alt = par[1]
+    if n_rel:
+        relevo *= n_rel / alt.shape[0]
+        alt = np.asarray(Image.fromarray(alt.astype(np.float32), mode="F").resize((n_rel, n_rel), Image.LANCZOS), float)
+    ims = imagem(nome, par[0]), nrm or imagem(nome + "_n", normais(alt, relevo))
+    material(nome, (1, 1, 1), rug, ims[0], normal=ims[1], forca=forca, escala=escala, vcor=True)
+    return ims
+
+
+pedra_mat("cantaria_torre", pedra.silharia(2048, 8.0, (0.28, 0.40), (0.35, 1.05), (0.705, 0.688, 0.632), 701, junta=0.007,
+                                           junta_cor=(0.29, 0.28, 0.26)), 3.5, 3 / 8, 0.9, n_rel=1536)
 material("ferro_guarda", (0.40, 0.41, 0.42), 0.75)  # guardas do adarve: cinzento-escuro mate (volta 4, P2-10; foto 096)
-NRM_MED = imagem("muro_medieval_n", normais(ALT, 4.0))
-material("muro_medieval", (1, 1, 1), 0.92, imagem("muro_medieval", TEX), normal=NRM_MED,
-         forca=0.9, escala=0.5, vcor=True)
-PAL_M = np.array([(0.575, 0.565, 0.540), (0.650, 0.640, 0.610), (0.460, 0.450, 0.430), (0.600, 0.570, 0.510),
-                  (0.530, 0.525, 0.510)])
-# volta 4 (P2-1): imagem de 7,5 m em mosaico (a de 3,75 m lia-se a repetir na V09), com líquen e musgo nas juntas
-# pedra irregular de 20–50 cm (fotos 079, 082): a foto stone_wall, dessaturada para o granito, em mosaico de 3,75 m
-TEX, ALT = textura_foto("stone_wall", n=1536, metros=7.5, cor=(0.63, 0.61, 0.565), contraste=1.35, saturacao=0.35, metros_foto=3.75,
-                        mosaico=3.75, semente=93)
-TEX = tl.liquen(TEX, ALT, 7.5, 321, amarelo=0.05, preto=0.07, branco=0.08, musgo=0.5, amarelo_cor=LQ_AM, amarelo_f=0.6)
-NRM_ALV = imagem("alvenaria_n", normais(ALT, 6.0))
-material("alvenaria", (1, 1, 1), 0.95, imagem("alvenaria", TEX), normal=NRM_ALV, forca=1.0, escala=0.4, vcor=True)
-# topos (volta 4, P1-2; fotos 084, 096, 079): as mesmas pedras e a mesma cor do pano, com terra e mato rasteiro
-T2, A2 = tl.topo(TEX, ALT, 7.5, 331, f_terra=0.30, f_erva=0.24, erva=(0.44, 0.43, 0.27))
-material("topo_baluarte", (1, 1, 1), 0.95, imagem("topo_baluarte", reduzir(T2, 1024)), normal=NRM_ALV, forca=1.0, escala=0.4, vcor=True)
-T2, A2 = tl.topo(TEX_MED, ALT_MED, 6.0, 341, terra=(0.58, 0.53, 0.43), f_terra=0.34, f_erva=0.16, erva=(0.44, 0.43, 0.27))
-material("muro_topo", (1, 1, 1), 0.95, imagem("muro_topo", reduzir(T2, 1024)), normal=NRM_MED, forca=1.0, escala=0.5, vcor=True)
+# cerca medieval: mais quente e um pouco mais clara que a torre (M02 #b6aa98, fotos 180 e 189 ao sol da tarde)
+pedra_mat("muro_medieval", pedra.silharia(2048, 8.0, (0.30, 0.46), (0.40, 1.15), (0.75, 0.708, 0.626), 712, raio=0.055, onda=0.045,
+                                          junta=0.009, junta_cor=(0.29, 0.27, 0.23), bisel=0.035, branco=0.24, tam_branco=0.13,
+                                          preto=0.05, amarelo=0.02, ferrugem=0.05), 4.0, 3 / 8, n_rel=1536)
+# baluartes: pedras recortadas das fotos castle_wall_varriation e rustic_stone_wall (0,1–0,45 m), com vazios escuros (foto 082)
+pedra_mat("alvenaria", pedra.alvenaria(1536, 7.5, (0.565, 0.548, 0.51), 721, branco=0.25), 5.0, 0.4, 0.95)
+# topos (fotos 084 e 096): lajes toscas grandes, com líquen branco e pouca erva; o mesmo desenho em dois tons
+TOPO = pedra_mat("topo_baluarte", pedra.lajes(1024, 6.0, (0.59, 0.572, 0.525), 731), 5.0, 0.5, 0.95)
+pedra_mat("muro_topo", pedra.lajes(1024, 6.0, (0.625, 0.60, 0.545), 731), 5.0, 0.5, 0.95, nrm=TOPO[1])
 # espigueiros: granito mais claro e liso (cantaria fina dos esteios, das mesas e das empenas), muito liquenado
 # volta 1 do sistema (17 dez. 2026): mais claro e menos amarelo (M05 #a19a97, fotos 138 e 149; a vitrina dava #6c665c)
 # volta 4 (P1-5): mais escuro (#8a8478 a #968f84, dentro da tolerância da M05)
-TEX, ALT = tl.granito(n=768, metros=3.0, semente=1700, cor=(0.60, 0.575, 0.54), branco=0.05, preto=0.07, amarelo=0.03)
-material("granito_esp", (1, 1, 1), 0.9, imagem("granito_esp", TEX), normal=imagem("granito_esp_n", normais(ALT, 2.0)), forca=0.5, escala=1.0, vcor=True)
+# volta 7: granito mais quente, de grão grosso à vista e com líquen alaranjado (foto 138); a imagem cobre 1,5 m (uv=1,5)
+pedra_mat("granito_esp", pedra.granito(1024, 1.5, (0.645, 0.602, 0.56), 751, laranja=0.03, preto=0.045), 2.5, 1.0, 0.9, 0.7)
 TEX, ALT = textura_tabuas()
 material("grade_esp", (1, 1, 1), 0.9, imagem("grade_esp", TEX), normal=imagem("grade_esp_n", normais(ALT, 2.5)), forca=0.8)
 TEX, ALT = tl.granito(n=512, metros=2.0, semente=33, cor=(0.47, 0.46, 0.43), branco=0.12, preto=0.12, amarelo=0.05)
 material("lajes_esp", (1, 1, 1), 0.95, imagem("lajes_esp", TEX), normal=imagem("lajes_esp_n", normais(ALT, 2.0)), forca=0.8)
-TEX, ALT = tl.granito(n=512, metros=3.0, semente=55, cor=(0.615, 0.60, 0.56), branco=0.05, preto=0.05, amarelo=0.02)
+TEX, ALT = pedra.granito(768, 3.0, (0.625, 0.605, 0.555), 771, grao=0.08, branco=0.07, preto=0.06, laranja=0.015, tam=0.08)
 material("cantaria_lisa", (1, 1, 1), 0.9, imagem("cantaria_lisa", TEX), normal=imagem("cantaria_lisa_n", normais(ALT, 2.0)), forca=0.7)
 material("fresta_esp", (0.21, 0.195, 0.18), 1.0)       # fundo das frestas (sombra; vão recuado)
 TEX, ALT = tl.pranchas()
@@ -411,10 +406,13 @@ material("sombra", (0.06, 0.055, 0.05), 1.0)
 material("madeira", (0.30, 0.22, 0.15), 0.8)
 # tabuleiro da Porta Norte: pranchas velhas, cinzento-claras ao sol (L14 #cebfac, fotos 182 e 184; volta 2)
 material("tabuleiro", (0.70, 0.66, 0.60), 0.9)
-TEX, ALT = tl.granito(n=512, metros=3.0, semente=44, cor=(0.60, 0.58, 0.535), branco=0.08, preto=0.09, amarelo=0.04)
-T2, A2 = tl.granito(n=768, metros=3.0, semente=48, cor=(0.60, 0.58, 0.535), branco=0.13, preto=0.14, amarelo=0.05)
-material("cunhal", (1, 1, 1), 0.92, imagem("cunhal", T2), normal=imagem("cunhal_n", normais(A2, 6.0)), forca=1.0, vcor=True)
-material("cordao", (1, 1, 1), 0.9, imagem("cordao", TEX), normal=imagem("cordao_n", normais(ALT, 2.0)), forca=0.7)   # cordão da muralha abaluartada (granito claro; volta 2)
+CUNHAL = pedra_mat("cunhal", pedra.granito(768, 3.0, (0.585, 0.57, 0.525), 761, grao=0.08, branco=0.22, preto=0.14, laranja=0.02, tam=0.10),
+                   2.5, 1.0)
+# remate da Porta Norte (a capa por cima da padieira): uma pedra só, sem as lajes do topo (volta 7: antes tinha manchas de terra
+# e erva cortadas a direito, que se liam como um remendo amarelo; foto 184)
+material("remate_norte", (1, 1, 1), 0.92, CUNHAL[0], normal=CUNHAL[1], forca=1.0, escala=1.0, vcor=True)
+TEX, ALT = pedra.granito(768, 3.0, (0.59, 0.575, 0.53), 781, grao=0.08, branco=0.18, preto=0.12, laranja=0.02, tam=0.09)
+material("cordao", (1, 1, 1), 0.9, imagem("cordao", TEX), normal=imagem("cordao_n", normais(ALT, 2.0)), forca=0.8)   # cordão da muralha abaluartada (granito claro; volta 2)
 material("folha_traicao", (0.353, 0.227, 0.196), 0.8)   # folha da porta da traição (#5a3a32, foto 180, G06; volta 2)
 material("madeira_verde", (0.16, 0.30, 0.22), 0.7)   # portadas da janela da torre (fotografia)
 material("madeira_porta", (0.35, 0.16, 0.14), 0.7)   # portas do museu (#5a2a24)
@@ -445,11 +443,12 @@ TEX, ALT = textura_terra()
 material("terra", (1, 1, 1), 0.95, imagem("terra", TEX), normal=imagem("terra_n", normais(ALT, 1.0)), forca=0.4)
 TEX, ALT = textura_rocha()
 material("rocha", (1, 1, 1), 0.85, imagem("rocha", TEX), normal=imagem("rocha_n", normais(ALT, 2.0)), forca=0.6)
-from kit.solo import textura_granito_solo  # noqa: E402
-TEX, ALT = textura_granito_solo(n=768, metros=4.0, semente=66)
-TEX = np.clip(TEX * (np.array((0.55, 0.53, 0.49)) / TEX.reshape(-1, 3).mean(0)), 0, 1)
-TEX = tl.liquen(TEX, ALT, 4.0, 371, amarelo=0.03, preto=0.08, branco=0.08)
-material("penedo", (1, 1, 1), 0.95, imagem("penedo", TEX), normal=imagem("penedo_n", normais(ALT, 3.0)), forca=1.0, escala=0.25, vcor=True)
+# penedos (volta 7, fotos 073 e 205): granito com diaclases, crosta branca e líquen laranja; imagem de 8 m. As mesmas imagens na
+# rocha do chão (UV de 6 m) e nas pedras do pátio (UV de 3 m), sempre à escala real
+PENEDO = pedra_mat("penedo", pedra.penedo(1024, 8.0, (0.55, 0.53, 0.485), 741), 3.0, 1 / 8, 0.95)
+for nome_, esc_ in (("penedo_patio", 3 / 8), ("laje_patio", 3 / 8), ("chao_rocha", 6 / 8)):
+    material(nome_, (1, 1, 1), 0.95, PENEDO[0], normal=PENEDO[1], forca=1.0, escala=esc_, vcor=True)
+MATS["chao_rocha"]["metros"] = 6.0
 material("terreiro", (0.62, 0.60, 0.55), 0.95)
 material("verde_viz", (0.48, 0.54, 0.38), 0.95)
 material("chapa", (0.30, 0.31, 0.32), 0.55)
@@ -1443,10 +1442,10 @@ def porta_norte():
     W_V, H_V = 1.5, 2.4                      # vão
     R0, R1, H_R, P_R = -0.95, 0.95, 2.65, 0.18  # rebaixo da levadiça (largura, altura, fundo)
     z_b = soleira + 3.25                     # braços da levadiça
-    m = Malha(["alvenaria", "muro_topo", "intradorso", "calcada", "cantaria_lisa", "madeira", "ferro", "sombra", "tabuleiro"])
+    m = Malha(["alvenaria", "remate_norte", "intradorso", "calcada", "cantaria_lisa", "madeira", "ferro", "sombra", "tabuleiro"])
     fr = Plano(f.xy(0, -P_R), t, n=n)       # face do rebaixo
     passagem(m, fr, s0, s1, 2 * meia - P_R, chao_f - 1.0, z_topo, W_V, H_V, soleira, chao_d, mat="alvenaria",
-             mat_topo="muro_topo")
+             mat_topo="remate_norte")
     aduelas(m, fr, 0.0, W_V, soleira, soleira + H_V, 0.26, 0.04, n=11)
     # pilastras e lintel de cantaria à volta do rebaixo, rentes à face do muro
     for a_, b_ in ((s0, R0), (R1, s1)):
@@ -1468,7 +1467,7 @@ def porta_norte():
     m.caixa_face(f, -VA - 0.2, VA + 0.2, 0.0, 0.13, PAD0, PAD1, "cantaria_lisa", fundo=True)    # padieira
     m.caixa_face(f, R0, R1, -P_R, 0.0, chao_f - 1.0, soleira, "cantaria_lisa", topo=False)
     # remate do lintel: cornija saliente por cima da porta (a caixa de cima na fotografia)
-    m.caixa_face(f, s0 - 0.08, s1 + 0.08, -0.1, 0.12, z_topo - 0.05, z_topo + 0.22, "muro_topo")
+    m.caixa_face(f, s0 - 0.08, s1 + 0.08, -0.1, 0.12, z_topo - 0.05, z_topo + 0.22, "remate_norte")
     # braços da levadiça: saem por dois rasgos do lintel e avançam 1,6 m; correntes às pontas do tabuleiro
     L_T = 2.5                                # tabuleiro (= altura do rebaixo menos a soleira)
     for sb in (-0.72, 0.72):
@@ -2208,7 +2207,7 @@ PALETA_CHAO = {
     "relva": {"cor": (0.47, 0.47, 0.27)},
     "terra": {"cor": (0.70, 0.64, 0.52)},
     "saibro": {"cor": (0.92, 0.79, 0.63)},
-    "rocha": {"cor": (0.55, 0.53, 0.49)},
+    "rocha": {"cor": (0.55, 0.53, 0.49), "metros": 6.0},   # a imagem vem de pedra.penedo (volta 7)
     "calcada": {"cor": (0.62, 0.60, 0.56), "metros": 4.8},
     "lajeado": {"cor": (0.58, 0.57, 0.54), "textura": "lajes_retas", "metros": 3.6},
     "asfalto": {"cor": (0.50, 0.50, 0.50)},  # gasto e claro (foto 018)
@@ -2948,7 +2947,7 @@ def pedras_patio():
     (os mesmos da classe rocha da volta 1, que o chao.py deixou de pôr no pátio), em domo baixo de 0,3–0,6 m, e 10
     lajes soltas de 0,6–1,5 m, achatadas e um pouco inclinadas com o chão, longe da torre, do museu e dos muros."""
     rr = np.random.default_rng(2112)
-    mt = Malha(["penedo", "muro_topo"])
+    mt = Malha(["penedo_patio", "laje_patio"])
     patio = shapely.Polygon(PATIO)
     livre = patio.difference(shapely.union_all([
         shapely.Polygon([W(-A - 1.4, -A - 1.4), W(A + 1.4, -A - 1.4), W(A + 1.4, A + 1.4), W(-A - 1.4, A + 1.4)]),
@@ -2965,7 +2964,7 @@ def pedras_patio():
     for c, r, h in afl:                                     # volta 4: domos com bossas e fendas (penedo)
         if not livre.buffer(0.3).contains(shapely.Point(c).buffer(r * 0.8)):
             continue
-        penedo(mt, c, r, r * 0.62, h * 0.62, rr.uniform(0, 180), 700 + n_afl, 3, fundo=0.3)
+        penedo(mt, c, r, r * 0.62, h * 0.62, rr.uniform(0, 180), 700 + n_afl, 3, mat="penedo_patio", fundo=0.3)
         n_afl += 1
     lajes = []
     tent = 0
@@ -3078,7 +3077,9 @@ if "--sem-glb" not in sys.argv:
     print("GLB:", glb, round(glb.stat().st_size / 1e6, 2), "MB")
     import subprocess  # noqa: E402
     final = SAIDA / "lindoso.glb"
-    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(final)], check=True)
+    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(final),
+                    "--quantize-texcoord", "16"], check=True)   # volta 7: as UV vão à cota (460 m / 3); com os 12 bits de origem
+    # cada vértice saltava até 6 cm e as fiadas partiam-se por cima e por baixo da janela e das seteiras
     # texturas JPEG -> WebP (pipeline/kit/webp.py), sem tocar na geometria Draco
     subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final)], check=True)
     print("GLB Draco:", final, round(final.stat().st_size / 1e3), "kB")
