@@ -65,7 +65,7 @@
     "O túnel da água tem as duas bocas onde o LiDAR e as fotografias as mostram; o traçado por dentro (uma reta entre as bocas) e a altura da abóbada são estimativas.",
     "A arriba parte do relevo do LiDAR, que tem 50 cm por célula e não vê saliências nem grutas: os blocos, as fendas e as lapas são gerados sobre esse relevo ao jeito das fotografias, e não são os reais um a um. O mesmo vale para a maior parte dos rochedos, dos tufos de erva, dos arbustos e das pedras soltas.",
     "O mar é um plano a 0,4 m de altitude, sem marés; a ondulação é só textura; os baixios claros estão onde a ortofoto de 2025 os mostra. A espuma junto à costa é indicativa.",
-    "O solo natural é erva seca de verão. Na ortofoto de 2025 há tendas e carrosséis de uma feira no Campo da República, que não foram representados. Os canteiros com lancil junto ao Fortim estão em verde discreto, mas no verão a erva seca.",
+    "O solo natural é erva seca de verão. Na ortofoto de 2025 há tendas e carrosséis de uma feira no Campo da República, que não foram representados. Os canteiros com lancil junto ao Fortim estão em erva seca de verão; no inverno são relvado.",
     "O casario da vila e a envolvente são volumes simples em cinzento, com a altura do MDS. As árvores estão nas posições medidas, com forma esquemática; o fosso não tem os arbustos que hoje crescem junto à ponte."
   ],
   "distancia": 700,

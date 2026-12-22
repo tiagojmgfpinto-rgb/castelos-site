@@ -322,7 +322,7 @@ ACABADOS = {
     "capa_ponte": ("pedra", "#b9ad95", 0.9, "manchas"), "ocre_pedra": ("pedra", "#a89a7c", 0.95, "manchas"), "degraus": ("pedra", "#cfc8ba", 0.9, "manchas"),
     "lancil": ("pedra", "#e6e2d8", 0.9, "leve"), "passagem": ("pedra", "#c4bcab", 0.95, "manchas"),
     # topos com erva seca
-    "capa_merlao": ("erva", "#a39878", 0.97, "manchas"), "erva_merlao": ("erva", "#8b8058", 0.98, "manchas"), "erva_canteiro": ("erva", "#8d8a5e", 0.98, "manchas"),
+    "capa_merlao": ("erva", "#a39878", 0.97, "manchas"), "erva_merlao": ("erva", "#8b8058", 0.98, "manchas"), "erva_canteiro": ("erva", "#a08c5c", 0.98, "manchas"),
     # reboco ocre (M02) e amarelo (M05)
     "ocre": ("ocre", "#c99d4e", 0.92, "fortim"), "canhoneira": ("ocre", "#cfa24a", 0.92, "manchas"), "ocre_muro": ("ocre", "#d6a94a", 0.92, "manchas"),
     "ponte": ("ponte", "#dcb470", 0.92, "manchas"), "amarelo_capela": ("cal", "#e0bb74", 0.9, "leve"), "ponte_base": ("ponte", "#b9ab8a", 0.95, "manchas"),

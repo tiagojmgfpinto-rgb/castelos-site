@@ -141,11 +141,16 @@ def porta_ponte(m):
         Q.placa([(a, topo_f), (b, topo_f)] + arco[::-1], DF, D + 0.02, CC)
         dentro = [(s, max(v - 0.2, topo_f)) for s, v in arco]
         Q.placa(arco + dentro[::-1], D + 0.02, D + 0.24, CC)
+        # fundo dos tímpanos, de pedra mais escura e rebocada: é o que faz ler o arco, o escudo e a coroa (c33)
+        for u0, u1 in (((a + 0.06, b - 0.06),) if f != ent else ((a + 0.12, b - 0.06),) if s0 < 0 else ((a + 0.06, b - 0.12),)):
+            cima = [(q, v - 0.24) for q, v in _arco_segmento(R, zc, u0, u1) if v - 0.24 > 14.80]
+            if len(cima) > 1:
+                Q.placa([(cima[0][0], 14.78), (cima[-1][0], 14.78)] + cima[::-1], D + 0.02, D + 0.035, "ocre_pedra")
     # armas coroadas ao centro e a cartela gasta à direita
     Q.escudo(0.0, 14.76, 0.52, 0.62, D + 0.02, D + 0.14, CC)
-    Q.bloco(-0.32, 0.32, 15.42, 15.52, D + 0.02, D + 0.18, CC)
+    Q.bloco(-0.36, 0.36, 15.42, 15.52, D + 0.02, D + 0.20, CC)
     for k in range(5):
-        c0 = -0.29 + 0.145 * k
+        c0 = -0.29 + 0.145 * k     # pontas da coroa
         Q.placa([(c0 - 0.06, 15.52), (c0 + 0.06, 15.52), (c0 + 0.075, 15.66), (c0, 15.6), (c0 - 0.075, 15.66)], D + 0.02, D + 0.16, CC)
     # painel entre o frontão e a guarita, com molduras; e os plintos com as bolas de pedra
     zg, zo = 16.99, 17.95                   # base do pano da janela; onde começam os chanfros da guarita, por cima das fendas

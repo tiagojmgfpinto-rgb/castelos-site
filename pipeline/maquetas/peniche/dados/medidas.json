@@ -1,5 +1,5 @@
 {
- "arriba_triangulos": 129999,
+ "arriba_triangulos": 110000,
  "chao": {
   "agua": {
    "area_m2": 45155.8,
@@ -218,9 +218,9 @@
   "palmeiras": 2
  },
  "tufos": {
-  "tufos": 2081,
-  "arbustos": 621,
-  "pedras": 252
+  "tufos": 2057,
+  "arbustos": 614,
+  "pedras": 245
  },
  "ancoras": {
   "fortim": [
