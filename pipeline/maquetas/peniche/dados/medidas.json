@@ -1,36 +1,37 @@
 {
+ "arriba_triangulos": 66230,
  "chao": {
   "agua": {
    "area_m2": 45168.1,
-   "triangulos": 10574
+   "triangulos": 10575
   },
   "asfalto": {
    "area_m2": 1877.6,
-   "triangulos": 1385
+   "triangulos": 1386
   },
   "calcada": {
    "area_m2": 3229.0,
-   "triangulos": 5809
+   "triangulos": 5819
   },
   "lajeado": {
    "area_m2": 9559.6,
-   "triangulos": 13493
+   "triangulos": 13294
   },
   "saibro": {
    "area_m2": 23581.0,
-   "triangulos": 24394
+   "triangulos": 24315
   },
   "rocha": {
    "area_m2": 12207.1,
-   "triangulos": 23387
+   "triangulos": 23270
   },
   "relva": {
    "area_m2": 419.7,
-   "triangulos": 495
+   "triangulos": 498
   },
   "erva": {
    "area_m2": 16422.8,
-   "triangulos": 32663
+   "triangulos": 32615
   },
   "mato": {
    "area_m2": 932.8,
@@ -38,7 +39,7 @@
   }
  },
  "terreno": {
-  "triangulos": 135810,
+  "triangulos": 178886,
   "area_ha": 11.3,
   "base_centro": [
    -22.0,
@@ -76,8 +77,8 @@
    23.63
   ],
   "Guarita_bico_SO": [
-   -146.95,
-   -34.2,
+   -147.2,
+   -34.4,
    21.73
   ],
   "Guarita_torre": [

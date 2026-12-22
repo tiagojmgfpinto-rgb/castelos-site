@@ -63,7 +63,7 @@ MURALHAS = [
     dict(nome="Mar_SE1", fora=-1, esp=3.4, alv=5.1, soleira=0.45, cordao=False, inclinado=True, pts=[
         (8.9, -58.6, 14.9, 12.9), (14.6, -44.8, 14.9, 13.0), (12.4, -40.9, 14.9, 13.0)],
         tapa=0.55, merloes=[(0.0, 2.8), (3.7, 7.2), (8.1, 11.6), (12.5, 14.93)]),
-    dict(nome="Mar_SE2", fora=-1, esp=2.1, alv=5.1, soleira=0.7, cordao=False, inclinado=True, pts=[
+    dict(nome="Mar_SE2", fora=-1, esp=2.1, alv=5.1, soleira=0.85, cordao=False, inclinado=True, pts=[
         (12.4, -40.9, 14.9, 13.0), (13.1, -39.03, 14.88, 13.0), (61.82, 17.22, 13.35, 11.3)],
         merloes=[(2.0, 4.5), (6.1, 10.0), (11.7, 15.2), (17.1, 20.7), (22.3, 26.4), (28.1, 31.8), (33.3, 37.2), (38.7, 42.5),
                  (44.1, 48.0), (49.7, 53.4), (55.1, 59.0), (60.7, 64.2), (66.1, 69.9), (71.6, 75.2)]),
@@ -100,7 +100,7 @@ MUROS_DENTRO = [
 # fecho da cúpula são as células mais altas do MDS; a face da janela é a que a fotografia mostra com a janela quadrada.
 GUARITAS = [  # (nome, centro, azimute da face da janela em graus desde nascente, cota do fecho da cúpula)
     ("Guarita_poente", (-120.4, 23.5), 161, 22.75),
-    ("Guarita_bico_SO", (-146.95, -34.2), 208, 20.85),
+    ("Guarita_bico_SO", (-147.2, -34.4), 208, 20.85),
     ("Guarita_torre", (-44.0, 62.4), 185, 23.3),
     ("Guarita_ponta_norte", (-24.6, 103.9), 90, 23.6),
     ("Guarita_jardim", (25.1, 76.35), 30, 22.0),

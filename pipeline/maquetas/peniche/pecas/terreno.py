@@ -240,6 +240,11 @@ def compor():
     for pol, z in PATIOS:
         k = shapely.contains_xy(pol, X, Y)
         Z[k] = np.minimum(Z[k], z)
+    # escadaria da capela: os degraus do LiDAR saem do terreno (a peça está em capela.py), fica só a rampa que lhe passa ao lado
+    e_t = unit(T.FN_B - T.FN_A)
+    e_s, e_d = (X - T.FN_A[0]) * e_t[0] + (Y - T.FN_A[1]) * e_t[1], (X - T.FN_A[0]) * e_t[1] - (Y - T.FN_A[1]) * e_t[0]
+    k = (e_s > 24.5) & (e_s < 38.2) & (e_d > -0.5) & (e_d < 6.4)
+    Z[k] = np.minimum(Z[k], np.interp(e_s[k], [24.5, 38.2], [12.65, 13.45]))
     k = shapely.contains_xy(SOCALCO, X, Y)
     Z[k] = 23.3
     ked = shapely.contains_xy(ed, X, Y) & ~shapely.contains_xy(shapely.Polygon(T.PARLATORIO), X, Y)
@@ -295,6 +300,113 @@ PALETA_CHAO = {  # cor média de cada classe (condicoes.json M07, M08, M10 e as 
 }
 
 
+def _maioria(Fc, sim, voltas=4):
+    """Alisa a fronteira entre a rocha a pique e o chão: um triângulo com dois ou três vizinhos da outra classe muda para
+    ela (sem isto a crista da arriba fica em dentes de serra)."""
+    ar = np.sort(np.vstack([Fc[:, [0, 1]], Fc[:, [1, 2]], Fc[:, [2, 0]]]), axis=1)
+    dono = np.tile(np.arange(len(Fc)), 3)
+    o = np.lexsort((ar[:, 1], ar[:, 0]))
+    ar, dono = ar[o], dono[o]
+    par = np.nonzero((ar[1:] == ar[:-1]).all(axis=1))[0]
+    a, b = dono[par], dono[par + 1]
+    viz = np.bincount(np.r_[a, b], minlength=len(Fc))
+    for _ in range(voltas):
+        n = np.bincount(np.r_[a, b], weights=np.r_[sim[b], sim[a]].astype(float), minlength=len(Fc))
+        sim = np.where(n >= 2, True, np.where(viz - n >= 2, False, sim))
+    return sim
+
+
+def _blocos(P, celula, semente):
+    """Para cada ponto, o valor ao acaso (0 a 1) do bloco a que pertence e a distância à junta mais próxima: blocos de
+    Voronoi com as sementes numa grelha tremida, mais largos do que altos, como as bancadas do calcário."""
+    Q = P / np.array(celula)
+    base = np.floor(Q).astype(int)
+    d1, d2, val = np.full(len(P), 9.0), np.full(len(P), 9.0), np.zeros(len(P))
+    for i in range(-1, 2):
+        for j in range(-1, 2):
+            for k in range(-1, 2):
+                c = base + (i, j, k)
+                h = [np.modf(np.abs(np.sin(c @ np.array(v) + semente) * 43758.5453))[0] for v in
+                     ((12.9898, 78.233, 37.719), (39.346, 11.135, 83.155), (73.156, 52.235, 9.151), (26.651, 91.17, 45.33))]
+                d = np.linalg.norm(Q - c - np.stack(h[:3], 1) * 0.8 - 0.1, axis=1)
+                perto = d < d1
+                d2 = np.where(perto, d1, np.minimum(d2, d))
+                val, d1 = np.where(perto, h[3], val), np.where(perto, d, d1)
+    return val, d2 - d1
+
+
+def talhar_arriba(V, Fc, lado=1.25):
+    """A arriba em blocos (c07, c11, c62): as faces a pique da grelha são partidas até arestas de `lado` metros e cada
+    vértice anda na horizontal conforme o bloco a que pertence — bancadas salientes, juntas metidas para dentro e
+    lapas baixas junto à água. Os vértices da borda e os que estão junto a muros e bocas do túnel ficam onde estavam."""
+    _, prim, inv = np.unique(np.round(V, 3), axis=0, return_index=True, return_inverse=True)
+    V, Fc = V[prim], inv.ravel()[Fc]
+    Fc = Fc[(Fc[:, 0] != Fc[:, 1]) & (Fc[:, 1] != Fc[:, 2]) & (Fc[:, 2] != Fc[:, 0])]
+
+    def arestas(F):
+        e = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1)
+        return np.unique(e, axis=0, return_inverse=True, return_counts=True)
+    e, _, n = arestas(Fc)
+    preso = np.zeros(len(V), bool)
+    preso[e[n == 1].ravel()] = True
+    # só se talha a costa: os degraus junto a muros, pontes, edifícios e bocas do túnel são cortes do terreno, não rocha à vista
+    fora = shapely.union_all([GULLY.buffer(3), edificios_shp().buffer(2), shapely.LineString([PONTE["a"], PONTE["b"]]).buffer(6)]
+                             + [shapely.LineString(l[0]).buffer(1.6) for l in linhas_de_terra()]
+                             + [shapely.Point(b[0]).buffer(9.0) for b in TUNEL["bocas"]])
+
+    def livre(P):
+        return ~shapely.contains_xy(fora, P[:, 0], P[:, 1]) & (amostra(D_MAR, P[:, 0], P[:, 1]) < 16.0)
+    for _ in range(6):                      # bisseção das arestas compridas, sempre igual dos dois lados
+        e, qual, n = arestas(Fc)
+        qual = qual.reshape(3, -1).T
+        comp = np.linalg.norm(V[e[:, 0]] - V[e[:, 1]], axis=1)
+        maior = comp[qual].argmax(axis=1)
+        partir = np.zeros(len(e), bool)
+        partir[qual[np.arange(len(Fc)), maior]] = True
+        meio_ = (V[e[:, 0]] + V[e[:, 1]]) / 2
+        partir &= (comp > lado) & (meio_[:, 2] > NIVEL - 1.2) & livre(meio_)
+        if not partir.any():
+            break
+        novo = -np.ones(len(e), int)
+        novo[partir] = len(V) + np.arange(partir.sum())
+        V = np.vstack([V, meio_[partir]])
+        preso = np.r_[preso, (n == 1)[partir]]
+        saida = []
+        for f, q in zip(Fc, novo[qual]):    # q: ponto novo nas arestas ab, bc, ca
+            a, b, c = f
+            k = (q >= 0).sum()
+            if k == 0:
+                saida.append((a, b, c))
+            elif k == 3:
+                saida += [(a, q[0], q[2]), (q[0], b, q[1]), (q[2], q[1], c), (q[0], q[1], q[2])]
+            else:
+                while q[0] < 0 or (k == 2 and q[1] < 0):    # roda até a primeira aresta (e a segunda) terem ponto novo
+                    a, b, c, q = b, c, a, np.roll(q, -1)
+                saida += [(a, q[0], c), (q[0], b, c)] if k == 1 else [(q[0], b, q[1]), (a, q[0], q[1]), (a, q[1], c)]
+        Fc = np.array(saida)
+    nf = np.cross(V[Fc[:, 1]] - V[Fc[:, 0]], V[Fc[:, 2]] - V[Fc[:, 0]])
+    N = np.zeros(V.shape)
+    for i in range(3):
+        np.add.at(N, Fc[:, i], nf)
+    e, _, _ = arestas(Fc)
+    for _ in range(6):                      # normais alisadas: o bloco sai inteiro para o mesmo lado
+        M = N.copy()
+        np.add.at(M, e[:, 0], N[e[:, 1]])
+        np.add.at(M, e[:, 1], N[e[:, 0]])
+        N = M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9)
+    pino = np.clip((0.85 - N[:, 2]) / 0.35, 0, 1)
+    h = N[:, :2] / np.maximum(np.linalg.norm(N[:, :2], axis=1, keepdims=True), 1e-9)
+    P = V + np.column_stack([0.25 * V[:, 2], 0.15 * V[:, 2], 0.10 * V[:, 0]])      # bancadas um pouco inclinadas
+    v1, j1 = _blocos(P, (4.6, 4.6, 2.3), 1.0)
+    v2, j2 = _blocos(P, (1.9, 1.9, 1.0), 7.0)
+    sai = 1.15 * (v1 - 0.35) + 0.34 * (v2 - 0.4) - 0.45 * np.clip(1 - j1 / 0.16, 0, 1) - 0.18 * np.clip(1 - j2 / 0.2, 0, 1)
+    lapa = np.clip((fbm(V[:, 0] / 9, V[:, 1] / 9, 1.0, 31) - 0.52) / 0.12, 0, 1) * np.clip((NIVEL + 4.5 - V[:, 2]) / 1.5, 0, 1)
+    sai -= 1.6 * lapa
+    move = ~preso & livre(V) & (V[:, 2] > NIVEL - 1.2)
+    V[:, :2] += h * (sai * pino * move)[:, None]
+    return V, Fc
+
+
 def construir_chao(buracos=()):
     """Chão por classes (dados/chao.json) numa só malha adaptativa; as faces a pique passam a arriba. E a base."""
     Z = ZT[0]
@@ -315,13 +427,15 @@ def construir_chao(buracos=()):
         ing = ((nz < 0.64) & (amostra(NZ_S, cen[:, 0], cen[:, 1]) < 0.72)) | shapely.contains_xy(GULLY, cen[:, 0], cen[:, 1])
         if nome == "agua":     # o fundo do mar fica como está; o que sobe acima da água é rocha
             ing = V[Fc][:, :, 2].max(axis=1) > NIVEL + 0.02
+        ing = _maioria(Fc, ing) if nome != "agua" else ing
         if ing.any():
             rocha_v.append(V)
             rocha_f.append(Fc[ing])
             pecas[nome] = (V, Fc[~ing])
     if rocha_f:
         desl = np.cumsum([0] + [len(v) for v in rocha_v[:-1]])
-        pecas["arriba"] = (np.vstack(rocha_v), np.vstack([f + d for f, d in zip(rocha_f, desl)]))
+        pecas["arriba"] = talhar_arriba(np.vstack(rocha_v), np.vstack([f + d for f, d in zip(rocha_f, desl)]))
+        MEDIDAS["arriba_triangulos"] = int(len(pecas["arriba"][1]))
     pecas = {k: v for k, v in pecas.items() if len(v[1])}
     obs = chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
     for nome, o2 in obs.items():
@@ -330,6 +444,7 @@ def construir_chao(buracos=()):
         if nome == "arriba":
             o2.data.materials[0] = MATS["arriba"]
             uv_mundo(o2, 8.0)
+            o2.data.set_sharp_from_angle(angle=math.radians(32))   # quinas vivas nos blocos, sem facetar as faces
     MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}
                        for k, g in classes.items()}
     MEDIDAS["terreno"] = {"triangulos": sum(len(f) for _, f in pecas.values()), "area_ha": round(CONTORNO.area / 1e4, 1),

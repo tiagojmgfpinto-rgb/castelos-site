@@ -11,8 +11,9 @@ from kit.cena import arvore_modelo
 from kit.geometria import area, partir, simplificar
 
 from . import tracado as T
-from .base import AQUI, CONTORNO, LID, LXS, LYS, F, MEDIDAS, MDS, Malha, amostra, comprimentos, desvio, geom, ponto_em as _ponto_em, rng, unit
+from .base import AQUI, CONTORNO, LID, LXS, LYS, F, MEDIDAS, MDS, Malha, amostra, comprimentos, desvio, geom, lado_da_linha, ponto_em as _ponto_em, rng, unit
 from .fachadas import Face, Q_bloco, cobertura, fachada, janela
+from .muralhas import Linha
 from .terreno import cota_t, malha_vcor
 
 
@@ -433,6 +434,22 @@ FIGUEIRA_MASSAS = [
     ((-34.9, 49.9, 17.6), (1.7, 2.2, 2.6)), ((-35.1, 50.3, 14.6), (1.5, 1.8, 2.6))]
 
 
+def _na_parede(P):
+    """Pontos metidos na espessura dos panos do ângulo: a copa passa por cima deles e cai pela frente, não os atravessa."""
+    dentro = np.zeros(len(P), bool)
+    for w in T.MURALHAS[:2] + [w for w in T.MURALHAS if w["nome"] == "Cavaleiro"]:
+        L = Linha(w)
+        d = lado_da_linha(P[:, 0], P[:, 1], L.xy)[0] * L.f
+        topo = np.array([L.z(comprimento_em(L.xy, p), L.topo) for p in P[:, :2]])
+        dentro |= (d > -w["esp"] - 0.1) & (d < 0.2 + 0.13 * np.maximum(topo - P[:, 2], 0)) & (P[:, 2] < topo - 0.1)
+    return dentro
+
+
+def comprimento_em(linha, p):
+    """Distância ao longo da linha do ponto dela mais próximo de p."""
+    return shapely.LineString(linha).project(shapely.Point(p))
+
+
 def figueira(A, molhos=4200):
     """Figueira grande no ângulo da muralha, à direita da guarita da torre (c17, c20): um miolo escuro e irregular e, por
     fora, molhos de folhas largas e pontiagudas, sem lobos lisos à vista."""
@@ -445,8 +462,10 @@ def figueira(A, molhos=4200):
     v0, f0 = ICO[2]
     for c, r in zip(C, R):
         b = len(A.v)
-        A.v.extend(map(tuple, v0 * (0.86 + g.normal(0, 0.05, (len(v0), 1))) * r + c))
-        A.f.extend([[b + i for i in f] for f in f0])
+        V = v0 * (0.86 + g.normal(0, 0.05, (len(v0), 1))) * r + c
+        mau = _na_parede(V)
+        A.v.extend(map(tuple, V))
+        A.f.extend([[b + i for i in f] for f in f0 if not mau[list(f)].any()])
         A.c.extend([tuple(escuro)] * len(v0))
     area = np.prod(R, axis=1) ** (2 / 3)
     for _ in range(molhos):
@@ -454,6 +473,8 @@ def figueira(A, molhos=4200):
         n = unit(g.normal(0, 1, 3))
         p = C[i] + n * R[i] * g.uniform(0.94, 1.04)
         if (np.sum(((p - C) / R) ** 2, axis=1) < 0.86).any():      # dentro de outra massa: não se vê
+            continue
+        if _na_parede(p[None])[0]:
             continue
         n = unit(n / R[i] + np.array([0, 0, 0.12]))
         t = unit(np.cross(n, (0.3, 0.2, 1.0)))

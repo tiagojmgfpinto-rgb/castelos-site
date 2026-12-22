@@ -65,6 +65,9 @@ def podar_enterradas():
         alto = V[:, 2] > terreno.cota_t(V[:, 0], V[:, 1]) + 0.05
         vivos = {lab[inv[q] * nm + m] for m, v in polys for q in v if alto[q]}
         morre = [k for k, (m, v) in enumerate(polys) if lab[inv[v[0]] * nm + m] not in vivos]
+        if ob.name == "Ponte":      # triângulos do tímpano que ficam inteiros no chão, no encontro com o campo
+            morre += [k for k, (_, v) in enumerate(polys) if k not in set(morre) and all(
+                q[2] < terreno.cota_t(q[0], q[1]) - 0.05 for q in [*V[v], V[v].mean(0)])]
         if morre:
             bm = bmesh.new()
             bm.from_mesh(me)

@@ -75,6 +75,19 @@ class Linha:
         q, t = ponto_em(self.xy, s)
         return q + np.array([-t[1], t[0]]) * self.f * d
 
+    def dentro_de(self, s, d):
+        """O mesmo do lado de dentro, sem passar o ângulo da linha interior: num bico apertado as perpendiculares cruzavam-se."""
+        q = self.fora(s, -d)
+        i = int(np.clip(np.searchsorted(self.ac, s, side="right") - 1, 0, len(self.xy) - 2))
+        if min(abs(self.ac - s)) < 1e-6:
+            return q
+        t = unit(self.xy[i + 1] - self.xy[i])
+        esq = [desvio(self.xy[j - 1:j + 2], -self.f * d)[1] if 0 < j < len(self.xy) - 1 else None for j in (i, i + 1)]
+        u = (q - self.xy[i]) @ t
+        lo = u if esq[0] is None else max(u, min((esq[0] - self.xy[i]) @ t, (self.ac[i + 1] - self.ac[i]) / 2))
+        hi = lo if esq[1] is None else min(lo, max((esq[1] - self.xy[i]) @ t, (self.ac[i + 1] - self.ac[i]) / 2))
+        return q + t * (hi - u)
+
     def paragens(self, s0, s1, passo=None):
         vs = [s0] + [float(a) for a in self.ac if s0 + 0.02 < a < s1 - 0.02] + [s1]
         if passo:
@@ -168,13 +181,13 @@ def merloes(m, L):
         ext, dnt = [], []
         for k, s in enumerate(ss):
             zb, zt = L.z(s, L.chao) + w["soleira"] - 0.1, L.z(s, L.topo)     # entra 10 cm no pano
-            ze, zi = (zt - 0.15, zt + 0.1) if incl else (zt - w.get("queda", 0.06), zt + 0.03)
+            ze, zi = (zt - 0.12, zt + 0.23) if incl else (zt - w.get("queda", 0.06), zt + 0.03)
             si = s
             if k == 0 and a > 0.01:
                 si = s + bis
             if k == len(ss) - 1 and b < L.L - 0.01:
                 si = s - bis
-            pe, pi = L.fora(s, -0.012), L.fora(si if abs(si - s) > 1e-6 else s, -esp + 0.08)
+            pe, pi = L.fora(s, -0.012), L.dentro_de(si if abs(si - s) > 1e-6 else s, esp - 0.08)
             ext.append(((*pe, zb), (*pe, ze)))
             dnt.append(((*pi, zb), (*pi, zi)))
         lado = "canhoneira" if incl else "merlao"
