@@ -29,6 +29,7 @@ CORES = {
     "cal_torre": ("#e0ded9", 0.88),        # torre de vigia (caiada como os pavilhões, em material próprio)
     "cal_capela": ("#dcdad4", 0.88),       # bloco da capela
     "betao_junta": ("#7d7b76", 0.92),
+    "erva_relvado": ("#6f7a45", 0.95),     # relvados da praça (c03, c11)
     "erva_canteiro": ("#8d8062", 0.95),    # erva seca dos canteiros junto do Fortim
     "muro_pedra": ("#a3937a", 0.95),       # panos de pedra à vista dos quartéis
     "passadeira": ("#e0d8cb", 0.92),       # faixa clara ao eixo do tabuleiro da ponte (c33)

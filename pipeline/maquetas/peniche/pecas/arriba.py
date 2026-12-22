@@ -141,6 +141,13 @@ def lapas(x, y):
     return m, NIVEL + 1.0 + 22.0 * np.clip(m - 0.50, 0, 0.17)
 
 
+def na_fenda(x, y):
+    """A fenda por baixo do arco com mata-cães, que desce a prumo até à água (c08): sem blocos a tapá-la."""
+    c, n = np.array([-65.0, -19.9]), np.array([-1.3, -3.8]) / math.hypot(1.3, 3.8)
+    rx, ry = x - c[0], y - c[1]
+    return abs(rx * n[1] - ry * n[0]) < 1.9 and -2.0 < rx * n[0] + ry * n[1] < 8.0
+
+
 MERGULHO = (0.05, 0.03)       # as bancadas mergulham para nascente e norte
 
 
@@ -190,30 +197,39 @@ def blocos_da_face(xs, ys, zs, liso, grad, alt, bo, lo, dentro):
                 _, v, jp = mosaico(np.array([[m[0], m[1], 0.0]]), (10.0, 10.0, 50.0), 9.0)
                 v = v[0]
                 e = esp * g.uniform(0.92, 1.12)
-                topo = z + esp / 2 + (v[0] - 0.5) * 1.6 + g.normal(0, 0.10)
+                topo = z + esp / 2 + (v[0] - 0.5) * 2.4 + g.normal(0, 0.10)
                 pe = topo - e
-                if g.random() < salto * (0.4 + 1.2 * v[1]):     # bloco alto, que apanha a bancada de baixo
-                    pe -= esp * g.uniform(0.6, 1.1)
-                q = m + n2 * 1.4
-                topo = min(topo, plano(alt, *q)[0] + (0.22 if plano(lo, *q)[0] > 2.5 else 0.0))
+                if g.random() < salto * (0.3 + 1.6 * v[1]):     # bloco alto, que apanha a bancada de baixo
+                    pe -= esp * g.uniform(0.6, 1.1) + (1.5 if v[1] > 0.6 else 0.0) * g.random()
+                cai = [plano(alt, *(m + n2 * d))[0] for d in (-2.5, 2.5)]
+                if up > 0.88 or cai[1] - max(cai[0], NIVEL) < 1.4:
+                    continue
+                fundo_ = np.clip(esp * up / math.sqrt(1 - up ** 2) + 1.3, 1.3, 3.6)
+                qs = [m + n2 * d + (b - a) * o for d in (0.1, 0.8, 1.4, fundo_ - 0.4) for o in (-0.4, 0.0, 0.4)]
+                qx, qy = np.array(qs).T
+                junto = plano(lo, qx, qy).min() < 2.0
+                livre = plano(lo, qx, qy) > 0.3       # dentro da alvenaria a cota é a do terrapleno, não a da rocha
+                if livre.sum() < 3 or na_fenda(*m):
+                    continue
+                za = plano(alt, qx, qy)[livre]
+                topo = min(topo, za.min() + 0.05 if junto else np.median(za) + 0.22)
                 if topo - pe < 0.35 or topo < NIVEL - 0.2:
                     continue
                 ml, teto = lapas(*m)
                 if ml > 0.505 and (topo + pe) / 2 < teto and plano(bo, *m)[0] > 1.8 and v[2] > 0.25:
                     continue
-                fundo_ = np.clip(esp * up / math.sqrt(1 - up ** 2) + 1.3, 1.3, 6.0)
-                fora = g.uniform(-0.25, 0.45) * sai + (v[2] - 0.5) * 0.5 * sai
+                fora = g.uniform(-0.15, 0.28) * sai + (v[2] - 0.5) * 1.6 * sai
                 if plano(lo, *m)[0] < 2.0:
                     fora = min(fora, 0.05)
                 t = (b - a) / lc
                 nf = np.array([-t[1], t[0]])
                 nf = nf if nf @ n2 > 0 else -nf
-                rumo = math.atan2(t[1], t[0]) + g.normal(0, 0.07)
+                rumo = math.atan2(t[1], t[0]) + g.normal(0, 0.045)
                 cen = m + nf * (fundo_ / 2 - fora)
-                V, F = bloco_partido(*cen, (topo + pe) / 2, (lc * g.uniform(1.04, 1.16), fundo_ + 0.4 * g.random(), topo - pe), rumo, int(g.integers(1 << 30)), 0.045, 0.40, 1)
+                V, F = bloco_partido(*cen, (topo + pe) / 2, (lc * g.uniform(1.04, 1.16), fundo_ + 0.4 * g.random(), topo - pe), rumo, int(g.integers(1 << 30)), 0.03, 0.30, 1, 0.94)
                 # o painel inclina-se: as juntas a prumo deixam de o ser e o topo mergulha com ele
                 V[:, :2] += np.outer(V[:, 2] - z, t * (v[1] - 0.5) * 0.45)
-                V[:, 2] += (V[:, :2] - m) @ np.array(MERGULHO) + (V[:, :2] - m) @ t * (v[0] - 0.5) * 0.16
+                V[:, 2] += (V[:, :2] - m) @ np.array(MERGULHO) + (V[:, :2] - m) @ t * (v[1] - 0.5) * 0.30
                 c3 = V[F].mean(1)
                 nn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
                 nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
@@ -223,14 +239,14 @@ def blocos_da_face(xs, ys, zs, liso, grad, alt, bo, lo, dentro):
                 pecas.append((V, F))
                 # tom do bloco: cinzento-castanho, com blocos lavados claros e outros quase negros (c57, c62)
                 k = g.random()
-                br = g.normal(0.92, 0.10) if k < 0.7 else g.uniform(1.10, 1.28) if k < 0.86 else g.uniform(0.60, 0.78)
-                quente = g.normal(0, 0.035) + 0.04 * (v[1] - 0.5)
+                br = (g.normal(0.98, 0.06) if k < 0.8 else g.uniform(1.10, 1.22) if k < 0.91 else g.uniform(0.70, 0.82)) * (0.80 + 0.42 * v[2])
+                quente = g.normal(0, 0.012) + 0.05 * (v[1] - 0.5)
                 tons.append(np.tile([br * (1 + quente), br, br * (1 - 1.3 * quente)], (len(V), 1)))
     # bancadas grandes, e por cima blocos miúdos nas zonas mais partidas
     h, k = NIVEL - 12.0, 0
     while h < 34:
         e = g.choice([0.9, 1.3, 1.7, 2.3, 2.8], p=[0.18, 0.27, 0.27, 0.18, 0.10]) * g.uniform(0.9, 1.1)
-        camada(h + e / 2, e, (1.2, 3.6), 1.0, 0.30, k)
+        camada(h + e / 2, e, (1.5, 4.4), 0.8, 0.55, k)
         h, k = h + e * 0.97, k + 1
     h = NIVEL - 12.0
     n_ = len(pecas)
@@ -238,7 +254,7 @@ def blocos_da_face(xs, ys, zs, liso, grad, alt, bo, lo, dentro):
         e = g.uniform(0.45, 0.95)
         antes = len(pecas)
         camada(h + e / 2, e, (0.6, 1.7), 1.15, 0.2, k)
-        fica = [i for i in range(antes, len(pecas)) if fbm(np.array([pecas[i][0][:, 0].mean() / 5.0]), np.array([pecas[i][0][:, 1].mean() / 5.0 + pecas[i][0][:, 2].mean() / 4.0]), 1.0, 77)[0] > 0.56]
+        fica = [i for i in range(antes, len(pecas)) if fbm(np.array([pecas[i][0][:, 0].mean() / 5.0]), np.array([pecas[i][0][:, 1].mean() / 5.0 + pecas[i][0][:, 2].mean() / 4.0]), 1.0, 77)[0] > 0.60]
         pecas[antes:], tons[antes:] = [pecas[i] for i in fica], [tons[i] for i in fica]
         h, k = h + e * 1.4, k + 1
     MEDIDAS["blocos_arriba"] = {"grandes": n_, "miudos": len(pecas) - n_}
@@ -251,13 +267,13 @@ def cor_rocha(P, N, fundo=None, tom=None, baixo=0.0):
     escuro e molhado junto dela; escuro nas fendas, nas lapas e por baixo das saliências."""
     z = P[:, 2] - NIVEL + baixo
     r1, r2 = fbm(P[:, 0] / 6, P[:, 1] / 6 + P[:, 2] / 5, 1.0, 21), fbm(P[:, 0] / 1.7, P[:, 1] / 1.7 + P[:, 2], 1.0, 22)
-    c = np.array([0.80, 0.755, 0.68]) * (0.74 + 0.36 * r1 + 0.16 * r2)[:, None]
+    c = np.array([0.80, 0.775, 0.735]) * (0.74 + 0.36 * r1 + 0.16 * r2)[:, None]
     c = c * (np.ones(3) if tom is None else tom)
     cima = np.clip((N[:, 2] - 0.45) / 0.35, 0, 1)[:, None] * np.clip((z - 2.0) / 3.0, 0.2, 1)[:, None]
     c = c * (1 - cima) + (np.array([1.0, 0.95, 0.86]) * (0.80 + 0.28 * r2)[:, None]) * cima
-    ferro = np.clip((r1 * 0.5 + r2 * 0.5 - 0.58) / 0.08, 0, 1)[:, None] * 0.35
+    ferro = np.clip((r1 * 0.5 + r2 * 0.5 - 0.58) / 0.08, 0, 1)[:, None] * 0.18
     c = c * (1 - ferro) + c * np.array([1.05, 0.82, 0.58]) * ferro                     # escorridos de ferro
-    oc = np.clip(1 - np.abs(z - 2.0 - 1.6 * (r1 - 0.5)) / 1.1, 0, 1)[:, None] * 0.5
+    oc = np.clip(1 - np.abs(z - 2.0 - 1.6 * (r1 - 0.5)) / 1.1, 0, 1)[:, None] * 0.38
     c = c * (1 - oc) + c * np.array([1.12, 0.92, 0.60]) * oc                           # faixa ocre das cracas e líquenes
     mol = np.clip(1 - (z - 0.7 - 1.4 * (r1 - 0.4)) / 0.9, 0, 1)[:, None]
     c = c * (1 - mol) + np.array([0.33, 0.30, 0.25]) * (0.8 + 0.4 * r2)[:, None] * mol
@@ -348,14 +364,14 @@ def penedo(x, y, z, r, achata, semente):
     return p[us], inv.reshape(-1, 3)
 
 
-def bloco_partido(x, y, z, dims, rumo, semente, inclina=0.09, cantos=0.55, lascas=0):
+def bloco_partido(x, y, z, dims, rumo, semente, inclina=0.09, cantos=0.55, lascas=0, justo=0.86):
     """Bloco de calcário fraturado: caixa de faces quase planas com os cantos cortados ao acaso. (x, y, z) é o centro."""
     g = np.random.default_rng(semente)
     p = []
     for sx in (-1, 1):
         for sy in (-1, 1):
             for sz in (-1, 1):
-                c = np.array([sx, sy, sz]) * 0.5 * g.uniform(0.86, 1.06, 3)
+                c = np.array([sx, sy, sz]) * 0.5 * g.uniform(justo, 1.06, 3)
                 if g.random() < cantos and (sz > 0 or g.random() < 0.4):       # canto partido: três vértices em vez de um
                     f = g.uniform(0.12, 0.38, 3)
                     p += [c * [1 - f[0], 1, 1], c * [1, 1 - f[1], 1], c * [1, 1, 1 - f[2]]]

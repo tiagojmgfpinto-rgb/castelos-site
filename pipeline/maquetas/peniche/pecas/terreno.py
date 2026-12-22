@@ -286,6 +286,10 @@ def compor():
     muro_d = shapely.LineString(T.REVELIM_DENTRO[1:]).buffer(1.6)
     k = shapely.contains_xy(muro_d, X, Y) & ~plat & (Y > 77.0) & ~shapely.contains_xy(shapely.Polygon(T.MUSEU).buffer(0.1), X, Y) & ~rev_fora(X, Y)
     _preencher(Z, k, shapely.contains_xy(muro_d.buffer(3.0), X, Y) & ~k & ~plat & (Z < 13.5) & ~rev_fora(X, Y))
+    # bicos de um ou dois metros que o LiDAR deixa na crista da arriba, junto aos parapeitos
+    cr = (D_MAR < 16.0) & ~AGUA & (Z > NIVEL + 5.0) & ~shapely.contains_xy(GULLY.buffer(2.0), X, Y)
+    baixa = np.minimum(Z, ndi.grey_opening(Z, size=7) + 0.15)
+    Z = np.where(cr, ndi.gaussian_filter(np.where(cr, baixa, Z), 0.8), Z)
     Z = pes_regulares(Z, sob | AGUA | canais_tunel(X, Y))
     ZT[:] = [Z]
     return Z
@@ -395,7 +399,7 @@ def classes_do_chao():
     fosso_p = P([(20, 48), (20, 80), (44, 86), (66, 95), (69.5, 78), (65.5, 60), (61.0, 47)]).buffer(0)
     nas = P([(28, 78), (28, 125), (125, 125), (125, 77), (104, 77), (86, 77), (70, 77), (64, 86), (48, 82)]).buffer(0)
     quarteis = P([(-101, -14.5), (-96, 16), (-60, 10), (-36, 24), (-36, 0), (-100, -14.5)]).buffer(0)
-    fortim_ = shapely.Point(*FORTIM["c"]).buffer(24).intersection(P([(-40, -40), (-26, -62), (-21, -76), (-6, -80), (2, -73), (8, -58), (12, -40)]))
+    fortim_ = shapely.Point(*FORTIM["c"]).buffer(24).intersection(P([(-40, -40), (-26, -62), (-21, -76), (-6, -80), (2, -73), (8, -58), (12, -40)])).intersection(P([(-24.9, -64.4), (-21.2, -77.2), (-5.6, -81.0), (2.9, -73.9), (8.9, -58.6), (13.5, -40), (-35, -40), (-34.8, -56.6)]))
     tirar["erva"] = U([talude_rev, glac.difference(nas), fosso_p.difference(nas)])
     tirar["calcada"] = nas.intersection(P([(40, 78), (48, 86), (74, 101), (86, 78), (86, 70), (60, 74)]))
     tirar["lajeado"] = U([quarteis, fortim_])
@@ -410,7 +414,17 @@ def classes_do_chao():
     nesgas = cl["erva"].intersection(fortim_.buffer(0.5)).buffer(0)
     cl["erva"], cl["lajeado"] = cl["erva"].difference(nesgas), cl["lajeado"].union(nesgas).buffer(0)
     # o porto: terreiro claro, estacionamento escuro, rocha ao pé dos panos e no enrocamento
-    fora_porto = porto.difference(revf).intersection(P([(118, -40), (190, -60), (190, 60), (152, 60), (133, 35), (117, 12)]))
+    # a praça e o baluarte nascente são pavimento até ao parapeito (ortofoto de 2025; V09 mostra calçada, não rocha)
+    beira = [p[:2] for w in T.MURALHAS if w["nome"] in ("Mar_SE2", "Baia") for p in w["pts"]]
+    praca = P(beira + [(104, -7.0), (123.4, -12.6), (124, 8), (118, 11.6), (127, 36.5), (100, 58), (60, 45), (30, 35), (0, 0), (0, -39)]).buffer(0)
+    for k in ("rocha", "asfalto"):
+        g = (rocha if k == "rocha" else cl[k]).intersection(praca)
+        cl["lajeado"] = cl["lajeado"].union(g).buffer(0)
+        cl[k] = cl[k].difference(praca)
+    rocha = rocha.difference(praca)
+    feito = feito.union(praca)
+    dentro_porto = P([p[:2] for w in T.MURALHAS if w["nome"] == "Porto" for p in w["pts"]] + [(90, 20)]).buffer(0)
+    fora_porto = porto.difference(revf).difference(dentro_porto).intersection(P([(118, -40), (190, -60), (190, 60), (152, 60), (133, 35), (117, 12)]))
     terreiro, enroc = P(T.TERREIRO).buffer(0), P(T.ENROCAMENTO).buffer(0)
     for k in cl:
         if k != "agua":
@@ -431,6 +445,13 @@ def classes_do_chao():
     cl["saibro"] = cl["saibro"].union(faixa).buffer(0)
     cl["erva"] = cl["erva"].union(plat).union(fosso_o.difference(cl["agua"]).difference(rocha)).buffer(0)
     rocha = rocha.difference(U([faixa, plat]))
+    # do parapeito SE para fora não há pavimento: é a crista de erva seca (V12, c62)
+    crista = P([(8.9, -58.6), (14.6, -44.8), (12.4, -40.9), (13.1, -39.0), (61.8, 17.2), (67, 12), (56, -4), (32, -30), (10, -63)])
+    for k in cl:
+        if k != "agua":
+            cl[k] = cl[k].difference(crista)
+    cl["erva"] = cl["erva"].union(crista.difference(cl["agua"])).buffer(0)
+    rocha = rocha.difference(crista)
     # contorno irregular, sem ilhas de menos de 1,5 m2
     natural_ = U([p for p in shapely.get_parts(_tremer(rocha)) if p.area > 1.5])
     fixo = U([cl[k] for k in cl if k not in ("rocha", "erva", "relva", "mato", "terra")])
@@ -757,7 +778,7 @@ def afloramentos():
         return P[i] + t * s + np.array([-t[1], t[0]]) * d
     # baluarte norte do porto: só a ponta de baixo; ângulo e cortina; ressalto do baluarte sul
     for d, zt, prof, l in ((2.3, lambda u: 6.6 + 0.5 * u, 1.9, (1.6, 3.4)), (3.8, lambda u: 5.5 + 0.3 * u, 1.8, (1.4, 3.2)), (5.2, lambda u: 4.8, 1.5, (1.0, 2.4))):
-        _fila(pecas, g, fora_de(1, 15.0 + 3 * d, d), fora_de(1, 30.0, d), 0.25, zt, l, 1.0, prof)
+        _fila(pecas, g, fora_de(1, 15.0 + 3 * d, d), fora_de(1, 27.6, d), 0.25, zt, l, 1.0, prof)
         _fila(pecas, g, fora_de(1, 31.0, d), fora_de(2, 5.8 - d * 0.55, d), 0.2, zt, l, 1.0, prof)
         _fila(pecas, g, fora_de(3, 1.0 + d, d), fora_de(3, 25.0 - d * 1.6, d), 0.25, lambda u, z=zt: z(1 - u) - 0.9 * u, l, 1.0, prof)
     m = len(pecas)
@@ -785,12 +806,12 @@ def afloramentos():
     for _ in range(2500):
         q = np.array([g.uniform(x0, x1), g.uniform(y0, y1)])
         l = g.uniform(0.7, 2.0)
-        if not laj.contains(shapely.Point(*q)) or any(np.hypot(*(q - p)) < 0.52 * (l + s) for p, s in postos):
+        if not laj.contains(shapely.Point(*q)) or any(np.hypot(*(q - p)) < 0.47 * (l + s) for p, s in postos):
             continue
         postos.append((q, l))
         z = float(cota_t(*q))
         h = g.uniform(0.7, 1.3)
-        pecas.append(arriba.bloco_partido(q[0], q[1], z + g.uniform(0.08, 0.40) - h / 2, (l, l * g.uniform(0.5, 0.85), h), 0.35 + g.normal(0, 0.45), int(g.integers(1e6)), inclina=0.17, cantos=0.75))
+        pecas.append(arriba.bloco_partido(q[0], q[1], z + g.uniform(0.05, 0.30) - h / 2, (l * 1.2, l * g.uniform(0.65, 1.0), h), 0.35 + g.normal(0, 0.45), int(g.integers(1e6)), inclina=0.17, cantos=0.75))
     V, Fa = arriba.juntar(pecas)
     arriba.objeto("Afloramentos", V, Fa, "rochedo", "terreno", "Terreno", angulo=12, tom=_tons(pecas), baixo=9.0)
     MEDIDAS["afloramentos"] = {"porto": m, "enrocamento": e - m, "ponte": len(pecas) - e}
@@ -826,7 +847,7 @@ def relvados():
             a, b, c_ = pts[t]
             if (b - a)[0] * (c_ - a)[1] - (b - a)[1] * (c_ - a)[0] < 0:
                 t = t[::-1]
-            m.face([(*pts[i], zz[i]) for i in t], "erva_canteiro")
+            m.face([(*pts[i], zz[i]) for i in t], "erva_relvado")
         anel = np.vstack([borda, borda[:1]])
         for a, b in zip(anel[:-1], anel[1:]):
             c, t = (a + b) / 2, unit(b - a)

@@ -185,13 +185,13 @@ def img_rocha():
     d, _ = cKDTree(pts * [1.25, 0.8]).query(np.column_stack([((xx + onda) * 1.25).ravel(), ((yy - onda) * 0.8).ravel()]), k=2, workers=3)
     j = (d[:, 1] - d[:, 0]).reshape(n, n)
     f = np.clip(1 - j / 4.0, 0, 1) * np.clip(_ruido(n, 10, 57, 3) * 3 - 0.8, 0, 1)
-    L = L * (1 - 0.85 * f[..., None])
+    L = L * (1 - 0.65 * f[..., None])
     # manchas largas: pedra lavada clara e pedra escurecida
     L = L * (0.72 + 0.56 * _ruido(n, 7, 59, 5))[..., None]
     lq = _ruido(n, 40, 58, 4)
     b = np.clip((lq - np.quantile(lq, 0.88)) / 0.04, 0, 1)[..., None] * 0.30
     L = L * (1 - b * 0.7)
-    return L ** (1 / 2.2), r - 0.7 * ndi.gaussian_filter(f, 0.6)
+    return L ** (1 / 2.2), r - 0.55 * ndi.gaussian_filter(f, 0.6)
 
 
 def img_arriba():
@@ -306,7 +306,7 @@ ACABADOS = {
     "capa_ponte": ("pedra", "#b9ad95", 0.9, "manchas"), "ocre_pedra": ("pedra", "#a89a7c", 0.95, "manchas"), "degraus": ("pedra", "#cfc8ba", 0.9, "manchas"),
     "lancil": ("pedra", "#e6e2d8", 0.9, "leve"), "passagem": ("pedra", "#c4bcab", 0.95, "manchas"),
     # topos com erva seca
-    "capa_merlao": ("erva", "#a39878", 0.97, "manchas"), "erva_merlao": ("erva", "#8b8058", 0.98, "manchas"), "erva_canteiro": ("erva", "#a08c5c", 0.98, "manchas"),
+    "capa_merlao": ("erva", "#a39878", 0.97, "manchas"), "erva_merlao": ("erva", "#76794a", 0.98, "manchas"), "erva_relvado": ("erva", "#6f7a45", 0.98, "manchas"), "erva_canteiro": ("erva", "#a08c5c", 0.98, "manchas"),
     # reboco ocre (M02) e amarelo (M05)
     "ocre": ("ocre", "#c99d4e", 0.92, "fortim"), "canhoneira": ("ocre", "#cfa24a", 0.92, "manchas"), "ocre_muro": ("ocre", "#d6a94a", 0.92, "manchas"),
     "ponte": ("ponte", "#dcb470", 0.92, "manchas"), "amarelo_capela": ("cal", "#e0bb74", 0.9, "leve"), "ponte_base": ("ponte", "#b9ab8a", 0.95, "manchas"),
@@ -323,7 +323,7 @@ ACABADOS = {
     "telha": ("telha", "#8a7152", 0.9, None),
     # chão por classes (as outras, naturais, vêm da ortofoto limpa: natural.py)
     "chao_lajeado": ("calcada", "#d8cfc1", 0.95, "manchas"), "chao_calcada": ("cubos", "#c3bcae", 0.95, "manchas"), "chao_asfalto": ("asfalto", "#8a8884", 0.95, "manchas"),
-    "chao_saibro": ("saibro", "#beb4a2", 0.96, "manchas"), "chao_rocha": ("rocha", "#b7aa93", 0.95, "manchas"),
+    "chao_saibro": ("saibro", "#beb4a2", 0.96, "manchas"), "chao_rocha": ("rocha", "#9f937f", 0.95, "manchas"),
     "chao_encosta": ("rocha", "#a99b84", 0.95, "manchas"),
     # rocha (M07): a cor por vértice vem de arriba.cor_rocha
     "arriba": ("arriba", "#b3a48c", 0.95, "rocha"), "rochedo": ("arriba", "#b3a48c", 0.95, "rocha"), "casca": ("escamas", "#5b4a3a", 0.95, None),
@@ -356,6 +356,7 @@ def _tom(regra, P, N):
         o = (o * (1 - 0.75 * sombra))[:, None]
         t = t * (1 - 0.5 * o) + t * np.array([1.16, 0.95, 0.62]) * 0.5 * o
         cz = np.clip(0.55 + 0.45 * (1 - larga), 0, 1)[:, None] * sombra[:, None]
+        t = t * (0.92 + 0.16 * np.clip((fbm(q[0] / 17, q[1] / 11, 1.0, 47) - 0.3) / 0.4, 0, 1))[:, None]        # manchas largas de ±8 %
         t = t * (1 - cz) + t.mean(1, keepdims=True) * np.array([0.80, 0.88, 1.02]) * cz
         pe = np.clip(1 - (P[:, 2] - cota_t(P[:, 0], P[:, 1]) - 0.2) / (1.6 + 1.6 * media), 0, 1) * (np.abs(N[:, 2]) < 0.6)
         return t * (1 - 0.40 * pe[:, None] * np.array([1.0, 0.92, 1.05]))
@@ -381,6 +382,17 @@ def dividir(ob, mats, passo=1.6):
     bm.free()
 
 
+def _baralho(zc, n, s, hz):
+    """Desvio (m) da imagem da alvenaria por plano e por faixa de duas fiadas de `dividir` (3,2 m)."""
+    m = n[s]
+    a = np.round(np.arctan2(m[:, 1], m[:, 0]) / 0.12)
+    ok = ~hz[s]
+    faixa = np.floor((zc[s] - 0.37) / 3.2)
+    h = np.where(ok, np.sin(a * 12.9898 + faixa * 78.233) * 43758.5453, 0.0)
+    h2 = np.where(ok, np.sin(a * 39.346 + faixa * 11.135) * 24634.6345, 0.0)
+    return (h - np.floor(h)) * 8.0, (h2 - np.floor(h2)) * 8.0
+
+
 def vestir(ob):
     """Troca os materiais lisos pelos acabados e escreve UV em metros e cor por vértice (por canto de face)."""
     me = ob.data
@@ -395,6 +407,7 @@ def vestir(ob):
     me.polygons.foreach_get("loop_total", lt), me.polygons.foreach_get("material_index", mi)
     pol = np.repeat(np.arange(nf), lt)
     p, n, k = co.reshape(-1, 3)[vi], nr.reshape(-1, 3)[pol], mi[pol]
+    ini = np.concatenate([[0], np.cumsum(lt)[:-1]])
     h = np.maximum(np.hypot(n[:, 0], n[:, 1]), 1e-6)
     hz = np.abs(n[:, 2]) > 0.7
     # nos panos: u ao longo da face e v à cota (corrigida do talude); em cima, a planta
@@ -443,10 +456,20 @@ def vestir(ob):
         if regra == "rocha":
             col[s] = np.clip(col[s] * alvo, 0, 1)
             continue
-        if img not in ("rocha", "arriba") and nome != "casca":
+        if img == "alvenaria":        # cada plano, e nele cada faixa de c. 3 m, lê outro sítio da imagem: não há repetição à vista
+            du, dv = _baralho(((np.minimum.reduceat(p[:, 2], ini) + np.maximum.reduceat(p[:, 2], ini)) / 2)[pol], n, s, hz)
+            uv[s] = np.stack([u[s] + du, v[s] + dv], 1) / metros
+        elif img not in ("rocha", "arriba") and nome != "casca":
             vv = v - (PONTE["deck"] + 1.05 if img == "ponte" else 0)
             uv[s] = np.stack([u, vv], 1)[s] / metros
         col[s] = np.clip(alvo * _tom(regra, p[s], n[s]), 0, 1)
+        if nome == "chao_rocha" and ob.name == "Chao_rocha":      # a laje morre na terra: os vértices do bordo tomam a cor dela
+            ar = np.sort(np.array([e for q in me.polygons for e in q.edge_keys]), axis=1)
+            us, ct = np.unique(ar, axis=0, return_counts=True)
+            bordo = np.zeros(len(me.vertices), bool)
+            bordo[us[ct == 1].ravel()] = True
+            a = (bordo[vi] * 0.65)[s][:, None]
+            col[s] = col[s] * (1 - a) + np.clip(_lin(hexa("#8d7f5c")) / _lin(MEDIAS[img]), 0, 1) * a
     cup = [i for i, x in enumerate(nomes) if x == "guarita_cupula"]
     if cup:             # cúpulas com normais suaves; os seis gomos das guaritas (60°) ficam vivos
         me.set_sharp_from_angle(angle=math.radians(50))
