@@ -517,12 +517,11 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 81781,
-   "encosta_40": 12144
+   "faces": 81762
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 156367,
+ "terreno_triangulos": 158371,
  "edificios_vila": 559,
  "arvores": 445,
  "arvores_info": {
@@ -618,8 +617,7 @@
  "texturas_polyhaven": {
   "madeira": "dark_wooden_planks",
   "chao_calcada": "square_cobblestone",
-  "calcada": "square_cobblestone",
-  "chao_terra": "park_dirt"
+  "calcada": "square_cobblestone"
  },
  "texturas_foto": {
   "castle_wall_varriation": {
@@ -673,19 +671,6 @@
     2.4800000190734863
    ],
    "uso": "areia com cascalho (saibro dos recintos)"
-  },
-  "park_dirt": {
-   "titulo": "Park Dirt",
-   "autores": [
-    "Christopher Melani"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/park_dirt",
-   "metros": [
-    3.0,
-    3.0
-   ],
-   "uso": "terra batida de parque (recintos sem calçada)"
   },
   "rock_01": {
    "titulo": "Rock 01",

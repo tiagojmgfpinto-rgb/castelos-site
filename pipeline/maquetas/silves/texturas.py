@@ -15,11 +15,26 @@ from kit.silhares import _fbm_periodico, _grao
 
 LUM = np.array([0.2126, 0.7152, 0.0722])
 
-# cunhais: 16 fiadas de 0,30 m; em cada uma os comprimentos dos silhares a contar do canto (m). Os dentes acabam na última junta
+# cunhais: 16 fiadas de 0,30 m com silhares de 0,40 a 0,70 m; JUNTAS diz onde acaba cada silhar a contar do canto. Os dentes
+# da malha (pedra.py) acabam sempre numa destas juntas, um a três silhares para dentro
 FIADA = 0.30
-CUNHAL = [(0.62, 0.46), (0.44, 0.36), (0.68, 0.42), (0.40, 0.48), (0.58, 0.52), (0.46, 0.30), (0.70, 0.44), (0.42, 0.42),
-          (0.60, 0.40), (0.48, 0.34), (0.66, 0.50), (0.40, 0.40), (0.56, 0.54), (0.50, 0.28), (0.64, 0.46), (0.44, 0.42)]
-METROS_CUNHAL = FIADA * len(CUNHAL)
+METROS_CUNHAL = FIADA * 16
+
+
+def _fiadas(semente=51):
+    rng = np.random.default_rng(semente)
+    linhas = []
+    for k in range(16):
+        c = [float(rng.uniform(0.54, 0.70) if k % 2 else rng.uniform(0.40, 0.54))]
+        while METROS_CUNHAL - sum(c) > 1.10:
+            c.append(float(rng.uniform(0.40, 0.70)))
+        r = METROS_CUNHAL - sum(c)
+        linhas.append(c + ([r] if r <= 0.72 else [r / 2, r / 2]))
+    return linhas
+
+
+CUNHAL = _fiadas()
+JUNTAS = [np.cumsum(c) for c in CUNHAL]
 
 
 def _lin(c):
@@ -31,8 +46,42 @@ def _passo(x, a, b):
     return t * t * (3 - 2 * t)
 
 
-def gres(n, metros, pedra, junta, foto_m=2.0, desvio=0.16, reboco=0.0, reboco_cor=None, contraste=0.75, semente=41, tintas=None, miudo=False):
-    """(cor sRGB n × n, relevo) de alvenaria de grés. pedra, junta e reboco_cor em sRGB."""
+def torre(n, metros, pedra, junta, reboco_cor, foto_m=1.6, desvio=0.16, contraste=0.75, semente=43):
+    """Pano central das torres (M03), n × 2n px = metros × 2·metros: pedra miúda da foto castle_wall_varriation metida em argamassa
+    clara. A argamassa avança dos bordos de cada pedra para dentro (as pedras ficam mais pequenas e arredondadas, sem
+    manchas de contorno duro). O avanço é maior no terço de cima e ao centro da face e desce para o pé e para os cunhais, onde
+    fica a pedra à vista (023, fa136, fa140). v = 1 é a soleira das ameias, u = 0,5 o eixo da face."""
+    t, r, arg, lab, nl, grao, suave = _alvenaria(n, metros, pedra, junta, foto_m, desvio, contraste, semente, None, False, vertical=True)
+    px = n / metros
+    dentro = np.pad(arg < 0.45, 60, mode="wrap")
+    d = (ndi.distance_transform_edt(dentro) / px)[60:-60, 60:-60]     # quanto cada ponto está para dentro da pedra (m)
+    t, r, d, lab, grao = (np.concatenate([a, a]) for a in (t, r, d, lab, grao))
+    H = 2 * n
+    desce = (H - 1 - np.arange(H)) / px                               # metros abaixo da soleira
+    W = np.interp(desce, [0, 0.5, 1.6, 4.0, 7.0, 10.5, 14.0, 16.0], [0.45, 0.62, 1.0, 0.90, 0.52, 0.24, 0.10, 0.30])
+    u = np.arange(n) / n
+    C = 0.42 + 0.58 * (0.5 - 0.5 * np.cos(2 * np.pi * u)) ** 0.7
+    ru = lambda s, b, o: np.concatenate([_fbm_periodico(n, semente + s, base=b, oit=o), _fbm_periodico(n, semente + s + 50, base=b, oit=o)])  # noqa: E731
+    larga, fina = ru(3, int(metros * 0.35) + 1, 3) - 0.5, ru(5, int(metros * 2.5), 4) - 0.5
+    # as duas metades de ruído juntam-se em rampa, sem linha a meio
+    rampa = np.clip(np.abs(np.arange(H) - n) / (0.8 * px), 0, 1)[:, None]
+    rampa = np.minimum(rampa, np.clip(np.minimum(np.arange(H), H - 1 - np.arange(H)) / (0.8 * px), 0, 1)[:, None])
+    larga, fina = larga * rampa, fina * rampa
+    rng = np.random.default_rng(semente + 11)
+    resiste = suave(rng.uniform(-0.016, 0.016, nl + 1)[lab])          # umas pedras ficam mais à vista do que outras
+    D = 0.042 * W[:, None] * C[None, :] * (1 + 1.3 * larga) + 0.055 * fina * (0.35 + W[:, None]) - resiste
+    a = 1 - _passo(d, D - 0.010, D + 0.014)
+    gr = ru(7, int(metros * 14), 3)
+    rc = _lin(reboco_cor) * (0.82 + 0.36 * gr)[..., None] * np.clip(0.55 + 0.45 * grao, 0.7, 1.15)[..., None]
+    borda = np.clip(1 - np.abs(d - D) / 0.012, 0, 1) * 0.16 * (d > 0.004)
+    t = (t * (1 - a[..., None]) + rc * a[..., None]) * (1 - borda)[..., None]
+    r = r * (1 - 0.6 * a) + 0.6 * a * 0.58
+    t = t * (1 + 0.10 * larga * 2)[..., None]
+    return np.clip(t, 0, 1) ** (1 / 2.2), ndi.gaussian_filter(r, 0.6, mode="wrap")
+
+
+def _alvenaria(n, metros, pedra, junta, foto_m, desvio, contraste, semente, tintas, miudo, vertical=False):
+    """Base das alvenarias: pedra e argamassa da foto, recoloridas em separado, com um tom próprio por pedra."""
     USADAS.add("castle_wall_varriation")
     foto, rel = _ler("castle_wall_varriation")
     m = max(2, int(round(metros / foto_m)))
@@ -40,7 +89,7 @@ def gres(n, metros, pedra, junta, foto_m=2.0, desvio=0.16, reboco=0.0, reboco_co
     red = lambda a: ndi.zoom(a, (lado / a.shape[0], lado / a.shape[1]) + (1,) * (a.ndim - 2), order=1, mode="grid-wrap", grid_mode=True)  # noqa: E731
     k = max(1, foto.shape[0] // lado)
     foto, rel = red(ndi.uniform_filter(foto, (k, k, 1), mode="wrap")), red(ndi.uniform_filter(rel, k, mode="wrap"))
-    f, r = _mosaico(foto, rel, n, m, max(2, int(0.05 / metros * n)), semente, vertical=False)
+    f, r = _mosaico(foto, rel, n, m, max(2, int(0.05 / metros * n)), semente, vertical=vertical)
     px = n / metros
     lum = f @ LUM
     sat = (f.max(2) - f.min(2)) / np.maximum(f.max(2), 1e-4)
@@ -63,6 +112,13 @@ def gres(n, metros, pedra, junta, foto_m=2.0, desvio=0.16, reboco=0.0, reboco_co
     t = _lin(pedra) * (suave(tom[lab]) * grao)[..., None] * np.stack([suave(tin[lab][..., c]) for c in range(3)], -1)
     j = _lin(junta) * np.clip(lum / np.maximum(loc, 1e-3), 0.7, 1.25)[..., None]
     t = t * (1 - arg[..., None]) + j * arg[..., None]
+    return t, r, arg, lab, nl, grao, suave
+
+
+def gres(n, metros, pedra, junta, foto_m=2.0, desvio=0.16, reboco=0.0, reboco_cor=None, contraste=0.75, semente=41, tintas=None, miudo=False):
+    """(cor sRGB n × n, relevo) de alvenaria de grés. pedra, junta e reboco_cor em sRGB."""
+    t, r, arg, lab, nl, grao, suave = _alvenaria(n, metros, pedra, junta, foto_m, desvio, contraste, semente, tintas, miudo)
+    rng = np.random.default_rng(semente + 1)
     if reboco:
         # argamassa que cobre as pedras em manchas e faixas: primeiro as mais fundas e pequenas, as salientes ficam à vista
         faixa = lambda a: np.tile(a[::2], (2, 1))  # noqa: E731 — o dobro da frequência na vertical: manchas ao comprido das fiadas (046, fa140)
@@ -105,7 +161,7 @@ def _celulas(n, metros, linhas):
     return cel, (ndi.distance_transform_edt(~big) / px)[40:-40, 40:-40]
 
 
-def _silhares(n, metros, linhas, cor, junta, junta_m, desvio, semente, gasto=0.022, grao=0.8, tintas=None):
+def _silhares(n, metros, linhas, cor, junta, junta_m, desvio, semente, gasto=0.022, grao=0.8, tintas=None, rude=0.0):
     rng = np.random.default_rng(semente)
     cel, dist = _celulas(n, metros, linhas)
     px = n / metros
@@ -115,32 +171,69 @@ def _silhares(n, metros, linhas, cor, junta, junta_m, desvio, semente, gasto=0.0
     ox, oy = rng.integers(0, lado, k)[cel], rng.integers(0, lado, k)[cel]
     yy, xx = np.mgrid[0:n, 0:n]
     g = 1 + (gl[(yy + oy) % lado, (xx + ox) % lado] - 1) * grao
-    ond = (_fbm_periodico(n, semente + 1, base=int(metros * 9), oit=3) - 0.5) * 0.016
-    d = np.maximum(dist + ond * (dist < 0.05), 0)
+    ond = (_fbm_periodico(n, semente + 1, base=int(metros * 9), oit=3) - 0.5) * (0.016 + 0.05 * rude)
+    d = np.maximum(dist + ond * np.clip(1 - dist / 0.09, 0, 1), 0) if rude else np.maximum(dist + ond * (dist < 0.05), 0)
     per = np.sqrt(np.clip((d - junta_m / 2) / gasto, 0, 1))
     tom = np.exp(rng.normal(0, desvio, k))[cel]
     pal = np.array(tintas or [(1, 1, 1), (1.08, 0.95, 0.92), (0.95, 1.04, 1.06)], float)
     tin = pal[rng.integers(0, len(pal), k)][cel]
     man = _fbm_periodico(n, semente + 2, base=int(metros * 2.5), oit=4)
     t = _lin(cor) * (tom * g * (0.80 + 0.20 * per) * (0.85 + 0.30 * man))[..., None] * tin
+    alt = per * 0.6 + 0.35 * gr[(yy + oy) % lado, (xx + ox) % lado]
+    if rude:                                                          # erosão do grés: covas e estrias deitadas, mais fundas nalgumas pedras
+        ero = _fbm_periodico(n, semente + 4, base=int(metros * 5), oit=5)
+        est = ndi.gaussian_filter(_fbm_periodico(n, semente + 6, base=int(metros * 14), oit=3), (0.4, 0.035 * px), mode="wrap")
+        est = np.clip(0.5 + (est - est.mean()) / est.std() * 0.18, 0, 1)
+        pf = rng.uniform(0.25, 1.0, k)[cel] * rude
+        cova = _passo(0.55 * ero + 0.45 * est, 0.40, 0.60)
+        t = t * (1 - 0.34 * pf * (1 - cova))[..., None] * (0.90 + 0.20 * est)[..., None]
+        alt = alt - 0.45 * pf * (1 - cova) + 0.12 * est
     j = np.clip(1 - (d - junta_m / 2) / 0.004, 0, 1)[..., None]
     t = t * (1 - j) + _lin(junta) * (0.85 + 0.3 * man)[..., None] * j
-    return np.clip(t, 0, 1) ** (1 / 2.2), ndi.gaussian_filter(per * 0.6 + 0.35 * gr[(yy + oy) % lado, (xx + ox) % lado], 0.7, mode="wrap")
+    return np.clip(t, 0, 1) ** (1 / 2.2), ndi.gaussian_filter(alt, 0.7, mode="wrap")
 
 
 def cunhal(n, cor, junta, semente=51):
-    """Silhares do cunhal: u = 0 é o canto. Depois do dente a fiada continua com silhares iguais (merlões e molduras)."""
+    """Silhares do cunhal (u = 0 é o canto): pedra a pedra com o seu tom, faces picadas e côncavas, arestas gastas e juntas claras
+    comidas (fa136, 046)."""
+    return _silhares(n, METROS_CUNHAL, [(FIADA, c) for c in CUNHAL], cor, junta, 0.010, 0.13, semente, gasto=0.034, grao=1.5, rude=1.0)
+
+
+def terreiro(n, metros, terra, laje, semente=91):
+    """Terreiro norte (c092, ortofoto): terra batida castanho-avermelhada com lajes de grés gastas e soltas, de 0,15 a 0,6 m, meio
+    tapadas pela terra, sem fiadas nem junta desenhada. Só pormenor miúdo: as manchas largas vêm da cor por vértice."""
+    USADAS.add("rock_01")
     rng = np.random.default_rng(semente)
-    L = METROS_CUNHAL
-    linhas = []
-    for comps in CUNHAL:
-        c = list(comps)
-        while L - sum(c) > 0.95:
-            c.append(float(rng.uniform(0.40, 0.70)))
-        r = L - sum(c)
-        c += [r] if r < 0.72 else [r / 2, r / 2]
-        linhas.append((FIADA, c))
-    return _silhares(n, L, linhas, cor, junta, 0.009, 0.17, semente, grao=1.25)
+    px = n / metros
+    m = int((metros / 0.36) ** 2)
+    P = rng.random((m, 2)) * n
+    from scipy.spatial import cKDTree
+    Q = np.concatenate([P + (i * n, j * n) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    # bordos ondulados e lajes mais compridas do que largas
+    w1, w2 = ((_fbm_periodico(n, semente + k, base=int(metros * 3), oit=4) - 0.5) * 0.22 * px for k in (1, 2))
+    d, i = cKDTree(Q).query(np.stack([yy + w1, xx + w2], -1).reshape(-1, 2), k=2)
+    b = ((d[:, 1] - d[:, 0]) / px).reshape(n, n)
+    i = (i[:, 0] % m).reshape(n, n)
+    ve = rng.uniform(-0.05, 0.26, m)[i]                               # quanto a terra tapa cada laje: muitas nem se veem
+    gr = _fbm_periodico(n, semente + 5, base=int(metros * 8), oit=4)
+    v = _passo(b, ve + 0.10 * (gr - 0.3), ve + 0.10 * (gr - 0.3) + 0.05) * (ve < 0.17)
+    gl, _gc, _gr = _grao(int(round(1.5 * px)))
+    q = gl.shape[0]
+    g1 = gl[(yy.astype(int) + rng.integers(0, q, m)[i]) % q, (xx.astype(int) + rng.integers(0, q, m)[i]) % q]
+    fino = _fbm_periodico(n, semente + 6, base=int(metros * 22), oit=3)
+    tom = np.exp(rng.normal(0, 0.16, m))[i]
+    te = _lin(terra) * ((0.80 + 0.40 * gr) * (0.72 + 0.56 * fino))[..., None]
+    la = _lin(laje) * (tom * (0.5 + 0.5 * g1) * (0.85 + 0.30 * gr))[..., None]
+    t = te * (1 - 0.8 * v[..., None]) + la * 0.8 * v[..., None]
+    pe = np.zeros((n, n))                                              # pedrinhas soltas, claras e escuras
+    c = rng.integers(0, n, (int(metros ** 2 * 14), 2))
+    pe[c[:, 0], c[:, 1]] = rng.choice([-1.0, 1.0], len(c), p=[0.4, 0.6])
+    pe = ndi.gaussian_filter(pe, 0.013 * px, mode="wrap")
+    t = t * (1 + 0.40 * np.clip(pe / np.abs(pe).max() * 1.6, -1, 1))[..., None]
+    med = ndi.gaussian_filter(t.mean(2), 1.2 * px, mode="wrap")        # sem manchas que denunciem o mosaico
+    t = t * (t.mean() / med)[..., None]
+    return np.clip(t, 0, 1) ** (1 / 2.2), ndi.gaussian_filter(0.5 + 0.22 * v + 0.12 * gr + 0.10 * fino, 0.8, mode="wrap")
 
 
 def tijolo(n, cor, junta, semente=61):

@@ -319,7 +319,7 @@ for g in ["Terreno", "Torre", "Muralhas", "Interior", "Muralha_vila", "Envolvent
 
 # cores de albedo (sRGB) acertadas na vitrina contra as fotografias
 COR = {"muro": (0.63, 0.385, 0.235), "muro_junta": (0.70, 0.56, 0.41), "torre": (0.62, 0.375, 0.25), "torre_junta": (0.76, 0.63, 0.47),
-       "torre_reboco": (0.755, 0.615, 0.455), "cunhal": (0.475, 0.285, 0.19), "cunhal_porta": (0.60, 0.35, 0.23), "cunhal_junta": (0.44, 0.30, 0.21), "cerca": (0.60, 0.375, 0.245),
+       "torre_reboco": (0.79, 0.67, 0.53), "cunhal": (0.545, 0.335, 0.225), "cunhal_porta": (0.60, 0.35, 0.23), "cunhal_junta": (0.55, 0.385, 0.28), "cerca": (0.60, 0.375, 0.245),
        "cerca_junta": (0.88, 0.73, 0.54), "cerca_reboco": (0.82, 0.64, 0.45), "topo": (0.60, 0.40, 0.28), "topo_junta": (0.64, 0.51, 0.39),
        "taipa": (0.84, 0.63, 0.40), "taipa_falha": (0.62, 0.42, 0.27), "taipa_vila": (0.74, 0.57, 0.40), "aduelas": (0.56, 0.34, 0.23)}
 
@@ -338,9 +338,11 @@ def _pedra(nome, arr, metros, px_n, relevo=None, rug=0.92, forca=0.9):
 
 
 _pedra("muro", TXT.gres(px(1536), 8.0, COR["muro"], COR["muro_junta"], desvio=0.20, semente=41), 8.0, px(768))
-_pedra("cantaria_torre", TXT.gres(px(1536), 8.0, COR["torre"], COR["torre_junta"], reboco=0.50, reboco_cor=COR["torre_reboco"], desvio=0.20,
-                                  semente=43), 8.0, px(768))
-_pedra("cunhal", TXT.cunhal(px(1024), COR["cunhal"], COR["cunhal_junta"]), TXT.METROS_CUNHAL, px(1024), relevo=2.2, forca=0.6)
+# o centro das torres cobre 8 × 16 m, a contar da soleira das ameias: UV próprias em torre_ret
+_t, _a = TXT.torre(px(1280), 8.0, COR["torre"], COR["torre_junta"], COR["torre_reboco"])
+material("cantaria_torre", (1, 1, 1), 0.92, imagem("cantaria_torre", _t), normal=imagem("cantaria_torre_n", normais(_a[::2, ::2], 8.0)), forca=0.9,
+         escala=2.0 / 8.0, vcor=True)
+_pedra("cunhal", TXT.cunhal(px(1024), COR["cunhal"], COR["cunhal_junta"]), TXT.METROS_CUNHAL, px(1024), relevo=3.4, forca=1.0)
 # cerca da vila e Porta da Cidade: pedra mais miúda, mais quente e com mais argamassa (c085, 087)
 _pedra("cerca", TXT.gres(px(1536), 8.0, COR["cerca"], COR["cerca_junta"], foto_m=1.6, reboco=0.20, reboco_cor=COR["cerca_reboco"], desvio=0.26, miudo=True,
                          semente=44), 8.0, px(768))
@@ -376,8 +378,8 @@ material("cha_cobertura", (0.64, 0.50, 0.47), 0.9)    # cobertura plana rosa-aca
 material("cha_madeira", (0.47, 0.35, 0.26), 0.8)      # platibanda, montantes e pontão de madeira
 material("toldo", (0.86, 0.83, 0.77), 0.9)
 material("penumbra", (0.20, 0.145, 0.115), 1.0)       # corredores e fundos dos vãos: grés à sombra
-_f = TXT.pedra_lisa(px(256), (0.34, 0.225, 0.17), semente=83)[0]
-material("fundo_vao", (1, 1, 1), 1.0, imagem("fundo_vao", _f), escala=2.0 / 1.5)   # fundo das janelas e dos vãos dos merlões: a mesma pedra, à sombra
+_f = TXT.pedra_lisa(px(256), (0.54, 0.35, 0.245), semente=83)[0]
+material("fundo_vao", (1, 1, 1), 1.0, imagem("fundo_vao", _f), escala=2.0 / 1.5)   # fundo e ombreiras das janelas dos merlões e dos vãos em arco: a mesma pedra (046)
 material("piso_sombra", (0.36, 0.33, 0.29), 1.0)
 _f = arvores.textura_folhagem("folhosa", n=256, cor=(0.27, 0.36, 0.17), densidade=0.0)[..., :3]
 material("sebe", (1, 1, 1), 0.95, imagem("sebe", _f), escala=2.0 / 1.4)
@@ -387,6 +389,8 @@ _tj, _ta = TXT.tijolo(px(1024), COR_TIJOLO, (0.66, 0.50, 0.40))
 _tj, _tn = imagem("tijolo_jardim", _tj), imagem("tijolo_jardim_n", normais(_ta, 1.76))
 material("tijolo_jardim", (1, 1, 1), 0.92, _tj, normal=_tn, forca=0.6, vcor=True)
 material("tijolo_obra", (1, 1, 1), 0.92, _tj, normal=_tn, forca=0.6, escala=2.0 / 1.76)
+_tt, _ta = TXT.terreiro(px(1024), 9.0, (0.585, 0.415, 0.33), (0.66, 0.51, 0.43))
+material("chao_terreiro", (1, 1, 1), 0.97, imagem("chao_terreiro", _tt), normal=imagem("chao_terreiro_n", normais(_ta[::2, ::2], 3.0)), forca=0.6, vcor=True)
 material("claro", (0.86, 0.82, 0.76), 0.9)            # centro da roda do jardim exterior
 TEX, ALT = textura_foto("roof_09", n=512, metros=4.0, cor=(0.60, 0.42, 0.30), contraste=1.0, saturacao=0.5, semente=45)
 material("telha", (1, 1, 1), 0.85, imagem("telha", TEX), normal=imagem("telha_n", normais(ALT, 4.0)), forca=0.7, escala=0.5)
@@ -774,6 +778,11 @@ def torre_ret(m, nome, q, topo, mat="cantaria_torre", base=None, vaos=None):
         if faixas:
             PED.ESCORR.append((F, sol, min(cota(*q[i]), cota(*q[j])), faixas))
         G = Face(qi[i], qi[j], -F.n)                      # face de dentro do parapeito
+        # a imagem do centro conta da soleira para baixo e do eixo da face para os lados (nas faces compridas, dois
+        # períodos); espelhada e deslocada de face para face
+        alt_ = max(16.0, sol - min(pe[i], pe[j]) + 0.6)
+        esp_, du, dv = (1 if (k_t + i) % 2 else -1), 0.55 * math.sin(k_t * 2.3 + i * 1.9), 0.45 * math.sin(k_t * 1.1 + i * 2.7)
+        uvc = lambda s, z, L=F.L, a=alt_, e=esp_, x=du, y=dv: (e * (s - L / 2) + (4.0 if L < 11 else 8.0) + x, (1 - (sol - z + y) / a) * 8.0)  # noqa: E731
         ini = _inicios(Ls[i], ks[i], w)
         furos, furos_d = [], []
         for a, b in list(zip(ini[:-1], ini[1:]))[::2 if ks[i] > 4 else 1]:
@@ -782,15 +791,16 @@ def torre_ret(m, nome, q, topo, mat="cantaria_torre", base=None, vaos=None):
             de = ret(sc - ESP_PAR - 0.18, sc - ESP_PAR + 0.18, piso + 0.12, piso + 0.76)
             furos.append(fo)
             furos_d.append(de)
-            janela_fresta(m, F, G, fo, de, 0.0, mat, "fundo_vao")
+            janela_fresta(m, F, G, fo, de, 0.0, "muro", "fundo_vao")
         if vaos and i in vaos:
             furos = furos + vaos[i](F)
         z0a, z0b = pe[i], pe[j]
         # cada face entra num sítio diferente da imagem (as mesmas pedras não se repetem de torre para torre)
         PED.parede(m, F, [(0, z0a), (F.L, z0b), (F.L, sol), (0, sol)], furos, mat, base=base,
-                   desloc=((k_t * 2.9 + i * 1.7) % 8.0, (k_t * 1.3 + i * 3.1) % 8.0), malha=(0.24, 0.5) if faixas else (1.5, 1.5))
-        parede_furada(m, G, ret(0, G.L, piso, sol), furos_d, mat)
-        face_n(m, [(*q[i], sol), (*q[j], sol), (*qi[j], sol), (*qi[i], sol)], (0, 0, 1), mat)
+                   desloc=((k_t * 2.9 + i * 1.7) % 8.0, (k_t * 1.3 + i * 3.1) % 8.0), malha=(0.24, 0.5) if faixas else (1.5, 1.5), uv_centro=uvc,
+                   chao=lambda s, F=F: float(cota(*F.p(s, 0)[:2])))
+        parede_furada(m, G, ret(0, G.L, piso, sol), furos_d, "muro")
+        face_n(m, [(*q[i], sol), (*q[j], sol), (*qi[j], sol), (*qi[i], sol)], (0, 0, 1), "muro_topo")
         for k_, s0 in enumerate(ini[1:-1]):     # seteiras: só em alguns merlões da menagem, a sul e a nascente (c072)
             merlao(m, F, s0, s0 + w, sol, topo, ESP_PAR, "cunhal", janela=nome == "menagem" and max(F.n[0], -F.n[1]) > 0.7 and k_ in (1, 4), mat_vao="fundo_vao")
         # merlão do canto, em L, comum às duas faces
@@ -2228,16 +2238,25 @@ def construir_terreno():
     esc = shapely.contains_xy(REC.AREIA, _TX, _TY)
     esc |= shapely.contains_xy(shapely.box(-46, -51, 5, 18), _TX, _TY) & _DENTRO     # e o jardim, onde os muretes e os degraus assentam no chão
     extra = np.stack([_TX[esc], _TY[esc]], 1)
+    gx, gy = np.meshgrid(np.arange(-50, 52, 1.5), np.arange(12, 78, 1.5))      # terreiro norte: vértices para as manchas largas de cor
+    gx = gx + 0.75 * (np.arange(len(gx)) % 2)[:, None]
+    te = shapely.contains_xy(cl["terra"], gx, gy)
+    extra = np.vstack([extra, np.stack([gx[te], gy[te]], 1)])
     cl = chao.preencher(chao.resolver(cl, dentro=dom), dom, omissao="erva")
     pecas = chao.malhas_adaptativas(cl, TXS, TYS, Z, dom, tol=0.20, nivel_max=4, segmento=1.5, pontos_extra=extra)
     if "agua" in pecas:
         pecas["agua"][0][:, 2] = Z_CHA - 0.10
     obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], elemento="terreno", paleta=PALETA_CHAO)
-    # solo natural: a ortofoto limpa em verde-oliva e palha, com erva própria nas encostas a mais de 40°
-    MEDIDAS["solo_orto"] = solo_oliva.aplicar(obs, ("erva",), CENTRO_BASE, RAIO_BASE, px=px(2048))
+    # solo natural: a ortofoto limpa em verde-oliva e palha, com o ruído calculado sobre o relevo (sem esticar nas encostas)
+    MEDIDAS["solo_orto"] = solo_oliva.aplicar(obs, ("erva",), CENTRO_BASE, RAIO_BASE, (TXS, TYS, Z), px=px(2048))
     # tijolo do jardim: a imagem do ladrilho cobre 1,76 m, os mesmos da UV desta classe
     obs["tijolo"].data.materials.clear()
     obs["tijolo"].data.materials.append(MATS["tijolo_jardim"])
+    obs["terra"].data.materials.clear()
+    obs["terra"].data.materials.append(MATS["chao_terreiro"])
+    for at_ in list(obs["terra"].data.color_attributes):
+        obs["terra"].data.color_attributes.remove(at_)
+    cor_vertices(obs["terra"].data, patine_terreiro)
     MEDIDAS["terreno_triangulos"] = int(sum(len(f) for _v, f in pecas.values()))
     # lados da base redonda
     m = Malha(["base"])
@@ -2251,9 +2270,20 @@ def construir_terreno():
     m.objeto("base", None, GRUPOS["Terreno"], uv=None, recalc=False)
 
 
+def patine_terreiro(co, nrm):
+    """Manchas largas do terreiro (c092): zonas de laje clara e gasta, zonas mais escuras e mais avermelhadas, de 5 a 20 m."""
+    x, y = co[:, 0], co[:, 1]
+    a, b, c = fbm(x + 400, y + 400, 17.0, 141), fbm(x + 800, y + 200, 6.0, 142), fbm(x + 90, y + 900, 11.0, 143)
+    v = 0.80 + 0.34 * (0.6 * a + 0.4 * b)
+    cl = np.clip((0.55 * a + 0.45 * b - 0.56) / 0.16, 0, 1)
+    q = c - 0.5
+    t = np.stack([v * (1 + 0.08 * q), v * (1 - 0.10 * q), v * (1 - 0.14 * q)], 1)
+    return np.clip(t * (1 + cl[:, None] * np.array([0.02, 0.09, 0.13])), 0, 1)
+
+
 # chão por classes: cores de partida (a volta do acabamento mede-as); a textura é a da classe do kit mais parecida
 PALETA_CHAO = {
-    "terra": {"cor": (0.60, 0.43, 0.34), "metros": 6.0}, "saibro": {"px": 512, "px_normal": 512, "cor": (0.80, 0.68, 0.51), "metros": 6.0},
+    "terra": {"px": 64, "px_normal": 64, "cor": (0.60, 0.43, 0.34), "metros": 9.0}, "saibro": {"px": 512, "px_normal": 512, "cor": (0.80, 0.68, 0.51), "metros": 6.0},
     "areia": {"px": 512, "px_normal": 512, "cor": (0.82, 0.69, 0.51), "metros": 6.0, "textura": "saibro"},
     "tijolo": {"cor": (0.72, 0.42, 0.33), "metros": 1.76, "textura": "lajes_retas"},
     "esplanada": {"px": 768, "px_normal": 512, "cor": (0.84, 0.79, 0.73), "metros": 3.6, "textura": "lajes_retas"},
@@ -2445,7 +2475,7 @@ MEDIDAS["ancoras"] = {
     "escavacoes": _anc(24.0, -32.0, 55.0),
     "casa_cha": _anc(-32.7, 16.85, 59.5),
 }
-MEDIDAS["texturas_polyhaven"] = polyhaven.aplicar(dict(polyhaven.PADRAO, chao_calcada=("square_cobblestone", 768, 0.4, 5.0, 1.7), chao_terra=("park_dirt", 512, 0.4, 2.0, 1.0)))       # madeira, ferro, telha, calçada e terra com fotografia, com a cor média de cada um
+MEDIDAS["texturas_polyhaven"] = polyhaven.aplicar(dict(polyhaven.PADRAO, chao_calcada=("square_cobblestone", 768, 0.4, 5.0, 1.7)))       # madeira, ferro, telha, calçada e terra com fotografia, com a cor média de cada um
 MEDIDAS["texturas_foto"] = fontes_fotos()
 (AQUI / "dados" / "medidas.json").write_text(json.dumps(MEDIDAS, ensure_ascii=False, indent=1))
 print(json.dumps({k: v for k, v in MEDIDAS.items() if k not in ("ancoras", "texturas_foto", "torres", "panos")}, ensure_ascii=False))
@@ -2467,7 +2497,9 @@ if "--sem-glb" not in sys.argv:
     print("GLB:", glb, round(glb.stat().st_size / 1e6, 2), "MB")
     import subprocess  # noqa: E402
     final = SAIDA / "silves.glb"
-    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(final)], check=True)
+    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", "--quantization-volume", "scene", "--quantize-position", "16",
+                    "--quantize-texcoord", "14", str(glb), str(final)], check=True)
+    # (posições numa só grelha de 7 mm para a cena: com uma grelha por peça os bordos comuns das peças do chão abriam fendas)
     # texturas JPEG -> WebP (pipeline/kit/webp.py), sem tocar na geometria Draco
     subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final)], check=True)
     print("GLB Draco:", final, round(final.stat().st_size / 1e3), "kB")
