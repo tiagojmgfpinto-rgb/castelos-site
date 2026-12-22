@@ -2,7 +2,7 @@
  "chao": {
   "agua": {
    "area_m2": 45168.1,
-   "triangulos": 10637
+   "triangulos": 10574
   },
   "asfalto": {
    "area_m2": 1877.6,
@@ -10,11 +10,11 @@
   },
   "calcada": {
    "area_m2": 3229.0,
-   "triangulos": 5806
+   "triangulos": 5809
   },
   "lajeado": {
    "area_m2": 9559.6,
-   "triangulos": 13479
+   "triangulos": 13493
   },
   "saibro": {
    "area_m2": 23581.0,
@@ -22,7 +22,7 @@
   },
   "rocha": {
    "area_m2": 12207.1,
-   "triangulos": 23009
+   "triangulos": 23387
   },
   "relva": {
    "area_m2": 419.7,
@@ -30,15 +30,15 @@
   },
   "erva": {
    "area_m2": 16422.8,
-   "triangulos": 32664
+   "triangulos": 32663
   },
   "mato": {
    "area_m2": 932.8,
-   "triangulos": 811
+   "triangulos": 884
   }
  },
  "terreno": {
-  "triangulos": 135144,
+  "triangulos": 135810,
   "area_ha": 11.3,
   "base_centro": [
    -22.0,
@@ -50,7 +50,7 @@
   "nivel": 0.4,
   "triangulos": 70000
  },
- "rochedos": 212,
+ "rochedos": 200,
  "relvados": 1285,
  "arco_mata_caes": {
   "vao": 2.6,
@@ -71,44 +71,44 @@
  },
  "guaritas": {
   "Guarita_poente": [
-   -121.4,
-   23.6,
-   24.9
+   -120.4,
+   23.5,
+   23.63
   ],
   "Guarita_bico_SO": [
-   -147.8,
-   -34.9,
-   22.9
+   -146.95,
+   -34.2,
+   21.73
   ],
   "Guarita_torre": [
-   -45.2,
-   62.5,
-   25.3
+   -44.0,
+   62.4,
+   24.18
   ],
   "Guarita_ponta_norte": [
-   -24.8,
-   104.8,
-   25.5
+   -24.6,
+   103.9,
+   24.48
   ],
   "Guarita_jardim": [
-   26.0,
-   76.3,
-   24.3
+   25.1,
+   76.35,
+   22.88
   ],
   "Guarita_fosso": [
-   98.1,
-   59.5,
-   20.7
+   99.5,
+   58.9,
+   19.18
   ],
   "Guarita_porto_NE": [
-   150.1,
-   60.1,
-   19.9
+   149.4,
+   59.6,
+   17.98
   ],
   "Guarita_porto_SE": [
-   122.4,
-   -11.8,
-   19.1
+   122.45,
+   -11.4,
+   17.23
   ]
  },
  "ponte": {
@@ -182,8 +182,8 @@
    -9.75,
    60.15
   ],
-  "beiral": 34.6,
-  "topo": 36.0,
+  "beiral": 35.05,
+  "topo": 36.45,
   "prisma_betao": 30.5,
   "volutas": 2
  },

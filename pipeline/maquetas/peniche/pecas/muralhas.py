@@ -226,55 +226,56 @@ def cunhais(m, L):
             m.coluna([anel(z0, l1, l2), anel(z1, l1, l2)], "cunhal")
 
 
-def _oct(c, r, z, rot):
-    return [(c[0] + r * math.cos(rot + math.pi / 8 + k * math.pi / 4), c[1] + r * math.sin(rot + math.pi / 8 + k * math.pi / 4), z) for k in range(8)]
+def _hex(c, r, z, rot):
+    """Anel sextavado de raio r (ao vértice), com a face 0 virada para o azimute rot."""
+    return [(c[0] + r * math.cos(rot + math.pi / 6 + k * math.pi / 3), c[1] + r * math.sin(rot + math.pi / 6 + k * math.pi / 3), z) for k in range(6)]
 
 
-def guarita(m, c, direcao, piso, raio=1.12, alt=2.35, misula=True, janela=0.34):
-    """Guarita oitavada (c69, c14): mísula em molduras a sair do cunhal, painéis rebocados entre pilastras de cantaria,
-    janela quadrada pequena em cada face de fora, cornija, cúpula oitavada e pináculo com bola."""
-    u = unit(np.asarray(direcao, float))
-    rot = math.atan2(u[1], u[0])
-    P = "guarita_pedra"
-    if misula:
-        aneis = []
-        for r, z in ((0.12, -1.75), (0.34, -1.5), (0.42, -1.32), (0.42, -1.2), (0.72, -0.86), (0.8, -0.8), (0.8, -0.64), (1.08, -0.34),
-                     (1.18, -0.28), (1.18, -0.08), (1.06, 0.0)):
-            aneis.append(_oct(c, r * raio / 0.98, piso + z, rot))
-        m.coluna(aneis, P)
-    m.coluna([_oct(c, raio + 0.07, piso - 0.02, rot), _oct(c, raio + 0.07, piso + 0.3, rot)], P)
-    m.coluna([_oct(c, raio, piso + 0.28, rot), _oct(c, raio, piso + alt, rot)], "guarita")
-    ap = raio * math.cos(math.pi / 8)
-    lado = 2 * raio * math.sin(math.pi / 8)
-    for k in range(8):
-        a = rot + k * math.pi / 4
+FECHO_GUARITA = 3.0   # do piso ao fecho da cúpula
+
+
+def guarita(m, c, azimute, fecho, R=1.1):
+    """Guarita sextavada (c69, c20): mísula em cinco molduras, rodapé de cantaria, painéis rebocados entre pilastras,
+    janela quadrada numa face e seteira redonda ou fresta nas outras, cornija, cúpula de seis gomos, agulha e bola."""
+    rot, piso, P = math.radians(azimute), fecho - FECHO_GUARITA, "guarita_pedra"
+    c = np.asarray(c, float)
+    # mísula: cada moldura sai mais do que a de baixo
+    m.coluna([_hex(c, r, piso + z, rot) for r, z in (
+        (0.16, -1.02), (0.3, -0.98), (0.34, -0.8), (0.5, -0.77), (0.54, -0.6), (0.7, -0.57), (0.74, -0.4), (0.9, -0.37), (0.95, -0.2),
+        (1.06, -0.18), (1.16, -0.08), (1.16, 0.0), (1.08, 0.02))], P)
+    zc = piso + 1.83                                    # base da cornija
+    m.coluna([_hex(c, R + 0.05, piso, rot), _hex(c, R + 0.05, piso + 0.36, rot)], P)
+    m.coluna([_hex(c, R, piso + 0.34, rot), _hex(c, R, zc, rot)], "guarita")
+    ap, meio = R * math.cos(math.pi / 6), R / 2
+    for k in range(6):
+        a = rot + k * math.pi / 3
         n = np.array([math.cos(a), math.sin(a)])
-        Q = Quadro(m, np.asarray(c, float) + n * ap, n)
-        # pilastras nas arestas e frisos: o painel fica rebaixado
-        for sg in (-1, 1):
-            s0, s1 = sorted((sg * (lado / 2 - 0.13), sg * (lado / 2 + 0.01)))
-            Q.bloco(s0, s1, piso + 0.29, piso + alt - 0.01, -0.05, 0.045, P)
-        if n @ u > -0.8:
-            j = janela / 2
-            zj = piso + alt * 0.66
-            for s0, s1, z0, z1 in ((-j - 0.06, -j, zj - j, zj + j), (j, j + 0.06, zj - j, zj + j), (-j - 0.06, j + 0.06, zj - j - 0.06, zj - j),
-                                   (-j - 0.06, j + 0.06, zj + j, zj + j + 0.06)):
-                Q.bloco(s0, s1, z0, z1, -0.02, 0.03, P)
-            Q.bloco(-j, j, zj - j, zj + j, -0.02, 0.006, "sombra")
-        else:
-            Q.bloco(-0.33, 0.33, piso + 0.3, piso + 1.95, -0.02, 0.006, "sombra")  # porta para o terrapleno
-    zt = piso + alt
-    m.coluna([_oct(c, raio + 0.05, zt - 0.02, rot), _oct(c, raio + 0.2, zt + 0.1, rot), _oct(c, raio + 0.22, zt + 0.2, rot),
-              _oct(c, raio + 0.02, zt + 0.24, rot)], P)
-    # cúpula oitavada
-    aneis = [_oct(c, raio * 1.0 * math.cos(f), zt + 0.22 + raio * 1.02 * math.sin(f), rot) for f in np.linspace(0, math.pi / 2 * 0.93, 7)]
-    m.coluna(aneis, "guarita_cupula")
-    zp = aneis[-1][0][2]
-    m.cilindro(c, 0.17, zp - 0.05, zp + 0.1, P, k=8)
-    m.cilindro(c, 0.13, zp + 0.1, zp + 0.42, P, k=8, r1=0.06)
-    m.cilindro(c, 0.055, zp + 0.42, zp + 0.72, P, k=8)
-    m.esfera((c[0], c[1], zp + 0.82), 0.14, P, k=8)
-    return zp + 0.96
+        Q = Quadro(m, c + n * ap, n)
+        for sg in (-1, 1):                              # pilastras nas arestas: o painel fica rebaixado
+            s0, s1 = sorted((sg * (meio - 0.15), sg * (meio + 0.01)))
+            Q.bloco(s0, s1, piso + 0.35, zc - 0.01, -0.05, 0.035, P)
+        z = piso + 1.33
+        if k == 0:
+            j = 0.14
+            for s0, s1, z0, z1 in ((-j - 0.09, -j, z - j, z + j), (j, j + 0.09, z - j, z + j), (-j - 0.09, j + 0.09, z - j - 0.09, z - j),
+                                   (-j - 0.09, j + 0.09, z + j, z + j + 0.09)):
+                Q.bloco(s0, s1, z0, z1, -0.02, 0.02, P)
+            Q.bloco(-j, j, z - j, z + j, -0.02, 0.005, "sombra")
+        elif k == 3:
+            Q.bloco(-0.3, 0.3, piso + 0.36, piso + 1.7, -0.02, 0.006, "sombra")   # porta para o terrapleno
+        else:                                           # fresta com o óculo em baixo
+            Q.bloco(-0.13, 0.13, z - 0.24, z + 0.2, -0.02, 0.012, P)
+            Q.bloco(-0.025, 0.025, z - 0.1, z + 0.14, -0.02, 0.018, "sombra")
+            Q.arco_sz(0, 0.0001, 0.055, z - 0.13, 0.0, 0.018, "sombra", a0=0, a1=2 * math.pi, k=10)
+    m.coluna([_hex(c, R + 0.03, zc - 0.03, rot), _hex(c, R + 0.05, zc + 0.05, rot), _hex(c, R + 0.13, zc + 0.09, rot), _hex(c, R + 0.13, zc + 0.15, rot),
+              _hex(c, R + 0.02, zc + 0.18, rot)], P)
+    # cúpula de seis gomos, agulha facetada e bola
+    zb, h = zc + 0.17, fecho - zc - 0.17
+    m.coluna([_hex(c, R * 1.02 * math.cos(f), zb + h * math.sin(f), rot) for f in np.linspace(0, math.pi / 2 * 0.9, 8)], "guarita_cupula")
+    m.coluna([_hex(c, r, fecho + z, rot) for r, z in ((0.19, -0.06), (0.19, 0.07), (0.15, 0.09), (0.18, 0.16), (0.15, 0.2), (0.055, 0.6), (0.09, 0.63),
+                                                    (0.05, 0.66))], P)
+    m.esfera((c[0], c[1], fecho + 0.76), 0.12, P, k=10)
+    return fecho + 0.88
 
 
 def arco_mata_caes(m):
@@ -385,9 +386,8 @@ def construir():
     md.objeto("Muros_patios", "muralhas", "Muralhas", uv=3.0)
     topos = {}
     mg = Malha()
-    for nome, c, d, piso in T.GUARITAS:
-        c = np.array(c) + unit(np.array(d)) * 0.25
-        topos[nome] = [round(float(c[0]), 1), round(float(c[1]), 1), round(guarita(mg, c, d, piso), 1)]
+    for nome, c, azimute, fecho in T.GUARITAS:
+        topos[nome] = [c[0], c[1], round(guarita(mg, c, azimute, fecho), 2)]
     mg.objeto("Guaritas", "guaritas", "Guaritas", uv=3.0)
     MEDIDAS["merloes"] = cont
     MEDIDAS["guaritas"] = topos

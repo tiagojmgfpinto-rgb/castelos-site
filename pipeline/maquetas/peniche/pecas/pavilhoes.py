@@ -118,7 +118,7 @@ def ala(m, md):
 
 # ---------------------------------------------------------------- torre
 TORRE_C, TORRE_ANG = np.array([-9.75, 60.15]), math.radians(149.0)
-BEIRAL = 34.6
+BEIRAL = 35.05        # as células do MDS à volta do beirado dão 35,0–35,3 e o fecho do telhado 36,0
 
 
 def torre():
@@ -137,8 +137,8 @@ def torre():
         t = np.array([-n[1], n[0]])                    # para a direita de quem olha
         Q = Face(md, TORRE_C - t, TORRE_C + t)
         Q.o = TORRE_C.copy()                            # s medido a partir do eixo da torre
-        vs = [janela(0, 33.35, 34.1, 0.56, "vidro", grelha=(0, 0), prof=0.16, moldura=(0.1, 0.025, "cantaria_clara")),
-              janela(0, 31.55, 32.2, 0.16, "fresta", prof=0.4), janela(0, 28.7, 29.25, 0.15, "fresta", prof=0.4)]
+        vs = [janela(0, 33.8, 34.55, 0.56, "vidro", grelha=(0, 0), prof=0.16, moldura=(0.1, 0.025, "cantaria_clara")),
+              janela(0, 31.85, 32.45, 0.16, "fresta", prof=0.4), janela(0, 28.6, 29.15, 0.15, "fresta", prof=0.4)]
         fachada(m, md, Q, zb, zt, vs, "cal_torre", d=meia, borda=lambda z: (-meia(z), meia(z)))
     # beirado de telha, em pirâmide baixa, e o assento do pináculo
     def quad(r, z):
@@ -157,7 +157,7 @@ def torre():
     norte = u if u[1] > 0 else -u
     w = np.array([-u[1], u[0]])
     w = w if w[1] > 0 else -w                            # transversal, para norte
-    perfil = [(33.2, 0.0), (32.4, 0.04), (31.6, 0.11), (31.0, 0.21), (30.5, 0.35), (30.1, 0.55), (29.75, 0.83), (29.48, 1.12)]
+    perfil = [(33.6, 0.0), (32.6, 0.04), (31.6, 0.11), (31.0, 0.21), (30.5, 0.35), (30.1, 0.55), (29.75, 0.83), (29.48, 1.12)]
     for sg in (1, -1):
         eixo = u * sg
         Q = Face(md, c, c + eixo)                         # s para fora do fuste, d transversal
@@ -168,7 +168,7 @@ def torre():
         fora = [(meia(z_) + o, z_) for z_, o in perfil]
         ab = [math.radians(g) for g in range(58, -91, -18)]
         roda = [(meia(28.9) + cs + r * math.cos(a), cz + r * math.sin(a)) for a in ab]
-        pol = fora + roda + [(meia(28.4) + 0.15, 28.56), (meia(28.4) - 0.3, 28.56), (meia(33.2) - 0.3, 33.2)]
+        pol = fora + roda + [(meia(28.4) + 0.15, 28.56), (meia(28.4) - 0.3, 28.56), (meia(33.6) - 0.3, 33.6)]
         Q.placa(pol, d0, d1, "cal_torre")
         # risca preta que desce pela aresta e enrola em espiral, nas duas faces
         def traco(pts, e, da, db):
@@ -187,13 +187,13 @@ def torre():
         for da, db in ((d1, d1 + 0.02), (d0 - 0.02, d0)):
             traco(desce + esp, 0.075, da, db)
         # pedestal da voluta, assente na cobertura
-        Q.bloco(meia(28.2) - 0.2, meia(28.2) + 1.36, 27.7, 28.42, d0 - 0.05, d1 + 0.05, "cal_torre")
-        Q.bloco(meia(28.2) - 0.2, meia(28.2) + 1.46, 28.42, 28.56, d0 - 0.1, d1 + 0.1, "cal_torre")
+        Q.bloco(meia(28.2) - 0.2, meia(28.2) + 1.36, 27.7, 28.5, d0 - 0.05, d1 + 0.05, "cal_torre")
+        Q.bloco(meia(28.2) - 0.2, meia(28.2) + 1.46, 28.5, 28.56, d0 - 0.1, d1 + 0.1, "cal_torre")
     # volume branco dos respiros, na face noroeste do bloco alto, entre a torre e o prisma
     A, B = np.array(T.ALTO[6]), np.array(T.ALTO[0])       # aresta noroeste: da esquerda (norte) para a direita (sul)
     N = Face(md, A, B)
-    N.bloco(4.15, N.comp - 0.02, 14.0, 28.4, -3.2, 0.06, "cal")
-    N.bloco(4.1, N.comp + 0.03, 28.4, 28.5, -3.25, 0.12, "beiral")
+    N.bloco(4.15, N.comp - 0.02, 14.0, 28.12, -3.2, 0.06, "cal")
+    N.bloco(4.1, N.comp + 0.03, 28.12, 28.22, -3.25, 0.12, "beiral")
     N.bloco(-0.3, 0.75, 27.74, 27.9, -0.6, 0.3, "beiral")
     for s in (5.35, 6.2):
         N.arco_sz(s, 0.0001, 0.33, 27.62, 0.06, 0.09, "caixilho", a0=0, a1=2 * math.pi, k=20)

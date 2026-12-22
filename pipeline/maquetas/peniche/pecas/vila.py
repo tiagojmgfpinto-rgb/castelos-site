@@ -54,7 +54,7 @@ def _em_volta(x, y, r, f):
 
 
 def glacis(m):
-    """Muro baixo de pedra que fecha o fosso seco: 0,9 m acima do lado de fora, topo de lajes (c13, c17)."""
+    """Muro baixo de pedra que fecha o fosso seco: 1,2 m acima do lado de fora (MDS), topo de lajes (c13, c17)."""
     for linha in T.GLACIS:
         P = np.array(linha, float)
         ac = comprimentos(P)
@@ -62,7 +62,7 @@ def glacis(m):
         zs = np.array([_em_volta(*ponto_em(P, min(s, ac[-1])), 1.6, np.max) for s in ss])
         zs = np.array([np.median(zs[max(0, i - 4):i + 5]) for i in range(len(zs))])
         zs = np.convolve(np.pad(zs, 3, mode="edge"), np.ones(7) / 7, "valid")
-        muro_corrido(m, linha, 0.75, lambda x, y, s: float(np.interp(s, ss, zs)) + 0.72, lambda x, y, s: _em_volta(x, y, 1.2, np.min) - 0.6,
+        muro_corrido(m, linha, 0.75, lambda x, y, s: float(np.interp(s, ss, zs)) + 1.06, lambda x, y, s: _em_volta(x, y, 1.2, np.min) - 0.6,
                      "glacis", "capa_ponte", h_capa=0.14)
 
 
@@ -381,7 +381,7 @@ class Copas:
 
 
 PALMEIRA_PRACA = (36.0, 8.7)
-FIGUEIRA = (-35.6, 50.2)
+FIGUEIRA = (-35.2, 50.4)
 
 
 def vegetacao():
@@ -392,11 +392,13 @@ def vegetacao():
     n = {"arvores": 0, "palmeiras": 0}
     A.palmeira(*PALMEIRA_PRACA, float(cota_t(*PALMEIRA_PRACA)), 6.75, folha=4.9)
     n["palmeiras"] = 1
-    saltar = [PALMEIRA_PRACA, (36.5, 8.0), (35.5, 13.5), (-33.5, 51.5), (-25.0, 104.0)]
+    saltar = [PALMEIRA_PRACA, (36.5, 8.0), (35.5, 13.5), (-25.0, 104.0)]
     for x, y, topo, _, r in LID["arvores"]:
         x, y = float(x), float(y)
         ponto = shapely.Point(x, y)
         if not CONTORNO.contains(ponto.buffer(float(r) + 1.0)) or casas.contains(ponto) or any(math.hypot(x - a, y - b) < 1.5 for a, b in saltar):
+            continue
+        if -37.5 < x < -24 and 46 < y < 57.5:         # a figueira faz-se à parte
             continue
         z = float(cota_t(x, y))
         h = float(amostra(MDS, x, y))
@@ -423,14 +425,47 @@ def _topo(x, y, r):
     return float(np.percentile(MDS[r0:r1 + 1, c0:c1 + 1], 90))
 
 
-def figueira(A):
-    """Figueira grande no ângulo da muralha, à direita da guarita da torre: nasce no terrapleno e cai para o fosso (c17, c20)."""
+# massas da copa da figueira (centro e raios), pelas cotas do MDS (copa de −35 a −25 e de 47 a 56, topo 25,4) e pela
+# silhueta de c17: uma só mancha compacta sobre o ângulo dos panos, que cai para o fosso encostada à muralha
+FIGUEIRA_MASSAS = [
+    ((-30.6, 51.7, 23.2), (4.7, 4.5, 2.45)), ((-32.4, 54.2, 22.9), (2.7, 2.6, 1.9)), ((-32.4, 49.7, 23.1), (2.9, 2.3, 2.1)),
+    ((-28.0, 52.6, 23.2), (3.0, 3.0, 1.9)), ((-34.2, 51.0, 20.9), (2.0, 2.4, 2.3)), ((-34.7, 48.6, 20.0), (1.6, 1.9, 2.2)),
+    ((-34.9, 49.9, 17.6), (1.7, 2.2, 2.6)), ((-35.1, 50.3, 14.6), (1.5, 1.8, 2.6))]
+
+
+def figueira(A, molhos=4200):
+    """Figueira grande no ângulo da muralha, à direita da guarita da torre (c17, c20): um miolo escuro e irregular e, por
+    fora, molhos de folhas largas e pontiagudas, sem lobos lisos à vista."""
     x, y = FIGUEIRA
     z = float(cota_t(x, y))
-    A.tronco([(x, y, z - 0.4), (x, y, 23.4)], [0.45, 0.35], (0.36, 0.30, 0.24), 8)
+    A.tronco([(x, y, z - 0.4), (x + 0.6, y + 0.3, 21.5)], [0.45, 0.35], (0.36, 0.30, 0.24), 8)
     g = np.random.default_rng(17)
-    verde = np.array((0.24, 0.33, 0.14))
-    copa = [(0, 0, 24.5, 3.3, 2.0), (2.6, 1.4, 24.6, 2.4, 1.5), (-1.8, 2.2, 23.8, 2.4, 1.6), (1.2, -2.2, 24.6, 2.3, 1.4), (-2.6, -0.6, 21.6, 2.4, 2.0), (3.4, 3.0, 24.4, 1.7, 1.0),
-            (-3.6, -2.0, 19.2, 2.2, 2.2), (-4.3, -3.6, 16.4, 2.0, 2.4), (-5.2, -2.0, 14.4, 1.6, 2.2), (-5.2, -4.4, 13.2, 1.7, 2.0), (-2.9, 3.4, 20.8, 1.6, 1.5)]
-    for dx, dy, zc, rx, rz in copa:
-        A.lobo((x + dx, y + dy, zc), rx, rz, verde * g.uniform(0.9, 1.1), zc - rz, zc + rz, 2, 0.08)
+    escuro, verde = np.array((0.12, 0.17, 0.07)), np.array((0.23, 0.33, 0.12))
+    C, R = np.array([c for c, _ in FIGUEIRA_MASSAS]), np.array([r for _, r in FIGUEIRA_MASSAS])
+    v0, f0 = ICO[2]
+    for c, r in zip(C, R):
+        b = len(A.v)
+        A.v.extend(map(tuple, v0 * (0.86 + g.normal(0, 0.05, (len(v0), 1))) * r + c))
+        A.f.extend([[b + i for i in f] for f in f0])
+        A.c.extend([tuple(escuro)] * len(v0))
+    area = np.prod(R, axis=1) ** (2 / 3)
+    for _ in range(molhos):
+        i = g.choice(len(C), p=area / area.sum())
+        n = unit(g.normal(0, 1, 3))
+        p = C[i] + n * R[i] * g.uniform(0.94, 1.04)
+        if (np.sum(((p - C) / R) ** 2, axis=1) < 0.86).any():      # dentro de outra massa: não se vê
+            continue
+        n = unit(n / R[i] + np.array([0, 0, 0.12]))
+        t = unit(np.cross(n, (0.3, 0.2, 1.0)))
+        w, luz = np.cross(n, t), g.uniform(0.78, 1.2) * (0.86 + 0.16 * n[2])
+        a0 = g.uniform(0, 2 * math.pi)
+        for k in range(6):
+            a = a0 + k * math.pi / 3 + g.normal(0, 0.15)
+            d = unit((t * math.cos(a) + w * math.sin(a)) * 0.85 + n * g.uniform(0.15, 0.6))
+            l, lado = g.uniform(0.34, 0.52), np.cross(n, d) * 0.13
+            b = len(A.v)
+            A.v += [tuple(p - n * 0.06), tuple(p + d * l * 0.5 + lado), tuple(p + d * l), tuple(p + d * l * 0.5 - lado)]
+            A.f += [[b, b + 1, b + 2], [b, b + 2, b + 3]]
+            cor = verde * luz
+            A.c += [tuple(cor * 0.7), tuple(cor), tuple(cor * 1.15), tuple(cor)]
+
