@@ -2,9 +2,13 @@
   "monumento": "peniche",
   "titulo": "Fortaleza de Peniche",
   "variante": "estado-atual",
-  "versao": "0.8 provisória",
-  "data": "2026-11-25",
-  "sol": [-190, 220, 90],
+  "versao": "1.0",
+  "data": "2026-12-22",
+  "sol": [
+    -190,
+    220,
+    90
+  ],
   "detalheChao": true,
   "origem": {
     "lat": 39.353123,
@@ -17,7 +21,7 @@
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "orto": {
-      "titulo": "Ortoimagem de 50 cm feita com a cor dos pontos do LiDAR 2024 da DGT (CC BY 4.0). Fronteiras das classes do chão (lajeado, calçada, saibro, erva, relva, rocha) no terreno e no topo dos terraplenos.",
+      "titulo": "DGT, Ortofotomapa 2025, 25 cm (CC BY 4.0). Classes do chão, laje calcária, baixios do mar e desenho largo do solo natural (limpo de sombras, muros, copas e carros e passado a uma paleta de erva seca e terra; nunca drapeado).",
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "osm": {
@@ -44,21 +48,29 @@
       "url": "https://commons.wikimedia.org/wiki/File:Entrada_no_Forte_de_Peniche_02.jpg"
     },
     "polyhaven": {
-      "titulo": "Poly Haven, «Cliff Side» (CC0): fotografia de calcário de arriba usada como textura das arribas",
-      "url": "https://polyhaven.com/a/cliff_side"
+      "titulo": "Poly Haven (CC0), fotografias de alvenaria, reboco, cal, rocha, calçada, saibro, madeira, ferro e telha usadas nas texturas, com a cor medida nas fotografias da fortaleza",
+      "url": "https://polyhaven.com/textures"
+    },
+    "commons_2026": {
+      "titulo": "Wikimedia Commons, fotografias de Alexkom000 (CC BY 4.0, julho de 2025, 21 de junho e 31 de julho de 2026): frentes de mar, Fortim, ponte, porta, torre, pátio da capela e arriba. Câmaras de verificação da maqueta.",
+      "url": "https://commons.wikimedia.org/wiki/Category:Fortaleza_de_Peniche"
+    },
+    "commons_aereas": {
+      "titulo": "Wikimedia Commons, fotografias aéreas e das rochas de Vitor Oliveira (CC BY-SA 2.0 e 4.0) e dos baluartes do porto de Chester (CC BY 2.0, 2016)",
+      "url": "https://commons.wikimedia.org/wiki/Category:Fortaleza_de_Peniche"
     }
   },
   "limitacoes": [
-    "Não foi usada planta cotada. Os terraplenos e os edifícios são a classe 6 da nuvem de pontos, partidos pelos degraus do MDS e com o topo triangulado sobre o MDS de 50 cm (erro esperado de 0,5 a 1 m em planta e de 0,3 m na vertical). Por baixo deles o MDT é interpolado, por isso os panos que descem para o mar são tirados do relevo e não de uma medição da face.",
-    "Por baixo dos parapeitos da costa há uma escarpa de alvenaria em talude, do chão de dentro até ao pé medido 2 a 4,5 m para fora (no máximo 12 m); o terreno à frente desce ao pé do pano e, por baixo, fica a rocha. Junto às escarpas tiram-se do MDT os picos e as covas estreitas (abertura e fecho morfológicos), e quando o relevo dá dois traços para o mesmo parapeito fica só o mais comprido. Os panos das plataformas foram endireitados (contorno simplificado a 0,75 m, coroamento filtrado ao longo do pano) e levam cordão de pedra quando passam de 3,5 m. Os parapeitos da costa vêm classificados como solo; foram traçados pelo relevo local do MDS (mais de 0,45 m acima da envolvente), e as pontas em que o traço desce pela arriba (mais de 0,6 m por metro) foram tiradas. A altura segue o LiDAR; os merlões ficam onde o LiDAR mostra dentes, espaçados a 3,2 m, e são amarelos junto ao mar e de pedra para o lado da vila, como nas fotografias. As canhoneiras e as banquetas não se modelam um a um.",
-    "As guaritas ficam nos ângulos salientes com mais de 45° e desnível de mais de 5 m: saem 10, mais a da porta. A forma segue a fotografia de uma guarita; não se mediu cada uma.",
-    "O Fortim Redondo tem o raio, o terrapleno, o pátio da frente e o parapeito medidos no LiDAR: o círculo do lado do mar, dois panos retos para a praça e a frente reta com o portal; o terrapleno só ocupa a parte sul e entre ele e a frente há um pátio à cota da praça. A altura da sineira passa um pouco a do MDS (o pináculo, fino, não aparece); o portal (frontão triangular, cartela e armas), a sineira com varanda e o sino seguem as fotografias e a descrição do MNRL, com medidas aproximadas.",
-    "A ponte de quatro arcos, a porta com guarita e o túnel seguem a fotografia, com o tabuleiro e o vão medidos no LiDAR. Os vãos dos arcos são aproximados. Debaixo da ponte o MDT é interpolado (o tabuleiro é classe 6): o chão foi rebaixado para os arcos ficarem abertos, e o fundo do fosso é rocha.",
-    "Os pavilhões da prisão (o atual museu) e a torre branca têm a pegada e a altura medidas no MDS. As janelas (vãos abertos na parede, com grades), a platibanda e o topo amarelo são tipos lidos nas fotografias, não um levantamento de cada fachada. A fachada amarela da capela de Santa Bárbara tem a janela em arco, o nicho sineiro, a porta de madeira e a janela gradeada da fotografia, em posições aproximadas; as casamatas e os quartéis do lado da vila não são peças próprias.",
-    "O mar é um plano a 0,4 m de altitude (nível médio), com o fundo rebaixado para dar a cor da água mais funda; a espuma marca a linha da costa. As marés, as ondas e os rochedos submersos não estão medidos; os rochedos à tona vêm da nuvem de pontos e têm forma esquemática.",
-    "Os relvados com lancil branco em frente do Fortim e ao longo da muralha da costa seguem as fotografias (na ortoimagem de junho de 2024 a relva está seca); a forma é aproximada.",
-    "O casario da vila é feito de volumes simples a partir do OpenStreetMap, com a altura medida no MDS. O terreno é o MDT numa malha adaptativa (mais densa onde o relevo muda), com as arribas a pique na textura fotográfica de calcário. O chão, no terreno e no topo dos terraplenos e dos pátios, já não é a ortoimagem drapeada: é desenhado por classes nítidas, cada uma com a sua cor (lajeado de calcário nos pátios, ruas e adarves da fortaleza, que são as áreas pedonais do OSM; erva seca e rapada nos baluartes; rocha calcária na faixa da costa; saibro no terreiro do Campo da República; calçada e asfalto na vila; o fundo do mar debaixo da água), metro a metro a 50 cm pela cor e pela textura da nuvem de pontos. As árvores e as palmeiras estão nas posições medidas, com forma esquemática.",
-    "O túnel da água do mar tem as duas bocas nos entalhes que o MDT mostra na baía e no fosso, e o arco da boca do fosso segue as fotografias. O traçado por dentro (uma reta entre as bocas), a largura (3,8 m) e a altura da abóbada são estimativas: a nuvem de pontos não vê por baixo da muralha."
+    "Não foi usada planta cotada. O traçado dos panos, dos pavilhões e do Fortim foi marcado à mão sobre o LiDAR de 2024 e a ortofoto de 2025 e conferido em doze fotografias com a câmara reconstituída (erro esperado de 0,5 a 1 m em planta e de 0,3 m na vertical). Nas faces a pique o LiDAR quase não tem pontos: o talude e a espessura dos panos são estimados.",
+    "Merlões, canhoneiras, janelas e portas foram contados nas fotografias. As fachadas norte e nascente dos pavilhões só se veem em fotografias aéreas e têm menos pormenor; os parapeitos sem fotografia de perto seguem os dentes que o LiDAR mostra.",
+    "A ponte e o corpo baixo da capela estão em amarelo, como nas fotografias do autor do projeto; nas fotografias de julho de 2026 aparecem caiados de branco-creme. As manchas, os escorridos e as falhas do reboco são desenhados e não reproduzem as reais uma a uma.",
+    "O Fortim Redondo tem o raio, o terrapleno e o pátio medidos no LiDAR; o portal, a sineira e os nove blocos irregulares do parapeito seguem as fotografias e o MDS, com medidas aproximadas. As dependências por baixo do terrapleno não foram modeladas.",
+    "Os vãos dos arcos da ponte e o frontispício da porta foram medidos em fotografia, com a porta como escala. As armas e a cartela estão simplificadas. O fosso está representado com a maré cheia, como nas fotografias.",
+    "O túnel da água tem as duas bocas onde o LiDAR e as fotografias as mostram; o traçado por dentro (uma reta entre as bocas) e a altura da abóbada são estimativas.",
+    "A arriba parte do relevo do LiDAR, que tem 50 cm por célula e não vê saliências nem grutas: os blocos, as fendas e as lapas são gerados sobre esse relevo ao jeito das fotografias, e não são os reais um a um. O mesmo vale para a maior parte dos rochedos, dos tufos de erva, dos arbustos e das pedras soltas.",
+    "O mar é um plano a 0,4 m de altitude, sem marés nem ondas; os baixios claros estão onde a ortofoto de 2025 os mostra. A espuma junto à costa é indicativa.",
+    "O solo natural é erva seca de verão. Na ortofoto de 2025 há tendas e carrosséis de uma feira no Campo da República, que não foram representados. Os canteiros com lancil junto ao Fortim estão em verde discreto, mas no verão a erva seca.",
+    "O casario da vila e a envolvente são volumes simples em cinzento, com a altura do MDS. As árvores estão nas posições medidas, com forma esquemática; o fosso não tem os arbustos que hoje crescem junto à ponte."
   ],
   "distancia": 700,
   "placas": [
@@ -78,12 +90,12 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Baluarte circular de muralha em talude caiada de amarelo-ocre, com cordão de pedra, parapeito com merlões e canhoneiras virado ao mar. Do lado de dentro, o portal setecentista de cantaria com frontão triangular, cartela com inscrição e armas, e por cima a sineira com varanda (2.ª metade do séc. XVIII).",
-      "medidas": "Raio 11.8 m; terrapleno à cota 17.1 m, parapeito a 18.5 m, sineira a 24.9 m.",
+      "descricao": "Baluarte circular em talude, caiado de amarelo-ocre muito falhado, com cordão de pedra e um parapeito de blocos irregulares virado ao mar. Do lado da praça, o portal de cantaria com frontão triangular e cartela, a lápide à esquerda e, por cima, a sineira de um vão com ombros em voluta e remate com bola.",
+      "medidas": "Raio 12,0 m; terrapleno à cota 17,1 m, blocos do parapeito até 18,6 m, sineira a 24,6 m; portal de 1,9 × 2,5 m.",
       "fontes": [
         "lidar",
         "mnrl",
-        "fotos"
+        "commons_2026"
       ],
       "resumo": "O baluarte redondo, o núcleo de 1557–1558",
       "ancora": [
@@ -100,10 +112,12 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Ponte de quatro arcos de volta perfeita, caiada de amarelo, sobre o fosso de água do mar, que leva à porta da fortaleza do lado da vila.",
-      "medidas": "Comprimento 30.1 m; tabuleiro a 10.8 m; 4 arcos.",
+      "descricao": "Ponte de quatro arcos de volta perfeita, rebocada de amarelo, com nichos sobrepostos nos pegões, guardas cheias com capa de pedra e tabuleiro de calçada com faixa clara ao eixo. Atravessa o fosso, onde a água do mar entra pelo túnel.",
+      "medidas": "Comprimento 30,1 m; tabuleiro a 10,75 m; vãos de 4,95, 4,55, 4,55 e 3,4 m.",
       "fontes": [
         "lidar",
+        "orto",
+        "commons_2026",
         "fotos"
       ],
       "resumo": "Ponte amarela sobre o fosso de água do mar",
@@ -119,10 +133,10 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Frontispício de cantaria clara no topo da ponte, contínuo do chão até à guarita: pilastras com meios frontões virados para fora, entablamento, painel com as armas reais coroadas sob um frontão curvo e, assente nele, a guarita quadrada de cantos chanfrados, com janela envidraçada, cúpula e pináculo, e uma bola de pedra de cada lado. A porta, de madeira escura ferrada, abre num arco de volta perfeita. À frente, um patamar de pedra com guardas de ferro pretas liga a porta à ponte.",
-      "medidas": "Vão de c. 2,3 × 3,5 m; frontispício com c. 5,1 m de largura; topo da muralha a c. 7,6 m acima da soleira (fotografia, com a porta como escala, e LiDAR).",
+      "descricao": "Frontispício de cantaria clara no topo da ponte: pilastras com meios frontões, painel com as armas coroadas, as duas fendas verticais da antiga levadiça e, por cima, a guarita oitavada com janela de caixilho vermelho-escuro, cúpula e pináculo. A porta está aberta e a passagem abobadada leva ao pátio. À frente, um patamar com guardas de ferro.",
+      "medidas": "Vão de 2,2 × 3,3 m com a soleira a 10,75 m; passagem de 14,1 m; topo do pináculo a 23,2 m.",
       "fontes": [
-        "fotos",
+        "commons_2026",
         "lidar",
         "commons_porta"
       ],
@@ -140,10 +154,11 @@
       "estado": "estado-atual",
       "confianca": "baixa",
       "descricao": "Túnel de abóbada por baixo da muralha que leva a água do mar da baía para o fosso da ponte, o charco junto à entrada. As duas bocas em arco ficam ao nível da água; a do fosso vê-se nas fotografias, a da baía ao pé da muralha da costa.",
-      "medidas": "c. 25 m de comprimento; vão de 3,8 m com o fecho a c. 3,2 m de altitude (estimativas).",
+      "medidas": "c. 27 m de comprimento; vão de 7,6 m com o fecho a c. 5,2 m de altitude (fotografias; o interior é estimado).",
       "fontes": [
         "fotos",
         "commons",
+        "commons_2026",
         "lidar"
       ],
       "resumo": "Leva o mar até ao fosso da entrada",
@@ -159,11 +174,13 @@
       "grupo": "Edifícios",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Os pavilhões brancos da antiga prisão política do Estado Novo (1934–1974), onde hoje funciona o Museu Nacional Resistência e Liberdade, inaugurado em 2024. O topo sudeste está pintado de amarelo e a torre branca fica a norte.",
-      "medidas": "Pegadas e alturas medidas no MDS de 50 cm; torre com c. 36 m de altitude no topo.",
+      "descricao": "Os pavilhões brancos da antiga prisão política do Estado Novo (1934–1974), em degraus, com faixas de janelas e coberturas planas à volta de um pátio, e a ala baixa em curva a poente. A nascente, o bloco da capela de Santa Bárbara, com o corpo baixo amarelo, o portal em arco e a escadaria, e o parlatório. No pátio, o memorial de ferro com gaivotas. O Museu Nacional Resistência e Liberdade abriu em 2024. A norte, a torre de vigia com volutas.",
+      "medidas": "Coberturas a 21,4, 23,8 e 27,9 m; duas filas de 23 janelas na face sul; torre com o beirado a 35,1 m e o pináculo a 36,5 m.",
       "fontes": [
         "lidar",
-        "fotos",
+        "orto",
+        "commons_2026",
+        "commons_aereas",
         "wikipedia"
       ],
       "resumo": "A antiga prisão política (1934–1974)",
@@ -181,11 +198,14 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Terraplenos e panos em talude da fortaleza abaluartada de 1642–1645, com parapeitos de merlões amarelos sobre a arriba do lado do mar e de alvenaria de pedra do lado da vila.",
-      "medidas": "52 troços de parapeito (1596 m) e 99 merlões.",
+      "descricao": "Terraplenos e panos em talude da fortaleza abaluartada de 1642–1645, de alvenaria de calcário com cordão e cunhais de cantaria. Parapeitos de merlões contados por pano: em caixa, com erva em cima, na frente sudoeste; compridos, com as faces das canhoneiras amarelas, na frente sudeste. Na frente sudoeste, um arco com mata-cães passa sobre a fenda da arriba. Do lado da vila, fosso seco, glacis e muro baixo.",
+      "medidas": "104 merlões; arco com mata-cães de 2,6 m de vão e 9 cachorros.",
       "fontes": [
         "lidar",
-        "fotos"
+        "orto",
+        "commons_2026",
+        "fotos",
+        "commons_aereas"
       ],
       "resumo": "Os panos e parapeitos sobre a arriba",
       "ancora": [
@@ -202,10 +222,11 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Guaritas de pedra nos ângulos salientes, com mísula, corpo com seteiras e cúpula.",
-      "medidas": "10 nos salientes, mais a da porta.",
+      "descricao": "Guaritas sextavadas de cantaria nos ângulos salientes, sobre mísula em degraus, com frestas, cúpula de seis gomos, pináculo e bola.",
+      "medidas": "8 nos salientes, mais a guarita oitavada da porta.",
       "fontes": [
-        "fotos",
+        "commons_2026",
+        "commons_aereas",
         "lidar"
       ],
       "resumo": "Guaritas de pedra nos salientes",
@@ -221,12 +242,12 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "O Atlântico à volta da ponta de Peniche, com a água turquesa nos baixios e mais escura no fundo, espuma junto à costa e os rochedos de calcário.",
-      "medidas": "Nível a 0.4 m; 318 rochedos.",
+      "descricao": "O Atlântico à volta da ponta de Peniche, azul-petróleo, com os baixios mais claros onde a ortofoto os mostra, e o fosso da ponte em verde-claro. Ao pé da arriba, os rochedos de calcário.",
+      "medidas": "Nível a 0,4 m; 164 rochedos soltos, além dos penedos da arriba.",
       "fontes": [
         "lidar",
         "orto",
-        "fotos"
+        "commons_2026"
       ],
       "resumo": "O mar que cerca a fortaleza",
       "ancora": [
@@ -242,7 +263,7 @@
       "estado": "estado-atual",
       "confianca": "baixa",
       "descricao": "Casario da vila junto à fortaleza, em volumes simples.",
-      "medidas": "36 edifícios, alturas do MDS.",
+      "medidas": "10 edifícios dentro da base, alturas do MDS.",
       "fontes": [
         "osm",
         "lidar"
@@ -259,12 +280,13 @@
       "nome": "Terreno e arribas",
       "grupo": "Envolvente",
       "estado": "estado-atual",
-      "confianca": "alta",
-      "descricao": "Terreno do LiDAR com o chão por classes nítidas (lajeado, calçada, saibro, erva seca, relva, rocha, fundo do mar); as arribas a pique com textura fotográfica de calcário em camadas partidas, no cinzento das fotografias.",
-      "medidas": "11.6 ha; 319 mil triângulos.",
+      "confianca": "média",
+      "descricao": "Terreno do LiDAR com o chão por classes nítidas (calçada irregular, saibro, erva seca, laje calcária, asfalto). As arribas de calcário têm blocos, fendas e grutas, claras em cima e escuras junto à água, com erva seca na crista.",
+      "medidas": "11,3 ha numa base redonda de 190 m de raio.",
       "fontes": [
         "lidar",
         "orto",
+        "commons_2026",
         "polyhaven"
       ],
       "resumo": "O chão e as arribas medidos no LiDAR"
@@ -275,10 +297,11 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Árvores e palmeiras nas posições medidas na nuvem de pontos.",
-      "medidas": "23 árvores e 4 palmeiras.",
+      "descricao": "Árvores e palmeiras nas posições medidas, a figueira encostada à muralha poente e a palmeira alta do pátio.",
+      "medidas": "22 árvores e 2 palmeiras.",
       "fontes": [
-        "lidar"
+        "lidar",
+        "commons_2026"
       ],
       "resumo": "Árvores e palmeiras"
     }

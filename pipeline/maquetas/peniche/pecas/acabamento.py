@@ -91,7 +91,7 @@ def img_alvenaria():
 
 def img_pedra():
     n, m = 1024, 4.0
-    t, r = fotos.textura_foto("plastered_stone_wall", n=n, metros=m, metros_foto=2.0, cor=(0.80, 0.77, 0.71), contraste=0.55, saturacao=0.4, variacao=0.16,
+    t, r = fotos.textura_foto("plastered_stone_wall", n=n, metros=m, metros_foto=2.0, cor=(0.93, 0.885, 0.79), contraste=0.55, saturacao=0.4, variacao=0.16,
                               mosaico=1.33, semente=15)
     L = _lin(t)
     cz, oc = _ruido(n, 9, 31, 5), _ruido(n, 13, 47, 5)
@@ -279,8 +279,8 @@ ACABADOS = {
     "muralha": ("alvenaria", "#a08a68", 0.95, "pano"), "merlao": ("alvenaria", "#a7926f", 0.95, "pano"), "glacis": ("alvenaria", "#b0a48c", 0.95, "manchas"),
     "muro_pedra": ("alvenaria", "#b3a184", 0.95, "manchas"),
     # cantaria e pedra lisa (M04)
-    "cordao": ("pedra", "#b3a387", 0.9, "manchas"), "cunhal": ("pedra", "#c9bca0", 0.9, "manchas"), "cantaria_clara": ("pedra", "#d8ccb0", 0.88, "manchas"),
-    "guarita_pedra": ("pedra", "#cfc3a8", 0.9, "manchas"), "guarita": ("pedra", "#bdb096", 0.9, "manchas"), "guarita_cupula": ("pedra", "#aa9e86", 0.92, "liquen"),
+    "cordao": ("pedra", "#c3b291", 0.9, "manchas"), "cunhal": ("pedra", "#e6d6b2", 0.9, "manchas"), "cantaria_clara": ("pedra", "#e6d8b6", 0.88, "manchas"),
+    "guarita_pedra": ("pedra", "#e3d4b2", 0.9, "manchas"), "guarita": ("pedra", "#d6c7a4", 0.9, "manchas"), "guarita_cupula": ("pedra", "#aa9e86", 0.92, "liquen"),
     "capa_ponte": ("pedra", "#b9ad95", 0.9, "manchas"), "ocre_pedra": ("pedra", "#a89a7c", 0.95, "manchas"), "degraus": ("pedra", "#cfc8ba", 0.9, "manchas"),
     "lancil": ("pedra", "#e6e2d8", 0.9, "leve"), "passagem": ("pedra", "#c4bcab", 0.95, "manchas"),
     # topos com erva seca
