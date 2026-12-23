@@ -102,7 +102,6 @@ def tampo(m, g, z, mat):
     for t in triangulos(g):
         if (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) < 0:
             t = t[::-1]
-        m.fixas[len(m.f)] = (0, 0, 1)
         m.face([(x, y, zf(x, y)) for x, y in t], mat)
 
 

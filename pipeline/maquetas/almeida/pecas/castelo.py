@@ -72,8 +72,8 @@ def preparar():
     b.DENSOS.append(shapely.union_all([Pg(g["anel"]) for g in D["muros"]]).buffer(0.8))
     b.CHAO.append(("relva", D["fosso"].buffer(1.5)))
     # interior de saibro com erva rala, sem manchas recortadas (G-159, G-171)
-    natural.TINTAS.append((D["nuc"].buffer(1.0), "#857d66", 0.65))
-    natural.TINTAS.append((Pg(D["ce"]).buffer(14).difference(D["nuc"]), "#7f7862", 0.45))
+    natural.TINTAS.append((D["nuc"].buffer(1.0), "#716e5a", 0.70))
+    natural.TINTAS.append((Pg(D["ce"]).buffer(14).difference(D["nuc"]), "#76725c", 0.45))
 
 
 def _acaso(x, y):

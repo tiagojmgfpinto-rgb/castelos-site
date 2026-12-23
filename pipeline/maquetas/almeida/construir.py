@@ -835,7 +835,7 @@ def escarpa(e, m, mq):
         mats = m_ + [4, 4, 4]
     # nos muros estreitos o maciço fica abaixo do chão da calçada, que é o terreno medido (lajeado contínuo)
     baixa = np.where(T < 2.9, 0.5, 0.15 + 0.8 * np.clip((23.0 - np.hypot(*(lin - np.array(g_["ponto"])).T)) / 2.0, 0, 1))
-    perfil += [(a - 0.9, topo - baixa), (a - T, topo - baixa - np.where(T < 2.9, 0.0, 0.35)), (a - T, zf)]
+    perfil += [(a - 0.9, topo - baixa), (a - T, topo - baixa - np.where(T < 2.9, 0.0, 0.14)), (a - T, zf)]
     # nos muros estreitos (calçadas sobre o fosso) o alto é lajeado, não terrapleno com erva
     mats += [4, 4, 0] if float(np.median(T)) < 2.5 else [2, 2, 0]
     varrer(m, lin, perfil, mats)
@@ -848,6 +848,7 @@ def escarpa(e, m, mq):
         p0_, p1_ = lin[k0_] + n0_ * (a[k0_] - 0.66), lin[k1_] + n1_ * (a[k1_] - 0.66)
         q_ = [(*c_, topo[i_] - 0.1), (*p0_, topo[k0_] - 0.1), (*((p0_ + p1_) / 2), (topo[k0_] + topo[k1_]) / 2 - 0.12), (*p1_, topo[k1_] - 0.1)]
         ar_ = sum(q_[x_][0] * q_[(x_ + 1) % 4][1] - q_[(x_ + 1) % 4][0] * q_[x_][1] for x_ in range(4))
+        m.fixas[len(m.f)] = (0, 0, 1)
         m.face(q_ if ar_ > 0 else q_[::-1], 2)
     topo = topo_
     # dados densificados para o terreno: afastamento da aresta, talude, topo, pé (por 0,5 m)
@@ -1022,6 +1023,9 @@ def construir_terreno():
         if ilhas:
             ilhas = shapely.union_all(ilhas)
             classes = {n_: (c_.union(ilhas) if n_ == k_ else c_.difference(ilhas)) for n_, c_ in classes.items()}
+    soltos = shapely.union_all([p_ for p_ in shapely.get_parts(classes["asfalto"]) if p_.area < 60.0 and p_.distance(classes["calcada"]) < 0.3])
+    if not soltos.is_empty:
+        classes["asfalto"], classes["calcada"] = classes["asfalto"].difference(soltos), classes["calcada"].union(soltos)
     densos = [np.array(pb.PONTOS, float).reshape(-1, 2)]
     if pb.DENSOS:
         gd = shapely.union_all(pb.DENSOS)
@@ -2229,7 +2233,7 @@ material("telha", (1, 1, 1), 0.8, imagem("telha", np.clip(TEX_TELHA * np.array([
          normal=imagem("telha_normal", normais(ALT_TELHA, 2.0)), forca=0.6)
 material("telha_velha", (1, 1, 1), 0.85, imagem("telha_v", np.clip(TEX_TELHA * np.array([1.04, 0.80, 0.68]), 0, 1)),
          normal=imagem("telha_v_normal", normais(ALT_TELHA, 2.0)), forca=0.6)
-material("telha_quartel", (1, 1, 1), 0.88, imagem("telha_q", np.clip(TEX_TELHA * np.array([0.88, 0.74, 0.66]), 0, 1)),
+material("telha_quartel", (1, 1, 1), 0.88, imagem("telha_q", np.clip(TEX_TELHA * np.array([0.58, 0.525, 0.50]), 0, 1)),
          normal=imagem("telha_q_normal", normais(ALT_TELHA, 2.0)), forca=0.6)
 material("lousa", (0.42, 0.42, 0.43), 0.8)
 material("madeira_verde", (0.16, 0.33, 0.26), 0.7)
