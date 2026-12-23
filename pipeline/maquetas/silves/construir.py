@@ -2318,6 +2318,7 @@ def construir_terreno():
     # as escavações têm muros e desníveis: aí a malha leva todos os nós da grelha; no resto basta a árvore quaternária
     esc = shapely.contains_xy(REC.AREIA, _TX, _TY)
     esc |= shapely.contains_xy(shapely.box(-46, -51, 5, 18).union(REC.ESPLANADA.buffer(1.0)), _TX, _TY) & _DENTRO     # e o jardim, onde os muretes e os degraus assentam no chão
+    esc |= shapely.contains_xy(CERCA.PLANTA.buffer(1.0), _TX, _TY)            # ao pé da cerca nova, para o salto do chão cair todo dentro do muro
     extra = np.stack([_TX[esc], _TY[esc]], 1)
     gx, gy = np.meshgrid(np.arange(-50, 52, 1.5), np.arange(12, 78, 1.5))      # terreiro norte: vértices para as manchas largas de cor
     gx = gx + 0.75 * (np.arange(len(gx)) % 2)[:, None]

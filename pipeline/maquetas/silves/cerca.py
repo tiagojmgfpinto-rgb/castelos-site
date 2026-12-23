@@ -48,11 +48,11 @@ _p2 = lambda u, v: _c2[0] + _u2 * u + _v2 * v  # noqa: E731
 BRACO_2 = [_p2(7.9, 1.5), _p2(11.2, 1.5), _p2(13.8, 1.9), _p2(13.8, 6.1), _p2(11.2, 6.3), _p2(7.9, 6.3)]
 # resto de muralha a NE da oeste_1: a laje alta, presa à torre, e o maciço roto mais baixo, até à rua
 RESTO_ALTO = [(-283.9, -205.0), (-282.9, -206.6), (-278.4, -203.6), (-279.3, -200.8), (-281.0, -200.6), (-284.6, -203.3)]
-RESTO_BAIXO = [(-281.0, -205.2), (-279.0, -205.9), (-276.7, -204.6), (-275.6, -201.8), (-276.0, -199.7), (-280.8, -199.8), (-282.6, -201.6)]
+RESTO_BAIXO = [(-281.0, -205.2), (-279.0, -205.9), (-275.6, -204.5), (-274.3, -202.4), (-274.2, -200.2), (-276.2, -199.4), (-280.8, -199.8), (-282.6, -201.6)]
 PLATAFORMA = [sd(23.0, 1.3), sd(27.9, 1.6), (-250.9, -259.75), (-250.75, -258.3), sd(23.3, 6.0)]
 SAPATA = [sd(5.3, 0.2), sd(12.0, 0.6), sd(11.6, 3.2), sd(9.4, 3.9), sd(6.3, 3.3), sd(5.0, 1.8)]
 PILAR_N = [sd(-18.5, -0.9), sd(-17.0, -1.0), sd(-16.8, 0.2), sd(-18.3, 0.4)]
-MURO_JARDIM = [(-240.35, -257.25), (-237.0, -256.35), (-234.0, -255.35), (-231.0, -254.4), (-228.3, -253.3)]
+MURO_JARDIM = [(-240.35, -257.25), (-237.0, -256.35), (-234.0, -255.35), (-231.0, -254.4), (-228.3, -253.3), (-225.6, -252.2)]
 MURO_RUA = [(-250.7, -260.1), (-252.4, -260.75), (-254.2, -261.3), (-255.9, -261.45)]
 PONTAS_N2 = [([(-155.75, 42.3), (-153.95, 43.0), (-154.7, 45.6), (-156.5, 45.0)], 58.2), ([(-158.75, 42.95), (-157.15, 43.4), (-157.5, 44.6), (-158.9, 44.3)], 57.6)]
 
@@ -67,7 +67,7 @@ def planta():
     g += [shapely.Polygon(q) for q in (OESTE_1, SUL_1, BRACO_2, RESTO_ALTO, RESTO_BAIXO, PLATAFORMA)]
     g += [shapely.Polygon(q) for q, _z in PONTAS_N2]
     g += [shapely.Polygon([sd(18.0, 1.0), sd(23.0, 1.2), sd(23.0, 3.2), sd(18.0, 3.0)])]
-    g += [shapely.LineString(MURO_JARDIM).buffer(0.35), shapely.LineString(MURO_RUA).buffer(0.4)]
+    g += [shapely.LineString(MURO_JARDIM).buffer(0.85, single_sided=True, cap_style="flat"), shapely.LineString(MURO_RUA).buffer(0.4)]
     return shapely.union_all(g)
 
 
@@ -354,7 +354,7 @@ def oeste_1(m, ob):
     parapeito(m, q, 0.55, 43.8, 45.5, aberturas={0: [(0.75, 1.35), (4.05, 4.5)], 1: [(0.75, 1.2), (3.6, 4.05)], 2: [(4.05, 4.5)], 3: [(1.05, 1.65), (3.95, 4.55)]}, z_sol=44.45)
     alto = lambda x, y: 43.5 - 0.22 * float(np.linalg.norm(np.array([x, y]) - np.array([-284.0, -205.0])) > 4.0)   # noqa: E731
     bloco(m, ob, RESTO_ALTO, alto, ([], ["cerca"]), amp=0.10, dentes=0.28, semente=32)
-    baixo = lambda x, y: float(np.interp(x, [-281, -278, -276.6, -275.6], [40.4, 40.2, 39.4, 38.0]))                # noqa: E731
+    baixo = lambda x, y: float(np.interp(x, [-281, -278, -275.6, -274.2], [40.4, 40.2, 39.6, 38.6]))                # noqa: E731
     bloco(m, ob, RESTO_BAIXO, baixo, ([38.4], ["cerca", "taipa"]), amp=0.22, dentes=0.32, semente=33)
 
 
@@ -413,6 +413,11 @@ def construir(Malha, cota, fbm, pai, vcor):
         t = D["trocos"][nome]
         fita(m, ob, t["fora"], t["dentro"], t["topo"], ([], ["cerca"]), ([], ["cerca"]), amp=0.05, dentes=0.07, semente=80 + i, passo_z=2.2)
     _muro(m, ob, MURO_JARDIM, 0.45, 23.85, dentes=0.0, amp=0.0, semente=99)
+    # canteiro atrás do muro de suporte: o salto do chão (malha de 0,5 m) não cabe na espessura do muro
+    L = shapely.LineString(MURO_JARDIM)
+    a, b = np.array(L.offset_curve(0.15).coords), np.array(L.offset_curve(1.15).coords)
+    for i in range(len(a) - 1):
+        caixa(m, [tuple(a[i]), tuple(a[i + 1]), tuple(b[i + 1]), tuple(b[i])], 21.6, 23.70, "cerca", "muro_topo")
     m.objeto("cerca_vila", "cerca", pai, uv=2.0, vcor=vcor, recalc=False)
     for nome, t in D["trocos"].items():
         F = np.array(t["fora"])
