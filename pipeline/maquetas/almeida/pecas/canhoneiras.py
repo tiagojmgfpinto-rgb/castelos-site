@@ -58,6 +58,7 @@ class Peca:
         return shapely.Polygon([self.p(u, -_abre(self.tipo, max(u, 0))) for u in us] + [self.p(u, _abre(self.tipo, max(u, 0))) for u in us[::-1]])
 
 
+MACICO = [(188.6, 151.4), (192.4, 153.0), (195.6, 156.6)]
 PECAS = [Peca(c) for c in DADOS["canhoneiras"]]
 
 
@@ -155,7 +156,11 @@ def construir():
         while s_ < 1.5:
             w_ = rng.uniform(0.45, 0.85)
             e_ = min(s_ + w_, 1.6)
-            f.bloco(s_, e_, p.zp - 0.5, zt - rng.uniform(0.10, 0.38) - 0.10 * abs(s_ + w_ / 2), -0.45, rng.uniform(-0.05, 0.07), TOS)
+            topo_ = zt - rng.uniform(0.10, 0.38) - 0.10 * abs(s_ + w_ / 2)
+            if topo_ < float(K.cota_t(*f.p((s_ + e_) / 2, 0, 0.35)[:2])) + 0.08:
+                s_ = e_
+                continue
+            f.bloco(s_, e_, p.zp - 0.5, topo_, -0.45, rng.uniform(-0.05, 0.07), TOS)
             s_ = e_
         if p.tipo == "terra":
             continue
@@ -171,6 +176,17 @@ def construir():
                 base = [float(p.fundo(u0)) - 0.6] * 4
                 if min(z0, z1) > float(p.fundo(u0)) + 0.15:
                     m.prisma(q, base, zz, ALV, mat_topo=TOS)
+    # maciço de pedra que remata o parapeito no ângulo do flanco noroeste de São João de Deus (G-207)
+    for k, (q0, q1) in enumerate(zip(MACICO, MACICO[1:])):
+        q0, q1 = np.array(q0), np.array(q1)
+        nf = max(2, int(np.hypot(*(q1 - q0)) / 1.1))
+        for i in range(nf):
+            a_, c_ = q0 + (q1 - q0) * i / nf, q0 + (q1 - q0) * (i + 1) / nf
+            tr = b.un(np.array([-(q1 - q0)[1], (q1 - q0)[0]]))
+            alto = float(max(K.cota(*(a_ + tr * d_)) for d_ in (0.8, 1.6, 2.4)))
+            pe_ = float(min(K.cota_t(*(w_ - tr * 0.4)) for w_ in (a_, c_)))
+            if alto - pe_ > 0.5:
+                b.solido(m, shapely.Polygon([a_ - tr * 0.1, c_ - tr * 0.1, c_ + tr * 1.3, a_ + tr * 1.3]), pe_ - 0.6, alto + rng.uniform(-0.1, 0.25), TOS)
     b.objeto(m, "Canhoneiras", "escarpas", "Muralhas", uv=3.0)
     cont = {}
     for p in PECAS:

@@ -279,7 +279,7 @@ def dentro():
     for sa, t0 in ((-12.6, -7.4), (10.6, -7.0)):    # espelho entre a cobertura e o primeiro degrau
         m.face([(*D.p(sa, t0), 745.0), (*D.p(sa, RUA(sa)), 745.0), (*D.p(sa, RUA(sa)), zagua(sa)), (*D.p(sa, t0), zagua(sa))], CAN)
     # chaminé de granito com as aberturas do capelo
-    _chamine(m, (110.39, -168.1), D.u, 1.05, 0.95, 748.6, 751.76)
+    _chamine(m, (110.39, -168.1), D.u, 1.05, 0.95, 749.2, 751.76)
     # talude de pedra miúda entre as duas escarpas baixas
     a, b_, c, d = (D.p(*q) for q in TALUDE)
     n = 8

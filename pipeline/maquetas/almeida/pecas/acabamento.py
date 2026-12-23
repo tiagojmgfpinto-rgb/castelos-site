@@ -213,7 +213,7 @@ def img_muralha():
 
 
 def img_muralha_l():
-    return com_liquen(*_brutas("muralha"), 0.24, 40, cel=52)
+    return com_liquen(*_brutas("muralha"), 0.17, 40, cel=30)
 
 
 def img_cantaria():
@@ -236,7 +236,7 @@ def img_bloco():
 
 
 def img_bloco_l():
-    return com_liquen(*_brutas("bloco"), 0.34, 47, cel=36)
+    return com_liquen(*_brutas("bloco"), 0.20, 47, cel=44, forca=0.75)
 
 
 def img_pedra():
@@ -270,6 +270,13 @@ def img_erva():
     return np.clip(l_ ** 1.05 * 0.35 * (0.6 + 0.4 * T / T.reshape(-1, 3).mean(0) / np.maximum(l_, .2)), 0, 1) ** (1 / 2.2), np.asarray(r, float)
 
 
+def img_encosta():
+    """A mesma erva, clara e neutra: a cor vem toda do vértice (tirada do solo no sítio)."""
+    t, r = img_erva()
+    l_ = lin(t) @ LUM
+    return np.repeat((np.clip(l_ / l_.mean(), 0.45, 1.8) ** 0.8 * 0.5)[..., None], 3, -1) ** (1 / 2.2), r
+
+
 # imagem: (função, metros por repetição, força do relevo)
 IMAGENS = {
     "muralha": (img_muralha, 6.3, 5.0), "muralha_l": (img_muralha_l, 6.3, 5.0), "cantaria": (img_cantaria, 4.4, 2.6), "cantaria_l": (img_cantaria_l, 4.4, 2.6),
@@ -278,7 +285,7 @@ IMAGENS = {
     "terra": (_foto("park_dirt", 1024, 6.0, cor=(0.70, 0.68, 0.64), contraste=0.9, saturacao=0.15, metros_foto=3.0, mosaico=2.0, semente=6), 6.0, 1.6),
     "saibro": (_foto("sandy_gravel", 1024, 8.0, cor=(0.74, 0.72, 0.68), contraste=0.9, saturacao=0.3, metros_foto=2.67, mosaico=2.67, variacao=0.10, semente=7), 8.0, 1.8),
     "asfalto": (lambda: (np.clip(np.asarray(solo.textura_asfalto_fino(512, 6.0)[0], float) * 0.62, 0, 1), np.asarray(solo.textura_asfalto_fino(512, 6.0)[1], float)), 6.0, 0.8),
-    "erva": (img_erva, 8.0, 3.0),
+    "erva": (img_erva, 8.0, 3.0), "encosta": (img_encosta, 8.0, 3.0),
 }
 MEDIAS, _FEITAS = {}, {}
 
@@ -315,20 +322,20 @@ def imagens(nome):
 ACABADOS = {
     # muralhas (M01)
     "alvenaria": ("muralha", "#aca695", 0.95, "pano"), "alvenaria_liquen": ("muralha_l", "#aca695", 0.95, "pano"),
-    "cordao": ("bloco_l", "#a69a80", 0.95, "manchas"), "capa_pedra": ("bloco_l", "#a39b88", 0.95, "manchas"), "capa_muralha": ("bloco_l", "#a69d88", 0.95, "manchas"),
+    "cordao": ("bloco_l", "#a3957a", 0.95, "manchas"), "cordao_liquen": ("bloco_l", "#a5873f", 0.95, "manchas"), "capa_pedra": ("bloco_l", "#a39b88", 0.95, "manchas"), "capa_muralha": ("bloco_l", "#a69d88", 0.95, "manchas"),
     "cunhal": ("pedra", "#b0a996", 0.93, "manchas"), "guarita_pedra": ("cantaria_l", "#a79f8c", 0.93, "manchas"),
     # portas (M02)
     "frontispicio": ("cantaria", "#b0a48e", 0.92, "manchas"), "frontispicio_liquen": ("cantaria_l", "#b0a48e", 0.92, "manchas"),
-    "cantaria": ("cantaria", "#aea693", 0.92, "manchas"), "aduela": ("pedra", "#b9ae98", 0.92, "pedras"), "cantaria_lisa": ("pedra", "#aaa292", 0.92, "manchas"),
-    "armas_fundo": ("pedra", "#5f5747", 0.95, "manchas"),
+    "cantaria": ("cantaria", "#aea693", 0.92, "manchas"), "aduela": ("pedra", "#b9ae98", 0.92, "pedras"), "cantaria_lisa": ("pedra", "#a9a69e", 0.92, "manchas"),
+    "armas_meio": ("pedra", "#857b67", 0.95, "manchas"), "armas_fundo": ("pedra", "#5f5747", 0.95, "manchas"),
     "tunel_pedra": ("cantaria", "#a39a88", 0.95, "tunel"), "tunel_chao": ("calcada", "#a09c97", 0.95, "tunel"),
     # pontes, muros toscos, castelo
-    "guarda_ponte": ("bloco_l", "#a8a190", 0.95, "manchas"), "tosca": ("tosca", "#a59c89", 0.97, "manchas"), "pedra_solta": ("tosca", "#9d9482", 0.97, "manchas"),
+    "guarda_ponte": ("bloco_l", "#9d9789", 0.95, "manchas"), "tosca": ("tosca", "#a59c89", 0.97, "manchas"), "pedra_solta": ("tosca", "#9d9482", 0.97, "manchas"),
     # coberturas e pisos (M05, M06)
     "laje": ("lajes", "#b1aca1", 0.95, "manchas"), "lajeado_peca": ("lajes", "#b0aa9d", 0.95, "manchas"), "calcada_peca": ("calcada", "#b4b0ab", 0.95, "manchas"),
     "chao_calcada": ("calcada", "#b4b0ab", 0.95, "manchas"), "chao_lajeado": ("lajes", "#b0aa9d", 0.95, "manchas"), "chao_asfalto": ("asfalto", "#77777a", 0.95, "manchas"),
-    "chao_saibro": ("saibro", "#b3a68e", 0.97, "manchas"), "terra_peca": ("terra", "#8d8064", 0.98, "manchas"), "relva": ("erva", "#77774f", 0.98, "manchas"),
-    "chao_encosta": ("erva", "#7c7450", 0.98, "manchas"), "buxo": ("erva", "#4b5630", 0.98, "manchas"),
+    "chao_saibro": ("saibro", "#b3a68e", 0.97, "manchas"), "terra_peca": ("terra", "#8d8064", 0.98, "manchas"), "relva": ("encosta", "#77774f", 0.98, "solo"),
+    "buxo": ("erva", "#4b5630", 0.98, "manchas"),
 }
 EIXO = {"laje", "lajeado_peca"}      # as fiadas das lajes correm segundo a pendente da cobertura
 
@@ -343,13 +350,13 @@ def tom(regra, P, N):
         d = np.full(n, 99.0)
         for c in bocas:
             d = np.minimum(d, np.sqrt(((P - (c + [0, 0, 1.6])) ** 2).sum(1)))
-        f = 0.05 + 0.75 * np.exp(-np.maximum(d - 1.2, 0) / 1.9)
+        f = 0.04 + 0.62 * np.exp(-np.maximum(d - 0.8, 0) / 1.3)
         return t * f[:, None]
     if regra == "pano":         # líquen e terra por zonas, pés mais escuros e esverdeados, faces a norte mais cinzentas
         o = np.clip((fbm(q[0] / 15, q[1] / 6, 1.0, 43) - 0.48) / 0.16, 0, 1)[:, None]
         sombra = np.clip(N[:, 0] * 0.35 + N[:, 1] * 0.93, 0, 1)[:, None]
         t = t * (1 - 0.35 * o) + t * np.array([1.12, 0.97, 0.72]) * 0.35 * o
-        t = t * (1 - 0.5 * sombra) + t * np.array([0.90, 0.95, 1.0]) * 0.5 * sombra
+        t = t * (1 + sombra * np.array([0.10, 0.12, 0.16]))       # faces a norte: mais cinzentas, mas não mais escuras
         pe = np.clip(1 - (P[:, 2] - K.cota_t(P[:, 0], P[:, 1]) - 0.2) / (1.2 + 1.6 * media), 0, 1) * (np.abs(N[:, 2]) < 0.6)
         t = t * (1 - pe[:, None] * np.array([0.30, 0.24, 0.36]))
     return t
@@ -425,7 +432,11 @@ def vestir(ob):
         t_ = tom(regra, p[s], n[s])
         if regra == "pedras":       # cada pedra (peça solta da malha) com o seu tom
             t_ = t_ * TONS_PEDRA[_pecas_soltas(me, vi)[s] % len(TONS_PEDRA)]
-        col[s] = np.clip(lin(hexa(cor)) / MEDIAS[img] * t_, 0, 1)
+        cor_ = lin(hexa(cor))
+        if regra == "solo":         # terra e relva das peças: a cor do solo natural nesse sítio
+            from . import natural
+            cor_, t_ = natural.cor_solo(p[s, 0], p[s, 1]), 1.0
+        col[s] = np.clip(cor_ / MEDIAS[img] * t_, 0, 1)
     name = mapa.name
     mapa.data.foreach_set("uv", uv.astype(np.float32).ravel())
     if corr:

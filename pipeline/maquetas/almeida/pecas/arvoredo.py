@@ -20,7 +20,8 @@ from .base import K
 MANSOS = [(131.0, -237.5, 9.0, 5.3), (143.0, -234.0, 10.0, 6.0)]      # x, y, altura, raio (nuvem e sombra na ortofoto)
 CRUZ = shapely.Polygon([(100, -265), (190, -285), (200, -188), (150, -195), (105, -250)])
 JARDIM = shapely.box(84, -172, 140, -96)
-CORES = {"mansos": (0.23, 0.29, 0.15), "persistentes": (0.27, 0.32, 0.18), "caducas": (0.42, 0.36, 0.25), "ciprestes": (0.17, 0.23, 0.14)}
+CEDRO = (110.6, -133.4, 11.4, 3.4)     # o cedro da ponta do Quartel (F27), com a posição afinada pela fotografia
+CORES = {"mansos": (0.28, 0.34, 0.16), "cruz": (0.37, 0.28, 0.19), "persistentes": (0.27, 0.32, 0.18), "caducas": (0.42, 0.36, 0.25), "ciprestes": (0.21, 0.27, 0.16), "cedro": (0.24, 0.30, 0.20)}
 
 
 def _verdes(xy):
@@ -46,6 +47,9 @@ def construir(cota_malha, tapado):
     for x, y, h, r in MANSOS:
         z = float(K.cota_t(x, y))
         grupos["mansos"].append(dict(x=x, y=y, z=cota_malha(x, y, z), h=h, raio=r, tipo="folhosa"))
+    x, y, h, r = CEDRO
+    ocup.append(shapely.Point(x, y).buffer(4.5))
+    grupos["cedro"].append(dict(x=x, y=y, z=cota_malha(x, y, float(K.cota_t(x, y))), h=h, raio=r, tipo="conifera"))
     for (x, y, topo, _, r), vd in zip(a.astype(float), verdes):
         pt = shapely.Point(x, y)
         r = float(np.clip(r, 1.0, 6.0))
@@ -64,29 +68,29 @@ def construir(cota_malha, tapado):
         elif JARDIM.contains(pt) and h > 7:
             grupos["ciprestes"].append({**d, "raio": float(np.clip(r, 1.6, 3.2)), "tipo": "conifera"})
         else:
-            cad = CRUZ.contains(pt) or vd < 5.0
-            grupos["caducas" if cad else "persistentes"].append({**d, "raio": min(r, h * 0.62), "tipo": "folhosa"})
+            nome = "cruz" if CRUZ.contains(pt) else "caducas" if vd < 5.0 else "persistentes"
+            grupos[nome].append({**d, "raio": min(r, h * 0.62) * (0.85 if nome == "cruz" else 1.0), "tipo": "folhosa"})
     obra = Obra(excluir=("Terreno", "Base", "Vegetacao", "Chao_", "arvores"))
     med = {"arvores": 0, "triangulos": 0, "retiradas": 0}
     for i, (nome, lista) in enumerate(grupos.items()):
         if not lista:
             continue
-        tipo = "conifera" if nome == "ciprestes" else "folhosa"
+        tipo = "conifera" if nome in ("ciprestes", "cedro") else "folhosa"
+        folha = "conifera" if nome == "mansos" else tipo     # os pinheiros mansos têm agulhas miúdas
         for t in ("folhosa", "conifera"):
             MATS.pop(f"arvore_copa_{t}", None)
         res = ka.plantar(lista, obra=obra, pai=K.GRUPOS["Vegetacao"], nome=f"arvores_{nome}", semente=31 + i, cores={tipo: CORES[nome]},
-                         tronco_frac={"mansos": 0.58}.get(nome, 0.30))
+                         tronco_frac={"mansos": 0.42}.get(nome, 0.30))
         copa = res["objetos"].get("copa")
         if copa:   # só o material que se usa, com nome próprio
             me = copa.data
-            m = MATS[f"arvore_copa_{tipo}"]
+            m = ka.material_folhagem(folha, nome=f"arvore_copa_{nome}", cor=CORES[nome])
             me.materials.clear()
             me.materials.append(m)
             me.polygons.foreach_set("material_index", np.zeros(len(me.polygons), np.int32))
-            m.name = f"arvore_copa_{nome}"
         med["arvores"] += res["plantadas"]
         med["triangulos"] += res["triangulos"]
         med["retiradas"] += res["retiradas"]
         med[nome] = res["plantadas"]
-    print("  árvores:", med)
+    print("  árvores:", med, {k: len(v) for k, v in grupos.items()})
     K.MEDIDAS["vegetacao"] = med

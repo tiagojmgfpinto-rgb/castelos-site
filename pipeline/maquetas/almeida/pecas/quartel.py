@@ -180,7 +180,7 @@ def construir():
         m.caixa(c, Q.u, 1.66, 1.2, 755.62, 755.76, CAN)
     for s, la, lb, z1 in ((-7.6, 1.7, 1.35, 756.35), (-12.4, 1.6, 1.2, 755.95)):
         c = Q.p(s, TM - 0.1)
-        K.piramide(m, c, Q.u, la, 753.9, z1 - 0.14, CAN, lado1=la * 0.8)
+        K.piramide(m, c, Q.u, la, 754.35, z1 - 0.14, CAN, lado1=la * 0.8)
         m.caixa(c, Q.u, la * 0.86, la * 0.86, z1 - 0.14, z1, CAN)
     b.objeto(m, "Quartel_Esquadras", "quartel_esquadras", "Igrejas", uv=2.5)
     b.evitar(Q.poly([(SO - 1, TM - DG - 1.5), (9, TM - DG - 1.5), (9, TM + DG + 1.5), (SO - 1, TM + DG + 1.5)]))

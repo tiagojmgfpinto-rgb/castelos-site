@@ -56,7 +56,17 @@ def preparar():
     b.nivelar(JARDIM, lambda X, Y: 740.7 + 0 * X, 0.5)
     b.nivelar(RAMPA, lambda X, Y: np.clip(742.1 + (X - 178) * 0.125, 742.0, 744.4), 0.8)
     b.DENSOS.append(todo.buffer(4).union(ENTRADA.buffer(1.5)).union(JARDIM.buffer(1.5)).union(RAMPA.buffer(1)))
-    b.CHAO.append(("calcada", ENTRADA))
+    zona = Pg([(186, 88), (203, 88), (201, 111), (186, 118)]).difference(ENTRADA.buffer(0.5))
+    def alisar(X, Y, Z):      # a rampa de terra ao lado da entrada: a nuvem traz os arbustos, que davam dentes no chão
+        from scipy import ndimage as ndi
+        x0, y0, x1, y1 = zona.buffer(4).bounds
+        c0, c1 = np.searchsorted(K.LXS, [x0, x1])
+        r0, r1 = np.searchsorted(K.LYS, [y0, y1])
+        s = np.s_[r0:r1, c0:c1]
+        p = np.clip(1 - shapely.distance(zona, shapely.points(X[s].ravel(), Y[s].ravel())).reshape(X[s].shape) / 2, 0, 1)
+        Z[s] = Z[s] * (1 - p) + ndi.gaussian_filter(Z[s], 3.0) * p
+    b.EDICOES.append(alisar)
+    b.CHAO.append(("calcada", ENTRADA.buffer(-0.5).intersection(b.tm(shapely.box(170, 109.5, 200, 140)))))
     b.CHAO.append(("relva", todo.buffer(6).difference(todo).difference(ENTRADA.buffer(1)).difference(RAMPA)))
     b.CHAO.append(("terra", JARDIM))
     b.CHAO.append(("lajeado", RAMPA))
@@ -121,9 +131,9 @@ def construir():
         cume = (a1["a"] > 0) == (c1 < c2)
         zz = [max(float(z1(*e)), float(z2(*e))) if cume else min(float(z1(*e)), float(z2(*e))) for e in (e0, e1)]
         if cume:
-            b.murete(m, [e0, e1], 0.72, [v - 1.0 for v in zz], [v + 0.34 for v in zz], CAN)
+            b.murete(m, [e0, e1], 0.72, [max(v - 1.0, ZTERRA - 1.5) for v in zz], [v + 0.34 for v in zz], CAN)
         else:
-            b.murete(m, [e0, e1], 0.42, [v - 1.0 for v in zz], [v + 0.05 for v in zz], CAN)
+            b.murete(m, [e0, e1], 0.42, [max(v - 1.0, ZTERRA - 1.5) for v in zz], [v + 0.05 for v in zz], CAN)
     # paredes de suporte do recinto com o coroamento de lajes claras à cota do terrapleno
     muros = [([CANTO_N, NO, NE, SE, SO], 1.05), ([OESTE[3], CANTO_N], 0.95)]
     for pts, e in muros:
@@ -137,7 +147,7 @@ def construir():
     for i, (p0, p1) in enumerate(zip(q, np.roll(q, -1, 0))):
         # o anel corre no sentido direto: quem está no pátio vê a parede da direita para a esquerda
         f, L = b.Face.entre(m, p1, p0)
-        nv = {0: 1}.get(i, max(1, int(round(L / 5.2))))
+        nv = {0: 2}.get(i, max(1, int(round(L / 3.5))))
         vaos = []
         for k in range(nv):
             s = L * (k + 0.5) / nv

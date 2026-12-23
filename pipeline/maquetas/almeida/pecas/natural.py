@@ -28,7 +28,21 @@ from .base import K
 ORTO = Path(__file__).resolve().parents[1] / "dados" / "orto2025.jpg"
 NATURAIS = ("relva", "erva", "mato", "terra", "rocha")
 PX = 4.0          # píxeis por metro da ortofoto
-PAL = {"sombrio": "#4e5636", "verde": "#6f7650", "seco": "#8f8660", "palha": "#a99a73", "terra": "#927a5a", "terra_escura": "#77654c", "claro": "#b8a98c"}
+# cor do solo pela razão vermelho/verde da ortofoto (0 = erva dos fossos, 1 = campo lavrado), com os tons das
+# fotografias aéreas (G-009, G-015, G-207): a ortofoto tem uma dominante azulada e não serve de cor
+PAL = [(0.0, "#646a4e"), (0.30, "#707055"), (0.55, "#7b735a"), (0.78, "#847257"), (1.0, "#907c61")]
+CLARO = "#ada087"
+TINTAS = []       # (polígono, cor, peso): zonas em que uma peça sabe a cor do chão melhor do que a ortofoto
+
+
+SOLO = None
+
+
+def cor_solo(x, y):
+    """Cor (linear) do solo natural na planta, para as faixas de terra das outras peças não terem outro tom."""
+    r, x0, y0, L = SOLO
+    k = r.shape[0]
+    return r[np.clip(((1 - (np.asarray(y) - y0) / L) * k).astype(int), 0, k - 1), np.clip(((np.asarray(x) - x0) / L * k).astype(int), 0, k - 1)]
 
 
 def para_orto(x, y):
@@ -89,21 +103,18 @@ def solo_limpo(naturais, tapar, n):
     cor = cor * (1 - w) + liso * w
     det = np.where(bom, lum / np.maximum(cor @ ac.LUM, 1e-4), 1.0)
     det = 1 + (np.clip(det, 0.7, 1.45) - 1) * ndi.gaussian_filter(bom.astype(np.float32), 1.0)
-    # índices: claridade, verdura e calor
     Lc = cor @ ac.LUM
-    g = np.clip((cor[..., 1] / np.maximum((cor[..., 0] + cor[..., 2]) / 2, 1e-4) - 1.0) / 0.55, 0, 1)
-    q = np.clip((cor[..., 0] / np.maximum(cor[..., 2], 1e-4) - 1.05) / 0.95, 0, 1)
     lo, hi = np.quantile(Lc[bom], [0.03, 0.97])
     t = np.clip((Lc - lo) / (hi - lo), 0, 1)
-    P = {k: ac.lin(ac.hexa(v)) for k, v in PAL.items()}
-    mix = lambda a, c_, w_: a * (1 - w_[..., None]) + c_ * w_[..., None]
-    verdes = mix(np.broadcast_to(P["sombrio"], A.shape), P["verde"], np.clip(t / 0.30, 0, 1))
-    verdes = mix(verdes, P["seco"], np.clip((t - 0.22) / 0.4, 0, 1))
-    secos = mix(np.broadcast_to(P["terra_escura"], A.shape), P["terra"], np.clip(t / 0.35, 0, 1))
-    secos = mix(secos, P["palha"], np.clip((t - 0.3) / 0.4, 0, 1))
-    s = np.clip(q * 1.25 - g * 0.35, 0, 1)
-    base = mix(verdes, secos, ndi.gaussian_filter(s, 1.0))
-    base = mix(base, P["claro"], np.clip((t - 0.72) / 0.28, 0, 1) * 0.85)
+    x = np.clip((ndi.gaussian_filter(cor[..., 0] / np.maximum(cor[..., 1], 1e-4), 1.0) - 0.44) / 0.50, 0, 1)
+    base = np.stack([np.interp(x, [p_[0] for p_ in PAL], [ac.lin(ac.hexa(p_[1]))[k] for p_ in PAL]) for k in range(3)], -1)
+    base = base * (0.80 + 0.45 * t)[..., None]
+    k = (np.clip((t - 0.80) / 0.20, 0, 1) * 0.85)[..., None]
+    base = base * (1 - k) + ac.lin(ac.hexa(CLARO)) * k
+    for g_, c_, w_ in TINTAS:
+        k = (ndi.gaussian_filter(_raster(g_, m, x0, y0, L).astype(np.float32), 3.0) * w_)[..., None]
+        lum_ = (base @ ac.LUM / max((ac.lin(ac.hexa(c_)) @ ac.LUM), 1e-4))[..., None]
+        base = base * (1 - k) + ac.lin(ac.hexa(c_)) * np.clip(lum_, 0.7, 1.3) ** 0.5 * k
     big = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((n, n), Image.BICUBIC))  # noqa: E731
     base = np.stack([big(base[..., k]) for k in range(3)], -1)
     det = big(det)
@@ -127,7 +138,7 @@ def vestir_solo(obs, classes, n=4096):
     esc = [shapely.LineString(d["xy"]).buffer(2.0) for d in K.ESC_DADOS]
     casas = [shapely.Polygon(K.geom(f)).buffer(2.0) for f in K.F["edificios"] if f["geometria"]["type"] == "Polygon"]
     tapar = shapely.union_all(arv + esc + casas + [g.buffer(1.0) for g in b.BURACOS])
-    chave = ["solo", n, inspect.getsource(solo_limpo), PAL, round(nat.area, 1), round(tapar.area, 1), ORTO.stat().st_size]
+    chave = ["solo", n, inspect.getsource(solo_limpo), PAL, CLARO, [(round(g.area, 1), c, w) for g, c, w in TINTAS], round(nat.area, 1), round(tapar.area, 1), ORTO.stat().st_size]
     t, _ = ac.guardar(chave, lambda: solo_limpo(nat, tapar, n))
     x0, y0, L = quadro()
     mt = material("chao_solo", (1, 1, 1), 0.97, imagem("chao_solo", t[::-1]), vcor=True)
@@ -155,6 +166,19 @@ def vestir_solo(obs, classes, n=4096):
         fn = np.empty(len(me.polygons) * 3, np.float32)
         me.polygons.foreach_get("normal", fn)
         mal = fn.reshape(-1, 3)[:, 2] < math.cos(math.radians(34))
+        # só manchas com mais de 6 m²: um triângulo solto no meio da calçada fica calçada
+        fv = np.empty(len(me.loops), int)
+        me.loops.foreach_get("vertex_index", fv)
+        ar = np.empty(len(me.polygons))
+        me.polygons.foreach_get("area", ar)
+        F_ = fv.reshape(-1, 3)[mal]
+        if len(F_):
+            from scipy.sparse import coo_matrix
+            from scipy.sparse.csgraph import connected_components
+            nv = len(me.vertices)
+            lab = connected_components(coo_matrix((np.ones(2 * len(F_)), (np.r_[F_[:, 0], F_[:, 0]], np.r_[F_[:, 1], F_[:, 2]])), (nv, nv)), directed=False)[1]
+            tot = np.bincount(lab[F_[:, 0]], ar[mal], nv)
+            mal[np.flatnonzero(mal)[tot[lab[F_[:, 0]]] < 6.0]] = False
         if not mal.any():
             continue
         for fica in (True, False):
@@ -207,6 +231,8 @@ def vestir_solo(obs, classes, n=4096):
     u0.data.foreach_set("uv", uv.astype(np.float32).ravel())
     me.uv_layers.new(name="Pormenor").data.foreach_set("uv", (P[:, :2] / 3.0).astype(np.float32).ravel())
     me.uv_layers.active = me.uv_layers["UVMap"]
+    global SOLO
+    SOLO = (ndi.gaussian_filter(ac.lin(t[::4, ::4]), (3, 3, 0)), x0, y0, L)
     # cor por vértice: nas encostas, a cor da textura no sítio, para o talude não mudar de tom no bordo
     col = np.ones((len(lv), 3))
     if i.any():
@@ -214,14 +240,14 @@ def vestir_solo(obs, classes, n=4096):
         r_ = ndi.gaussian_filter(ac.lin(t[::4, ::4]), (3, 3, 0))
         k = r_.shape[0]
         s_ = r_[np.clip(((1 - (P[i, 1] - y0) / L) * k).astype(int), 0, k - 1), np.clip(((P[i, 0] - x0) / L * k).astype(int), 0, k - 1)]
-        ac.imagens("erva")
-        col[i] = np.clip(s_ / ac.MEDIAS["erva"] * 0.94, 0, 1)
+        ac.imagens("encosta")
+        col[i] = np.clip(s_ / ac.MEDIAS["encosta"], 0, 1)
     for a in list(me.color_attributes):
         me.color_attributes.remove(a)
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     ca.data.foreach_set("color", np.hstack([col, np.ones((len(lv), 1))]).astype(np.float32).ravel())
     me.color_attributes.active_color = ca
-    ti, tn2, _ = ac.imagens("erva")
+    ti, tn2, _ = ac.imagens("encosta")
     MATS["chao_encosta"] = me.materials[1] = material("chao_encosta", (1, 1, 1), 0.98, ti, vcor=True, normal=tn2)
     print(f"  chão natural: {nf} triângulos, {int(ing.sum())} em encosta")
     return ob

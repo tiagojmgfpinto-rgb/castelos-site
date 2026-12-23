@@ -32,8 +32,8 @@ CORTES = []  # polígonos onde as escarpas do tracar.py saem, porque a peça tem
 # materiais das peças, por índice (a mesma lista em todos os objetos; os que não se usam não entram no GLB)
 MAT = ["cantaria", "alvenaria", "sombra", "madeira_verde", "madeira", "cal", "ferro", "vidro", "laje", "telha_quartel",
        "relva", "cantaria_lisa", "corten", "metal", "lajeado_peca", "calcada_peca", "terra_peca", "buxo", "pedra_solta", "madeira_cinza",
-       "aduela", "capa_pedra", "cordao", "guarda_ponte", "tunel_pedra", "tunel_chao", "azulejo", "azul", "tosca", "guarita_pedra", "frontispicio", "armas_fundo"]
-CAN, ALV, SOM, MV, MAD, CAL, FER, VID, LAJ, TEL, REL, LIS, COR, MET, LJD, CLC, TER, BUX, SOL, MDC, ADU, CAP, COD, GUA, TUN, TCH, AZU, AZL, TOS, GTA, FRO, ARF = range(len(MAT))
+       "aduela", "capa_pedra", "cordao", "guarda_ponte", "tunel_pedra", "tunel_chao", "azulejo", "azul", "tosca", "guarita_pedra", "frontispicio", "armas_fundo", "armas_meio"]
+CAN, ALV, SOM, MV, MAD, CAL, FER, VID, LAJ, TEL, REL, LIS, COR, MET, LJD, CLC, TER, BUX, SOL, MDC, ADU, CAP, COD, GUA, TUN, TCH, AZU, AZL, TOS, GTA, FRO, ARF, ARM = range(len(MAT))
 BOCAS = []  # bocas (x, y, z) das passagens: a sombra dos túneis cresce com a distância a elas
 
 
@@ -315,7 +315,7 @@ def cilindro(m, c, r, z0, z1, mat, k=16, r1=None, topo=True):
     m.cilindro(c, r, z0, z1, mat, k=k, r1=r1, topo=topo)
 
 
-def guarita(m, c, z0, frente, r=0.8, h=2.0, mat=GTA, misula=True, bola=True, k=20):
+def guarita(m, c, z0, frente, r=0.8, h=2.0, mat=GTA, misula=True, bola=True, k=20, raiz=0.0):
     """Guarita redonda de granito: mísula em anéis, fuste cilíndrico oco com porta aberta para o terrapleno (o lado
     contrário a `frente`) e três frestas, cornija saliente e cúpula. z0 = piso. Devolve a cota do remate."""
     c = v2(c)
@@ -337,6 +337,11 @@ def guarita(m, c, z0, frente, r=0.8, h=2.0, mat=GTA, misula=True, bola=True, k=2
             volta(ant * r if ant < 0.2 else ant, z, rr * r, z + dz)
             ant, z = rr * r, z + dz
         volta(1.12 * r, z0, r, z0)
+        if raiz:      # o bico da mísula entra na aresta do cunhal
+            A = anel(0.12 * r, z0 - 1.5)
+            bico = (c[0] - fr[0] * raiz, c[1] - fr[1] * raiz, z0 - 2.1)
+            for i in range(k):
+                m.face([bico, A[(i + 1) % k], A[i]], mat)
     else:
         volta(1.12 * r, z0 - 0.35, 1.12 * r, z0)
         volta(1.12 * r, z0, r, z0)
@@ -563,7 +568,7 @@ def armas(f, s, z, h, d, mat=FRO):
     cart = shapely.union_all([caixa(-0.30, 0.14, 0.30, 0.70)] + [circ(sg * x, y, r) for sg in (-1, 1) for x, y, r in
                              ((0.29, 0.66, 0.085), (0.32, 0.52, 0.06), (0.30, 0.39, 0.075), (0.33, 0.25, 0.07), (0.24, 0.12, 0.10), (0.10, 0.07, 0.09))])
     e(cart.difference(campo), 0.0, 0.17 * cr)
-    f.extrudir(cart.union(campo), d, d + 0.05 * cr, ARF)
+    f.extrudir(shapely.union_all([cart, campo, caixa(-0.26, 0.6, 0.26, 0.98)]).buffer(0.035 * h, join_style="round"), d, d + 0.035 * cr, ARM)     # sujidade à volta do relevo: lê-se de frente
     for sg in (-1, 1):       # volutas e folhas em ressalto
         for x, y, r, k in ((0.29, 0.665, 0.062, 0.30), (0.265, 0.545, 0.05, 0.27), (0.27, 0.42, 0.058, 0.31), (0.29, 0.26, 0.055, 0.28), (0.235, 0.12, 0.072, 0.31), (0.11, 0.085, 0.055, 0.27)):
             e(circ(sg * x, y, r), 0.17 * cr, k * cr)

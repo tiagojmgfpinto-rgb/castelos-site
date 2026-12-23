@@ -109,7 +109,10 @@ def preparar():
     b.CHAO.append(("calcada", cl["asfalto"].intersection(shapely.box(-322, -75, -221, -18))))
     ln = shapely.LineString(next(e["linha"] for e in K.ESC if e["id"].startswith("e007")))
     b.CHAO.append(("relva", ln.buffer(8).intersection(PA.poly([(-60, 0.8), (60, 0.8), (60, 12), (-60, 12)]))))
-    b.CHAO.append(("saibro", Pg(JARDIM)))
+    b.CHAO.append(("terra", Pg(JARDIM)))
+    from . import natural
+    natural.TINTAS.append((Pg(JARDIM), "#6b5440", 0.85))          # canteiro cavado (F19)
+    natural.TINTAS.append((A.poly([(S1, -14), (S1 + 6, -14), (S1 + 6, 14), (S1, 14)]), "#6b704d", 0.7))
     b.CHAO.append(("saibro", A.poly([(SB + 0.1, TRR), (S1 - 1.0, TRR), (S1 - 1.0, 13.0), (SB + 0.1, 13.0)])))
     b.CHAO.append(("relva", lado))
     b.CHAO.append(("relva", A.poly([(S0 - 8, -10), (S0, -14), (S0, TL + 0.2), (S0 - 8, 12)])))
@@ -227,7 +230,7 @@ def vila():
     P = [GP - NG * (TUNEL - 0.05), GP - NG * 5.4, A.p(0.4, -25.8), A.p(0, -18), A.p(0, TC - 0.85)]
     d = np.concatenate([[0], np.cumsum([np.linalg.norm(q - p) for p, q in zip(P, P[1:])])])
     z = 749.40 + (752.44 - 749.40) * d / d[-1]
-    b.tunel(m, [(*p, zz) for p, zz in zip(P, z)], RE, 2.55, bocas=(-1,))
+    b.tunel(PASSAGEM[0], [(*p, zz) for p, zz in zip(P, z)], RE, 2.55, bocas=(-1,))
     _boca(m, GP - NG * (TUNEL - 0.05), NG, 1.65, 2.9, 749.40, RE, 2.55)
     b.tampo(m, A.poly([(-RE, TC - 0.95), (RE, TC - 0.95), (RE, TC + 0.4), (-RE, TC + 0.4)]), 752.47, TCH)
     for tt in np.arange(TC + 0.1, 25.5, 1.4):     # faixa central de lajes (T09)
@@ -400,8 +403,8 @@ def frontaria_dentro():
         f.bloco(*x(2.38, 3.18), z(0.35), z(0.55), 0.0, 0.46, FRO)
         f.bloco(*x(2.08, 3.50), z(0.35), z(6.72), 0.0, 0.24, FRO)      # faixa recuada
         f.bloco(*x(2.42, 3.14), z(0.55), z(6.72), 0.0, 0.38, FRO)      # fuste, a prumo
-        for h0, h1, e, d in ((6.72, 6.80, 0.05, 0.42), (6.80, 6.98, 0.0, 0.38), (6.98, 7.10, 0.07, 0.45), (7.10, 7.24, 0.14, 0.52), (7.24, 7.40, 0.20, 0.58)):
-            f.bloco(*x(2.42 - e, 3.14 + e), z(h0), z(h1), 0.0, d, FRO)
+        for h0, h1, e, d, mt in ((6.72, 6.80, 0.06, 0.44, CAP), (6.80, 6.98, 0.0, 0.38, FRO), (6.98, 7.10, 0.09, 0.47, FRO), (7.10, 7.24, 0.17, 0.56, CAP), (7.24, 7.40, 0.24, 0.64, CAP)):
+            f.bloco(*x(2.42 - e, 3.14 + e), z(h0), z(h1), 0.0, d, mt)
         f.bloco(*x(2.08, 2.42), z(7.1), z(7.4), 0.0, 0.34, FRO), f.bloco(*x(3.14, 3.55), z(7.1), z(7.4), 0.0, 0.34, FRO)
         # ressalto do entablamento por cima da pilastra
         f.bloco(*x(2.2, 3.36), z(7.4), z(7.82), 0.0, 0.40, FRO)
@@ -450,7 +453,7 @@ def frontaria_dentro():
     from .sao_francisco import _chamine
     _chamine(m, f.p(11.9, 0, -2.2)[:2], f.u, 1.25, 1.25, 758.4, 761.75)     # nuvem: (−173,2; −55,4), topo a 761,75
     # passagem até ao corpo de dentro
-    b.tunel(m, [(*f.p(0, 0, 0.1)[:2], sole + 0.02), (*f.p(0, 0, -TUNEL - 0.3)[:2], sole + 0.03)], r, omb, bocas=(0,))
+    b.tunel(PASSAGEM[0], [(*f.p(0, 0, 0.1)[:2], sole + 0.02), (*f.p(0, 0, -TUNEL - 0.3)[:2], sole + 0.03)], r, omb, bocas=(0,))
     b.objeto(m, "Porta_Santo_Antonio_Dentro", "portas_santo_antonio", "Portas", uv=2.5)
     return zt - sole
 
@@ -510,7 +513,7 @@ def pontes():
     b.ponte(m, PA.pts(PA_E), PA.pts(PA_D), zpa, 744.4, guarda=0.78)
     b.ponte(m, PR.pts(PR_E), PR.pts(PR_D), zpr, 740.4, guarda=0.82)
     for loc, z in ((PA, 749.43), (PR, 745.41)):   # soleira entre o tabuleiro e o frontispício
-        b.solido(m, loc.poly([(-1.95, -0.9), (1.95, -0.9), (1.95, 1.0), (-1.95, 1.0)]), z - 1.5, z, LAJ)
+        b.solido(m, loc.poly([(-1.95, -0.9), (1.95, -0.9), (1.95, 1.0), (-1.95, 1.0)]), z - 0.35, z, LAJ)
     b.objeto(m, "Pontes_Santo_Antonio", "pontes", "Portas", uv=2.5)
     for nome, loc, e, d in (("ponte_santo_antonio", PA, PA_E, PA_D), ("ponte_santo_antonio_revelim", PR, PR_E, PR_D)):
         b.evitar(loc.poly(e + d[::-1]).buffer(1.2))
@@ -518,10 +521,15 @@ def pontes():
     return len(m.f)
 
 
+PASSAGEM = [None]      # o forro da passagem, que corre todo debaixo do terrapleno: objeto à parte
+
+
 def construir():
+    PASSAGEM[0] = K.Malha()
     n = vila() + revelim() + pontes()
     for pid, fn in (("sa_dentro", frontaria_dentro), ("sa_fora", frontaria_fora)):
         K.MEDIDAS[pid]["altura_frontaria"] = float(fn())
+    b.objeto(PASSAGEM[0], "Pavimento_Passagem_Santo_Antonio", "portas_santo_antonio", "Portas", uv=2.5)
     for loc, q in ((A, _corpo_a()), (R, _corpo_r())):
         b.evitar(loc.poly(q).buffer(1.2))
     b.evitar(A.poly([(-14, -33), (6, -33), (6, 0), (-14, 0)]))

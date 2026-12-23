@@ -24,7 +24,12 @@ def cortar():
         q = np.array(e["linha"], float)
         e["aresta"][k] = max(e["aresta"][k], -0.7)
         e["fim"][k] = min(e["fim"][k], e["aresta"][k] + 1.5)
-        FRENTE.append(b.un(b.un(q[k] - q[k - 1]) + b.un(q[k] - q[k + 1])))
+        fr = b.un(b.un(q[k] - q[k - 1]) + b.un(q[k] - q[k + 1]))
+        t = b.un(q[k] - q[k - 1])
+        esc = 1 / max(abs(float(fr @ (t[1], -t[0]))), 0.5)
+        # a aresta do cunhal passa quase pelo eixo da guarita (medido na nuvem): senão a guarita ficava no ar
+        e["linha"][k] = (c + fr * (-e["aresta"][k] * esc - 0.2)).tolist()
+        FRENTE.append(fr)
 
 
 def preparar():
@@ -35,7 +40,7 @@ def construir():
     m = K.Malha()
     for (x, y, z), f in zip(LISTA, FRENTE):
         z0 = z - FUSTE - 0.26 - RAIO
-        b.guarita(m, (x, y), z0, f, r=RAIO, h=FUSTE, bola=False)
+        b.guarita(m, (x, y), z0, f, r=RAIO, h=FUSTE, bola=False, raiz=0.65)
         K.GUARITAS.append((np.array((x, y)), f, z0, z0 + 1.1))
     b.objeto(m, "Guaritas", "guaritas", "Guaritas", uv=2.0)
     K.MEDIDAS["guaritas"] = len(LISTA)
