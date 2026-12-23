@@ -10,6 +10,7 @@
   "nota": "Centro da alcáçova (LiDAR; PT-TM06 −27050, −274940). Eixos da maqueta: x para este, y para norte (PT-TM06 menos a origem), no visor -z é o norte, em metros à escala 1:1; as cotas são altitudes."
  },
  "fontes": {
+  "cm": {"titulo": "Câmara Municipal de Silves, «Castelo de Silves»: história, sismos, restauros e estátua", "url": "https://www.cm-silves.pt/pt/5276/castelo-de-silves.aspx"},
   "lidar": {
    "titulo": "DGT, LiDAR 2024: nuvem de pontos classificada com cor e MDT/MDS de 50 cm, folhas 172025, 172026, 173025 e 173026 (CC BY 4.0). Planta e cotas dos nove panos da alcáçova (estação a cada 0,5 m), das dez torres, da casa da guarda, da cisterna, da casa de chá, da cerca da vila (estação a cada metro), das suas torres e do torreão da Porta da Cidade, do chão e das árvores.",
    "url": "https://cdd.dgterritorio.gov.pt"
@@ -75,12 +76,13 @@
    "grupo": "Torre",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "A maior torre da alcáçova, no canto norte, saliente da muralha. Cunhais em silhares de grés vermelho e faces de pedra miúda com muita argamassa clara, com as escorrências escuras e a vegetação a pender da face nascente; terraço com merlões retangulares, seis nas faces curtas e nove nas compridas, alguns com seteira. Entra-se pelo adarve, por uma porta em arco na face sul.",
+   "descricao": "A maior torre da alcáçova, no canto norte, saliente da muralha. Cunhais em silhares de grés vermelho e faces de pedra miúda com muita argamassa clara, com as escorrências escuras e a vegetação a pender da face nascente; terraço com merlões retangulares, seis nas faces curtas e nove nas compridas, alguns com seteira. Entra-se pelo adarve, por uma porta em arco na face sul. Foi consolidada no restauro da DGEMN da década de 1940.",
    "medidas": "Planta de 14,3 × 8,9 m; merlões a 66,53 m e terraço a 64,5 m de altitude, c. 12 m acima do chão de fora (LiDAR 2024).",
    "fontes": [
     "lidar",
     "osm",
-    "commons"
+    "commons",
+    "wiki"
    ],
    "resumo": "A maior das onze torres",
    "ancora": [
@@ -95,12 +97,13 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "Entra-se por um arco de volta perfeita na face poente da casa da guarda, logo a norte da torre da porta e recuado em relação a ela, com a estátua de bronze de D. Sancho I diante da torre. Dentro, o corredor abobadado, de calçada e com as folhas de madeira abertas, vira a norte e sobe até ao recinto (porta em cotovelo; o traçado do corredor de saída é hipótese). Por cima, o caminho de ronda a poente e a sul e, no resto, um telhado duplo de duas águas.",
+   "descricao": "Entra-se por um arco de volta perfeita na face poente da casa da guarda, logo a norte da torre da porta e recuado em relação a ela, com a estátua de bronze de D. Sancho I diante da torre. Dentro, o corredor abobadado, de calçada e com as folhas de madeira abertas, vira a norte e sobe até ao recinto (porta em cotovelo; o traçado do corredor de saída é hipótese). Por cima, o caminho de ronda a poente e a sul e, no resto, um telhado duplo de duas águas. Segundo o município, a torre à esquerda da porta é a mais antiga do castelo, com origem no século X. A estátua, de Leopoldo de Almeida, foi oferecida à cidade em 1966.",
    "medidas": "Arco de 2,4 m de largura e c. 3,4 m ao fecho; soleira a 47,4 m e recinto a 50,6 m; casa da guarda de 15,2 × 19,4 m, caminho de ronda a 56,15 m e cumes do telhado a 55,9 m (LiDAR e fotografias).",
    "fontes": [
     "lidar",
     "commons",
-    "fotos"
+    "fotos",
+    "cm"
    ],
    "resumo": "Arco ao lado da estátua de D. Sancho I",
    "ancora": [
@@ -155,13 +158,14 @@
    "grupo": "Interior",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "Grande cisterna almóada de quatro naves com abóbadas de berço sobre doze colunas. À superfície vê-se o extradorso das quatro abóbadas, rebocado e pintado de vermelho-rosa, rodeado por um murete da mesma cor que a norte e a poente segura a encosta.",
+   "descricao": "Grande cisterna almóada de quatro naves com abóbadas de berço sobre doze colunas. À superfície vê-se o extradorso das quatro abóbadas, rebocado e pintado de vermelho-rosa, rodeado por um murete da mesma cor que a norte e a poente segura a encosta. Abasteceu a cidade até à década de 1990 e está ligada à lenda da moura encantada que aparece na noite de São João.",
    "medidas": "Planta de c. 19,5 × 15,3 m pelo LiDAR (20 × 16 × 7 m na Wikipédia); extradorso a 52,0–52,9 m.",
    "fontes": [
     "lidar",
-    "wiki"
+    "wiki",
+    "cm"
    ],
-   "resumo": "Quatro naves abobadadas, 1,3 milhões de litros",
+   "resumo": "Aljibe almóada de 1,3 milhões de litros",
    "ancora": [
     31.7,
     55.5,
@@ -194,11 +198,12 @@
    "grupo": "Interior",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "A sueste do recinto, as escavações puseram à vista os alicerces de taipa e grés do palácio almóada e das casas à volta, com pátios, compartimentos e ruas; percorrem-se por passadiços de madeira com guarda. Os muros são os que o LiDAR mede acima do fundo das escavações.",
+   "descricao": "A sueste do recinto, as escavações puseram à vista os alicerces de taipa e grés do palácio almóada e das casas à volta, com pátios, compartimentos e ruas; percorrem-se por passadiços de madeira com guarda. Os muros são os que o LiDAR mede acima do fundo das escavações. O palácio foi habitado pouco mais de um século e destruído por um incêndio já em época cristã.",
    "medidas": "77 muros com c. 245 m de comprimento, 0,6 m de espessura e 0,4 a 2,8 m de altura (no mais alto, a janela geminada de estuque branco com dois arcos de ferradura); 4 passadiços de madeira com c. 54 m e guarda de cabos, traçados no ortofotomapa (LiDAR 2024 de 25 cm).",
    "fontes": [
     "lidar",
-    "commons"
+    "commons",
+    "cm"
    ],
    "resumo": "Alicerces do palácio e do bairro almóada",
    "ancora": [
@@ -252,12 +257,13 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "Nove panos de taipa forrada de grés vermelho, com adarve (guarda de ferro só por cima da escada e junto à casa da guarda) e merlões retangulares, entre onze torres (dez medidas no LiDAR e a casa da guarda). Sobe-se ao adarve norte por uma escada de pedra com patamar, encostada ao muro.",
+   "descricao": "Nove panos de taipa forrada de grés vermelho, com adarve (guarda de ferro só por cima da escada e junto à casa da guarda) e merlões retangulares, entre onze torres (dez medidas no LiDAR e a casa da guarda). Sobe-se ao adarve norte por uma escada de pedra com patamar, encostada ao muro. Danificada por sismos, entre eles o de 1755, foi restaurada pela DGEMN na década de 1940, com torres, parapeitos e ameias refeitos.",
    "medidas": "Perímetro de c. 542 m e área de c. 1,08 ha; panos de 2,4 a 3,0 m de espessura; 132 merlões (LiDAR e fotografias).",
    "fontes": [
     "lidar",
     "commons",
-    "wiki"
+    "wiki",
+    "cm"
    ],
    "resumo": "Caminho de ronda de c. 388 m",
    "ancora": [
@@ -272,7 +278,7 @@
    "grupo": "Muralha_vila",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "Os troços da cerca da vila que sobrevivem, de taipa forrada de grés, entre as casas, com as torres que restam (embasamento de grés e taipa à vista por cima). A norte, um pilar esguio rebocado a ocre liga-se à cerca por um arco alto.",
+   "descricao": "Os troços da cerca da vila que sobrevivem, de taipa forrada de grés, entre as casas, com as torres que restam (embasamento de grés e taipa à vista por cima). A norte, um pilar esguio rebocado a ocre liga-se à cerca por um arco alto. A cerca tinha 17 torres, 10 delas albarrãs, e três portas; é Monumento Nacional desde 2012.",
    "medidas": "Seis troços com c. 0,66 km no total e 13 torres; 2,8 m de espessura (Wikipédia); altura do LiDAR.",
    "fontes": [
     "lidar",
@@ -293,14 +299,15 @@
    "grupo": "Muralha_vila",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "Torreão maciço de grés vermelho, sem merlões, em dois corpos: o de sul, mais alto, fecha em platibanda lisa; o de norte, mais baixo, tem telhado de quatro águas à vista. Duas janelas de sacada de moldura clara e caixilho branco; a de norte abre para uma varanda corrida. Entra-se do largo por um arco alto e estreito, com um segundo arco por dentro e teto de madeira, e sai-se para a vila por um arco baixo e largo. Sobe-se ao terraço e à porta do corpo norte por uma escada de pedra escura entre dois muretes em rampa.",
+   "descricao": "Torreão maciço de grés vermelho, sem merlões, em dois corpos: o de sul, mais alto, fecha em platibanda lisa; o de norte, mais baixo, tem telhado de quatro águas à vista. Duas janelas de sacada de moldura clara e caixilho branco; a de norte abre para uma varanda corrida. Entra-se do largo por um arco alto e estreito, com um segundo arco por dentro e teto de madeira, e sai-se para a vila por um arco baixo e largo. Sobe-se ao terraço e à porta do corpo norte por uma escada de pedra escura entre dois muretes em rampa. É posterior à conquista cristã: datado do reinado de D. Dinis (1279–1325), as escavações de 2017 sugerem que possa ser mais tardio.",
    "medidas": "Planta de c. 20 × 12 m; platibanda do corpo sul a 33,0 m, c. 15 m acima do largo; beirado do corpo norte a 31,8 m; arco do largo com 2,35 m de vão e fecho a 25,9 m; 37 degraus até ao terraço, a 26,5 m (LiDAR e fotografias).",
    "fontes": [
     "lidar",
     "osm",
-    "commons"
+    "commons",
+    "wiki"
    ],
-   "resumo": "Torreão da Porta de Loulé, século XIV",
+   "resumo": "Torreão da Porta de Loulé, da época cristã",
    "ancora": [
     -141.5,
     36.0,
