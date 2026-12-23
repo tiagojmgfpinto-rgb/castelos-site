@@ -37,10 +37,12 @@ from kit.texturas import ruido, fbm, textura_grao, imagem  # noqa: E402
 from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
 from kit.cena import arvore_modelo  # noqa: E402
 from kit import chao, chao_blender  # noqa: E402
+from kit.materiais import MATS  # noqa: E402  (a mesma tabela do kit: o polyhaven.aplicar e as árvores usam-na)
 from kit.arquitetura import Quadro as QuadroKit, _vao_desloc, altura_telhado, barra, cupula, faixa_inclinada, guardas_corredor, guarita, oitavado, porta_revelim, porta_tunel, telhado_4aguas, telhado_generico  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # para as peças (pecas/)
 from pecas import base as pb  # noqa: E402
+from pecas import acabamento, natural  # noqa: E402
 
 RASCUNHO = "--rascunho" in sys.argv
 if RASCUNHO:  # texturas a 64 px: 260 dos 280 s da construção são a mediana do textura_foto
@@ -254,9 +256,6 @@ def desvio(linha, d, fechada=False):
 
 # ---------------------------------------------------------------- malhas
 
-MATS = {}
-
-
 def uv_mundo(ob, escala):
     """UV em metros do mundo: faces horizontais em planta, verticais ao longo da face (as fiadas não
     esticam nos panos oblíquos)."""
@@ -291,8 +290,11 @@ class Malha:
 
     def __init__(self):
         self.v, self.f, self.m = [], [], []
+        self.uv = {}      # face -> UV em metros por vértice (panos corridos e peças redondas); as outras usam uv_mundo
 
-    def face(self, pts, mat=0):
+    def face(self, pts, mat=0, uv=None):
+        if uv is not None:
+            self.uv[len(self.f)] = uv
         b = len(self.v)
         self.v.extend([tuple(map(float, p)) for p in pts])
         self.f.append(list(range(b, b + len(pts))))
@@ -327,9 +329,10 @@ class Malha:
         a = np.linspace(0, 2 * math.pi, k, endpoint=False)
         b0 = [(c[0] + r * math.cos(t), c[1] + r * math.sin(t), z0) for t in a]
         b1 = [(c[0] + r1 * math.cos(t), c[1] + r1 * math.sin(t), z1) for t in a]
+        w = 2 * math.pi * max(r, r1) / k
         for i in range(k):
             j = (i + 1) % k
-            self.face([b0[i], b0[j], b1[j], b1[i]], mat)
+            self.face([b0[i], b0[j], b1[j], b1[i]], mat, uv=[(i * w, z0), ((i + 1) * w, z0), ((i + 1) * w, z1), (i * w, z1)])
         if topo and r1 > 0.01:
             self.face(b1, mat)
 
@@ -355,6 +358,15 @@ class Malha:
         for m in mats:
             me.materials.append(MATS[m])
         me.polygons.foreach_set("material_index", self.m)
+        if self.uv:       # UV dada em metros: fica na camada "Corrida" (NaN onde não há), que o acabamento lê e tira
+            cor = me.uv_layers.new(name="Corrida")
+            q = np.full((len(me.loops), 2), np.nan, np.float32)
+            k = 0
+            for i, f in enumerate(self.f):
+                if i in self.uv:
+                    q[k:k + len(f)] = self.uv[i]
+                k += len(f)
+            cor.data.foreach_set("uv", q.ravel())
         bm = bmesh.new()
         bm.from_mesh(me)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
@@ -369,6 +381,8 @@ class Malha:
             ob["elemento"] = elemento
         ob.parent = pai or RAIZ_OB
         if uv:
+            if self.uv:
+                me.uv_layers.active = me.uv_layers.new(name="UVMap")
             uv_mundo(ob, uv)
         return ob
 
@@ -590,7 +604,7 @@ if area(CONT_XY) < 0:
 
 # ---------------------------------------------------------------- escarpas (panos de alvenaria)
 
-def varrer(m, linha, perfil, mat, fechar=True):
+def varrer(m, linha, perfil, mat, fechar=True):  # um mat pode ser uma função (i, z) -> índice, face a face
     """Varre um perfil ao longo de uma polilinha (o exterior fica à direita). O perfil é uma lista de
     (afastamento para fora, cota), cada um um número ou um array com um valor por vértice; os mats
     podem ser um índice ou uma lista com um índice por troço do perfil."""
@@ -602,13 +616,19 @@ def varrer(m, linha, perfil, mat, fechar=True):
         xy = desvio(linha, -o)
         cols.append(np.column_stack([xy, zz]))
     mats = mat if isinstance(mat, (list, tuple)) else [mat] * (len(perfil) - 1)
+    # UV corrida: u ao longo do pano, sem recomeçar em cada vértice; v à cota nas faces a pique (fiadas seguidas) e
+    # à largura do perfil nas deitadas
+    u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(linha, axis=0), axis=1))]) + float(linha[0][0]) * 0.37
     for k in range(len(cols) - 1):
         A, B = cols[k], cols[k + 1]
+        larg = np.linalg.norm(B - A, axis=1)
+        pique = float(np.median(np.abs(B[:, 2] - A[:, 2]) / np.maximum(larg, 1e-6))) > 0.6
+        va, vb = (A[:, 2], B[:, 2]) if pique else (np.zeros(n), larg)
         for i in range(n - 1):
-            m.face([A[i], A[i + 1], B[i + 1], B[i]], mats[k])
+            m.face([A[i], A[i + 1], B[i + 1], B[i]], mats[k](i) if callable(mats[k]) else mats[k], uv=[(u[i], va[i]), (u[i + 1], va[i + 1]), (u[i + 1], vb[i + 1]), (u[i], vb[i])])
     if fechar:
-        m.face([c[0] for c in cols], mats[0])
-        m.face([c[-1] for c in cols][::-1], mats[0])
+        m.face([c[0] for c in cols], 0 if callable(mats[0]) else mats[0])
+        m.face([c[-1] for c in cols][::-1], 0 if callable(mats[0]) else mats[0])
     return cols
 
 
@@ -730,6 +750,15 @@ def escarpa(e, m, mq):
                                     np.clip(np.array(e["aresta"]), -2.0, 1.0), np.array(e["fim"]))
     lin, topo, pe, a, fim = canhoneiras.vertices(lin, topo, pe, a, fim)
     lin, topo, pe, a, fim, zbot = vaos(lin, topo, pe, a, fim)
+    # vértices de 3 em 3 m, para a cor e o líquen terem onde mudar
+    s_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    ss = np.unique(np.concatenate([s_] + [np.linspace(a_, b_, int(np.ceil((b_ - a_) / 3.0)) + 1) for a_, b_ in zip(s_, s_[1:]) if b_ - a_ > 3.0]).round(5))
+    if len(ss) > len(s_) and np.all(np.diff(s_) > 1e-4):
+        lin = np.column_stack([np.interp(ss, s_, lin[:, 0]), np.interp(ss, s_, lin[:, 1])])
+        topo, pe, a, fim = (np.interp(ss, s_, v_) for v_ in (topo, pe, a, fim))
+        z_ = np.full(len(ss), -np.inf)
+        z_[np.searchsorted(ss, s_.round(5))] = zbot
+        zbot = z_
     h = np.maximum(topo - pe, 0.5)
     # talude: o MDT de 50 cm alarga a faixa da escarpa; fica entre 1/10 e 1/4 da altura
     bt = np.clip((fim - a) / h, 0.10, 0.25)
@@ -753,31 +782,42 @@ def escarpa(e, m, mq):
     T = np.where(estreito, np.clip(a + dl / 2 + 0.3, 1.0, 3.0), 3.0)
     topo_ = topo  # o alto do parapeito abre-se nas canhoneiras; o cordão e o terreno seguem o topo inteiro
     topo = canhoneiras.entalhe(lin, a, topo, zc + 0.35)
+    # líquen laranja: troços de c. 3 m x 1,6 m com a mesma silharia e as manchas, mais ao pé da capa e do cordão (F42, F44, G-009)
+    meio_ = (lin[1:] + lin[:-1]) / 2
+    def pedra(alto_, nivel):
+        v_ = fbm(meio_[:, 0] / 9 + 31 * nivel, meio_[:, 1] / 9 + 17 * nivel, 1.0, 71)
+        return lambda i: 3 if v_[i] > alto_ else 0
+    def face_(o0, z0, o1, z1, lim):
+        """Pano entre dois perfis, partido em faixas de c. 1,7 m."""
+        nr_ = int(np.clip(round(float(np.median(z1 - z0)) / 1.7), 1, 5))
+        f_ = np.linspace(0, 1, nr_ + 1)[1:]
+        return [(o0 + (o1 - o0) * k, z0 + (z1 - z0) * k) for k in f_], [pedra(lim[1] if j == nr_ - 1 else lim[0], j) for j in range(nr_)]
     if tem_cordao:
-        rc = 0.17
-        perfil = [
-            (a + bt * (zc - rc - zf), zf),
-            (a, zc - rc),
+        rc = 0.17 + 0.09 * wg      # na porta de Santo António o cordão tem c. 0,5 m (F09)
+        p0_ = (a + bt * (zc - rc - zf), zf)
+        q_, m_ = face_(*p0_, a, zc - rc, (0.56, 0.47))
+        perfil = [p0_] + q_ + [
             (a + rc * 0.7, zc - rc * 0.7), (a + rc, zc), (a + rc * 0.7, zc + rc * 0.7),  # cordão (meia-cana)
             (a, zc + rc),
         ]
-        mats = [0, 1, 1, 1, 1]
+        mats = m_ + [1, 1, 1, 1]
         if alto:
-            perfil += [(a - 0.1, zc + rc), (a - 0.1, topo - 0.12), (a - 0.02, topo - 0.12), (a - 0.02, topo), (a - 0.9, topo)]
-            # o capeamento é do granito das escarpas, não de cantaria clara (revisão de 13 nov. 2026: a estrela
-            # ficava desenhada a giz)
-            mats += [0, 0, 1, 0, 0]
+            q_, m_ = face_(a - 0.1, zc + rc, a - 0.1, topo - 0.16, (0.58, 0.42))
+            perfil += [(a - 0.1, zc + rc)] + q_ + [(a - 0.02, topo - 0.16), (a - 0.02, topo), (a - 0.9, topo)]
+            mats += [1] + m_ + [4, 4, 4]
         else:
             perfil += [(a - 0.9, topo)]
-            mats += [0]
+            mats += [4]
     else:
-        perfil = [(a + bt * (topo - zf), zf), (a, topo), (a - 0.7, topo)]
-        mats = [0, 0]
+        p0_ = (a + bt * (topo - zf), zf)
+        q_, m_ = face_(*p0_, a, topo - 0.2, (0.58, 0.46))
+        perfil = [p0_] + q_ + [(a + 0.05, topo - 0.2), (a + 0.05, topo), (a - 0.7, topo)]
+        mats = m_ + [4, 4, 4]
     # nos muros estreitos o maciço fica abaixo do chão da calçada, que é o terreno medido (lajeado contínuo)
     baixa = np.where(T < 2.9, 0.5, 0.15 + 0.8 * np.clip((23.0 - np.hypot(*(lin - np.array(g_["ponto"])).T)) / 2.0, 0, 1))
     perfil += [(a - 0.9, topo - baixa), (a - T, topo - baixa), (a - T, zf)]
     # nos muros estreitos (calçadas sobre o fosso) o alto é lajeado, não terrapleno com erva
-    mats += [1, 1, 0] if float(np.median(T)) < 2.5 else [2, 2, 0]
+    mats += [5, 5, 0] if float(np.median(T)) < 2.5 else [2, 2, 0]
     varrer(m, lin, perfil, mats)
     topo = topo_
     # dados densificados para o terreno: afastamento da aresta, talude, topo, pé (por 0,5 m)
@@ -929,6 +969,9 @@ def construir_terreno():
     furos = [shapely.Polygon(b_).buffer(0) for b_ in BURACOS] + pb.BURACOS
     dominio = CONTORNO.difference(shapely.union_all(furos)) if furos else CONTORNO
     classes = chao.ler(AQUI / "dados" / "chao.json")
+    # o que a classificação automática deu como saibro e rocha é, na ortofoto, terra dos caminhos e laje rasa: vai para o
+    # solo natural, com a cor de lá; saibro só o que as peças pedem
+    classes["terra"] = shapely.union_all([classes.pop(k, shapely.Polygon()) for k in ("terra", "saibro", "rocha")])
     if pb.CHAO:
         classes = chao.aplicar(classes, [(c_, g_, "") for c_, g_ in pb.CHAO], CONTORNO)
     densos = [np.array(pb.PONTOS, float).reshape(-1, 2)]
@@ -950,6 +993,8 @@ def construir_terreno():
     for nome, o2 in obs.items():
         if nome in ("asfalto", "calcada", "lajeado", "saibro", "terra"):
             o2["elemento"] = "caminhos"
+    acabamento.ESC = 4 if RASCUNHO else 1
+    natural.vestir_solo(obs, classes, 2048 if RASCUNHO else 4096)
     MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}
                        for k, g in classes.items()}
     nv = sum(len(v) for v, _ in pecas.values())
@@ -1238,84 +1283,13 @@ def pilastra(Q, s0, s1, z0, z1, d0, d1, capitel=True, almofadas=False):
 
 
 def porta_santo_antonio_dentro(Q, sole):
-    """Portas de Santo António, porta de dentro, na cortina, vista de fora (da ponte de sete arcos): frontispício de
-    cantaria com pilastras almofadadas, arco de volta perfeita com aduelas, as armas reais num painel por cima do arco
-    entre duas seteiras, entablamento com friso de tríglifos e cornija e, por cima, o frontão triangular aberto com a
-    guarita redonda sentada no vértice. O Tiago confirmou (14 nov.) que a foto image 18 (Juliana Motta, 07/2022) é
-    tirada do lado de fora: a 0.2 tinha tirado o frontão e a guarita com base num Street View cortado em cima. À direita
-    de quem chega (sul), a janela gradeada logo acima do cordão e a chaminé quadrada da casa da guarda. Ponte de
-    alvenaria à frente (classe 26 do LiDAR)."""
-    v = PORTAS["sa_dentro"]["vao"]
-    r, omb = v["r"], v["omb"]
-    tunel(Q, r, sole, omb, v["tunel"], v.get("sobe", 0.0))
-    W = 3.4
-    ze = sole + 7.35   # F09 e nuvem: a 0.8 tinha a cornija 1,7 m abaixo
-    dt = -Q.bt * (ze + 2 - sole) - 0.6
-    Q.bt, bt0 = 0.0, Q.bt
-    pano_com_arco(Q, -W + 0.8, W - 0.8, sole, ze, r, omb, dt, 0.2)
-    arco_cantaria(Q, r, sole, omb, aduela=0.5, d0=0.18, d1=0.3)
-    for sg in (-1, 1):
-        s0, s1 = sorted((sg * (W - 0.8), sg * W))
-        pilastra(Q, s0, s1, sole, ze - 0.22, dt, 0.42, almofadas=True)
-    # painel das armas e as duas seteiras
-    Q.bloco(-1.0, 1.0, sole + omb + r + 0.45, sole + omb + r + 1.75, 0.2, 0.26, C_)
-    Q.escudo(0.0, sole + omb + r + 0.6, 0.85, 1.0, 0.26, 0.36, C_)
-    for sg in (-1, 1):
-        Q.bloco(sg * 1.45 - 0.06, sg * 1.45 + 0.06, sole + omb + r + 0.9, sole + omb + r + 1.5, 0.2, 0.215, S_)
-    # entablamento: arquitrave, friso de tríglifos e cornija
-    Q.bloco(-W - 0.1, W + 0.1, ze, ze + 0.3, dt, 0.46, C_)
-    Q.bloco(-W - 0.1, W + 0.1, ze + 0.3, ze + 0.9, dt, 0.4, C_)
-    for s_ in np.arange(-W + 0.1, W - 0.05, 0.75):
-        Q.bloco(s_, s_ + 0.32, ze + 0.32, ze + 0.88, 0.4, 0.48, C_)
-    zc = ze + 1.25
-    Q.bloco(-W - 0.3, W + 0.3, ze + 0.9, zc, dt, 0.7, C_)
-    # frontão triangular aberto (revisão do perito e image 18): c. 6,8 m de largura e 1,6 m de altura sobre a cornija,
-    # tímpano liso recuado e as duas cornijas inclinadas em ressalto, interrompidas no vértice onde assenta a guarita
-    Wf, Hf = W + 0.3, 2.0
-    Q.placa([(-Wf + 0.35, zc), (Wf - 0.35, zc), (0.0, zc + Hf - 0.35)], dt, 0.3, C_)  # tímpano
-    abre = 0.75  # meia abertura do vértice
-    for sg in (-1, 1):
-        z_ab = zc + Hf * (1 - abre / Wf)
-        cornija = [(sg * Wf, zc), (sg * (Wf - 0.45), zc), (sg * abre, z_ab - 0.32), (sg * abre, z_ab)]
-        Q.placa(cornija, dt, 0.62, C_)
-    # pedestal e guarita redonda no vértice (r ≈ 0,65 m, corpo ≈ 1,9 m, com cornija e cúpula)
-    zv = zc + 0.5
-    Q.bloco(-abre - 0.1, abre + 0.1, zc, zv, -0.9, 0.45, C_)
-    zg = guarita_redonda(Q.m, Q.p(0.0, zv, -0.35)[:2], zv, Q.n, r=0.7, h=3.0, misula=False, bola=False, zfr=1.9)
-    # janela gradeada à direita de quem chega (sul: s negativo), logo acima do cordão, a c. 5,8 m do eixo
-    Q.bloco(-W - 3.1, -W - 2.7, sole + omb + 1.35, sole + omb + 2.1, 0.0, 0.06, S_)
-    for k_ in range(3):
-        ss = -W - 3.08 + k_ * 0.16
-        Q.bloco(ss, ss + 0.03, sole + omb + 1.35, sole + omb + 2.1, 0.06, 0.1, FER_)
-    # chaminé quadrada de cantaria da casa da guarda, a sul, recuada atrás do parapeito (c. 0,9 × 0,9 m, c. 2 m acima)
-    if getattr(Q, "topo", None) is not None:
-        Q.bloco(-W - 5.8, -W - 4.9, Q.topo - 1.0, Q.topo + 2.0, -3.4, -2.5, C_)
-        Q.bloco(-W - 5.9, -W - 4.8, Q.topo + 1.85, Q.topo + 2.05, -3.5, -2.4, C_)
-    Q.bt = bt0
-    return zg - sole
+    """O frontispício é o de pecas/santo_antonio.py (frontaria_dentro), feito depois do terreno."""
+    return 0.0
 
 
 def porta_santo_antonio_fora(Q, sole):
-    """Portas de Santo António, porta de fora, na casa da guarda do revelim (Street View de 10 nov.):
-    frontispício retangular de cantaria, mais largo que o vão, com faixas lisas nos lados, o arco ao meio, uma
-    lápide e as armas reais por cima, cornija reta ao nível do alto da muralha e a guarita redonda ao meio, em
-    cima da cornija; SEM empena (a 0.1 tinha uma por engano)."""
-    v = PORTAS["sa_fora"]["vao"]
-    r, omb = v["r"], v["omb"]
-    tunel(Q, r, sole, omb, v["tunel"], v.get("sobe", 0.0))
-    W = 4.1
-    ze = sole + 7.4
-    pano_com_arco(Q, -W + 0.9, W - 0.9, sole, ze, r, omb, -0.6, 0.2)
-    for sg in (-1, 1):  # faixas lisas dos lados, um pouco salientes
-        a_, b_ = sorted((sg * (W - 0.9), sg * W))
-        Q.bloco(a_, b_, sole - 0.2, ze, -0.6, 0.3, C_)
-    arco_cantaria(Q, r, sole, omb, aduela=0.48, d0=0.18, d1=0.3)
-    Q.bloco(-0.75, 0.75, sole + omb + r + 0.55, sole + omb + r + 0.85, 0.2, 0.26, C_)  # lápide
-    Q.escudo(0.0, sole + omb + r + 1.1, 0.9, 1.05, 0.2, 0.34, C_)
-    Q.bloco(-W - 0.1, W + 0.1, ze, ze + 0.25, -0.6, 0.36, C_)
-    Q.bloco(-W - 0.25, W + 0.25, ze + 0.25, ze + 0.5, -0.6, 0.5, C_)
-    zg = guarita_redonda(Q.m, Q.p(0.0, 0.0, -0.4)[:2], ze + 0.5, Q.n, r=0.66, h=1.8, misula=False, bola=False)
-    return zg - sole
+    """O frontispício é o de pecas/santo_antonio.py (frontaria_fora), feito depois do terreno."""
+    return 0.0
 
 
 def porta_nova(Q, sole):
@@ -1358,6 +1332,7 @@ PORTAS = {
                        fixo=True, largura=4.6, soleira=738.6, vao=dict(r=2.3, omb=4.0, tunel=13.8, sobe=1.4, reto=True, saida=True)),
 }
 PONTOS_PORTA = {}
+PONTOS_TOPO = {}      # topo da muralha em cada porta
 PROPRIOS_PORTAS = {d["casa"] for d in PORTAS.values() if "casa" in d} | {"28e37bfa", "304b8aa6", "b2fed706", "e754914d"}  # 28e37bfa: terraço sobre o túnel de Santo António
 
 
@@ -1543,6 +1518,7 @@ def portas():
             Q.topo = float(TP[k])
             Q.zc = float(ZC[k])
         alt = d_["estilo"](Q, sole)
+        PONTOS_TOPO[pid] = float(Q.topo)
         if "casa" in d_:
             casa_guarda(m, d_, pid, pts, TP)
         if d_["vao"].get("saida"):  # boca do lado de dentro, à saída da passagem
@@ -1579,7 +1555,8 @@ def portas():
                 c_, d_s = sorted((sg * (r - 0.09), sg * (r - 0.1)))
                 for k in range(1, 5):  # chapas e cravos da porta
                     Qf.bloco(c_, d_s, sole + k * (zf_ - sole) / 5 - 0.03, sole + k * (zf_ - sole) / 5 + 0.03, 0.08, r - 0.03, FER_)
-        m.objeto(pid.title(), d_["elemento"], MAT_PORTA, GRUPOS["Portas"], uv=2.5)
+        if m.f:
+            m.objeto(pid.title(), d_["elemento"], MAT_PORTA, GRUPOS["Portas"], uv=2.5)
         PONTOS_PORTA[pid] = (F0, n, sole)
         tt = np.array([-n[1], n[0]])
         lg = d_.get("largura", 3.0)
@@ -2253,6 +2230,11 @@ material("madeira_cinza", (0.45, 0.42, 0.38), 0.9)
 material("buxo", (0.20, 0.27, 0.14), 0.95)
 material("corten", (0.42, 0.24, 0.15), 0.8)
 material("metal", (0.45, 0.46, 0.47), 0.5)
+for nome_ in pb.MAT + ["alvenaria_liquen", "capa_muralha", "cunhal", "frontispicio_liquen"]:
+    if nome_ not in MATS:
+        material(nome_, (0.70, 0.67, 0.60), 0.93)
+material("azulejo", (0.93, 0.93, 0.90), 0.35)
+material("azul", (0.13, 0.22, 0.50), 0.4)
 material("base", (0.33, 0.26, 0.20), 0.95)
 # casario em volumes simples num cinzento neutro claro (como no castillos.site), para a fortaleza sobressair
 material("casa_parede", (0.80, 0.80, 0.79), 0.9)
@@ -2342,8 +2324,8 @@ for p_ in PECAS:
 ESC = pb.cortar_escarpas(ESC)
 for e in ESC:
     LINHAS_ESC.append(escarpa(aparar_passagens(e), m, mq))
-m.objeto("Escarpas", "escarpas", ["alvenaria", "cantaria", "relva"], GRUPOS["Muralhas"], uv=4.0)
-mq.objeto("Cunhais", "escarpas", ["cantaria"], GRUPOS["Muralhas"], uv=3.0)
+m.objeto("Escarpas", "escarpas", ["alvenaria", "cordao", "relva", "alvenaria_liquen", "capa_muralha", "lajeado_peca"], GRUPOS["Muralhas"], uv=4.0)
+mq.objeto("Cunhais", "escarpas", ["cunhal"], GRUPOS["Muralhas"], uv=3.0)
 alturas = np.concatenate([d["h"] for d in ESC_DADOS])
 MEDIDAS["escarpas"] = {"panos": len(ESC), "comprimento": float(sum(e["comprimento"] for e in ESC)),
                        "altura_p50": float(np.median(alturas)), "altura_p90": float(np.percentile(alturas, 90)),
@@ -2494,6 +2476,10 @@ def ancora(x, y, acima=2.0):
     return [round(float(x), 1), round(float(cota_t(x, y)) + acima, 1), round(-float(y), 1)]
 
 
+print("acabamento…")
+from kit import polyhaven  # noqa: E402
+acabamento.vestir_tudo(RASCUNHO)
+polyhaven.aplicar(excluir=("chao_calcada", "chao_terra", "calcada", "cal", "telha"))
 MEDIDAS.setdefault("ancoras", {})
 # pontos das placas (x este, y cota, z sul): portas à frente da frontaria, monumentos por cima do telhado ou da
 # torre, muralhas no ângulo saliente do baluarte de São Francisco (a sul), guaritas na guarita mais próxima dele

@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 
 from . import base as b
-from .base import K, CAN, ALV, SOM, FER, VID, LAJ, REL, COR, CLC
+from .base import K, CAN, ALV, SOM, FER, VID, LAJ, REL, COR, CLC, ADU, CAP, COD, GUA, FRO, TCH, TUN, AZU, AZL, LAM
 
 Pg = shapely.Polygon
 
@@ -98,7 +98,8 @@ def preparar():
     b.nivelar(A.poly([(S0 - 2.5, -9), (S0, -9), (S0, TL), (S0 - 2.5, TL)]), lambda X, Y: np.interp(A.st(X, Y)[1], [-9, 0, 8.7], [757.35, 756.95, 756.2]), 1.2)
     # à direita: a rua junto à parede e o canteiro com o pelourinho
     b.nivelar(A.poly([(S1, -8), (S1 + 2, -8), (S1 + 2, TRR + 0.5), (S1, TRR + 0.5)]), lambda X, Y: np.interp(A.st(X, Y)[1], [-12, -3, 0, 5, 9, 12], [757.7, 757.15, 757.0, 756.65, 756.05, 755.8]), 0.8)
-    b.nivelar(shapely.Point(PEL).buffer(2.3), 755.02, 1.5)
+    b.nivelar(shapely.Point(PEL).buffer(2.3), 754.97, 1.5)
+    b.DENSOS.append(shapely.Point(PEL).buffer(3.0))
     b.nivelar(A.poly([(SB, TRR), (S1 - 0.6, TRR), (S1 - 0.6, 12.8), (SB, 12.8)]), lambda X, Y: 753.75 + (A.st(X, Y)[0] - SB) * 0.08, 0.5)
     b.CHAO.append(("calcada", shapely.union_all([A.poly([(S0 + 0.6, TL + 0.1), (S1 + 2.5, TRR), (S1 + 2.5, 32), (-8.3, 32), (-8.8, 10)]), pat,
                                                  shapely.LineString([A.p(S1 + 4.5, -14), A.p(S1 + 4.5, 12)]).buffer(4.4, cap_style="flat")])))
@@ -157,7 +158,7 @@ def _boca(m, o, n, r0, omb0, z, r1, omb1):
     """Coroa que fecha a diferença entre dois troços de passagem de secções diferentes."""
     f = b.Face(m, o, n)
     g = shapely.box(-r0 - 0.3, z - 0.3, r0 + 0.3, z + omb0 + r0 + 0.3)
-    f.extrudir(g.difference(b.arco(0, z - 0.3, r1, omb1 + 0.3)), -0.12, 0.0, ALV, tras=True)
+    f.extrudir(g.difference(b.arco(0, z - 0.3, r1, omb1 + 0.3)), -0.12, 0.0, TUN, tras=True)
 
 
 def _capa(f, pts, larg, d0, d1):
@@ -176,9 +177,9 @@ def vila():
     f.parede(Pg([(0, base), (L, base)] + topo[::-1]).difference(vao), [dict(g=jan, prof=0.4, fundo=SOM)], CAN)
     f.moldura(jan, 0.2, 0.0, 0.05)
     f.grade(jan, -0.1)
-    f.moldura(b.arco(e, 752.45, RE, OE), 0.5, 0.0, 0.05, base=False)
+    f.aduelas(e, 752.45, RE, OE, 0.5, 0.05, n=13)
     for a, c in zip(shapely.get_coordinates(vao), shapely.get_coordinates(vao)[1:]):
-        m.face([f.p(*a, -0.9), f.p(*c, -0.9), f.p(*c, 0.0), f.p(*a, 0.0)], CAN)
+        m.face([f.p(*a, -0.9), f.p(*c, -0.9), f.p(*c, 0.0), f.p(*a, 0.0)], TUN)
     # panos laterais do pátio e frentes das duas alas
     def pano(p, q, zt, vs=(), base=base, esp=0.9):
         fa, L = b.Face.entre(m, A.p(*p), A.p(*q))
@@ -218,7 +219,7 @@ def vila():
         b.tampo(m, A.poly(shapely.get_coordinates(shapely.box(s0, -40, min(s1, 5.7), 20).intersection(lim))[:-1]), lambda x, y: zag(A.st(x, y)[0]), LAJ)
     b.tampo(m, A.poly([(5.7, T0), (S1, T0), (S1, TRR), (5.7, TRR)]), lambda x, y: zfaixa(A.st(x, y)[0]), REL)
     m.face([(*A.p(5.7, T0), 757.9), (*A.p(5.7, TRR), 757.9), (*A.p(5.7, TRR), 758.9), (*A.p(5.7, T0), 758.9)], ALV)
-    b.murete(m, [A.p(S1 - 0.25, TRR - 0.9), A.p(S1 - 0.25, T0), A.p(S1 - 0.1, T0 - 5)], 0.5, 756.8, [758.05, 758.05, 758.2], ALV, capa=CAN)
+    b.murete(m, [A.p(S1 - 0.25, TRR - 0.9), A.p(S1 - 0.25, T0), A.p(S1 - 0.1, T0 - 5)], 0.5, 756.8, [758.05, 758.05, 758.2], ALV, capa=CAP)
     # saia do lado do terrapleno
     for s0, s1 in ((S0, -12), (-12, 0), (0, 5.7)):
         m.face([(*A.p(s1, T0), zag(s1) - 1.5), (*A.p(s0, T0), zag(s0) - 1.5), (*A.p(s0, T0), zag(s0)), (*A.p(s1, T0), zag(s1))], CAN)
@@ -226,15 +227,15 @@ def vila():
     P = [GP - NG * (TUNEL - 0.05), GP - NG * 5.4, A.p(0.4, -25.8), A.p(0, -18), A.p(0, TC - 0.85)]
     d = np.concatenate([[0], np.cumsum([np.linalg.norm(q - p) for p, q in zip(P, P[1:])])])
     z = 749.40 + (752.44 - 749.40) * d / d[-1]
-    b.tunel(m, [(*p, zz) for p, zz in zip(P, z)], RE, 2.55, ALV, CLC)
+    b.tunel(m, [(*p, zz) for p, zz in zip(P, z)], RE, 2.55, bocas=(-1,))
     _boca(m, GP - NG * (TUNEL - 0.05), NG, 1.65, 2.9, 749.40, RE, 2.55)
-    b.tampo(m, A.poly([(-RE, TC - 0.95), (RE, TC - 0.95), (RE, TC + 0.4), (-RE, TC + 0.4)]), 752.47, CLC)
+    b.tampo(m, A.poly([(-RE, TC - 0.95), (RE, TC - 0.95), (RE, TC + 0.4), (-RE, TC + 0.4)]), 752.47, TCH)
     for tt in np.arange(TC + 0.1, 25.5, 1.4):     # faixa central de lajes (T09)
         c = A.pts([(-0.45, tt), (0.45, tt), (0.45, tt + 1.36), (-0.45, tt + 1.36)])
         b.solido(m, Pg(c), 752.0, lambda x, y: float(zpatio(x, y)) + 0.03, LAJ)
     # escada entre o muro e a ala esquerda, e o muro de suporte
     b.degraus(m, A.p(-9.0, 9.3), A.p(-13.6, 9.3), 1.15, 13, 753.15, 756.2, 752.4)
-    b.murete(m, [A.p(*q) for q in PATIO_O], 0.55, 752.4, [756.75, 756.6, 756.45], ALV, capa=CAN)
+    b.murete(m, [A.p(*q) for q in PATIO_O], 0.55, 752.4, [756.75, 756.6, 756.45], ALV, capa=CAP)
     # chaminé grande da casa da guarda
     c = (-155.3, -48.05)
     m.caixa(c, A.u, 1.65, 1.65, 757.5, 760.45, ALV)
@@ -251,16 +252,22 @@ def vila():
         b.murete(m, p, 0.42, zc(p) - 0.4, zc(p) + 0.17, CAN)
     q = K.densificar(A.pts([(SB + 0.1, TRR + 0.1), (SB + 0.1, 13.0), (S1 - 1.0, 13.0), (S1 - 0.4, TRR + 0.2)]), 2.0)
     b.murete(m, q, 0.24, zc(q) - 0.4, zc(q) + 0.16, CAN)
-    # pelourinho
-    z0 = 755.0
-    f = lambda la, za, zb, mt=CAN: m.caixa(PEL, A.u, la, la, z0 + za, z0 + zb, mt)
-    f(3.0, -0.5, 0.26), f(2.1, 0.26, 0.52), f(0.86, 0.52, 1.05), f(0.76, 1.05, 1.12), f(0.48, 1.12, 2.72)
-    f(0.56, 2.72, 2.8), f(0.72, 2.8, 3.22), f(0.60, 3.22, 3.3)
-    m.cilindro(PEL, 0.2, z0 + 3.3, z0 + 3.4, CAN, k=12)
-    m.esfera((*PEL, z0 + 3.6), 0.25, CAN, k=14)
+    # pelourinho (F19): três degraus à vista, base, fuste oitavado de c. 1/9 da altura, capitel com escudos, bola e cruz
+    z0 = 754.95
+    f = lambda la, za, zb, mt=FRO: m.caixa(PEL, A.u, la, la, z0 + za, z0 + zb, mt)
+    f(3.0, -0.8, 0.22, CAN), f(2.2, 0.22, 0.44, CAN), f(1.4, 0.44, 0.62, CAN)
+    f(0.70, 0.62, 1.06), f(0.62, 1.06, 1.14), f(0.52, 1.14, 1.2)
+    K.oitavado(m, PEL, 0.225, 0.215, z0 + 1.2, z0 + 2.92, FRO, rot=math.atan2(A.u[1], A.u[0]) + math.pi / 8)
+    f(0.50, 2.92, 3.0), f(0.58, 3.0, 3.42), f(0.66, 3.42, 3.5)
+    for n_ in (A.n, -A.n, A.u, -A.u):          # escudos nas quatro faces do capitel
+        fe = b.Face(m, np.array(PEL) + n_ * 0.29, n_)
+        fe.extrudir(Pg([(-0.17, z0 + 3.38), (-0.17, z0 + 3.12), (0, z0 + 2.94), (0.17, z0 + 3.12), (0.17, z0 + 3.38)]), 0.0, 0.05, FRO)
+    m.cilindro(PEL, 0.12, z0 + 3.5, z0 + 3.58, FRO, k=12)
+    m.esfera((*PEL, z0 + 3.77), 0.21, FRO, k=14)
+    m.cilindro(PEL, 0.09, z0 + 3.95, z0 + 4.02, FRO, k=10)
     fp = b.Face(m, PEL, A.n)
-    fp.bloco(-0.07, 0.07, z0 + 3.82, z0 + 4.2, -0.07, 0.07, CAN)
-    fp.bloco(-0.19, 0.19, z0 + 3.94, z0 + 4.08, -0.065, 0.065, CAN)
+    fp.bloco(-0.07, 0.07, z0 + 4.0, z0 + 4.36, -0.07, 0.07, FRO)
+    fp.bloco(-0.18, 0.18, z0 + 4.12, z0 + 4.26, -0.065, 0.065, FRO)
     b.objeto(m, "Porta_Santo_Antonio_Vila", "portas_santo_antonio", "Portas", uv=2.5)
     return len(m.f)
 
@@ -273,7 +280,7 @@ def revelim():
     vao = b.arco(0, 745.0, 1.5, 3.0)
     g = Pg([(q[0][0], 745.4), (q[-1][0], 745.4)] + q[::-1]).difference(vao)
     f.extrudir(g, -1.65, 0.0, ALV, tras=True)
-    f.extrudir(shapely.LineString(q).buffer(0.1, cap_style="flat", join_style="mitre"), -1.72, 0.06, CAN, tras=True)
+    f.extrudir(shapely.LineString(q).buffer(0.1, cap_style="flat", join_style="mitre"), -1.72, 0.06, CAP, tras=True)
     m.face([f.p(-18.3, 740.6, 0.75), f.p(18.3, 740.6, 0.75), f.p(18.3, 745.4, 0.0), f.p(-18.3, 745.4, 0.0)], ALV)
     for sg in (-1, 1):
         t = [f.p(sg * 18.3, 740.6, 0.75), f.p(sg * 18.3, 745.4, 0.0), f.p(sg * 18.3, 740.6, -1.6)], [f.p(sg * 18.3, 745.4, 0.0), f.p(sg * 18.3, 745.4, -1.6), f.p(sg * 18.3, 740.6, -1.6)]
@@ -289,11 +296,11 @@ def revelim():
     fv.parede(pano, [dict(g=g, prof=0.45, fundo=SOM) for g in jan], CAN)
     fv.extrudir(pano, -1.05, -0.5, CAN, tras=True, frente=False)
     for a, c in zip(shapely.get_coordinates(arc), shapely.get_coordinates(arc)[1:]):
-        m.face([fv.p(*a, -1.05), fv.p(*c, -1.05), fv.p(*c, 0.0), fv.p(*a, 0.0)], CAN)
+        m.face([fv.p(*a, -1.05), fv.p(*c, -1.05), fv.p(*c, 0.0), fv.p(*a, 0.0)], TUN)
     for g in jan:
         fv.moldura(g, 0.2, 0.0, 0.05)
         fv.grade(g, -0.1)
-    fv.moldura(b.arco(o - 0.2, 745.8, 1.3, 2.45), 0.42, 0.0, 0.05, base=False)
+    fv.aduelas(o - 0.2, 745.8, 1.3, 2.45, 0.42, 0.05, n=13)
     m.face([fv.p(s, z, d) for s, z, d in ((0, 752.5, 0), (o, 754.4, 0), (o, 754.4, -1.05), (0, 752.5, -1.05))], CAN)
     m.face([fv.p(s, z, d) for s, z, d in ((o, 754.4, 0), (L, 752.7, 0), (L, 752.7, -1.05), (o, 754.4, -1.05))], CAN)
     # recanto de nascente, mais recuado, e os lados do corpo
@@ -366,11 +373,134 @@ def lanternim(m):
         m.face([fv.p(s - 0.04, z0, 0.03), fv.p(s + 0.04, z0, 0.03), fv.p(s + 0.04 + x, zm, -0.07), fv.p(s - 0.04 + x, zm, -0.07)], COR)
 
 
+LETRAS = {"A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"], "L": ["10000"] * 6 + ["11111"], "M": ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+          "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"], "I": ["111", "010", "010", "010", "010", "010", "111"], "D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"]}
+
+
+def frontaria_dentro():
+    """Frontispício da porta de dentro, virado ao fosso (F09, à escala do vão de 3,3 m): duas pilastras de fuste
+    direito sobre uma faixa recuada, capitéis moldurados, arquitrave, friso com tríglifos e rosetas, cornija com
+    ressaltos e o frontão aberto, de cornijas grossas que saem dos lados, com a guarita sentada ao meio."""
+    m = K.Malha()
+    F0, n, sole = K.PONTOS_PORTA["sa_dentro"]
+    f = b.Face(m, F0, n)
+    v = K.PORTAS["sa_dentro"]["vao"]
+    r, omb = v["r"], v["omb"]
+    z = lambda h: sole + h
+    dt = -2.3                                   # para trás, até dentro da cortina em talude
+    vao = b.arco(0, z(-0.4), r, omb + 0.4, k=24)
+    W, ze = 3.55, 7.4
+    f.extrudir(shapely.box(-W, z(-0.5), W, z(ze)).difference(vao), dt, 0.12, FRO, tras=True, lado=FRO)
+    f.aduelas(0, z(0), r, omb, 0.5, 0.22, n=13, d0=0.12)
+    for sg in (-1, 1):
+        x = lambda a, c: (sg * a, sg * c)
+        f.bloco(*x(2.02, 3.55), z(-0.4), z(0.35), 0.0, 0.40, FRO)      # plinto corrido
+        f.bloco(*x(2.38, 3.18), z(0.35), z(0.55), 0.0, 0.46, FRO)
+        f.bloco(*x(2.08, 3.50), z(0.35), z(6.72), 0.0, 0.24, FRO)      # faixa recuada
+        f.bloco(*x(2.42, 3.14), z(0.55), z(6.72), 0.0, 0.38, FRO)      # fuste, a prumo
+        for h0, h1, e, d in ((6.72, 6.80, 0.05, 0.42), (6.80, 6.98, 0.0, 0.38), (6.98, 7.10, 0.07, 0.45), (7.10, 7.24, 0.14, 0.52), (7.24, 7.40, 0.20, 0.58)):
+            f.bloco(*x(2.42 - e, 3.14 + e), z(h0), z(h1), 0.0, d, FRO)
+        f.bloco(*x(2.08, 2.42), z(7.1), z(7.4), 0.0, 0.34, FRO), f.bloco(*x(3.14, 3.55), z(7.1), z(7.4), 0.0, 0.34, FRO)
+        # ressalto do entablamento por cima da pilastra
+        f.bloco(*x(2.2, 3.36), z(7.4), z(7.82), 0.0, 0.40, FRO)
+        f.bloco(*x(2.2, 3.36), z(7.86), z(8.42), 0.0, 0.40, FRO)
+        c = f.p(sg * 2.78, 0, 0)
+        f.extrudir(shapely.Point(sg * 2.78, z(8.14)).buffer(0.17, quad_segs=5), 0.40, 0.45, FRO)
+        # seteiras com o rasgo das correntes
+        f.bloco(*x(1.70, 1.84), z(5.95), z(6.28), 0.1, 0.13, SOM)
+        f.bloco(*x(1.62, 2.0), z(5.1), z(5.75), 0.0, 0.135, FRO)
+    f.bloco(-W, W, z(7.4), z(7.82), dt, 0.26, FRO)
+    f.bloco(-W - 0.04, W + 0.04, z(7.82), z(7.88), dt, 0.34, FRO)
+    f.bloco(-W, W, z(7.88), z(8.42), dt, 0.24, FRO)
+    for c in np.linspace(-1.75, 1.75, 6):       # tríglifos
+        for e in (-0.11, 0.0, 0.11):
+            f.bloco(c + e - 0.04, c + e + 0.04, z(7.9), z(8.4), 0.24, 0.29, FRO)
+    for h0, h1, e, d in ((8.42, 8.54, 0.08, 0.50), (8.54, 8.72, 0.22, 0.72), (8.72, 8.88, 0.32, 0.88), (8.88, 8.98, 0.38, 0.95)):
+        f.bloco(-W - e, W + e, z(h0), z(h1), dt, d, FRO)
+    # frontão: tímpano recuado, cornija de baixo e as duas cornijas inclinadas, abertas ao meio
+    zc = 8.98
+    f.extrudir(Pg([(-3.7, z(zc)), (3.7, z(zc)), (0.6, z(zc + 1.62)), (-0.6, z(zc + 1.62))]), dt, 0.05, FRO)
+    for sg in (-1, 1):
+        q = lambda a0, a1, h0, h1, k: Pg([(sg * a0, z(h0 + k)), (sg * a1, z(h1 + k)), (sg * a1, z(h1)), (sg * a0, z(h0))])
+        f.extrudir(q(3.75, 0.92, zc + 0.0, zc + 1.42, 0.28), dt, 0.45, FRO)
+        f.extrudir(q(4.12, 0.80, zc + 0.10, zc + 1.72, 0.17), dt, 0.86, FRO)
+        f.extrudir(q(4.20, 0.76, zc + 0.24, zc + 1.90, 0.17), dt, 1.0, CAP)
+    # guarita sobre o pedestal
+    f.bloco(-1.0, 1.0, z(zc), z(zc + 0.32), dt, 0.62, FRO)
+    c = f.p(0.0, 0, -0.32)[:2]
+    m.cilindro(c, 0.86, z(zc + 0.32), z(zc + 0.46), b.GTA, k=20, r1=0.80)
+    zt = b.guarita(m, c, z(zc + 0.46 + 1.15), n, r=0.72, h=1.95, misula=False, bola=False)
+    m.cilindro(c, 0.735, z(zc + 0.46), z(zc + 0.46 + 0.85), b.GTA, k=20, topo=False)
+    # armas num painel sob uma cornijinha, logo por cima do arco
+    zb = omb + r + 0.62
+    f.bloco(-0.56, 0.56, z(zb), z(zb + 1.42), 0.0, 0.17, FRO)
+    f.bloco(-0.62, 0.62, z(zb + 1.42), z(zb + 1.56), 0.0, 0.34, FRO)
+    a = np.linspace(0, math.pi, 9)
+    esc = lambda w, y0, y1: Pg([(-w, z(y1)), (-w, z(y0 + w))] + [(-w * math.cos(t), z(y0 + w - w * math.sin(t))) for t in a[1:-1]] + [(w, z(y0 + w)), (w, z(y1))])
+    f.extrudir(shapely.Point(0, z(zb + 0.66)).buffer(0.50, quad_segs=6), 0.17, 0.21, FRO)
+    f.extrudir(esc(0.40, zb + 0.18, zb + 1.14), 0.17, 0.28, FRO)
+    f.extrudir(esc(0.28, zb + 0.30, zb + 1.04), 0.28, 0.33, FRO)
+    # janela gradeada logo acima do cordão e a chaminé quadrada da casa da guarda, à direita de quem chega
+    jan = shapely.box(6.0, z(omb + 1.55), 6.5, z(omb + 2.45))
+    f.moldura(jan, 0.16, -0.05, 0.05), f.extrudir(jan, -0.1, 0.012, SOM), f.grade(jan, 0.08, passo=0.14)
+    cz = K.PONTOS_TOPO["sa_dentro"]
+    f.bloco(8.7, 9.6, cz - 1.0, cz + 1.95, -3.4, -2.5, CAN)
+    f.bloco(8.58, 9.72, cz + 1.95, cz + 2.12, -3.52, -2.38, CAP)
+    # passagem até ao corpo de dentro
+    b.tunel(m, [(*f.p(0, 0, 0.1)[:2], sole + 0.02), (*f.p(0, 0, -TUNEL - 0.3)[:2], sole + 0.03)], r, omb, bocas=(0,))
+    b.objeto(m, "Porta_Santo_Antonio_Dentro", "portas_santo_antonio", "Portas", uv=2.5)
+    return zt - sole
+
+
+def frontaria_fora():
+    """Frontispício da porta de fora, no revelim (F08, F11): retângulo de cantaria com duas faixas largas salientes,
+    cornija com ressaltos, as armas em alto-relevo, a lápide de azulejo com o nome e as duas seteiras."""
+    m = K.Malha()
+    F0, n, sole = K.PONTOS_PORTA["sa_fora"]
+    f = b.Face(m, F0, n)
+    v = K.PORTAS["sa_fora"]["vao"]
+    r, omb = v["r"], v["omb"]
+    z = lambda h: sole + h
+    W, ze = 4.1, 7.55
+    vao = b.arco(0, z(-0.4), r, omb + 0.4, k=24)
+    f.extrudir(shapely.box(-W + 0.05, z(-0.5), W - 0.05, z(ze)).difference(vao), -0.6, 0.12, FRO, tras=True)
+    for sg in (-1, 1):
+        f.bloco(sg * 2.1, sg * W, z(-0.4), z(ze - 0.12), -0.6, 0.34, FRO)
+        f.bloco(sg * 2.06, sg * (W + 0.05), z(ze - 0.12), z(ze), -0.6, 0.40, FRO)
+        f.bloco(sg * 1.62, sg * 1.79, z(5.95), z(6.42), 0.05, 0.132, SOM)
+        for h in (0.75, 1.0, 1.25):
+            f.bloco(sg * 1.78, sg * 1.9, z(h), z(h + 0.13), 0.05, 0.132, SOM)
+    f.aduelas(0, z(0), r, omb, 0.42, 0.155, n=13, d0=0.10, fecho=0.0)
+    for h0, h1, e, d in ((0.0, 0.12, 0.10, 0.30), (0.12, 0.30, 0.20, 0.46), (0.30, 0.44, 0.27, 0.58)):
+        f.bloco(-W - e, W + e, z(ze + h0), z(ze + h1), -0.6, d, FRO)
+        for sg in (-1, 1):
+            f.bloco(sg * (2.1 - e), sg * (W + e), z(ze + h0), z(ze + h1), -0.6, d + 0.16, FRO)
+    b.armas(f, 0.0, z(4.95), 1.95, 0.12)
+    # lápide de azulejo branco com letras azuis
+    f.bloco(-0.52, 0.52, z(4.58), z(4.80), 0.0, 0.15, AZU)
+    px = 0.0215
+    larg = sum(len(LETRAS[c][0]) + 1.4 for c in "ALMEIDA") - 1.4
+    s0 = -larg * px / 2
+    for c in "ALMEIDA":
+        for j, lin in enumerate(LETRAS[c]):
+            for g in shapely.get_parts(shapely.union_all([shapely.box(s0 + i * px, z(4.615) + (6 - j) * px, s0 + (i + 1) * px, z(4.615) + (7 - j) * px) for i, k in enumerate(lin) if k == "1"])):
+                f.extrudir(g, 0.15, 0.156, AZL)
+        s0 += (len(LETRAS[c][0]) + 1.4) * px
+    c = f.p(0.0, 0.0, -0.42)[:2]
+    m.cilindro(c, 0.82, z(ze + 0.44), z(ze + 0.62), b.GTA, k=20, r1=0.74)
+    zt = b.guarita(m, c, z(ze + 0.62), n, r=0.68, h=1.95, misula=False, bola=False)
+    # passagem direita até à frente da vila, em rampa de calçada
+    L = v["tunel"]
+    b.tunel(m, [(*f.p(0, 0, 0.1)[:2], sole + 0.02), (*f.p(0, 0, -L)[:2], sole + v["sobe"])], r, omb)
+    b.objeto(m, "Porta_Santo_Antonio_Fora", "portas_santo_antonio", "Portas", uv=2.5)
+    return zt - sole
+
+
 def pontes():
     m = K.Malha()
     # os muros do revelim fecham contra as guardas da ponte (nuvem)
     for linha, zz, pe, alto in ((MURO_S, [749.68, 749.65, 749.6], (-223.3, -56.4), (-224.4, -56.25)), (MURO_N, [749.68, 749.3, 749.0], (-224.0, -45.2), (-224.85, -45.68))):
-        b.murete(m, linha, 0.55, 743.7, zz, CAN, arredondado=True)
+        b.murete(m, linha, 0.55, 743.7, zz, GUA, arredondado=True)
         m.face([(*pe, 743.7), (*alto, 743.7), (*alto, 748.8)], ALV)
     b.murete(m, MURO_R, 0.55, 740.4, 746.1, CAN)
     m.face([(-341.5, -8.1, 740.5), (-342.2, -7.3, 740.5), (-342.2, -7.3, 745.9)], ALV)
@@ -387,6 +517,8 @@ def pontes():
 
 def construir():
     n = vila() + revelim() + pontes()
+    for pid, fn in (("sa_dentro", frontaria_dentro), ("sa_fora", frontaria_fora)):
+        K.MEDIDAS[pid]["altura_frontaria"] = float(fn())
     for loc, q in ((A, _corpo_a()), (R, _corpo_r())):
         b.evitar(loc.poly(q).buffer(1.2))
     b.evitar(A.poly([(-14, -33), (6, -33), (6, 0), (-14, 0)]))
