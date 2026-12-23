@@ -1,113 +1,238 @@
 {
- "parapeitos": {
-  "troços": 53,
-  "comprimento": 1380.2,
-  "duplicados_tirados": 4,
-  "com_troços_a_descer": 32
- },
- "escarpas": {
-  "troços": 29,
-  "celulas_limpas": 71430
- },
- "arriba": {
-  "alvenaria_max": 5.0,
-  "junto_capela": 7.0,
-  "celulas_subidas": 2124
- },
+ "arriba_triangulos": 114000,
  "chao": {
   "agua": {
-   "area_m2": 40933.7,
-   "triangulos": 11952
+   "area_m2": 45155.8,
+   "triangulos": 10756
   },
   "asfalto": {
-   "area_m2": 5229.3,
-   "triangulos": 3638
+   "area_m2": 5414.0,
+   "triangulos": 2910
   },
   "calcada": {
-   "area_m2": 8894.9,
-   "triangulos": 14924
+   "area_m2": 2930.0,
+   "triangulos": 4976
   },
   "lajeado": {
-   "area_m2": 11370.1,
-   "triangulos": 9436
+   "area_m2": 10773.2,
+   "triangulos": 18042
   },
   "saibro": {
-   "area_m2": 26550.5,
-   "triangulos": 19666
+   "area_m2": 23596.0,
+   "triangulos": 29417
   },
   "rocha": {
-   "area_m2": 8509.3,
-   "triangulos": 15112
+   "area_m2": 6893.8,
+   "triangulos": 91150
   },
   "relva": {
-   "area_m2": 704.7,
-   "triangulos": 857
+   "area_m2": 342.8,
+   "triangulos": 337
   },
   "erva": {
-   "area_m2": 12845.1,
-   "triangulos": 13663
+   "area_m2": 17918.8,
+   "triangulos": 118780
   },
   "mato": {
-   "area_m2": 962.1,
-   "triangulos": 748
+   "area_m2": 932.7,
+   "triangulos": 869
   }
  },
  "terreno": {
-  "triangulos": 104277,
-  "rocha": 14281,
-  "area_ha": 11.6
- },
- "muralhas": {
-  "plataformas": 13,
-  "merloes": 54,
-  "guaritas": 7
- },
- "fortim": {
-  "raio": 11.8,
-  "terrapleno": 17.1,
-  "parapeito": 18.5,
-  "sineira": 24.9,
-  "porta": 14.1
- },
- "ponte": {
-  "comprimento": 30.1,
-  "tabuleiro": 10.8,
-  "arcos": 4,
-  "vaos": [
-   4.6,
-   5.4,
-   5.4,
-   5.0
-  ]
- },
- "porta": {
-  "soleira": 10.8,
-  "vao": 2.3,
-  "fecho": 3.5,
-  "largura": 5.1,
-  "topo_muralha": 17.4,
-  "guarita_topo": 21.0
- },
- "tunel": {
-  "comprimento": 27.2,
-  "largura": 3.8,
-  "fecho": 3.2,
-  "agua": 0.4
+  "triangulos": 277237,
+  "area_ha": 11.3,
+  "base_centro": [
+   -22.0,
+   -6.0
+  ],
+  "base_raio": 190.0
  },
  "mar": {
   "nivel": 0.4,
-  "triangulos": 69999
+  "triangulos": 31999
  },
- "relvados": 766,
- "rochedos": 315,
+ "rochedos": 164,
+ "afloramentos": {
+  "porto": 40,
+  "enrocamento": 153,
+  "ponte": 52
+ },
+ "relvados": 1285,
+ "arco_mata_caes": {
+  "vao": 2.6,
+  "cachorros": 9
+ },
+ "merloes": {
+  "Poente_sul": 17,
+  "Baluarte_norte": 19,
+  "Porto": 23,
+  "Cavaleiro": 5,
+  "Mar_SO1": 6,
+  "Mar_SO2": 4,
+  "Mar_SO3": 10,
+  "Esporao": 1,
+  "Mar_SE1": 4,
+  "Mar_SE2": 14,
+  "Baia": 1
+ },
+ "guaritas": {
+  "Guarita_poente": [
+   -120.4,
+   23.5,
+   23.63
+  ],
+  "Guarita_bico_SO": [
+   -147.2,
+   -34.4,
+   21.73
+  ],
+  "Guarita_torre": [
+   -44.0,
+   62.4,
+   24.18
+  ],
+  "Guarita_ponta_norte": [
+   -24.6,
+   103.9,
+   24.48
+  ],
+  "Guarita_jardim": [
+   25.1,
+   76.35,
+   22.88
+  ],
+  "Guarita_fosso": [
+   99.5,
+   58.9,
+   19.18
+  ],
+  "Guarita_porto_NE": [
+   149.4,
+   59.6,
+   17.98
+  ],
+  "Guarita_porto_SE": [
+   122.45,
+   -11.4,
+   17.23
+  ]
+ },
+ "ponte": {
+  "comprimento": 30.1,
+  "tabuleiro": 10.75,
+  "arcos": 4,
+  "vaos": [
+   4.95,
+   4.55,
+   4.55,
+   3.4
+  ],
+  "nichos_por_lado": 4
+ },
+ "porta": {
+  "soleira": 10.75,
+  "vao": 2.24,
+  "fecho": 3.32,
+  "largura": 4.48,
+  "topo_muralha": 18.4,
+  "guarita_topo": 23.2,
+  "passagem": 14.1,
+  "saida": [
+   55.5,
+   34.9
+  ]
+ },
+ "tunel": {
+  "comprimento": 27.14,
+  "largura": 7.6,
+  "fecho": 5.2,
+  "agua": 0.4
+ },
+ "fortim_portal": {
+  "vao": 1.9,
+  "altura": 2.54,
+  "frontao": 18.82
+ },
+ "sineira": {
+  "topo": 24.6,
+  "vao": 1.16
+ },
+ "fortim": {
+  "raio": 12.0,
+  "parapeito": 18.6,
+  "terrapleno": 17.05,
+  "patio": 14.3,
+  "blocos": 8
+ },
+ "pavilhoes": {
+  "pav_sul": 21.4,
+  "corpo2": 23.82,
+  "braco": 24.1,
+  "alto": 27.9,
+  "saliente": 28.28,
+  "corpo20": 20.7,
+  "janelas_sul": [
+   23,
+   23
+  ],
+  "janelas_corpo2": 14,
+  "janelas_alto": 13
+ },
+ "ala": {
+  "grupos": 5,
+  "janelas_troco_reto": 5,
+  "cobertura": 19.25
+ },
+ "torre": {
+  "centro": [
+   -9.75,
+   60.15
+  ],
+  "beiral": 35.05,
+  "topo": 36.45,
+  "prisma_betao": 30.5,
+  "volutas": 2
+ },
+ "parlatorio": {
+  "cobertura": 15.85,
+  "platibanda": 16.2,
+  "frente_m": 15.7
+ },
+ "memorial": {
+  "gaiola": 2.9,
+  "gaivotas": 25
+ },
+ "capela": {
+  "pano": 24.3,
+  "degraus": 12,
+  "portal_arco": 2.1
+ },
+ "porta_museu": {
+  "arco": 2.6,
+  "topo": 17.2
+ },
+ "passadico": {
+  "comprimento": 103.2,
+  "largura": 3.0
+ },
  "vila": {
-  "edificios": 36,
-  "do_osm": 35
+  "edificios": 10
  },
  "vegetacao": {
-  "arvores": 23,
-  "palmeiras": 4
+  "arvores": 22,
+  "palmeiras": 2
  },
+ "tufos": {
+  "tufos": 17196,
+  "arbustos": 1348,
+  "pedras": 116,
+  "merloes": 124,
+  "moitas": 62,
+  "arbustos_se": 28,
+  "pedras_se": 11,
+  "arbustos_grandes": 12
+ },
+ "remendo_m2": 41.9,
  "ancoras": {
   "fortim": [
    -10.5,
@@ -115,14 +240,14 @@
    59.0
   ],
   "ponte": [
-   64.1,
-   16.8,
-   -64.2
+   63.7,
+   16.7,
+   -62.8
   ],
   "porta": [
-   61.6,
-   23.4,
-   -50.7
+   59.7,
+   25.5,
+   -49.4
   ],
   "prisao": [
    5.0,
@@ -140,9 +265,9 @@
    -22.0
   ],
   "guaritas": [
-   -64.0,
+   -121.2,
    27.5,
-   -18.5
+   -23.5
   ],
   "mar": [
    40.0,
@@ -150,9 +275,9 @@
    70.0
   ],
   "tunel": [
-   82.5,
-   8.2,
-   -45.0
+   87.5,
+   10.2,
+   -43.0
   ],
   "vila": [
    60.0,
@@ -161,20 +286,31 @@
   ]
  },
  "texturas_foto": {
-  "cliff_side": {
-   "titulo": "Cliff Side",
+  "clay_roof_tiles": {
+   "titulo": "Clay Roof Tiles",
    "autores": [
-    "Dario Barresi",
-    "James Ray Cock",
-    "Jenelle van Heerden"
+    "Amal Kumar"
    ],
    "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/cliff_side",
+   "pagina": "https://polyhaven.com/a/clay_roof_tiles",
    "metros": [
-    1.8,
-    1.8
+    4.0,
+    4.0
    ],
-   "uso": "calcário de arriba em camadas partidas (arribas de Peniche)"
+   "uso": "telha de barro (telhados de casas e anexos)"
+  },
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
   },
   "old_stone_wall": {
    "titulo": "Old Stone Wall",
@@ -189,32 +325,110 @@
    ],
    "uso": "alvenaria de pedra irregular (muralhas, cercas, muros)"
   },
-  "roof_09": {
-   "titulo": "Roof 09",
+  "plastered_stone_wall": {
+   "titulo": "Plastered Stone Wall",
    "autores": [
     "Rob Tuytel"
    ],
    "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/roof_09",
-   "metros": [
-    4.0,
-    4.0
-   ],
-   "uso": "telha de canudo velha (telhados dos monumentos)"
-  },
-  "stone_brick_wall_001": {
-   "titulo": "Stone Brick Wall 001",
-   "autores": [
-    "Dimitrios Savva",
-    "Rico Cilliers"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/stone_brick_wall_001",
+   "pagina": "https://polyhaven.com/a/plastered_stone_wall",
    "metros": [
     2.5,
     2.5
    ],
-   "uso": "cantaria de silhares grandes e rústicos (torres, cubelos)"
+   "uso": "alvenaria com reboco caído em parte (pedra à vista)"
+  },
+  "rock_face": {
+   "titulo": "Rock Face",
+   "autores": [
+    "Dario Barresi",
+    "Greg Zaal"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rock_face",
+   "metros": [
+    2.38,
+    2.38
+   ],
+   "uso": "rocha à vista em escarpa (penedos de granito e xisto)"
+  },
+  "rusty_metal_02": {
+   "titulo": "Rusty Metal 02",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rusty_metal_02",
+   "metros": [
+    1.0,
+    1.0
+   ],
+   "uso": "ferro enferrujado (grades, ferragens, canhões)"
+  },
+  "sandy_gravel": {
+   "titulo": "Sandy Gravel",
+   "autores": [
+    "Charlotte Baglioni"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/sandy_gravel",
+   "metros": [
+    2.1,
+    2.1
+   ],
+   "uso": "gravilha com areia (caminhos de jardim)"
+  },
+  "square_cobblestone": {
+   "titulo": "Square Cobblestone",
+   "autores": [
+    "Sơn Nguyễn"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/square_cobblestone",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
+  },
+  "stone_pathway": {
+   "titulo": "Stone Pathway",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/stone_pathway",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "lajedo irregular (adros, caminhos de ronda)"
+  },
+  "white_stucco": {
+   "titulo": "White Stucco",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/white_stucco",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "reboco caiado branco (igrejas, casas caiadas)"
+  },
+  "wood_planks": {
+   "titulo": "Wood Planks",
+   "autores": [
+    "Amal Kumar"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/wood_planks",
+   "metros": [
+    1.5,
+    1.5
+   ],
+   "uso": "tábuas de madeira clara (passadiços, alpendres)"
   }
  }
 }

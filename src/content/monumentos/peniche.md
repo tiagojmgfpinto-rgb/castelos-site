@@ -17,12 +17,12 @@ classificacao:
 altitude: 17
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-10-26T14:52:00Z"
+adicionado: "2026-12-23T03:33:00Z"
 prioritario: true
 
 subtitulo: "Fortaleza abaluartada sobre o mar, prisão política do Estado Novo e hoje museu"
 estado: "Bom estado, aberta ao público como museu"
-resumo: "Fortaleza abaluartada na ponta sul da península de Peniche, de pé sobre as arribas de calcário e cercada pelo mar em três lados. O núcleo é o Fortim Redondo, começado em 1557–1558 para defender o porto e a costa dos corsários; em 1642–1645, na Guerra da Restauração, a fortaleza ganhou a forma de estrela irregular que hoje tem, com baluartes, parapeitos de merlões amarelos sobre a arriba e uma ponte de arcos sobre um fosso de água do mar. Entre 1934 e 1974 foi uma das principais prisões políticas do Estado Novo, de onde fugiram Álvaro Cunhal e outros nove presos em 1960. Hoje é o Museu Nacional Resistência e Liberdade."
+resumo: "Fortaleza abaluartada na ponta sul da península de Peniche, de pé sobre as arribas de calcário e cercada pelo mar em três lados. O núcleo é o Fortim Redondo, começado em 1557–1558 para defender o porto e a costa dos corsários; em 1642–1645, na Guerra da Restauração, a fortaleza ganhou a forma de estrela irregular que hoje tem, com baluartes, parapeitos de merlões de pedra sobre a arriba e uma ponte de arcos sobre um fosso de água do mar. Entre 1934 e 1974 foi uma das principais prisões políticas do Estado Novo, de onde fugiram Álvaro Cunhal e outros nove presos em 1960. Hoje é o Museu Nacional Resistência e Liberdade."
 outrasDesignacoes: ["Forte de Peniche", "Museu Nacional Resistência e Liberdade"]
 fichaTecnica:
   epoca: "Fortim Redondo de 1557–1558 e obras até 1578; ampliação abaluartada de 1642 a 1645; pavilhões prisionais do século XX"
@@ -37,9 +37,9 @@ oQueVer:
   - nome: "Fortim Redondo"
     texto: "O baluarte circular na ponta da fortaleza, sobre o mar, é a parte mais antiga: a inscrição do portal dá-lhe a data de 1557–1558. A muralha em talude é caiada de amarelo, com cordão de pedra e canhoneiras viradas ao mar. Do lado da praça tem uma frente reta com um pequeno pátio por trás, e nela um portal de cantaria do século XVIII com frontão triangular, cartela e armas, e por cima a sineira com varanda, acrescentada na segunda metade desse século."
   - nome: "A ponte e a porta"
-    texto: "Do lado da vila entra-se por uma ponte amarela de quatro arcos sobre um fosso estreito onde corre a água do mar, que acaba numa porta de pedra com uma guarita por cima. Ao lado, um túnel atravessa a muralha."
+    texto: "Do lado da vila entra-se por uma ponte de quatro arcos sobre um fosso estreito onde corre a água do mar, que acaba numa porta de pedra com as armas reais e uma guarita por cima. A ponte foi amarela durante muitos anos, como a maqueta a mostra; nas fotografias de julho de 2026 já está pintada de branco. Ao lado, um túnel atravessa a muralha."
   - nome: "Os parapeitos sobre a arriba"
-    texto: "A frente do mar segue a arriba de calcário, com os panos a sair da rocha e os parapeitos de merlões amarelos por cima, interrompidos por guaritas de pedra nos ângulos. Vê-se melhor do mar ou do porto de pesca, a nascente."
+    texto: "A frente do mar segue a arriba de calcário, com os panos a sair da rocha e os parapeitos de merlões de pedra por cima, com guaritas nos ângulos. Na frente sudeste, as faces das canhoneiras estão pintadas de amarelo. Vê-se melhor do mar ou do porto de pesca, a nascente."
   - nome: "A prisão e o museu"
     texto: "Os pavilhões brancos da antiga prisão política, com os parlatórios, as celas e o segredo, contam a repressão do Estado Novo e a luta pela liberdade. É o Museu Nacional Resistência e Liberdade, aberto em 2019 e inaugurado formalmente em 27 de abril de 2024."
   - nome: "A vista"
@@ -73,7 +73,7 @@ medidas:
   - conceito: "Fortim Redondo"
     valor: "C. 24 m de diâmetro, com um pátio entre o terrapleno e a frente do portal; terrapleno a c. 17 m de altitude e sineira a c. 25 m (LiDAR DGT 2024)"
   - conceito: "Parapeitos"
-    valor: "C. 1,6 km de parapeitos traçados no LiDAR, com c. 100 merlões e 10 guaritas nos ângulos (LiDAR DGT 2024)"
+    valor: "C. 1,6 km de parapeitos traçados no LiDAR, com 104 merlões contados pano a pano e 8 guaritas nos ângulos, mais a da porta (LiDAR DGT 2024 e fotografias)"
   - conceito: "Ponte"
     valor: "C. 30 m, quatro arcos, tabuleiro a c. 11 m de altitude (LiDAR DGT 2024)"
   - conceito: "Altitude"
@@ -112,8 +112,9 @@ imagens:
     autor: "Direção-Geral do Território, LiDAR 2024 (MDS 50 cm); sombreado de castelos.site"
     licenca: "CC BY 4.0"
     url: "https://cdd.dgterritorio.gov.pt"
-verificadoEm: "2026-11-02"
+verificadoEm: "2026-12-23"
 notas:
+  - "Na maqueta, a ponte e o corpo baixo do bloco da capela estão em amarelo, como nas fotografias anteriores às obras; nas de julho de 2026 aparecem pintados de branco."
   - "As coordenadas antigas desta ficha (39.3539, −9.3814) ficavam c. 90 m mais a norte, junto à entrada; passam a ser as de um ponto no meio do recinto, conferido no LiDAR."
   - "As fotografias recebidas serviram de referência para as cores e para as formas da maqueta; não entram na ficha até se confirmar a autoria."
 maquetas:
@@ -126,6 +127,10 @@ maquetas:
     fontes:
       - titulo: "DGT — LiDAR 2024 (MDT, MDS 50 cm e nuvem de pontos com cor, folha 092266)"
         url: "https://cdd.dgterritorio.gov.pt"
+      - titulo: "DGT — Ortofotomapa 2025 (25 cm): classes do chão, laje da arriba e baixios do mar"
+        url: "https://cartografia.dgterritorio.gov.pt/wms/ortos2025"
+      - titulo: "Wikimedia Commons — fotografias da fortaleza (Alexkom000, Vitor Oliveira, Chester, Fernando Barão e GualdimG)"
+        url: "https://commons.wikimedia.org/wiki/Category:Fortaleza_de_Peniche"
       - titulo: "OpenStreetMap (ODbL), via Overture Maps"
       - titulo: "Catarina Oliveira, «O Fortim do Redondo», Museu Nacional Resistência e Liberdade (2020)"
         url: "https://www.mnresistencialiberdade.gov.pt/wp-content/uploads/2020/08/4-O-Fortim-do-Redondo_Catarina-Oliveira26.08.2020.pdf"
