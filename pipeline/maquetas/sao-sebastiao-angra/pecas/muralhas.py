@@ -1,0 +1,208 @@
+"""Muralhas: talude em planos contínuos do pé ao cordão, cordão redondo, parapeito com capeamento, entalhes e cunhais."""
+from . import terreno
+from .geo import *  # noqa: F403
+from .planta import PANOS, V
+
+
+class Pano:
+    def __init__(self, d):
+        (self.nome, i, f, self.cord, self.topo, self.k, self.esp, self.vaos, self.el) = d
+        self.i, self.f = i, f
+        self.A, self.B = V[i], V[f]
+        self.u = unit(self.B - self.A)
+        self.n = esq(self.u)
+        self.L = float(np.linalg.norm(self.B - self.A))
+        self.g = (self.cord[1] - self.cord[0]) / self.L
+
+    def zc(self, s):
+        return self.cord[0] + self.g * s
+
+    def zt(self, s):
+        return self.topo[0] + (self.topo[1] - self.topo[0]) * s / self.L
+
+    def fora(self, s, z, o=0.0):
+        """Ponto do paramento (talude até ao cordão, a prumo daí para cima), a `o` m para fora."""
+        q = self.A + self.u * s + self.n * (self.k * max(self.zc(s) - z, 0) + o)
+        return np.array([q[0], q[1], z])
+
+
+PAN = [Pano(p) for p in PANOS]
+POR = {p.nome: p for p in PAN}
+
+
+# vãos nos panos, em (s, z): a peça que os enche (portão, portas) acrescenta-os antes de construir
+FUROS = {}
+# parapeitos que só começam a s metros do vértice (a sineira ocupa o resto)
+INICIO = {"face_so": 5.62}
+
+
+def aresta(p, q, z, o=0.0):
+    """Ponto comum aos taludes de dois panos seguidos (vértice da magistral), à cota z e `o` m para fora de ambos."""
+    v = p.B
+    # (M - v)·n = k (zc_v + g (M - v)·u - z) + o
+    def lin(a, zv):
+        if zv <= z:
+            return a.n, o
+        return a.n - a.k * a.g * a.u, a.k * (zv - z) + o
+    n1, c1 = lin(p, p.cord[1])
+    n2, c2 = lin(q, q.cord[0])
+    m = np.array([n1, n2])
+    if abs(np.linalg.det(m)) < 0.12:
+        d = (n1 * c1 + n2 * c2) / 2
+    else:
+        d = np.linalg.solve(m, [c1, c2])
+    return np.array([v[0] + d[0], v[1] + d[1], z])
+
+
+def _pe(p, sA, sB):
+    """Cota do pé: 0,8 m abaixo do terreno mais baixo ao longo do pano."""
+    zs = []
+    for s in np.linspace(0, p.L, max(4, int(p.L / 1.5))):
+        z = 10.0
+        for _ in range(4):
+            q = p.fora(s, z, 0.1)
+            z = terreno.z(q[0], q[1])
+        zs.append(z)
+    return np.array(zs)
+
+
+def construir(m):
+    escarpa = {e: m(f"Muralha_pano_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
+    cord = {e: m(f"Muralha_cordao_{e}", "Muralhas", e, True) for e in ("frente_terra", "muralha_mar")}
+    para = {e: m(f"Muralha_parapeito_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
+    cap = {e: m(f"Muralha_capeamento_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
+    cunh = {e: m(f"Cunhais_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
+
+    # --- pés: a mesma cota nos dois lados de cada vértice, para as arestas fecharem
+    n = len(PAN)
+    zpe = {}
+    perfis = {p.nome: _pe(p, 0, p.L) for p in PAN}
+    for i, p in enumerate(PAN):
+        zs = perfis[p.nome]
+        a, b = zs[0], zs[-1]
+        t = np.linspace(0, 1, len(zs))
+        falta = float(np.max((a + (b - a) * t) - zs))
+        zpe[p.nome] = [a - max(falta, 0) - .8, b - max(falta, 0) - .8]
+    for i, p in enumerate(PAN[:-1]):
+        q = PAN[i + 1]
+        z = min(zpe[p.nome][1], zpe[q.nome][0])
+        zpe[p.nome][1] = zpe[q.nome][0] = max(z, -2.0)
+    for i, p in enumerate(PAN):
+        ant = PAN[i - 1] if i else None
+        seg = PAN[i + 1] if i + 1 < n else None
+        zA, zB = zpe[p.nome]
+        a0 = np.array([*p.A, p.cord[0]])
+        b0 = np.array([*p.B, p.cord[1]])
+        a1 = aresta(ant, p, zA) if ant else p.fora(0, zA)
+        b1 = aresta(p, seg, zB) if seg else p.fora(p.L, zB)
+        mat = "alvenaria" if p.el == "frente_terra" else "alvenaria_mar"
+        e = escarpa[p.el]
+        nn = (*p.n, p.k)
+        if p.nome in FUROS:           # pano com vãos: a mesma face, recortada em (s, z) no plano do talude
+            q = Polygon([(float((k[:2] - p.A) @ p.u), k[2]) for k in (a0, b0, b1, a1)])
+            for g in FUROS[p.nome]:
+                q = q.difference(g)
+            for g in partes(q):
+                for t in shapely.constrained_delaunay_triangles(g).geoms:
+                    e.face([p.fora(s, z) for s, z in list(t.exterior.coords)[:-1]], mat, nn)
+        else:
+            e.face([a0, b0, b1], mat, nn)
+            e.face([a0, b1, a1], mat, nn)
+        if ant and abs(ant.cord[1] - p.cord[0]) > 0.02:   # cordões a cotas diferentes: fecha a cunha entre as arestas
+            e.face([np.array([*p.A, ant.cord[1]]), a0, a1], mat, (*(p.n + ant.n), 0))
+        if p.nome == "gola_ne":
+            e.face([b0, b1, np.array([*(p.B - p.n * 3), b1[2]]), np.array([*(p.B - p.n * 3), b0[2]])], mat, (*p.u, 0))
+
+    # --- cordão contínuo
+    linha, el = [], None
+    for p in PAN:
+        a, b = [*p.A, p.cord[0]], [*p.B, p.cord[1]]
+        if linha and (el != p.el or np.linalg.norm(np.array(linha[-1]) - a) > .05):
+            cord[el].tubo(linha, .17, "cordao")
+            linha = []
+        if not linha:
+            linha = [a]
+        linha.append(b)
+        el = p.el
+    cord[el].tubo(linha, .17, "cordao")
+
+    # --- parapeitos
+    for i, p in enumerate(PAN):
+        if p.topo is None:
+            continue
+        ant = PAN[i - 1] if i else None
+        seg = PAN[i + 1] if i + 1 < n else None
+
+        def canto(lado, o):
+            """vértice do parapeito afastado `o` (fora +) da magistral, em mitra com o vizinho."""
+            viz = ant if lado == 0 else seg
+            v = p.A if lado == 0 else p.B
+            if viz is None or viz.topo is None or viz.nome == "mar_sul":
+                return v + p.n * o
+            ov = o if o > 0 else (-viz.esp if o < -.5 else o)
+            if o < -p.esp - .01:
+                ov = -viz.esp - .05
+            a, b = v + p.n * o, v + viz.n * ov
+            if abs(p.u[0] * viz.u[1] - p.u[1] * viz.u[0]) < .06:
+                return a
+            return cruz(a, a + p.u, b, b + viz.u)
+        corpo = Polygon([canto(0, 0), canto(1, 0), canto(1, -p.esp), canto(0, -p.esp)])
+        coroa = Polygon([canto(0, .05), canto(1, .05), canto(1, -p.esp - .05), canto(0, -p.esp - .05)])
+        zt = rampa(p.A, p.B, *p.topo)
+        if p.nome in INICIO:
+            k = INICIO[p.nome]
+            meio = Polygon([p.A + p.u * a + p.n * b for a, b in ((k, 2), (99, 2), (99, -5), (k, -5))])
+            corpo, coroa = corpo.intersection(meio), coroa.intersection(meio)
+        zb = rampa(p.A, p.B, p.cord[0] - 1.2, p.cord[1] - 1.2)
+        for s0, s1, sol in p.vaos:
+            v = Polygon([p.A + p.u * s + p.n * o for s, o in ((s0, -p.esp - .3), (s1, -p.esp - .3), (s1 + .35, .3), (s0 - .35, .3))])
+            soleira = corpo.intersection(v)
+            corpo, coroa = corpo.difference(v), coroa.difference(v)
+            para[p.el].prisma(soleira, zb, sol, "alvenaria_int", mat_topo="capeamento")
+        para[p.el].prisma(corpo, zb, mais(zt, -.2), "alvenaria" if p.el == "frente_terra" else "alvenaria_mar", topo=False)
+        cap[p.el].prisma(coroa, mais(zt, -.2), zt, "capeamento", fundo=True)
+
+    # --- cunhais em silhares alternados nos vértices salientes
+    for i, p in enumerate(PAN[:-1]):
+        q = PAN[i + 1]
+        vira = p.u[0] * q.u[1] - p.u[1] * q.u[0]
+        if vira > -0.2:          # só ângulos salientes (o exterior está à esquerda)
+            continue
+        c = cunh[p.el]
+        zc = min(p.cord[1], q.cord[0])
+        zp = zpe[p.nome][1]
+        h, z, k = .42, zc - .17, 0
+        while z - .1 > zp:
+            z0 = max(z - h, zp)
+            silhar(c, p, q, z0 + .012, z - .012, (.62, 1.05) if k % 2 else (1.05, .62))
+            z, k = z0, k + 1
+        if p.topo and q.topo:
+            zt = min(p.topo[1], q.topo[0]) - .2
+            z = max(p.cord[1], q.cord[0]) + .17
+            nf = max(1, round((zt - z) / h))
+            for j in range(nf):
+                silhar(c, p, q, z + (zt - z) * j / nf + .01, z + (zt - z) * (j + 1) / nf - .01, (.62, 1.05) if (j + k) % 2 else (1.05, .62))
+    return zpe
+
+
+def silhar(c, p, q, z0, z1, w, o=.03):
+    """Pedra de cunhal em L sobre os dois panos, `o` m saliente."""
+    def anel(z):
+        e, i = aresta(p, q, z, o), aresta(p, q, z, -.05)
+        s = float((e[:2] - p.A) @ p.u)
+        t = float((e[:2] - q.A) @ q.u)
+        return [e, q.fora(t + w[1], z, o), q.fora(t + w[1], z, -.05), i, p.fora(s - w[0], z, -.05), p.fora(s - w[0], z, o)]
+    a, b = anel(z0), anel(z1)
+    m = sum(a) / 6
+    for i in range(6):
+        j = (i + 1) % 6
+        if i in (2, 3):
+            continue
+        f = [a[i], a[j], b[j], b[i]]
+        n = (*q.n, 0) if i == 0 else (*q.u, 0) if i == 1 else (*(-p.u), 0) if i == 4 else (*p.n, 0)
+        c.face(f, "cunhal", n)
+    c.face([b[0], b[1], b[2], b[3]], "cunhal", (0, 0, 1))
+    c.face([b[0], b[3], b[4], b[5]], "cunhal", (0, 0, 1))
+    c.face([a[0], a[1], a[2], a[3]], "cunhal", (0, 0, -1))
+    c.face([a[0], a[3], a[4], a[5]], "cunhal", (0, 0, -1))
+    return m

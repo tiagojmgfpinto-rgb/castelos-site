@@ -1,0 +1,121 @@
+"""Guaritas cilíndricas dos baluartes NO e NE e sineira do baluarte SO."""
+from .geo import *  # noqa: F403
+from .planta import V
+
+
+def _cilindro(o, c, r, z0, z1, mat, vaos, k=36, dentro=False, a0=0.0):
+    """Superfície cilíndrica com vãos [(ângulo central, meia-abertura em segmentos, za, zb)]."""
+    d = 2 * math.pi / k
+    for i in range(k):
+        a, b = a0 + (i - .5) * d, a0 + (i + .5) * d
+        cortes = [(za, zb) for ang, meia, za, zb in vaos if abs((a0 + i * d - ang + math.pi) % (2 * math.pi) - math.pi) < (meia + .01) * d]
+        trechos, z = [], z0
+        for za, zb in sorted(cortes):
+            if za > z:
+                trechos.append((z, za))
+            z = max(z, zb)
+        if z < z1:
+            trechos.append((z, z1))
+        m = (a + b) / 2
+        n = np.array([math.cos(m), math.sin(m), 0]) * (-1 if dentro else 1)
+        for za, zb in trechos:
+            o.face([(c[0] + r * math.cos(a), c[1] + r * math.sin(a), za), (c[0] + r * math.cos(b), c[1] + r * math.sin(b), za),
+                    (c[0] + r * math.cos(b), c[1] + r * math.sin(b), zb), (c[0] + r * math.cos(a), c[1] + r * math.sin(a), zb)], mat, n)
+
+
+def guarita(m, nome, c, base, piso, topo, porta, frestas):
+    """`base`: alto do parapeito; `piso`: soleira da porta; `porta` e `frestas`: direções (graus, 0 = este)."""
+    o = m(nome, "Guaritas", "guaritas", True)
+    r, ri, k = 1.3, .95, 36
+    d = 2 * math.pi / k
+    zc = topo - 1.52                                # cornija
+    p = math.radians(porta)
+    vaos = [(p, 2, piso, zc - .22)] + [(p + round((math.radians(f) - p) / d) * d, 0, base + .55, base + 1.0) for f in frestas]
+    _cilindro(o, c, r, piso - .35, zc, "guarita", vaos, k, a0=p)
+    _cilindro(o, c, ri, piso - .05, zc, "interior", vaos, k, dentro=True, a0=p)
+    for ang, meia, za, zb in vaos:                  # ombreiras, soleira e verga
+        a, b = ang - (meia + .5) * d, ang + (meia + .5) * d
+
+        def q(t, rr, z):
+            return (c[0] + rr * math.cos(t), c[1] + rr * math.sin(t), z)
+        o.face([q(a, r, za), q(a, ri, za), q(a, ri, zb), q(a, r, zb)], "cantaria", (-math.sin(a), math.cos(a), 0))
+        o.face([q(b, r, za), q(b, ri, za), q(b, ri, zb), q(b, r, zb)], "cantaria", (math.sin(b), -math.cos(b), 0))
+        o.face([q(a, r, za), q(b, r, za), q(b, ri, za), q(a, ri, za)], "cantaria", (0, 0, 1))
+        o.face([q(a, r, zb), q(b, r, zb), q(b, ri, zb), q(a, ri, zb)], "cantaria", (0, 0, -1))
+    o.tampa(circulo(c, ri + .02, k), piso, "lajeado")
+    # cornija, cúpula de volta perfeita, botão e bola
+    h = topo - .27 - (zc + .2)
+    cup = [(1.36 * math.cos(t), zc + .2 + h * math.sin(t)) for t in np.linspace(0, math.pi / 2, 10)][:-1]
+    perfil = [(r, zc - .02), (1.42, zc + .03), (1.5, zc + .08), (1.5, zc + .16), (1.4, zc + .2)] + cup
+    zt = topo - .27
+    perfil += [(.2, zt - .015), (.17, zt + .05), (.09, zt + .07), (.13, zt + .13), (.15, zt + .18), (.1, zt + .24), (.0, topo)]
+    o.revolucao(c, perfil, "guarita", k)
+    # intradorso da cúpula
+    o.revolucao(c, [(ri, zc)] + [(ri * math.cos(t), zc + .8 * math.sin(t)) for t in np.linspace(.2, math.pi / 2, 6)], "interior", k)
+
+
+def sineira(m):
+    o = m("Sineira", "Sineira", "sineira")
+    P = [np.array(q) for q in ((-58.82, -22.87), (-54.0, -22.05), (-54.0, -17.35), (-57.05, -17.35))]      # SO, SE, NE, NO
+    esp, z0, zp, zt = .55, 30.4, 32.1, 35.15
+    ls = [float(np.linalg.norm(P[(i + 1) % 4] - P[i])) for i in range(4)]
+    s_ = [arco(1.85, 2.78, 33.05, 34.72, 12), arco(3.2, 4.13, 33.05, 34.72, 12)]            # S: dois arcos geminados
+    e_ = [ret(1.75, 3.2, 32.15, 34.2)]                                                     # E: porta
+    n_ = [arco(ls[2] / 2 - .5, ls[2] / 2 + .5, 33.0, 34.6, 12)]                            # N: um arco
+    o_ = [arco(3.0, 3.75, 33.05, 34.6, 12), arco(4.15, 4.9, 33.05, 34.6, 12)]              # O: dois arcos, contados de N para S
+    for i, vaos in enumerate((s_, e_, n_, o_)):
+        A, B = P[i], P[(i + 1) % 4]
+        o.chapa(A, B, ret(0, ls[i], z0, zt), "alvenaria", vaos=vaos, mat_jamba="cantaria")
+        for v in vaos:                               # aro dos vãos, ombreiras fundas
+            _jamba(o, A, B, v, esp)
+        u = unit(B - A)
+        n = dir_(u)
+        a2, b2 = A - n * esp + u * esp * .9, B - n * esp - u * esp * .9
+        off = float((a2 - A) @ u)
+        vi = [shapely.affinity.translate(v, -off) for v in vaos]
+        o.chapa(b2, a2, ret(0, float(np.linalg.norm(b2 - a2)), zp, zt), "alvenaria_int",
+                vaos=[shapely.affinity.scale(shapely.affinity.translate(v, 0), -1, 1, origin=(float(np.linalg.norm(b2 - a2)) / 2, 0)) for v in vi])
+    dentro_ = Polygon([P[i] for i in range(4)]).buffer(-esp, join_style="mitre")
+    o.tampa(dentro_.buffer(.1), zp, "lajeado")
+    c = m("Sineira_capeamento", "Sineira", "sineira")
+    c.prisma(Polygon(P).buffer(.05, join_style="mitre").difference(dentro_.buffer(-.04)), zt - .02, zt + .12, "capeamento", fundo=True)
+    # chaminé (tubo) no canto SO e cata-vento
+    d = m("Sineira_chamine", "Sineira", "sineira", True)
+    ch = P[0] + unit(P[1] - P[0]) * 1.1 + esq(unit(P[1] - P[0])) * .3
+    d.revolucao(ch, [(.15, zt), (.15, 36.2), (.11, 36.2), (.11, 35.6)], "alvenaria_int", 16)
+    v = P[0] + (P[2] - P[0]) * .55
+    v = np.array([-55.0, -17.62])
+    d.tubo([(*v, zt), (*v, 36.15)], .025, "metal", 6)
+    d.tubo([(v[0] - .32, v[1], 35.95), (v[0] + .32, v[1], 35.95)], .02, "metal", 6)
+    d.tubo([(v[0], v[1] - .32, 35.95), (v[0], v[1] + .32, 35.95)], .02, "metal", 6)
+    d.chapa(v - (.3, 0), v + (.3, 0), Polygon([(0, 36.1), (.6, 36.1), (.45, 36.3), (.2, 36.24)]), "metal", esp=.02, tras=True)
+    # remate do parapeito entre a rampa e a torre
+    q = m("Muralha_parapeito_gola_so", "Muralhas", "frente_terra")
+    g = Polygon([V["V16"], (-53.95, -22.05), (-53.95, -21.0), (-52.2, -20.7)])
+    q.prisma(g, 29.4, 32.2, "alvenaria", topo=False)
+    q.prisma(g.buffer(.04, join_style="mitre"), 32.2, 32.38, "capeamento", fundo=True)
+
+
+def _jamba(o, A, B, v, esp):
+    """Ombreiras e intradorso de um vão (faces perpendiculares à parede, viradas para o vazio)."""
+    A, B = v2(A), v2(B)
+    u = unit(B - A)
+    n = dir_(u)
+    c = v.centroid
+    pts = list(shapely.geometry.polygon.orient(v).exterior.coords)
+
+    def p(s, z, k):
+        q = A + u * s - n * k
+        return (q[0], q[1], z)
+    for a, b in zip(pts[:-1], pts[1:]):
+        mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        e = np.array([b[1] - a[1], -(b[0] - a[0])])
+        if e @ np.array([c.x - mx, c.y - mz]) < 0:
+            e = -e
+        o.face([p(*a, 0), p(*b, 0), p(*b, esp), p(*a, esp)], "cantaria", (u[0] * e[0], u[1] * e[0], e[1]))
+
+
+def construir(m):
+    guarita(m, "Guarita_NO", (-38.8, 60.25), 35.85, 35.3, 38.7, -62, (118, 60, 178))
+    guarita(m, "Guarita_NE", (59.5, 30.7), 34.95, 34.3, 37.0, 190, (10, 70, 310))
+    sineira(m)

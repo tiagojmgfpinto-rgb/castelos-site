@@ -1,0 +1,234 @@
+"""Casas antigas do recinto: casa da guarda, ala amarela do óculo, Casa do Governador e pátio entre as duas."""
+from .geo import *  # noqa: F403
+
+VERGA = .22            # recuo das janelas
+
+
+def vao(o, A, B, s0, s1, z0, z1, tipo="janela", mold=.18, forma=None, contorno=None, prof=VERGA, grelha=None, vidro="vidro"):
+    """Enche um vão já recortado na parede: ombreiras são da parede; aqui vão a moldura saliente, o vidro recuado e o
+    caixilho. Devolve o recorte a tirar da parede."""
+    g = forma or ret(s0, s1, z0, z1)
+    m = contorno or (g.buffer(mold, join_style="mitre") if tipo != "porta" else ret(s0 - mold, s1 + mold, z0, z1 + mold))
+    if mold:
+        o.chapa(A, B, m, "moldura", off=.05, esp=.05, vaos=[g])
+    o.chapa(A, B, g.buffer(.02), vidro if tipo != "folha" else "porta_verde", off=-prof + .01)
+    if grelha:
+        nx, nz = grelha
+        e = .035
+        o.chapa(A, B, g, "caixilho", off=-prof + .05, vaos=[
+            g.buffer(-.06, join_style="mitre").intersection(ret(s0 + (s1 - s0) * i / nx + e / 2, s0 + (s1 - s0) * (i + 1) / nx - e / 2,
+                                                               z0 + (z1 - z0) * j / nz + e / 2, z0 + (z1 - z0) * (j + 1) / nz - e / 2))
+            for i in range(nx) for j in range(nz)])
+    return g
+
+
+def parede(o, A, B, z0, zt, mat, vaos=(), mat_jamba="moldura", prof=VERGA, soco=None):
+    """Parede de A a B (exterior à direita), com os vãos recortados e soco negro em baixo."""
+    L = float(np.linalg.norm(v2(B) - v2(A)))
+    topo = zt if np.ndim(zt) else (zt, zt)
+    g = Polygon([(0, z0), (L, z0), (L, topo[1]), (0, topo[0])])
+    o.chapa(A, B, g, mat, vaos=vaos)
+    if soco:
+        o.chapa(A, B, ret(0, L, z0, soco), "soco", off=.03, esp=.03, vaos=[v.buffer(.17, join_style="mitre") for v in vaos])
+    for v in vaos:
+        pts = list(shapely.geometry.polygon.orient(v).exterior.coords)
+        u = unit(v2(B) - v2(A))
+        n = dir_(u)
+        c = v.centroid
+        for a, b in zip(pts[:-1], pts[1:]):
+            e = np.array([b[1] - a[1], -(b[0] - a[0])])
+            if e @ np.array([c.x - (a[0] + b[0]) / 2, c.y - (a[1] + b[1]) / 2]) < 0:
+                e = -e
+
+            def p(s, z, k):
+                q = v2(A) + u * s - n * k
+                return (q[0], q[1], z)
+            o.face([p(*a, 0), p(*b, 0), p(*b, prof), p(*a, prof)], mat_jamba, (u[0] * e[0], u[1] * e[0], e[1]))
+
+
+def telhado(o, faces, esp=.14):
+    """Águas de telha com espessura; `faces` = [[(x, y, z)...]], orientadas para cima. O beirado sai das arestas livres."""
+    arestas = {}
+    for f in faces:
+        o.face(f, "telha", (0, 0, 1))
+        o.face([(x, y, z - esp) for x, y, z in f], "moldura", (0, 0, -1))
+        c = np.mean(np.array(f), 0)
+        for a, b in zip(f, f[1:] + f[:1]):
+            ch = tuple(sorted((tuple(np.round(a, 3)), tuple(np.round(b, 3)))))
+            arestas.setdefault(ch, []).append((a, b, c))
+    for v in arestas.values():
+        if len(v) > 1:
+            continue
+        a, b, c = v[0]
+        m = (np.array(a) + b) / 2 - c
+        d = unit(np.array(b, float) - a)
+        n = m - d * (m @ d)
+        o.face([a, b, (b[0], b[1], b[2] - esp), (a[0], a[1], a[2] - esp)], "telha_beirado", (n[0], n[1], 0))
+
+
+def casa_guarda(m):
+    o = m("Casa_guarda", "Casas", "portao_armas")
+    t = m("Casa_guarda_telhado", "Casas", "portao_armas")
+    A, B = np.array([-10.25, 20.75]), np.array([2.2, 16.35])
+    NE, NO = np.array([5.2, 23.6]), np.array([-7.3, 27.95])
+    L = float(np.linalg.norm(B - A))
+    zb = 31.72
+    vaos = [vao(o, A, B, 2.42, 3.38, 27.55, 29.0, grelha=(2, 3)),
+            vao(o, A, B, 9.02, 9.86, 30.0, 31.25, mold=.14, grelha=(2, 3)),
+            vao(o, A, B, 9.02, 9.86, 27.68, 29.0, mold=.14, grelha=(2, 3))]
+    ar = arco(5.8, 8.24, 25.9, 30.32, 20)
+    o.chapa(A, B, arco(5.52, 8.52, 26.0, 30.62, 20), "moldura", off=.05, esp=.05, vaos=[ar])
+    parede(o, A, B, 26.0, (zb, zb), "ocre", vaos + [ar], soco=27.2)
+    zN = 33.45
+    pl = plano((*NO, zN), (*NE, zN), (*A, zb))
+    o.chapa(NO, A, Polygon([(0, 26), (float(np.linalg.norm(NO - A)), 26), (float(np.linalg.norm(NO - A)), zb), (0, zN)]), "ocre")
+    o.chapa(B, NE, Polygon([(0, 26), (float(np.linalg.norm(NE - B)), 26), (float(np.linalg.norm(NE - B)), zN), (0, pl(*B))]), "ocre")
+    # pilastra saliente com capa inclinada, encostada à direita
+    u, n = unit(B - A), dir_(unit(B - A))
+    q = [A + u * s + n * k for s, k in ((9.95, .75), (11.1, .75), (11.1, -.05), (9.95, -.05))]
+    o.prisma(q, 26.0, plano((*q[0], 30.75), (*q[1], 30.75), (*q[2], 31.35)), "ocre")
+    o.prisma([A + u * s + n * k for s, k in ((9.92, .78), (11.13, .78), (11.13, .0), (9.92, .0))], 26.0, 27.2, "soco", topo=False)
+    # telhado de uma água, com 35 cm de beirado
+    a, b = A - u * .25 + n * .38, B + n * .38 + u * .12
+    f = [(*a, pl(*a)), (*b, pl(*b)), (*NE, zN), (*(NO - u * .2), zN)]
+    telhado(t, [f], .16)
+
+
+def ala_amarela(m):
+    o = m("Ala_amarela", "Casas", "recinto")
+    c = m("Ala_amarela_cobertura", "Casas", "recinto")
+    A, B, NE, N1, NO = (np.array(p) for p in ((2.2, 16.35), (16.6, 11.4), (19.6, 19.3), (17.4, 22.25), (5.65, 26.2)))
+    vaos = []
+    for s0, s1 in ((1.5, 2.95), (4.1, 5.6), (9.8, 11.24), (12.4, 13.8)):
+        for z0, z1 in ((27.55, 29.27), (29.95, 31.63)):
+            vaos.append(vao(o, A, B, s0 + .22, s1 - .22, z0 + .24, z1 - .24, mold=.22, grelha=(4, 5)))
+    circ = Point(7.67, 31.87).buffer(.32, quad_segs=8)
+    vaos.append(vao(o, A, B, 7.35, 7.99, 31.55, 32.19, forma=circ, contorno=Point(7.67, 31.87).buffer(.6, quad_segs=10), vidro="interior"))
+    vaos.append(vao(o, A, B, 6.98, 8.45, 26.1, 29.0, tipo="porta", mold=.24, grelha=(2, 4), vidro="vidro"))
+    parede(o, A, B, 26.0, 35.05, "ocre", vaos, soco=27.17)
+    for P, Q in ((B, NE), (NE, N1), (N1, NO), (NO, A)):
+        o.chapa(P, Q, ret(0, float(np.linalg.norm(Q - P)), 26.0, 35.05), "ocre")
+    P = Polygon([A, B, NE, N1, NO])
+    d = P.buffer(-.38, join_style="mitre")
+    c.tampa(P.difference(d), 35.05, "moldura")
+    c.lados(Polygon(P.exterior, [d.exterior.coords]), 34.6, 35.05, "ocre", so=lambda q, n: P.exterior.distance(Point(q)) > .1)
+    c.tampa(d.buffer(.02), 34.7, "cobertura")
+
+
+def avental(s0, s1, z0, z1):
+    """Moldura larga com avental recortado por baixo do peitoril (foto 17)."""
+    w = .3
+    a, b, c = s0 - w, s1 + w, (s0 + s1) / 2
+    zb = z0 - .28
+    h = (b - a) / 2
+    pts = [(a, z1 + .22), (a, zb - .02)]
+    pts += [(a + .22 * (1 - math.cos(t)), zb - .02 - .2 * math.sin(t)) for t in np.linspace(.3, math.pi / 2, 4)]
+    pts += [(c - h * .42, zb - .24), (c - h * .3, zb - .42), (c - h * .22, zb - .62), (c - .1, zb - .74), (c, zb - .92)]
+    pts += [(2 * c - s, z) for s, z in pts[::-1]][1:]
+    return Polygon(pts).buffer(0)
+
+
+GOV = [np.array(p) for p in ((9.3, -.1), (18.5, -6.8), (34.3, 12.5), (27.2, 14.6), (21.2, 6.2), (16.6, 9.55))]
+
+
+def casa_governador(m):
+    el = "casa_governador"
+    o = m("Casa_governador", "Casas", el)
+    t = m("Casa_governador_telhado", "Casas", el)
+    O, S, E, N2, NT, N1 = GOV
+    zp, zb = 25.9, 32.0
+    # SO: três janelas de avental no andar
+    v = [vao(o, O, S, a, b, 30.35, 31.6, contorno=avental(a, b, 30.35, 31.6), grelha=(4, 4)) for a, b in ((1.5, 2.6), (3.95, 5.0), (7.75, 8.8))]
+    parede(o, O, S, zp, zb, "ocre", v, soco=27.2)
+    # NO: três janelas no andar e duas portas em baixo (s a contar de N1)
+    L = float(np.linalg.norm(O - N1))
+    v = [vao(o, N1, O, L - b, L - a, 30.35, 31.6, contorno=avental(L - b, L - a, 30.35, 31.6), grelha=(4, 4)) for a, b in ((2.1, 3.1), (5.05, 6.05), (7.95, 8.95))]
+    v += [vao(o, N1, O, L - b, L - a, 26.6, 28.9, tipo="porta", mold=.18, grelha=(2, 4)) for a, b in ((2.05, 3.15), (7.95, 9.05))]
+    parede(o, N1, O, zp, zb, "ocre", v, soco=27.2)
+    # SE (mar): cinco janelas e uma pequena no andar, duas portas, contrafortes em talude
+    Lm = float(np.linalg.norm(E - S))
+    v = [vao(o, S, E, a, a + 1.0, 30.35, 31.6, mold=.16, grelha=(4, 4)) for a in (1.6, 5.6, 9.4, 17.0, 21.2)]
+    v += [vao(o, S, E, 13.0, 13.55, 30.75, 31.35, mold=.14)]
+    v += [vao(o, S, E, a, a + 1.0, 26.6, 28.8, tipo="porta", mold=.16, grelha=(2, 4)) for a in (9.4, 19.4)]
+    parede(o, S, E, zp, zb, "ocre", v, soco=27.2)
+    u, n = unit(E - S), dir_(unit(E - S))
+    for s in (3.7, 15.0):
+        b = [S + u * a + n * k for a, k in ((s - .45, 1.35), (s + .45, 1.35), (s + .45, 0), (s - .45, 0))]
+        tp = [S + u * a + n * k for a, k in ((s - .45, .25), (s + .45, .25))]
+        zt = 30.6
+        o.face([(*b[0], zp), (*b[1], zp), (*tp[1], zt), (*tp[0], zt)], "ocre", (*n, .2))
+        o.face([(*b[0], zp), (*tp[0], zt), (*b[3], zt + .3), (*b[3], zp)], "ocre", (*-u, 0))
+        o.face([(*b[1], zp), (*tp[1], zt), (*b[2], zt + .3), (*b[2], zp)], "ocre", (*u, 0))
+        o.face([(*tp[0], zt), (*tp[1], zt), (*b[2], zt + .3), (*b[3], zt + .3)], "ocre", (*n, 1))
+    # pátio a NE
+    parede(o, N2, NT, zp, zb, "ocre")
+    parede(o, NT, N1, zp, zb, "ocre")
+    o.chapa(E, N2, ret(0, float(np.linalg.norm(N2 - E)), zp, 33.2), "ocre")
+    # cunhais brancos, cornija por baixo do beirado e tubo de queda
+    for A, B in ((O, S), (N1, O), (S, E)):
+        L = float(np.linalg.norm(B - A))
+        for a, b in ((0, .85), (L - .85, L)):
+            if (A is N1 and a == 0) or (A is S and a > 1):
+                continue
+            o.chapa(A, B, ret(a, b, 26.2, 31.75), "moldura", off=.05, esp=.05)
+        o.caixa_s(A, B, -.06, L + .06, 31.75, 32.0, -.1, .14, "moldura")
+    q = O + unit(S - O) * 5.95 + dir_(unit(S - O)) * .1
+    o.tubo([(*q, 26.6), (*q, 31.8)], .05, "ocre", 6)
+    # dois telhados de quatro águas, com a calha comum entre eles
+    u = unit(N1 - O)                           # NE
+    w = unit(S - O)
+    be, ze, zc = .42, 32.0, 33.55
+    M0 = O + w * 5.72
+    a0, a1 = O - w * be - u * be, M0 - u * be
+    la = float((N1 - O) @ u) + be
+    a2, a3 = M0 + u * la, O - w * be + u * la
+    meio = O + w * (5.72 - be) / 2
+    r0, r1 = meio + u * 2.55, meio + u * (la - 3.05)
+    Z = lambda p, z: (float(p[0]), float(p[1]), z)  # noqa: E731
+    telhado(t, [[Z(a0, ze), Z(a1, ze), Z(r0, zc)], [Z(a1, ze), Z(a2, ze), Z(r1, zc), Z(r0, zc)],
+                [Z(a2, ze), Z(a3, ze), Z(r1, zc)], [Z(a3, ze), Z(a0, ze), Z(r0, zc), Z(r1, zc)]], .12)
+    us = unit(E - S)
+    b0, b1 = M0 - u * be, S + dir_(us) * be - u * be
+    fim = lambda p: cruz(p, p + us, (27.0, 14.75), (34.6, 12.55))  # noqa: E731
+    b2, b3 = fim(b1), fim(b0)
+    mm = (M0 + S + w * be) / 2
+    s0 = mm + u * 2.6
+    s1 = fim(mm + us * 5)
+    telhado(t, [[Z(b0, ze), Z(b1, ze), Z(s0, zc)], [Z(b1, ze), Z(b2, ze), Z(s1, zc), Z(s0, zc)], [Z(b3, ze), Z(b0, ze), Z(s0, zc), Z(s1, zc)]], .12)
+    # cumeeiras e rincões
+    c = m("Casa_governador_cumeeiras", "Casas", el, True)
+    for a, b in ((r0, r1), (s0, s1)):
+        c.tubo([Z(a, zc + .02), Z(b, zc + .02)], .1, "telha_beirado", 8)
+    for a, b in ((a0, r0), (a1, r0), (a2, r1), (a3, r1), (b0, s0), (b1, s0)):
+        c.tubo([Z(a, ze + .03), Z(b, zc + .02)], .09, "telha_beirado", 8)
+
+
+def patio(m):
+    """Pátio de serviço entre a ala amarela, a Casa e a muralha interior."""
+    o = m("Patio_servico", "Casas", "casa_governador")
+    g = Polygon([(18.75, 16.9), (17.8, 14.45), (22.7, 11.75), (24.3, 16.0), (20.0, 18.2)])
+    o.lados(g, 26.0, 30.45, "branco")
+    d = g.buffer(-.25, join_style="mitre")
+    o.tampa(g.difference(d), 30.45, "branco")
+    o.lados(Polygon(g.exterior, [d.exterior.coords]), 30.1, 30.45, "branco", so=lambda q, n: g.exterior.distance(Point(q)) > .1)
+    o.tampa(d.buffer(.02), 30.2, "cobertura")
+    # muro de frente com o vão para a escada
+    A, B = np.array([17.35, 13.35]), np.array([20.4, 9.0])
+    L = float(np.linalg.norm(B - A))
+    p = ret(L * .28, L * .72, 25.9, 29.1)
+    o.chapa(A, B, ret(0, L, 26.0, 30.0), "branco", vaos=[p], esp=.3, tras=True)
+    # plataforma do equipamento junto à muralha
+    q = Polygon([(24.35, 16.0), (22.75, 11.8), (23.6, 11.2), (26.9, 14.5), (26.5, 15.3)])
+    o.prisma(q, 26.0, 28.2, "branco", mat_topo="cobertura")
+    for c in ((24.6, 14.2), (25.5, 14.6)):
+        o.prisma(caixa(c, (1, -.35), .85, .75), 28.2, 29.1, "metal")
+    for i in range(6):
+        a = np.array([20.0, 10.6]) + unit((4, 3.6)) * (.35 * i)
+        o.prisma(caixa(a, (4, 3.6), .36, 1.2), 26.0, 26.9 + .22 * i, "cantaria")
+
+
+def construir(m):
+    casa_guarda(m)
+    ala_amarela(m)
+    casa_governador(m)
+    patio(m)

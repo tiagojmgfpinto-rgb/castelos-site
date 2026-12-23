@@ -1,0 +1,156 @@
+"""Recinto: chão por classes traçadas na aérea a 5 cm, caminhos com lancis, praceta e pilar, escada vermelha, trincheira,
+piscina, tanque e deck."""
+from scipy import ndimage as ndi
+
+from kit import chao as kchao
+
+from . import terreno
+from .geo import *  # noqa: F403
+from .pisos import ALTO, TERRACO, r
+from .planta import CONTORNO, V
+
+# ---------------------------------------------------------------- traçado
+PISCINA = Polygon([(-35, -36.4), (-30, -35.5), (-28, -39.8), (-32.2, -45.3), (-35.9, -43.1)])
+TANQUE = Polygon([(-24.9, -46.7), (-22.7, -46.9), (-22, -49.2), (-24, -50.5), (-25.8, -49.3)])
+DECK = Polygon([(-42.2, -28.0), (-30.2, -27.0), (-30.2, -29.3), (-24.2, -32.2), (-23.5, -35.5), (-25.4, -38.0), (-20.7, -49.7), (-24.1, -51.7), (-40.4, -41.6)])
+TR_A, TR_B = np.array([-17.0, -20.7]), np.array([-24.15, -37.4])      # eixo da trincheira murada
+TU = unit(TR_B - TR_A)
+TN = esq(TU)                                                            # nascente
+ESC_IN = Polygon([(-3.0, -15.7), (9.4, -15.7), (9.4, -13.4), (-3.0, -13.4)])
+ESC_OUT = Polygon([(-3.7, -16.3), (10.4, -16.3), (10.4, -12.2), (-3.7, -12.2)])
+RAMPA_S = [(-20.15, 9.9), (-18.4, 9.45), (-15.6, 9.65), (-12.8, 10.7), (-10.5, 12.2), (-8.45, 14.2), (-7.35, 16.2), (-7.0, 18.2)]   # muro alto curvo
+RAMPA_F = [(-20.2, 5.75), (-15.9, 5.75), (-12.7, 6.6), (-9.8, 8.0), (-7.4, 9.6)]                                                     # muro de fora
+GARAGEM = Polygon([(-20.0, 9.3), *RAMPA_S[1:5], (-9.2, 13.4), (-6.5, 10.1), *RAMPA_F[::-1]]).buffer(0)
+
+PRACETA = Polygon([(-15.8, -12.55), (-7.2, -12.55), (-3.2, -12.2), (-3.7, -12.2), (-3.7, -16.3), (-3.2, -16.3), (-3.2, -21.4), (-15.0, -21.4), (-18.7, -19.7)])
+CAM_N = Polygon([(-6.5, 6.4), (-2.8, 6.4), (-3.2, -12.6), (-7.15, -12.6)])
+CAM_S = Polygon([(-11.5, -21.3), (-7.7, -21.3), (-8.25, -46.3), (-12.1, -49.9)])
+RELVA = {
+    "nw": Polygon([(-6.0, 9.9), (-6.5, 6.4), (-7.15, -12.55), (-15.8, -12.55), (-18.7, -19.7), (-26.3, -37.3), (-26.0, -36.4), (-24.2, -32.2), (-30.2, -29.3), (-31.5, -29.0), (-27.5, 7.0), (-20.0, 5.5), *RAMPA_F[1:], (-6.6, 9.9)]).buffer(0),
+    "ne": Polygon([(-2.8, 6.4), (20.8, -10.35), (17.1, -15.0), (10.4, -23.2), (-8.25, -46.3), (-7.7, -21.4), (-3.2, -21.4), (-3.2, -12.6)]),
+    "so": Polygon([(-42.6, -29.5), (-43.0, -44.3), (-42.0, -47.6), (-39.9, -58.0), (-32.2, -66.55), (-12.1, -49.85), (-11.5, -21.4), (-14.9, -21.4), (-22.3, -38.3), (-25.5, -38.0), (-46, -21), (-46, -29.5)]).buffer(0),
+    "casa": Polygon([(20.2, -7.4), (24.4, -10.4), (35.1, 3.3), (30.5, 6.5)]),
+}
+LAJEADO = Polygon([(1.6, 18), (1.45, 16.1), (-2.8, 6.4), (-6.5, 6.4), (-6.0, 9.9), (-7.4, 9.6), (-9.2, 13.4), (-8.4, 14.0), (-7, 18.2), (-11, 24)])
+BANCOS = [((-4.4, -18.8), (-3.2, -18.8), (-3.2, -21.3), (-5.7, -21.3), (-5.7, -20.35), (-4.4, -20.35)),
+          ((-15.8, -12.5), (-13.2, -12.5), (-13.2, -13.45), (-16.2, -13.45))]
+CUBOS = [((18.95, -9.75), 1.25, .8), ((14.6, -17.25), 2.6, 1.0), ((9.35, -23.8), 2.4, 1.0)]
+MU = unit(V["M1"] - V["M2"])
+
+
+def classes():
+    """Polígonos disjuntos das classes do chão baixo do recinto."""
+    dom = CONTORNO.buffer(-.45, join_style="mitre").difference(ALTO.buffer(-.25)).difference(TERRACO.buffer(-.25))
+    dom = max(partes(dom), key=lambda p: p.area)
+    furos = shapely.union_all([PISCINA, TANQUE, ESC_IN.buffer(.02), GARAGEM.buffer(-.05), _tr(-1.2, 1.2, 0, 18.0)])
+    dom = dom.difference(furos)
+    c = {"deck": DECK.difference(_tr(-2, 2, -1, 18.6)), "relva": shapely.union_all(list(RELVA.values())).difference(DECK), "lajeado": LAJEADO}
+    c["pavimento_roxo"] = dom
+    c = kchao.resolver(c, ordem=["deck", "relva", "lajeado", "pavimento_roxo"], dentro=dom)
+    return dom, c
+
+
+def _tr(t0, t1, s0, s1):
+    return Polygon([TR_A + TU * s + TN * t for s, t in ((s0, t0), (s1, t0), (s1, t1), (s0, t1))])
+
+
+Zr = None
+
+
+def preparar(dom, edificios):
+    """Superfície do chão do recinto: LiDAR alisado a sério (o pátio é plano), sem muros nem casas."""
+    global Zr
+    ok = terreno.dentro(dom.buffer(-.8).difference(edificios.buffer(1.0))) & (terreno.MDS - terreno.MDT < .25)
+    B = np.where(ok, terreno.MDT, 0.0)
+    num, den = np.zeros_like(B), np.zeros_like(B)
+    for s, w in ((4, 1), (10, .02), (30, .0004)):
+        num += w * ndi.gaussian_filter(B, s)
+        den += w * ndi.gaussian_filter(ok.astype(float), s)
+    Zr = num / np.maximum(den, 1e-12)
+    return Zr
+
+
+def z(x, y):
+    return float(terreno.bil(Zr, x, y))
+
+
+def construir(m, el="recinto"):
+    dom, c = classes()
+    g = m("Chao_recinto", "Recinto", el)
+    for nome, (Vv, F) in kchao.malhas_adaptativas(c, terreno.XS, terreno.YS, Zr, dom, tol=.05, nivel_max=4, segmento=3.0, alisar=0).items():
+        for f in F:
+            g.face(Vv[f], nome, (0, 0, 1))
+
+    lan = m("Chao_lancis", "Recinto", el)
+
+    def lancil(linha, larg=.55, alt=.09):
+        q = faixa(linha, -larg / 2, larg / 2)
+        lan.prisma(q, lambda x, y: z(x, y) - .3, lambda x, y: z(x, y) + alt, "lancil")
+    lancil([(-6.25, 9.7), (-6.3, 6.4), (-6.92, -12.3)])
+    lancil([(-3.05, 6.3), (-3.5, -12.2)])
+    lancil([(-11.2, -21.45), (-11.8, -49.5)])
+    lancil([(-7.95, -21.45), (-8.5, -46.2)])
+    for ln in ([(-13.2, -12.5), (-7.2, -12.5)], [(-15.95, -12.9), (-18.6, -19.4)], [(-14.7, -21.35), (-11.5, -21.35)], [(-7.7, -21.4), (-5.7, -21.4)],
+               [(-3.35, -16.4), (-3.35, -18.8)]):
+        lancil(ln, .28, .08)
+    # remate estreito dos relvados junto aos caminhos largos
+    for ln in ([(-2.7, 6.2), (20.75, -10.4)], [(20.75, -10.4), (-8.2, -46.15)], [(-11.6, -49.45), (-32.2, -66.5), (-39.9, -58.0), (-42.0, -47.6), (-42.9, -44.6)],
+               [(20.2, -7.4), (24.4, -10.4), (35.1, 3.3), (30.5, 6.5)]):
+        lancil(ln, .14, .05)
+
+    ob = m("Recinto_muretes", "Recinto", el)
+    tz = lambda p: z(*p)  # noqa: E731
+    for b in BANCOS:
+        zz = z(*b[0])
+        ob.prisma(Polygon(b), zz - .3, zz + .5, "cantaria")
+    for c0, a, b in CUBOS:
+        zz = z(*c0)
+        ob.prisma(caixa(c0, MU if a > 2 else unit((23, -16)), a, b), zz - .3, zz + .55, "cantaria")
+    # escultura triangular da plataforma sul
+    zz = z(-10, -55)
+    ob.prisma(Polygon([(-10.7, -54.0), (-8.5, -54.2), (-11.2, -56.2)]), zz - .2, plano((-10.7, -54, zz + .9), (-8.5, -54.2, zz + .25), (-11.2, -56.2, zz + .25)), "corten")
+
+    # praceta: pilar metálico sobre base
+    zz = z(-9.6, -17.2)
+    pi = m("Pilar_metalico", "Recinto", el)
+    pi.prisma(caixa((-9.6, -17.2), (1, 0), 2.6, 2.6), zz - .3, zz + .3, "corten")
+    pi.prisma(caixa((-9.6, -17.2), (1, 0), 1.9, 1.9), zz + .3, zz + 1.1, "corten")
+    for dx, dy in ((-.28, -.28), (.28, -.28), (.28, .28), (-.28, .28)):
+        pi.prisma(caixa((-9.6 + dx, -17.2 + dy), (1, 0), .3, .3), zz + 1.1, 35.15, "pilar")
+    for h in (28.5, 30.5, 32.5, 34.6):
+        pi.prisma(caixa((-9.6, -17.2), (1, 0), .84, .84).difference(caixa((-9.6, -17.2), (1, 0), .5, .5)), h, h + .18, "pilar", fundo=True)
+
+    # escada vermelha em trincheira
+    e = m("Escada_vermelha", "Recinto", el)
+    mur = ESC_OUT.difference(ESC_IN)
+    mur = mur.difference(Polygon([(-4, -15.7), (-2.99, -15.7), (-2.99, -13.4), (-4, -13.4)]))
+    e.prisma(mur, 21.9, 26.8, "cantaria", topo=False)
+    e.prisma(mur.buffer(.04, join_style="mitre"), 26.8, 26.95, "capeamento", fundo=True)
+    n = 17
+    zt = z(-3.2, -14.5)
+    for i in range(n):
+        x0 = -3.02 + i * .62
+        e.prisma(Polygon([(x0, -15.72), (x0 + .63, -15.72), (x0 + .63, -13.38), (x0, -13.38)]), 21.9, zt - (i + 1) * (zt - 22.5) / n, "escada_vermelha")
+    x0 = -3.02 + n * .62
+    e.prisma(Polygon([(x0, -15.72), (9.42, -15.72), (9.42, -13.38), (x0, -13.38)]), 21.9, 22.5, "escada_vermelha")
+    e.chapa((9.4, -15.7), (9.4, -13.4), ret(.45, 1.85, 22.5, 24.7), "porta_verde", off=.04, esp=.04)
+
+    # trincheira murada
+    t = m("Trincheira", "Recinto", el)
+    fundo = rampa(TR_A, TR_B, z(*TR_A) - .05, 22.3)
+    t.tampa(_tr(-1.25, 1.25, -.1, 18.2), fundo, "piso_trincheira")
+    for lado in (_tr(-1.95, -1.2, -.3, 18.65), _tr(1.2, 1.95, -.3, 18.65), _tr(-1.2, 1.2, 17.95, 18.65)):
+        t.prisma(lado, 21.7, 26.22, "cantaria", topo=False)
+    aro = _tr(-1.98, 1.98, -.33, 18.68).difference(_tr(-1.17, 1.17, -1, 17.92))
+    t.prisma(aro, 26.22, 26.36, "capeamento", fundo=True)
+
+    # piscina e tanque
+    q = m("Piscina", "Recinto", el)
+    zd = z(-33, -48) + .02
+    for g0, prof in ((PISCINA, 1.5), (TANQUE, .7)):
+        zd = min(z(x, y) for x, y in g0.exterior.coords) + .03
+        q.lados(Polygon(g0.buffer(.4, join_style="mitre").exterior, [g0.exterior]), zd - prof, zd, "revest_piscina")
+        q.tampa(g0.buffer(.35, join_style="mitre").difference(g0), zd, "lancil")
+        q.tampa(g0.buffer(.05), zd - prof, "revest_piscina")
+        a = m("Agua_piscina" if prof > 1 else "Agua_tanque", "Recinto", el)
+        a.tampa(g0, zd - .12, "agua_piscina")

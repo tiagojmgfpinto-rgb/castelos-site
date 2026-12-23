@@ -1,0 +1,156 @@
+"""Pisos altos: plataformas, adarves e rampa da sineira. Cada piso é um maciço de topo plano (ou inclinado) com o
+contorno exato; as paredes de suporte são os seus lados."""
+from .geo import *  # noqa: F403
+from .muralhas import POR
+from .planta import CONTORNO, POCO, V, faixa
+
+DENTRO = CONTORNO.buffer(-.45, join_style="mitre")   # os pisos entram por baixo do parapeito
+L1, L2 = np.array([-18.6, 35.6]), np.array([-33.4, 41.35])   # lancil do baluarte NO
+
+# rampa da sineira: eixo com s para sul e lateral para nascente
+RA, RB = np.array([-51.0, -21.5]), np.array([-45.0, -50.0])
+RU = unit(RB - RA)
+RN = esq(RU)                        # nascente
+
+
+def r(s, t):
+    return RA + RU * s + RN * t
+
+
+def lat_ox(s, t):
+    """Cortina poente: s de V19 para norte, t para dentro."""
+    p = POR["cortina_o"]
+    return p.A + p.u * s - p.n * t
+
+
+def corte_n(s, t):
+    p = POR["cortina_n"]
+    return p.A + p.u * s - p.n * t
+
+
+def _zonas():
+    Lo, Ln = POR["cortina_o"].L, POR["cortina_n"].L
+    z = {}
+    z["baluarte_no"] = (Polygon([V["V01"], V["V02"], V["V03"], L1, L2, V["V20"], V["V21"]]), plano((-39, 58, 34.2), (-15, 43, 34.0), (-38, 43, 34.1)))
+    # adarve norte até à passagem para o baluarte NE
+    z["adarve_n"] = (Polygon([L2, L1, V["V03"], corte_n(Ln + .5, 0), (19.0, 21.6), (17.45, 22.2), (5.7, 26.15), (5.2, 25.0), (-33.7, 37.35), (-35.6, 37.9), (-36.2, 41.3)]),
+                     rampa((-34, 40), (17, 23), 33.8, 34.5))
+    z["plataforma_ne"] = (Polygon([V["V04"], V["V05"], V["V06"], V["V07"], V["V07b"], V["V08"], (32.2, 15.1), (32.0, 14.3), (19.9, 18.2), (19.6, 19.3), (17.45, 22.2), (17.05, 23.0)])
+                          .difference(pol(POCO).buffer(-.02)), rampa((20, 22), (56, 30), 34.6, 34.0, True))
+    a = Polygon([lat_ox(0, 0), lat_ox(0, 4.2), lat_ox(Lo - 4, 4.2), lat_ox(Lo - 4, 0)])
+    z["adarve_o"] = (a, rampa(lat_ox(0, 0), lat_ox(Lo - 4, 0), 31.35, 33.4))
+    b = Polygon([lat_ox(Lo - 4, 0), lat_ox(Lo - 4, 4.2), (-35.6, 37.9), (-36.2, 41.3), V["V20"]])
+    z["adarve_o2"] = (b, rampa(lat_ox(Lo - 4, 0), lat_ox(Lo, 0), 33.4, 33.8, True))
+    z["plataforma_so"] = (Polygon([V["V16"], V["V17"], V["V18"], V["V19"], lat_ox(0, 4.2), (-41.45, -19.4), r(-1.6, 3.6), r(-1.6, -1.3)]), 31.2)
+    z["rampa_1"] = (Polygon([r(-1.7, -1.3), r(-1.7, 2.8), r(2.5, 2.8), r(2.5, -1.3)]), rampa(r(-1.6, 0), r(2.5, 0), 31.2, 30.2, True))
+    z["rampa_2"] = (Polygon([r(2.5, -1.3), r(2.5, 2.8), r(25, 2.8), r(25, -1.3)]), rampa(r(2.5, 0), r(25, 0), 30.2, 25.2))
+    return z
+
+
+# passagem do Portão de Armas (eixo do portão ao arco da casa da guarda), com folga para as paredes da abóbada
+PORTA, EIXO_P = np.array([0.4, 29.8]), unit((-0.318, -0.948))
+CORREDOR = Polygon([PORTA + EIXO_P * a + esq(EIXO_P) * b for a, b in ((-3, -1.7), (13, -1.7), (13, 1.7), (-3, 1.7))])
+ZONAS = _zonas()
+ALTO = shapely.union_all([g for g, _ in ZONAS.values()]).intersection(DENTRO)
+TERRACO = Polygon([V["V08"], V["V07b"], V["T0"], V["T1"], (34.6, 11.6), (33.3, 12.4), (32.2, 15.1)])
+
+
+def z_alto(x, y):
+    for g, z in ZONAS.values():
+        if g.buffer(.05).contains(Point(x, y)):
+            return zf(z)(x, y)
+    return None
+
+
+def construir(m):
+    p = m("Chao_plataformas", "Muralhas", "frente_terra")
+    s = m("Muralha_interior", "Muralhas", "frente_terra")
+    cap = m("Muralha_capeamento_interior", "Muralhas", "frente_terra")
+    feito = Polygon()
+    for nome, (g, z) in ZONAS.items():
+        g = g.intersection(DENTRO).difference(feito)
+        feito = feito.union(g)
+        fundo = 27.4 if nome == "plataforma_ne" else 24.4
+        p.tampa(g, z, "pavimento_roxo")
+        if g.intersects(CORREDOR):      # a passagem do Portão de Armas atravessa o maciço
+            s.lados(g.difference(CORREDOR), fundo, 31.0, "alvenaria_int")
+            s.lados(g, 31.0, z, "alvenaria_int")
+        else:
+            s.lados(g, fundo, z, "alvenaria_int")
+
+    def murete(g, z0, z1, larg_cap=.05, mat="alvenaria_int", esp=.16):
+        g = pol(g)
+        s.prisma(g, z0, mais(z1, -esp), mat, topo=False)
+        cap.prisma(g.buffer(larg_cap, join_style="mitre"), mais(z1, -esp), z1, "capeamento", fundo=True)
+
+    # lancil do baluarte NO, 25 cm acima do adarve
+    s.prisma(faixa([L2 + unit(L1 - L2) * .9, L1 - unit(L1 - L2) * .3], -.25, .25), 33.5, 34.32, "capeamento")
+    # canto elevado junto à guarita NO, com dois degraus
+    e = Polygon([(-41, 56.6), (-36.0, 58.6), (-35.2, 60.6), (-40, 63.5)]).intersection(DENTRO)
+    s.prisma(e, 33.9, 35.25, "alvenaria_int", mat_topo="lajeado")
+    for i, zt in enumerate((34.95, 34.6)):
+        s.prisma(faixa([(-39.0, 57.42), (-36.6, 58.38)], -.35 * (i + 1), .05), 33.9, zt, "cantaria")
+    # muretes interiores dos adarves (do lado da Pousada)
+    p1 = POR["cortina_n"]
+    a0 = corte_n(0, 4.55)
+    k0 = float((np.array([-33.7, 37.6]) - p1.A) @ p1.u)
+    k1 = float((np.array([5.3, 25.0]) - p1.A) @ p1.u)
+    murete(Polygon([corte_n(k0, 4.15), corte_n(k1, 4.15), corte_n(k1, 4.85), corte_n(k0, 4.85)]), 31, 34.75)
+    Lo = POR["cortina_o"].L
+    murete(Polygon([lat_ox(1.2, 3.55), lat_ox(Lo - 3.6, 3.55), lat_ox(Lo - 3.6, 4.2), lat_ox(1.2, 4.2)]), 30.4,
+           rampa(lat_ox(0, 0), lat_ox(Lo - 4, 0), 31.75, 33.85))
+    # banqueta da cortina poente
+    s.prisma(Polygon([lat_ox(1.4, 1.1), lat_ox(Lo - 3.5, 1.1), lat_ox(Lo - 3.5, 1.75), lat_ox(1.4, 1.75)]), 30.5,
+             rampa(lat_ox(0, 0), lat_ox(Lo - 4, 0), 31.95, 34.0), "alvenaria_int", mat_topo="lajeado")
+    # murete nascente da plataforma SO, contra a ala branca
+    murete(Polygon([lat_ox(1.2, 3.55), lat_ox(1.2, 4.2), (-40.95, -18.75), (-41.6, -18.75)]), 30.4, 31.75)
+    # parapeitos interiores do baluarte NE: gola sobre o terraço e parede sul sobre a Casa
+    gola = np.array([V["V08"], (32.2, 14.9)])
+    gu = unit(gola[1] - gola[0])
+    gl = float(np.linalg.norm(gola[1] - gola[0]))
+    corpo = faixa(gola, 0, -1.0)
+    corpo = corpo.union(faixa([V["V07b"], V["V08"], gola[1]], 0, -1.0))
+    for c0, c1 in ((4, 4.6), (8.4, 9.3), (12.8, 13.7)):
+        v = Polygon([gola[0] + gu * s_ + esq(gu) * o for s_, o in ((c0 - .3, .3), (c1 + .3, .3), (c1, -1.4), (c0, -1.4))])
+        s.prisma(corpo.intersection(v), 28, 34.15, "alvenaria", mat_topo="capeamento")
+        corpo = corpo.difference(v)
+    murete(corpo, 28, 34.95, mat="alvenaria")
+    sul = Polygon([(19.3, 19.3), (19.5, 18.1), (31.9, 13.75), (32.9, 14.6), (32.3, 15.4), (31.5, 14.95), (20.3, 19.0)])
+    murete(sul, 29.6, 34.9, mat="alvenaria_int")
+    # escadinha semicircular da plataforma NE
+    c = np.array([34.3, 19.0])
+    a0 = math.atan2(-1, 1.6)
+    anel = Point(*c).buffer(1.75).difference(Point(*c).buffer(1.25)).difference(Polygon([c, c + (-3, .4), c + (-3, -2.2)]))
+    murete(anel, 33.6, 35.0, .03, esp=.12)
+    for i in range(5):
+        s.prisma(Point(*c).buffer(1.26).intersection(Polygon([c + (-1.3 + .45 * i, -1.4), c + (-1.3 + .45 * i + .46, -1.4), c + (-1.3 + .45 * i + .46, 1.4), c + (-1.3 + .45 * i, 1.4)])),
+                 32.9, 34.42 - .0 - .02 * i, "cantaria")
+    # poço triangular: paredes e bordo com capeamento
+    poc = pol(POCO)
+    s.lados(poc.buffer(.6, join_style="mitre", mitre_limit=1.6).difference(poc), 27.6, 34.95, "alvenaria_int")
+    cap.prisma(poc.buffer(.64, join_style="mitre", mitre_limit=1.6).difference(poc.buffer(-.04)), 34.8, 34.97, "capeamento", fundo=True)
+    s.tampa(poc.buffer(.3), 27.8, "lajeado")
+
+    # rampa da sineira: murete em degrau, muro direito, muro transversal
+    zr = rampa(r(2.5, 0), r(25, 0), 30.2, 25.2)
+    s.prisma(Polygon([r(1.2, -1.3), r(1.2, .45), r(21, .45), r(21, -1.3)]), 24.4, lambda x, y: max(zr(x, y), 25.2) + .5, "alvenaria_int", mat_topo="capeamento")
+    s.prisma(Polygon([r(1.0, .4), r(1.0, .8), r(23.0, .8), r(23.0, .4)]), 24.4, lambda x, y: max(zr(x, y), 25.2) + .18, "cantaria")
+    s.prisma(Polygon([r(21, -1.3), r(21, .45), r(22.6, .45), r(22.6, -1.3)]), 24.4, lambda x, y: max(zr(x, y), 25.2) + .22, "cantaria")
+    murete(Polygon([r(.5, 2.7), r(.5, 3.6), r(22.9, 3.6), r(22.9, 2.7)]), 24.4, rampa(r(2.5, 0), r(22.5, 0), 30.85, 25.95), mat="alvenaria_int")
+    murete(Polygon([(-48.3, -19.6), (-41.5, -18.4), (-41.4, -19.3), (-48.15, -20.5)]), 24.4, 31.45, mat="alvenaria_int")
+
+    # terraço relvado exterior do baluarte NE
+    t = m("Chao_terraco_ne", "Muralhas", "muralha_mar")
+    T = TERRACO.buffer(-.3, join_style="mitre")
+    verde = Polygon([(47.7, 26.6), (51.2, 23.3), (37.9, 11.6), (37.2, 17.6)])
+    zt = rampa((48, 25), (36, 11), 28.9, 28.3)
+    t.prisma(T.intersection(verde), 24.5, zt, "alvenaria_mar", mat_topo="relva")
+    t.prisma(T.difference(verde), 24.5, mais(zt, -.03), "alvenaria_mar", mat_topo="lajeado")
+    # escada do terraço para o recinto, com muretes
+    a, b = np.array([34.0, 12.0]), np.array([32.3, 9.6])
+    u, w = unit(b - a), dir_(unit(b - a))
+    for i in range(9):
+        q = a + u * i * .33
+        t.prisma([q - w * .95, q + u * .34 - w * .95, q + u * .34 + w * .95, q + w * .95], 26.0, 28.2 - .19 * i, "cantaria")
+    for lado in (-1.15, 1.15):
+        t.prisma(faixa([a + w * lado, a + w * lado + u * 3.0], -.2, .2), 26.0, rampa(a, a + u * 3, 28.75, 27.1), "cantaria")
