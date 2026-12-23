@@ -61,11 +61,16 @@ def construir(m):
     e = m("Envolvente_muro_estaleiro", "Envolvente")
     muro(e, [np.array(p) for p in MURO_E], 1.5, 0, "alvenaria", topo=[9.0, 10.8, 11.3, 11.6, 12.0, 12.4, 12.8, 13.4, 14.2, 14.7, 15.0, 15.2], base=-8, passo=6)
     muro(e, [(-99.8, -11.8), (-106, -25.5), (-114, -34)], .5, 0, "muro_caiado", topo=[5.6, 4.9, 4.4], base=-1.8)
+    # edifício baixo de cobertura plana, encostado ao muro da estrada poente
+    b = m("Envolvente_edificio_poente", "Envolvente")
+    b.prisma(Polygon([(-93.7, 42.6), (-98.3, 39.2), (-84.8, 25.0), (-86.4, 23.0), (-82.0, 18.1), (-78.4, 22.8), (-79.7, 28.3)]).intersection(CORTE), 3.0, 8.7, "envolvente", mat_topo="envolvente_topo")
     # pavilhão da marina e muro-cais
     p = m("Envolvente_pavilhao", "Envolvente")
     pv = Polygon([(-120, -78), (-77, -78), (-77, -92.4), (-120, -92.4)]).intersection(CORTE)
-    p.lados(pv, 2.0, 9.6, "envolvente")
-    p.tampa(pv, 9.6, "envolvente_topo")
+    zp = rampa((-90, -78), (-90, -92.4), 11.4, 10.0)      # cobertura inclinada para o mar
+    p.lados(pv, 2.0, zp, "envolvente")
+    p.tampa(pv, zp, "envolvente_topo")
     cs = Polygon([(-120, -92.5), (-61, -92.5), (-61, -95.6), (-120, -95.6)]).intersection(CORTE)
-    p.prisma(cs, .0, 6.4, "envolvente", mat_topo="envolvente_topo")
-    p.prisma(Polygon([(-61, -92.5), (-54, -92.5), (-54, -95.6), (-61, -95.6)]), .0, 3.6, "envolvente", mat_topo="envolvente_topo")
+    p.prisma(cs, .0, 9.95, "envolvente", mat_topo="envolvente_topo")
+    p.prisma(Polygon([(-61, -92.5), (-54, -92.5), (-54, -95.6), (-61, -95.6)]), .0, 4.7, "envolvente", mat_topo="envolvente_topo")
+    p.prisma(Polygon([(-120, -76.6), (-73.8, -76.6), (-73.8, -74.0), (-120, -74.0)]).intersection(CORTE), 2.0, 8.3, "envolvente", mat_topo="envolvente_topo")

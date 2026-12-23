@@ -51,8 +51,8 @@ def _zonas():
     b = Polygon([lat_ox(ZO[2][0], 0), lat_ox(ZO[2][0], 4.1), (-35.6, 37.9), (-36.2, 41.3), V["V20"]])
     z["adarve_no"] = (b, rampa(lat_ox(ZO[2][0], 0), lat_ox(Lo, 0), 33.37, 33.6, True))
     z["plataforma_so"] = (Polygon([V["V16"], V["V17"], V["V18"], V["V19"], lat_ox(0, 4.2), (-41.7, -19.9), r(-1.0, 3.6), r(-1.6, -1.3)]), plano((-55, -15, 31.22), (-43, -5, 31.3), (-50, -20, 31.16)))
-    z["rampa_1"] = (Polygon([r(-1.7, -1.3), r(-1.7, 2.8), r(2.5, 2.8), r(2.5, -1.3)]), rampa(r(-1.6, 0), r(2.5, 0), 31.2, 30.2, True))
-    z["rampa_2"] = (Polygon([r(2.5, -1.3), r(2.5, 2.8), r(25, 2.8), r(25, -1.3)]), rampa(r(2.5, 0), r(25, 0), 30.2, 25.2))
+    z["rampa_1"] = (Polygon([r(-1.7, -1.3), r(-1.7, 2.9), r(2.5, 2.9), r(2.5, -1.3)]), rampa(r(-1.6, 0), r(2.5, 0), 31.2, 30.2, True))
+    z["rampa_2"] = (Polygon([r(2.5, -1.3), r(2.5, 2.9), r(25, 2.9), r(25, -1.3)]), rampa(r(2.5, 0), r(25, 0), 30.2, 25.2))
     return z
 
 
@@ -72,7 +72,7 @@ def z_alto(x, y):
 
 
 def construir(m):
-    p = m("Chao_plataformas", "Muralhas", "frente_terra")
+    p = m("Pisos_plataformas", "Muralhas", "frente_terra")
     s = m("Muralha_interior", "Muralhas", "frente_terra")
     cap = m("Muralha_capeamento_interior", "Muralhas", "frente_terra")
     feito = Polygon()

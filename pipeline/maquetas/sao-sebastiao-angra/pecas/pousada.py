@@ -62,7 +62,7 @@ def ala_branca(m):
     # empena norte e topo sul: fecham a cunha da fachada inclinada (a parede vertical fica por trás)
     vaos = []
     for c in cs:
-        vaos += [ret(c - 1.0, c + 1.0, 28.5, 30.75), ret(c - 1.0, c + 1.0, 25.35, 27.75)]
+        vaos += [ret(c - 1.0, c + 1.0, 28.5, 30.75), ret(c - 1.0, c + 1.0, 25.5, 27.75)]
     o.chapa(A, B, ret(0, L, z0, zp), "branco", vaos=vaos, incl=inc)
 
     def P(s, z, k=0.0):
@@ -70,7 +70,7 @@ def ala_branca(m):
         return (q[0], q[1], z)
     prof = .62
     for c in cs:
-        for z1, z2, alto in ((28.5, 30.75, True), (25.35, 27.75, False)):
+        for z1, z2, alto in ((28.5, 30.75, True), (25.5, 27.75, False)):
             a, b = c - 1.0, c + 1.0
             Kz = lambda z: (K1 - inc(z)) if alto else (-prof - inc(z) + inc(25.5))  # noqa: E731   fundo a prumo
             f = [P(a, z1), P(b, z1), P(b, z2), P(a, z2)]
@@ -95,6 +95,8 @@ def ala_branca(m):
         lo = [k - nn * e for k in (t0, t1, b1, b0)]
         p.face([t0, t1, b1, b0], "betao", nn)
         p.face(lo, "betao", -nn)
+        for q in (b0, b1):                  # tirantes da pala até à parede
+            p.tubo([q - nn * e * .5, q - np.array([*n, 0]) * 1.12 - (0, 0, .02)], .018, "metal", 6)
         for (k0, k1), (l0, l1), d in (((t0, b0), (lo[0], lo[3]), (*-u, 0)), ((t1, b1), (lo[1], lo[2]), (*u, 0)), ((b0, b1), (lo[3], lo[2]), (*n, -.2)), ((t0, t1), (lo[0], lo[1]), (*-n, 0))):
             p.face([k0, k1, l1, l0], "betao", d)
     # muretes separadores e faixa lajeada ao pé
@@ -122,7 +124,7 @@ def ala_branca(m):
 def bloco_norte(m):
     o = m("Bloco_norte", "Pousada", EL)
     v = m("Bloco_norte_vidros", "Pousada", EL)
-    d = m("Chao_terracos_pousada", "Pousada", EL)
+    d = m("Terracos_pousada", "Pousada", EL)
     # Tudo medido na nuvem de 2024 (a aérea desvia estas coberturas até 1 m).
     # faixa de cobertura entre o adarve poente e a ala, e cobertura norte
     o.prisma(Polygon([lat_ox(.9, 4.1), lat_ox(12.25, 4.1), (-35.25, 8.1), (-40.2, -19.95), (-41.75, -20.0), (-41.7, -19.0)]), 25, 31.18, "branco", mat_topo="cobertura")
@@ -169,10 +171,10 @@ def bloco_norte(m):
     # paredes brancas do lado nascente, com o painel alto e a porta
     a, b = np.array([-14.2, 16.08]), np.array([-11.7, 21.55])
     L = float(np.linalg.norm(b - a))
-    pt = ret(L * .42, L * .42 + 1.5, 26.0, 29.1)
+    pt = ret(L * .42, L * .42 + 1.5, 26.82, 29.1)
     o.chapa(a, b, ret(0, L, 26.0, 29.55), "branco", vaos=[pt], esp=.25)
     q = a + unit(b - a) * L * .42
-    envidracado(v, q - dir_(unit(b - a)) * .24, q + unit(b - a) * 1.5 - dir_(unit(b - a)) * .24, 26.0, 29.1, 2)
+    envidracado(v, q - dir_(unit(b - a)) * .24, q + unit(b - a) * 1.5 - dir_(unit(b - a)) * .24, 26.82, 29.1, 2)
     # pala do terraço (chapa castanha, por baixo da guarda)
     pala = Polygon([(-27.40, 14.83), (-23.40, 13.73), (-18.00, 15.48), (-17.20, 14.63), (-22.50, 12.43), (-27.00, 13.38)])
     o.prisma(pala, 29.5, 29.62, "corten", fundo=True)

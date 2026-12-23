@@ -138,6 +138,7 @@ def construir(m, el="recinto"):
     # escada vermelha em trincheira
     X0, Y0, X1, Y1 = ESC_IN.buffer(.02, join_style="mitre").bounds
     e = m("Escada_vermelha", "Recinto", el)
+    deg = m("Chao_escada_vermelha", "Recinto", el)
     mur = ESC_OUT.difference(ESC_IN)
     mur = mur.difference(Polygon([(X0 - 1, Y0 + .02), (X0 + .03, Y0 + .02), (X0 + .03, Y1 - .02), (X0 - 1, Y1 - .02)]))
     e.prisma(mur, 21.9, 26.8, "cantaria", topo=False)
@@ -146,15 +147,15 @@ def construir(m, el="recinto"):
     zt = z(X0 - .2, Y0 + 1.2)
     for i in range(n):
         x0 = X0 + i * .62
-        e.prisma(Polygon([(x0, Y0), (x0 + .63, Y0), (x0 + .63, Y1), (x0, Y1)]), 21.9, zt - (i + 1) * (zt - 22.5) / n, "escada_vermelha")
+        deg.prisma(Polygon([(x0, Y0), (x0 + .63, Y0), (x0 + .63, Y1), (x0, Y1)]), 21.9, zt - (i + 1) * (zt - 22.5) / n, "escada_vermelha")
     x0 = X0 + n * .62
-    e.prisma(Polygon([(x0, Y0), (X1, Y0), (X1, Y1), (x0, Y1)]), 21.9, 22.5, "escada_vermelha")
+    deg.prisma(Polygon([(x0, Y0), (X1, Y0), (X1, Y1), (x0, Y1)]), 21.9, 22.5, "escada_vermelha")
     e.chapa((X1 - .02, Y0 + .02), (X1 - .02, Y1 - .02), ret(.45, 1.85, 22.5, 24.7), "porta_verde", off=.04, esp=.04)
 
     # trincheira murada
     t = m("Trincheira", "Recinto", el)
     fundo = rampa(TR_A, TR_B, z(*TR_A) - .25, 22.0)
-    t.tampa(_tr(-1.25, 1.25, -.1, 17.2), fundo, "piso_trincheira")
+    m("Chao_trincheira", "Recinto", el).tampa(_tr(-1.25, 1.25, -.1, 17.2), fundo, "piso_trincheira")
     for lado in (_tr(-1.95, -1.2, -.3, 17.65), _tr(1.2, 1.95, -.3, 17.65), _tr(-1.2, 1.2, 16.95, 17.65)):
         t.prisma(lado, 21.4, 26.22, "cantaria", topo=False)
     aro = _tr(-1.98, 1.98, -.33, 17.68).difference(_tr(-1.17, 1.17, -1, 16.92))
@@ -162,12 +163,13 @@ def construir(m, el="recinto"):
 
     # piscina e tanque
     q = m("Piscina", "Recinto", el)
+    pf = m("Chao_fundo_piscina", "Recinto", el)
     zd = z(-33, -48) + .02
     for g0, prof in ((PISCINA, 1.5), (TANQUE, .7)):
         zd = max(z(x, y) for x, y in g0.buffer(.5).exterior.coords) + .03
-        q.lados(Polygon(g0.buffer(.4, join_style="mitre").exterior, [g0.exterior]), zd - prof, zd, "revest_piscina")
+        pf.lados(Polygon(g0.buffer(.4, join_style="mitre").exterior, [g0.exterior]), zd - prof, zd, "revest_piscina", so=lambda c_, n_, g0=g0: g0.exterior.distance(Point(c_)) < .05)
         q.tampa(g0.buffer(.35, join_style="mitre").difference(g0), zd, "lancil")
         q.lados(g0.buffer(.35, join_style="mitre"), zd - .3, zd, "lancil")
-        q.tampa(g0.buffer(.05), zd - prof, "revest_piscina")
+        pf.tampa(g0.buffer(.05), zd - prof, "revest_piscina")
         a = m("Agua_piscina" if prof > 1 else "Agua_tanque", "Recinto", el)
         a.tampa(g0, zd - .12, "agua_piscina")

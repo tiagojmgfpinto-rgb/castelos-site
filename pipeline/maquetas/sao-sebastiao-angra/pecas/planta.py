@@ -33,8 +33,8 @@ V["V07"] = np.array([54.4, 23.6])
 V["V07b"] = np.array([52.2, 24.6])
 V["V08"] = np.array([48.2, 27.75])
 V["T0"] = np.array([53.1, 24.96])      # o muro do terraço entra no maciço do baluarte
-V["T1"] = np.array([36.3, 9.7])
-V["V10"] = np.array([40.75, 5.6])
+V["T1"] = np.array([35.8, 9.7])
+V["V10"] = np.array([40.75, 5.2])
 V["M1"] = np.array([20.35, -20.1])     # onde a muralha baixa (8 lajes) passa aos merlões
 V["M2"] = np.array([-2.95, -49.65])
 V["V11"] = np.array([0.95, -54.35])
@@ -42,7 +42,7 @@ V["V11"] = np.array([0.95, -54.35])
 # Panos no sentido dos ponteiros (o exterior fica à esquerda):
 # nome, início, fim, cordão (i, f), topo (i, f), talude, espessura, entalhes [(s0, s1, soleira)], elemento
 PANOS = [
-    ("terraco", "T0", "T1", (29.25, 29.2), (30.6, 30.5), .15, 1.1,
+    ("terraco", "T0", "T1", (29.25, 29.2), (30.6, 30.5), .1, 1.1,
      [(3.7, 4.8, 29.6), (8.5, 9.5, 29.6), (13.4, 14.0, 29.6), (17.8, 18.5, 29.6)], "muralha_mar"),
     ("ressalto_e", "T1", "V10", (26.9, 26.9), (28.2, 28.2), .14, 1.1, [(3.9, 4.6, 27.4)], "muralha_mar"),
     ("mar_norte", "V10", "M1", (26.9, 26.2), (28.2, 27.55), .14, 1.1,

@@ -129,7 +129,7 @@ def ponte(m):
     el = "portao_armas"
     o = m("Ponte", "Portao", el)
     cap = m("Ponte_capeamento", "Portao", el)
-    ch = m("Chao_ponte", "Portao", el)
+    ch = m("Ponte_tabuleiro", "Portao", el)
     esq_, dir0 = [np.array((2.55, 42.3)), np.array((-1.06, 31.9))], [np.array((6.3, 41.55)), np.array((2.55, 31.1))]
     # tabuleiro: entra até à cara do portão
     tab = Polygon([esq_[0], dir0[0], dir0[1] + (-.1, -.35), esq_[1] + (-.1, -.35)])
@@ -138,25 +138,15 @@ def ponte(m):
     zg = lambda x, y: 28.35  # noqa: E731
     for (a, b), fora in ((esq_, -1), (dir0, 1)):
         L = float(np.linalg.norm(b - a))
-        ini, fim = (b, a) if fora < 0 else (a, b)
         # face exterior com 2 arcos e o vão junto à muralha (s a partir da muralha)
         k = (lambda s: s) if fora < 0 else (lambda s: L - s)
         def rr(s0, s1, z0, z1):
-            x, y = sorted((k(s0), k(s1)))
-            return ret(x, y, z0, z1)
+            return ret(*sorted((L - k(s0), L - k(s1))), z0, z1)
 
         def aa(s0, s1, z0, f):
-            x, y = sorted((k(s0), k(s1)))
-            return arco(x, y, z0, f, 14)
-        vaos = [rr(.75, 1.75, 24.0, 26.95), rr(2.25, 3.0, 24.0, 26.75), aa(3.9, 6.1, 24.0, 26.65), aa(6.9, 9.1, 24.0, 26.65)]
-        # (a, b) dirige-se à muralha: a face olha para fora
-        A_, B_ = (a, b) if fora < 0 else (b, a)
-        vv = vaos if fora < 0 else vaos
-        A2, B2 = (b, a) if False else (A_, B_)
-        # s conta de A2; converte para "a partir da muralha"
-        def conv(g):
-            return shapely.affinity.scale(g, -1, 1, origin=(L / 2, 0))
-        vv = [conv(g) if fora < 0 else conv(g) for g in vv]
+            return arco(*sorted((L - k(s0), L - k(s1))), z0, f, 14)
+        vv = [rr(.75, 1.75, 24.0, 26.95), rr(2.25, 3.0, 24.0, 26.75), aa(3.9, 6.1, 24.0, 26.65), aa(6.9, 9.1, 24.0, 26.65)]
+        A2, B2 = (a, b) if fora < 0 else (b, a)      # a face olha para fora
         o.chapa(A2, B2, ret(0, L, 24.0, 27.42), "cantaria", vaos=vv, esp=1.62, mat_jamba="alvenaria_int")
         # guarda de pedra com capa
         s = 1 if fora < 0 else -1

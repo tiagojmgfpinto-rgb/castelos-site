@@ -78,7 +78,7 @@ def construir(m):
     p = POR["poente_s"]
     g = ret(2.0, 3.25, 13.85, 16.0)
     FUROS["poente_s"] = [g]
-    nicho(portas, p, g, 2.4, "cantaria", "interior")
+    nicho(portas, p, g, 2.4, "cantaria", "cantaria")
     for a, b, z0, z1 in ((1.72, 2.0, 13.8, 16.0), (3.25, 3.53, 13.8, 16.0), (1.6, 3.65, 16.0, 16.4)):
         portas.chapa(p.B, p.A, ret(p.L - b, p.L - a, z0, z1), "cantaria", off=.06, esp=.2, incl=lambda z, p=p: p.k * max(p.cord[0] - z, 0))
     p = POR["ressalto_e"]
@@ -214,6 +214,9 @@ def construir(m):
         zc = min(p.cord[1], q.cord[0])
         zp = zpe[p.nome][1]
         h, z, k = .42, zc - .17, 0
+        # o cunhal acaba na primeira pedra enterrada (solo natural ou terrapleno da bateria)
+        pt = aresta(p, q, zp + 1, .05)[:2]
+        zp = max(zp, terreno.z(*pt) - .05, 13.85 if i_bat(p, q) else -9)
         while z - .1 > zp:
             z0 = max(z - h, zp)
             silhar(c, p, q, z0 + .012, z - .012, (.62, 1.05) if k % 2 else (1.05, .62))
@@ -225,6 +228,11 @@ def construir(m):
             for j in range(nf):
                 silhar(c, p, q, z + (zt - z) * j / nf + .01, z + (zt - z) * (j + 1) / nf - .01, (.62, 1.05) if (j + k) % 2 else (1.05, .62))
     return zpe
+
+
+def i_bat(p, q):
+    """O vértice da ponta sul assenta no terrapleno da bateria."""
+    return {p.nome, q.nome} == {"face_s", "poente_s"}
 
 
 def nicho(o, p, g, prof, mat, fundo):
