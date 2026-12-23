@@ -35,7 +35,7 @@ fichaTecnica:
   usoAtual: "Museu (Museu Nacional Resistência e Liberdade)"
 oQueVer:
   - nome: "Fortim Redondo"
-    texto: "O baluarte circular na ponta da fortaleza, sobre o mar, é a parte mais antiga: a inscrição do portal dá-lhe a data de 1557–1558. A muralha em talude é caiada de amarelo, com cordão de pedra e canhoneiras viradas ao mar. Do lado da praça tem uma frente reta com um pequeno pátio por trás, e nela um portal de cantaria do século XVIII com frontão triangular, cartela e armas, e por cima a sineira com varanda, acrescentada na segunda metade desse século."
+    texto: "O baluarte circular na ponta da fortaleza, sobre o mar, é a parte mais antiga: a inscrição do portal, posterior à obra original, dá-lhe a data de 1557–1558. No Estado Novo serviu de cela de castigo, o «Segredo». A muralha em talude é caiada de amarelo, com cordão de pedra e canhoneiras viradas ao mar. Do lado da praça tem uma frente reta com um pequeno pátio por trás, e nela um portal de cantaria do século XVIII com frontão triangular, cartela e armas, e por cima a sineira com varanda, acrescentada na segunda metade desse século."
   - nome: "A ponte e a porta"
     texto: "Do lado da vila entra-se por uma ponte de quatro arcos sobre um fosso estreito onde corre a água do mar, que acaba numa porta de pedra com as armas reais e uma guarita por cima. A ponte foi amarela durante muitos anos, como a maqueta a mostra; nas fotografias de julho de 2026 já está pintada de branco. Ao lado, um túnel atravessa a muralha."
   - nome: "Os parapeitos sobre a arriba"
@@ -45,26 +45,64 @@ oQueVer:
   - nome: "A vista"
     texto: "Dos terraplenos vê-se o porto de pesca, a praia da Consolação a sul e, em dias limpos, as Berlengas ao largo."
 cronologia:
+  - ano: "1544"
+    texto: "D. Afonso de Ataíde, senhor de Atouguia, defende junto de D. João III a fortificação de Peniche contra os corsários."
   - ano: "1557–1558"
-    texto: "Começa a construção do Fortim Redondo, por ordem de D. Luís de Ataíde, 3.º conde de Atouguia, com Gonçalo de Torralva como mestre das obras, para defender o porto e a costa."
+    texto: "Construção do Fortim Redondo, patrocinada por D. Luís de Ataíde, para defender o porto e a costa. O desenho é atribuído a Diogo Teles pelo museu, mas o seu autor não está documentado."
   - ano: "1567"
-    texto: "Primeira guarnição."
+    texto: "O fortim está operacional e recebe a primeira guarnição."
   - ano: "1572–1578"
-    texto: "Continuação das obras."
-  - ano: "1642–1645"
-    texto: "Na Guerra da Restauração, a fortaleza é ampliada e ganha o traçado abaluartado em estrela irregular."
+    texto: "Retomam-se as obras, com os panos de muralha ao lado do fortim; Gonçalo de Torralva é o mestre de obras."
+  - ano: "1589"
+    texto: "Filipe Terzi é enviado para consolidar o fortim e as muralhas; no mesmo ano desembarcam em Peniche as forças inglesas que apoiavam D. António, Prior do Crato."
+  - ano: "1609"
+    texto: "Filipe III eleva Peniche a vila."
+  - ano: "1641–1642"
+    texto: "Na Guerra da Restauração, D. João IV manda fortificar Peniche; o engenheiro-mor Charles Lassart faz um novo desenho."
+  - ano: "1645"
+    texto: "Conclui-se a fortaleza de estrela irregular, como atesta a inscrição sobre a porta."
+  - ano: "1652"
+    texto: "D. João IV visita as obras."
+  - ano: "1659–1671"
+    texto: "Constrói-se a frente abaluartada que fecha a praça militar."
+  - ano: "1759"
+    texto: "No processo dos Távoras, os bens dos Ataíde são confiscados e o seu brasão é retirado."
   - ano: "1773"
     texto: "Remodelação da capela de Santa Bárbara."
+  - ano: "1807–1809"
+    texto: "Na Guerra Peninsular, um contingente franco-espanhol ocupa a praça; em 1809 ingleses e portugueses recuperam-na."
+  - ano: "1824"
+    texto: "Cerca de cem liberais presos em Lisboa são transferidos para a fortaleza."
+  - ano: "1833"
+    texto: "As tropas liberais ocupam a fortaleza, abandonada pela guarnição miguelista."
+  - ano: "1837"
+    texto: "A explosão de um paiol e o incêndio destroem o Palácio do Governador."
+  - ano: "1897"
+    texto: "A fortaleza deixa de ter uso militar."
+  - ano: "1901–1902"
+    texto: "Acolhe 368 prisioneiros de guerra bóeres vindos da África do Sul."
+  - ano: "1917–1919"
+    texto: "Campo de internamento de cidadãos alemães e austro-húngaros."
   - ano: "1934"
-    texto: "A fortaleza passa a ser prisão política do Estado Novo."
+    texto: "Passa a Depósito de Presos de Peniche, para os opositores do Estado Novo; no mesmo ano dá-se a primeira fuga."
   - ano: "1938"
-    texto: "Classificação como Monumento Nacional."
+    texto: "Classificação como Monumento Nacional (Decreto n.º 28 536, de 22 de março)."
+  - ano: "1953–1961"
+    texto: "Obras de uma nova cadeia de alta segurança: os blocos A, B e C substituem grande parte das construções antigas."
+  - ano: "1954"
+    texto: "António Dias Lourenço evade-se da cela de castigo do Fortim Redondo."
   - ano: "1960"
-    texto: "A 3 de janeiro, Álvaro Cunhal e outros nove presos fogem da prisão."
+    texto: "A 3 de janeiro, Álvaro Cunhal e outros presos fogem da ala de alta segurança do Bloco C."
   - ano: "1974"
-    texto: "Depois do 25 de Abril, os presos políticos são libertados."
+    texto: "A 27 de abril, os presos políticos são libertados."
+  - ano: "1977–1982"
+    texto: "Centro de acolhimento de refugiados das ex-colónias, gerido pela Cruz Vermelha."
+  - ano: "1984"
+    texto: "A Câmara abre no Bloco C o Museu Municipal de Peniche, com uma secção sobre a Resistência."
+  - ano: "2017"
+    texto: "O Governo decide criar na fortaleza o Museu Nacional Resistência e Liberdade."
   - ano: "2019"
-    texto: "Abre a primeira exposição do Museu Nacional Resistência e Liberdade (2 de maio)."
+    texto: "Abre a primeira exposição do museu (2 de maio)."
   - ano: "2024"
     texto: "Inauguração formal do museu, a 27 de abril."
 medidas:
@@ -80,6 +118,8 @@ medidas:
     valor: "Os terraplenos ficam entre 14 e 20 m acima do mar (LiDAR DGT 2024)"
 curiosidades:
   - "A fuga de 3 de janeiro de 1960, em que Álvaro Cunhal e mais nove presos saíram da prisão com a ajuda de um guarda, é uma das mais conhecidas da história do Estado Novo."
+  - "No Estado Novo, o Fortim Redondo era a cela de castigo, a que os presos chamavam «Segredo»."
+  - "Entre 1901 e 1902 a fortaleza acolheu 368 prisioneiros de guerra bóeres, vindos da África do Sul."
   - "Peniche foi uma ilha até ao fim da Idade Média; os sedimentos ligaram-na ao continente e a fortaleza fica hoje na ponta de uma península."
 imagens:
   - ficheiro: "imagens/peniche/vista-do-mar.jpg"
@@ -135,9 +175,18 @@ maquetas:
       - titulo: "Catarina Oliveira, «O Fortim do Redondo», Museu Nacional Resistência e Liberdade (2020)"
         url: "https://www.mnresistencialiberdade.gov.pt/wp-content/uploads/2020/08/4-O-Fortim-do-Redondo_Catarina-Oliveira26.08.2020.pdf"
 fontes:
+  - titulo: "Museu Nacional Resistência e Liberdade — History of the Fortress (cronologia)"
+    url: "https://www.mnresistencialiberdade.gov.pt/en/history-of-fortress"
+    consultado: "2026-12-23"
+  - titulo: "Museu Nacional Resistência e Liberdade — Guião do programa museológico (cronologia)"
+    url: "https://www.mnresistencialiberdade.gov.pt/wp-content/uploads/2022/03/Guiao_programa_Museologico.pdf"
+    consultado: "2026-12-23"
+  - titulo: "Museu Nacional Resistência e Liberdade — Political Prison"
+    url: "https://www.mnresistencialiberdade.gov.pt/en/political-prison"
+    consultado: "2026-12-23"
   - titulo: "Catarina Oliveira, «O Fortim do Redondo», Museu Nacional Resistência e Liberdade, 2020"
     url: "https://www.mnresistencialiberdade.gov.pt/wp-content/uploads/2020/08/4-O-Fortim-do-Redondo_Catarina-Oliveira26.08.2020.pdf"
-    consultado: "2026-11-02"
+    consultado: "2026-12-23"
   - titulo: "Wikipedia — Peniche Fortress (cronologia, prisão política e museu)"
     url: "https://en.wikipedia.org/wiki/Peniche_Fortress"
     consultado: "2026-11-02"
@@ -147,10 +196,12 @@ fontes:
     url: "https://www.openstreetmap.org/#map=18/39.3531/-9.3811"
 ---
 
-Peniche foi uma ilha até ao fim da Idade Média. Os areais foram-na ligando ao continente, e o porto, abrigado a sul da península, tornou-se um dos mais importantes da costa, e também um alvo para os corsários franceses, ingleses e do Norte de África que andavam pelo Atlântico.
+Peniche foi uma ilha até ao fim da Idade Média. Os areais foram-na ligando ao continente, e o porto, abrigado a sul da península, tornou-se um dos mais importantes da costa, e também um alvo para os corsários. Em 1544 D. Afonso de Ataíde, senhor de Atouguia, defendeu junto de D. João III que era preciso fortificar o sítio.
 
-Para o defender, D. Luís de Ataíde, 3.º conde de Atouguia, mandou levantar em 1557–1558 um baluarte circular na ponta sul, o Fortim Redondo, com Gonçalo de Torralva como mestre das obras. A primeira guarnição chegou em 1567 e as obras continuaram até 1578. Na Guerra da Restauração, entre 1642 e 1645, a fortaleza foi ampliada até à forma que hoje tem: uma estrela irregular de baluartes e panos que seguem a arriba, com parapeitos sobre o mar e, do lado de terra, um fosso de água do mar atravessado por uma ponte de arcos. No século XVIII o Fortim recebeu o portal de cantaria e a sineira, e em 1773 foi remodelada a capela de Santa Bárbara.
+Coube ao filho, D. Luís de Ataíde, futuro 3.º conde de Atouguia, patrocinar a obra: entre 1557 e 1558 levantou-se na ponta sul um baluarte circular, o Fortim Redondo. A inscrição do portal atribui a ordem a D. João III, mas o rei morreu em junho de 1557 e a autorização terá sido já dada na regência de D. Catarina. O fortim recebeu a primeira guarnição em 1567, e de 1572 a 1578 construíram-se os panos de muralha ao lado dele, com Gonçalo de Torralva como mestre de obras.
 
-No século XX a fortaleza ganhou outra fama. Entre 1934 e 1974 foi uma das principais prisões políticas do Estado Novo, por onde passaram centenas de opositores do regime. A 3 de janeiro de 1960, Álvaro Cunhal e outros nove presos fugiram, numa das evasões mais célebres da época. Depois do 25 de Abril, os presos foram libertados e os pavilhões serviram para alojar famílias vindas das antigas colónias.
+Na Guerra da Restauração a fortaleza foi ampliada, com um novo desenho do engenheiro-mor Charles Lassart, e em 1645 estava concluída a estrela irregular de baluartes e panos que seguem a arriba. A frente abaluartada da praça militar terminou em 1671, e no século XVIII o Fortim recebeu o portal de cantaria e a sineira. A praça foi ocupada nas invasões francesas, serviu de prisão a liberais e, depois de deixar de ter uso militar em 1897, acolheu prisioneiros bóeres e, na Primeira Guerra Mundial, cidadãos alemães e austro-húngaros.
+
+No século XX a fortaleza ganhou outra fama. A partir de 1934 foi uma das principais prisões políticas do Estado Novo, com fugas célebres, como a de António Dias Lourenço, em 1954, e a de Álvaro Cunhal e outros presos, a 3 de janeiro de 1960. Nas décadas de 1950 e 1960 construíram-se os três blocos prisionais e o parlatório. Os presos políticos saíram a 27 de abril de 1974, e os pavilhões alojaram depois famílias vindas das antigas colónias.
 
 Classificada Monumento Nacional em 1938, a fortaleza é hoje o Museu Nacional Resistência e Liberdade, que abriu a primeira exposição em 2019 e foi inaugurado formalmente em 27 de abril de 2024, nos 50 anos da Revolução.

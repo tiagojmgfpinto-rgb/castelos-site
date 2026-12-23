@@ -12,6 +12,7 @@
     "nota": "Ponto central da fortaleza (PT-TM06 −107575, −34245). Eixos da maqueta: x para este, y para norte (no visor, -z é o norte), em metros à escala 1:1; as cotas são altitudes."
   },
   "fontes": {
+  "mnrl_cronologia": {"titulo": "Museu Nacional Resistência e Liberdade, cronologia da fortaleza e da prisão política", "url": "https://www.mnresistencialiberdade.gov.pt/en/history-of-fortress"},
     "lidar": {
       "titulo": "DGT, LiDAR 2024: MDT e MDS de 50 cm e nuvem de pontos classificada com cor, folha 092266 (CC BY 4.0). Terraplenos, parapeitos, merlões, cotas, alturas e pegadas medidas.",
       "url": "https://cdd.dgterritorio.gov.pt"
@@ -86,12 +87,13 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Baluarte circular em talude, caiado de amarelo-ocre muito falhado, com cordão de pedra e um parapeito de blocos irregulares virado ao mar. Do lado da praça, o portal de cantaria com frontão triangular e cartela, a lápide à esquerda e, por cima, a sineira de um vão com ombros em voluta e remate com bola.",
+      "descricao": "Baluarte circular em talude, caiado de amarelo-ocre muito falhado, com cordão de pedra e um parapeito de blocos irregulares virado ao mar. Do lado da praça, o portal de cantaria com frontão triangular e cartela, a lápide à esquerda e, por cima, a sineira de um vão com ombros em voluta e remate com bola. Levantado por D. Luís de Ataíde contra os corsários, teve a primeira guarnição em 1567. No Estado Novo serviu de cela de castigo, o «Segredo».",
       "medidas": "Raio 12,0 m; terrapleno à cota 17,1 m, blocos do parapeito até 18,6 m, sineira a 24,6 m; portal de 1,9 × 2,5 m.",
       "fontes": [
         "lidar",
         "mnrl",
-        "commons_2026"
+        "commons_2026",
+        "mnrl_cronologia"
       ],
       "resumo": "O baluarte redondo, o núcleo de 1557–1558",
       "ancora": [-10.5, 27.5, 59.0],
@@ -121,12 +123,13 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Frontispício de cantaria clara no topo da ponte: pilastras com meios frontões, painel com as armas coroadas, as duas fendas verticais da antiga levadiça e, por cima, a guarita oitavada com janela de caixilho vermelho-escuro, cúpula e pináculo. A porta está aberta e a passagem abobadada leva ao pátio. À frente, um patamar com guardas de ferro.",
+      "descricao": "Frontispício de cantaria clara no topo da ponte: pilastras com meios frontões, painel com as armas coroadas, as duas fendas verticais da antiga levadiça e, por cima, a guarita oitavada com janela de caixilho vermelho-escuro, cúpula e pináculo. A porta está aberta e a passagem abobadada leva ao pátio. À frente, um patamar com guardas de ferro. A inscrição sobre a porta atesta a conclusão da fortaleza em 1645.",
       "medidas": "Vão de 2,2 × 3,3 m com a soleira a 10,75 m; passagem de 14,1 m; topo do pináculo a 23,2 m.",
       "fontes": [
         "commons_2026",
         "lidar",
-        "commons_porta"
+        "commons_porta",
+        "mnrl_cronologia"
       ],
       "resumo": "Frontispício com guarita e armas reais",
       "ancora": [59.7, 25.5, -49.4]
@@ -154,14 +157,15 @@
       "grupo": "Edifícios",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Os pavilhões brancos da antiga prisão política do Estado Novo (1934–1974), em degraus, com faixas de janelas e coberturas planas à volta de um pátio, e a ala baixa em curva a poente. A nascente, o bloco da capela de Santa Bárbara, com o corpo baixo amarelo, o portal em arco e a escadaria, e o parlatório. No pátio, o memorial de ferro com gaivotas. O Museu Nacional Resistência e Liberdade abriu em 2024. A norte, a torre de vigia com volutas.",
+      "descricao": "Os pavilhões brancos da antiga prisão política do Estado Novo (1934–1974), em degraus, com faixas de janelas e coberturas planas à volta de um pátio, e a ala baixa em curva a poente. A nascente, o bloco da capela de Santa Bárbara, com o corpo baixo amarelo, o portal em arco e a escadaria, e o parlatório. No pátio, o memorial de ferro com gaivotas. O Museu Nacional Resistência e Liberdade abriu em 2024. A norte, a torre de vigia com volutas. Os três blocos de alta segurança, A, B e C, foram construídos a partir de 1953; foi da ala de alta segurança do Bloco C que Álvaro Cunhal e outros presos fugiram, a 3 de janeiro de 1960.",
       "medidas": "Coberturas a 21,4, 23,8 e 27,9 m; duas filas de 23 janelas na face sul; torre com o beirado a 35,1 m e o pináculo a 36,5 m.",
       "fontes": [
         "lidar",
         "orto",
         "commons_2026",
         "commons_aereas",
-        "wikipedia"
+        "wikipedia",
+        "mnrl_cronologia"
       ],
       "resumo": "A antiga prisão política (1934–1974)",
       "ancora": [5.0, 34.0, -45.0],
@@ -174,14 +178,15 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Terraplenos e panos em talude da fortaleza abaluartada de 1642–1645, de alvenaria de calcário com cordão e cunhais de cantaria. Parapeitos de merlões contados por pano: em caixa, com erva em cima, na frente sudoeste; compridos, com as faces das canhoneiras amarelas, na frente sudeste. Na frente sudoeste, um arco com mata-cães passa sobre a fenda da arriba. Do lado da vila, fosso seco, glacis e muro baixo.",
+      "descricao": "Terraplenos e panos em talude da fortaleza abaluartada de 1642–1645, de alvenaria de calcário com cordão e cunhais de cantaria. Parapeitos de merlões contados por pano: em caixa, com erva em cima, na frente sudoeste; compridos, com as faces das canhoneiras amarelas, na frente sudeste. Na frente sudoeste, um arco com mata-cães passa sobre a fenda da arriba. Do lado da vila, fosso seco, glacis e muro baixo. O desenho em estrela é do tempo da Guerra da Restauração, com um novo traçado do engenheiro-mor Charles Lassart em 1642.",
       "medidas": "104 merlões; arco com mata-cães de 2,6 m de vão e 9 cachorros.",
       "fontes": [
         "lidar",
         "orto",
         "commons_2026",
         "fotos",
-        "commons_aereas"
+        "commons_aereas",
+        "mnrl_cronologia"
       ],
       "resumo": "Os panos e parapeitos sobre a arriba",
       "ancora": [-95.0, 30.0, -22.0],
