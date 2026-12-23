@@ -2,62 +2,67 @@
  "monumento": "sao-sebastiao-angra",
  "titulo": "Forte de São Sebastião",
  "variante": "estado-atual",
- "versao": "0.4 provisória",
- "data": "2026-11-23",
+ "versao": "1.0",
+ "data": "2026-12-23",
  "origem": {
   "lat": 38.651886,
   "lon": -27.211995,
-  "nota": "Centro aproximado do recinto do forte (LiDAR). Eixos da maqueta: x para este, y para norte (PTRA08 / UTM 26N menos a origem), no visor -z é o norte, em metros à escala 1:1; as cotas são altitudes."
+  "nota": "Centro aproximado do recinto do forte. Eixos da maqueta: x para este, y para norte (PTRA08 / UTM 26N menos a origem), no visor -z é o norte, em metros à escala 1:1; as cotas são altitudes."
  },
  "fontes": {
   "lidar": {
-   "titulo": "Região Autónoma dos Açores, LiDAR 2024 da ilha Terceira: nuvem de pontos classificada com cor RGBI (bloco 24-4-2-5) e MDT/MDS. Planta da magistral (estação a cada 0,25 m), alturas do talude, do cordão e do parapeito, canhoneiras e merlões, terraplenos, edifícios, guaritas, Portão de Armas, fosso, bateria baixa, nível do mar e árvores.",
+   "titulo": "Região Autónoma dos Açores, LiDAR 2024 da ilha Terceira (bloco 24-4-2-5, 23 pontos/m²): traçado da magistral, cotas do cordão e dos parapeitos, entalhes, pisos, edifícios, guaritas, sineira, bateria baixa, terreno e árvores.",
    "url": "https://ot.azores.gov.pt"
   },
   "orto": {
-   "titulo": "Cores dos pontos do mesmo voo (RGB, 25 cm), usadas como ortofoto para relva, terra batida, calçada, rocha e coberturas, e para o tom de cada sítio do chão.",
+   "titulo": "Ortofoto do mesmo voo do LiDAR (25 cm): traçado das estradas, passeios, relvados, plantação da encosta e estaleiro.",
    "url": "https://ot.azores.gov.pt"
   },
   "commons": {
-   "titulo": "Wikimedia Commons, categoria Forte de São Sebastião (Angra do Heroísmo): Portão de Armas por fora e por dentro, armas reais, Casa do Governador, guaritas, frente de terra e vista da marina.",
+   "titulo": "Wikimedia Commons, categoria Forte de São Sebastião (Angra do Heroísmo): Portão de Armas, armas reais, guaritas, frente poente, fosso, casas, alas da Pousada e bateria baixa (2006 a 2024).",
    "url": "https://commons.wikimedia.org/wiki/Category:Forte_de_S%C3%A3o_Sebasti%C3%A3o_(Angra_do_Hero%C3%ADsmo)"
   },
-  "streetview": {
-   "titulo": "Google Street View na Rua do Castelinho e na marina de Angra: frente de terra, ponte e Portão de Armas, muralha do mar e bateria baixa.",
-   "url": "https://www.google.com/maps/@38.6524,-27.2117,17z"
+  "pestana": {
+   "titulo": "Pousada de Angra do Heroísmo (Pestana), fotografias aéreas e do recinto: planta das coberturas, caminhos, piscina, merlões e fachadas. Só consultadas, não reproduzidas.",
+   "url": "https://www.pousadas.pt/pt/hotel/pousada-angra"
   },
   "wiki": {
    "titulo": "Wikipédia — Forte de São Sebastião (Angra do Heroísmo): história, relatório de 1767, Bateria da Heroicidade (1828), Pousada",
    "url": "https://pt.wikipedia.org/wiki/Forte_de_S%C3%A3o_Sebasti%C3%A3o_(Angra_do_Hero%C3%ADsmo)"
+  },
+  "polyhaven": {
+   "titulo": "Poly Haven (CC0): fotografias de pedra, reboco, rocha, telha, madeira e pavimento usadas nas texturas (clay_roof_tiles, dark_wooden_planks, lichen_rock, plastered_stone_wall, rock_01, rock_face, stone_brick_wall_001, white_stucco, worn_asphalt, worn_plaster_wall), com a cor medida nas fotografias do forte.",
+   "url": "https://polyhaven.com/textures"
   }
  },
  "limitacoes": [
-  "Não foi usada planta cotada. A magistral foi traçada no LiDAR de 2024 (erro mediano de 0,10 m na linha das faces) e as muralhas são construídas estação a estação, a cada 0,25 m: talude da escarpa, cordão, parapeito com a espessura, o adarve, as canhoneiras e os merlões medidos no perfil do MDS.",
-  "Dentro das muralhas o chão, os terraplenos e as rampas vêm do MDS de 25 cm. Os edifícios da Pousada são volumes direitos tirados do LiDAR (patamares de 0,6 m, contorno simplificado a 0,3 m); a Casa do Governador, a ala norte da Pousada e a casa da guarda estão desenhadas à parte com as medidas do LiDAR e as fotografias.",
-  "As janelas da Pousada estão postas a passo regular nas faces livres, exceto na fachada sul da ala norte, que segue a fotografia de 2009. As da Casa do Governador seguem a fotografia de Vítor Oliveira na fachada noroeste e no topo sudoeste e são estimadas nas outras; a janela de baixo ao centro da fachada noroeste, escondida na fotografia, é uma hipótese.",
-  "O Portão de Armas, as armas reais, a ponte de dois arcos e o arco interior estão postos pelas fotografias e pelo Street View com as cotas do LiDAR; o túnel de passagem por baixo do terrapleno não está modelado por dentro.",
-  "As guaritas foram detetadas no LiDAR nos salientes nordeste e noroeste; a forma (corpo redondo, mísula, cúpula e pináculo) é a das fotografias, com medidas estimadas. No saliente sudoeste o LiDAR tem uma mancha de c. 4 × 4 m a 35 m, que é a sineira da fotografia de Diego Delso; a posição dos vãos dos sinos é estimada.",
-  "A envolvente é simples: terreno do MDT, a rocha da costa, as árvores nas posições do LiDAR com copas esquemáticas e o mar plano a 0,63 m.",
-  "Os relvados, a terra batida dos caminhos e dos terraplenos e as calçadas vêm da cor dos pontos do voo (filtro de 1,75 m, manchas de menos de 3 m² tiradas), e o tom de cada sítio é o da ortofoto sem as sombras; os lancis e os bancos não estão desenhados. A sujidade do basalto (escorrências, pé húmido, líquen) é estimada pelas fotografias, não medida."
+  "Não foi usada planta cotada. O traçado e as cotas vêm do LiDAR de 2024 e de uma aérea quase zenital ortorretificada; precisão típica de 0,1 a 0,3 m em cota e de 0,3 a 0,5 m em planta.",
+  "As muralhas, os pisos e as casas são planos e arestas construídos sobre as medidas, sem as irregularidades reais da pedra. O talude (11 a 18 %) é medido em perfis e igual em cada pano.",
+  "A fachada da Casa do Governador virada ao mar só se vê de longe nas fotografias: o número e o lugar dos vãos têm uma margem de um.",
+  "A face da muralha virada ao mar, vista da água, não aparece nas fotografias encontradas; a altura do talude até à rocha vem do LiDAR.",
+  "O interior das casas e da Pousada não está modelado. A passagem abobadada do Portão de Armas está aberta de um lado ao outro.",
+  "A envolvente (muros, pavilhão da marina, estradas) é simples e serve só para situar o forte. Não estão modelados os barcos nem os carros; as mesas e as espreguiçadeiras são volumes discretos, no lugar aproximado da aérea.",
+  "As manchas de líquen, as pedras negras salientes dos baluartes e as ervas dos muros são desenhadas ao jeito das fotografias, não uma a uma. Os blocos da costa estão nas saliências que a nuvem mostra, com forma gerada."
  ],
- "distancia": 150,
- "distanciaMinima": 12,
+ "distancia": 165,
+ "distanciaMinima": 10,
  "direcao": [
-  0.62,
-  0.54,
+  -0.66,
+  0.5,
   0.56
  ],
  "sol": [
-  0.45,
-  0.75,
-  0.48
+  -0.5,
+  0.7,
+  0.5
  ],
  "placas": [
   "portao_armas",
   "frente_terra",
   "guaritas",
-  "espadana",
+  "sineira",
   "casa_governador",
+  "casa_guarda",
   "pousada",
   "muralha_mar",
   "bateria_baixa"
@@ -69,18 +74,17 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "A entrada do forte é pela frente de terra, a norte. Uma ponte de pedra de dois arcos atravessa o fosso até ao portão em arco de volta perfeita, com moldura de cantaria e fecho, e por cima um painel com as armas reais coroado por frontão. Do lado de dentro, a passagem sai para o recinto por um segundo arco.",
-   "medidas": "Vão de c. 3 m; soleira a 27,5 m; ponte de c. 9,6 m sobre o fosso, cujo fundo está a c. 25,2 m (LiDAR e fotografias).",
+   "descricao": "A entrada do forte é pela frente de terra, a norte. Uma ponte de pedra sobre dois arcos atravessa o fosso até ao portão, de arco de volta perfeita em aduelas de cantaria. Por cima do cordão, uma edícula com pilastras guarda as armas reais com a coroa. A passagem abobadada atravessa o terrapleno e sai para o recinto pelo arco da casa da guarda.",
+   "medidas": "Vão de 2,1 m com o fecho a 30,1 m; soleira a 27,5 m, c. 2,3 m acima do fosso; guardas da ponte a 28,2 m e passagem de c. 13 m (LiDAR e fotografias).",
    "fontes": [
     "lidar",
-    "commons",
-    "streetview"
+    "commons"
    ],
    "resumo": "Portão com armas reais e ponte sobre o fosso",
    "ancora": [
-    0.94,
-    33.5,
-    -29.32
+    0.3,
+    34.6,
+    -30.6
    ],
    "desde": 1698,
    "desdeTexto": "reconstrução do tempo de D. Pedro II"
@@ -91,18 +95,18 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "Do lado da cidade, a muralha desenha baluartes e cortinas com escarpa em talude de alvenaria de basalto, cordão de cantaria e parapeito com canhoneiras. À frente corre um fosso seco.",
-   "medidas": "Perímetro exterior da magistral c. 460 m; parapeito entre 33 e 36 m de altitude (LiDAR 2024).",
+   "descricao": "Do lado da cidade e da marina, a muralha desenha três baluartes ligados por cortinas: escarpa em talude de alvenaria de basalto, cunhais de silhares, cordão redondo de cantaria e parapeito liso com poucas canhoneiras. A norte corre um fosso seco, hoje relvado.",
+   "medidas": "Cordão a 33,1 m e parapeito a 35,5–36,4 m no lado norte; a cortina poente desce de 35,6 para 33,2 m; pé da muralha a 23–25 m (LiDAR 2024).",
    "fontes": [
     "lidar",
-    "streetview",
-    "commons"
+    "commons",
+    "pestana"
    ],
    "resumo": "Baluartes e cortinas com cordão",
    "ancora": [
-    -25.0,
-    37.5,
-    -50.0
+    -39.8,
+    34.5,
+    -18.0
    ]
   },
   {
@@ -111,36 +115,36 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "Nos ângulos salientes há guaritas de pedra de corpo redondo, assentes em mísula, com frestas, porta para o adarve, cúpula e pináculo em bola. A de noroeste, sobre a baía, é a mais fotografada, com o Monte Brasil ao fundo.",
-   "medidas": "Duas guaritas, nos salientes nordeste e noroeste; topo a 37,2 e 39,0 m (LiDAR 2024).",
+   "descricao": "Nos vértices noroeste e nordeste há duas guaritas de pedra, de corpo cilíndrico assente no alto do parapeito, com porta para o baluarte, frestas, cornija e cúpula rematada por um botão.",
+   "medidas": "Corpo com c. 2,3 m de diâmetro e cornija com c. 2,5 m; topo a 38,7 m (noroeste) e a 37,0 m (nordeste) (LiDAR 2024 e fotografias).",
    "fontes": [
     "lidar",
     "commons"
    ],
-   "resumo": "Guaritas redondas nos salientes",
+   "resumo": "Guaritas redondas nos vértices",
    "ancora": [
-    -38.76,
-    41.0,
-    -60.22
+    -38.8,
+    39.0,
+    -60.2
    ]
   },
   {
-   "id": "espadana",
+   "id": "sineira",
    "nome": "Sineira",
    "grupo": "Muralhas",
    "estado": "estado-atual",
-   "confianca": "média",
-   "descricao": "No ângulo do baluarte de sudoeste ergue-se a sineira: um bloco quadrado de alvenaria que sobe acima do parapeito, no prumo das faces do baluarte, com vãos altos em arco no alto das paredes, cobertura plana, um cata-vento e um tubo de chaminé.",
-   "medidas": "Bloco de c. 5,5 × 5 m com a cobertura a c. 35,1 m, c. 2,3 m acima do parapeito; cata-vento e chaminé até c. 36,2 m (LiDAR 2024).",
+   "confianca": "alta",
+   "descricao": "No vértice do baluarte de sudoeste ergue-se a sineira, uma torre baixa de planta quase quadrada no prumo das faces do baluarte, aberta em cima, com vãos em arco virados a sul, a poente e a norte e uma porta para a plataforma. Tem um tubo de chaminé e um cata-vento.",
+   "medidas": "4,8 × 5,4 m; topo a 35,1 m e chaminé até 36,2 m (LiDAR 2024).",
    "fontes": [
     "lidar",
     "commons"
    ],
-   "resumo": "Sineira em bloco sobre o baluarte",
+   "resumo": "Torre dos sinos no baluarte sudoeste",
    "ancora": [
-    -55.0,
-    37.5,
-    19.9
+    -56.4,
+    35.6,
+    20.0
    ]
   },
   {
@@ -149,38 +153,58 @@
    "grupo": "Edifícios",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "Casa pintada de ocre, com cunhais e soco negro, no meio do recinto. São dois corpos paralelos de dois pisos com telhados de telha de quatro águas e, a nordeste, um pátio fechado por um muro com portão em arco e uma ala baixa de telhado de uma água. A fachada noroeste tem três janelas no andar, com aventais brancos recortados, e duas portas por baixo das janelas das pontas.",
-   "medidas": "Corpo sueste de 23,6 × 6,1 m e corpo noroeste de 13 × 5,8 m; beirado a 32,1 m e cume a 33,45 m, c. 5,6 m acima do chão do recinto; ala baixa com o beirado a c. 29,8 m (LiDAR 2024).",
+   "descricao": "Casa ocre de dois pisos, com cunhais brancos e soco negro, formada por dois corpos paralelos com telhados de quatro águas e uma calha comum entre eles. As janelas do andar viradas ao recinto têm aventais brancos recortados; do lado do mar há contrafortes em talude.",
+   "medidas": "Fachada sudoeste de 11,4 m; beirado a 32,0 m e cume a 33,5 m, c. 7 m acima do recinto (LiDAR 2024).",
    "fontes": [
     "lidar",
     "commons",
-    "orto"
+    "pestana"
    ],
-   "resumo": "Casa ocre com telhado de telha",
+   "resumo": "Casa ocre com telhados de quatro águas",
    "ancora": [
-    21.0,
-    35.0,
-    -5.0
+    17.5,
+    34.2,
+    1.5
+   ]
+  },
+  {
+   "id": "casa_guarda",
+   "nome": "Casa da guarda e ala do óculo",
+   "grupo": "Edifícios",
+   "estado": "estado-atual",
+   "confianca": "alta",
+   "descricao": "Encostada por dentro à cortina do portão, a casa da guarda tem um piso, telhado de uma água e o grande arco por onde se entra no recinto. Ao lado, a ala amarela de cobertura plana tem dois pisos, quatro janelas em cada um, um óculo ao centro e a porta por baixo.",
+   "medidas": "Arco com 2,6 m de vão e fecho a 30,4 m; fachada da ala com 15,2 m e platibanda a 35,05 m (LiDAR 2024 e fotografias).",
+   "fontes": [
+    "lidar",
+    "commons",
+    "pestana"
+   ],
+   "resumo": "Arco de entrada e ala amarela do óculo",
+   "ancora": [
+    4.0,
+    33.5,
+    -18.0
    ]
   },
   {
    "id": "pousada",
-   "nome": "Pousada de Angra",
+   "nome": "Pousada",
    "grupo": "Edifícios",
    "estado": "estado-atual",
-   "confianca": "média",
-   "descricao": "Os quartéis do lado poente e o bloco junto à frente de terra foram adaptados a Pousada de Portugal: volumes brancos de coberturas planas, a ala comprida encostada à cortina poente e o bloco noroeste em vários patamares, com o restaurante de fachada curva virado para o recinto. Entre a casa da guarda e a Casa do Governador fica a ala norte, amarela e de cobertura plana, com dois pares de janelas por piso e um óculo ao centro.",
-   "medidas": "Ala poente de c. 8 × 38 m, cobertura a 31,6 m; bloco noroeste com patamares entre 30,2 e 34,8 m; ala norte com fachada sul de 13,4 m e cobertura a 34,7 m, c. 8 m acima do recinto (LiDAR 2024).",
+   "confianca": "alta",
+   "descricao": "As alas novas da Pousada são volumes brancos de cobertura plana. A ala comprida, junto à cortina poente, tem nove quartos por piso, com a fachada inclinada para dentro, palas de betão e muretes entre os terraços. O bloco norte tem o rés-do-chão envidraçado, terraços de ardósia, três varandas no andar recuado e um muro curvo que esconde a rampa da garagem.",
+   "medidas": "Ala comprida com 36,5 m e platibanda a 31,8 m; corpo alto do bloco norte a 33,6 m; terraço a 26,8 m (LiDAR 2024).",
    "fontes": [
     "lidar",
     "commons",
-    "wiki"
+    "pestana"
    ],
-   "resumo": "Antigos quartéis, hoje Pousada",
+   "resumo": "Alas novas, brancas, da Pousada",
    "ancora": [
-    -32.0,
-    33.0,
-    5.0
+    -32.5,
+    32.6,
+    8.0
    ]
   },
   {
@@ -189,17 +213,18 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "A sul e a sueste o forte assenta na rocha da costa, sobre o mar da entrada da baía. A muralha sobe direita da rocha basáltica, com parapeito e canhoneiras viradas ao porto.",
-   "medidas": "Parapeito a c. 27–28 m de altitude, c. 15 m acima da rocha onde assenta, que está a 9–12 m (LiDAR 2024).",
+   "descricao": "A sul e a sueste a muralha sobe da rocha negra da costa. Junto à Casa do Governador o parapeito é baixo e corrido, com fendas estreitas; para sul passa a sete merlões largos, de planta em trapézio, com seis canhoneiras que abrem em funil para o mar.",
+   "medidas": "Parapeito a 28,2–27,5 m e merlões a c. 27,4 m, soleiras a 26,1 m, sobre rocha a 6–14 m (LiDAR 2024).",
    "fontes": [
     "lidar",
-    "streetview"
+    "commons",
+    "pestana"
    ],
-   "resumo": "Muralha sobre a rocha da costa",
+   "resumo": "Merlões e canhoneiras sobre o mar",
    "ancora": [
-    27.0,
-    30.0,
-    14.0
+    9.5,
+    28.2,
+    35.5
    ]
   },
   {
@@ -208,38 +233,40 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "A sul do forte, mais abaixo e rente à água, a bateria baixa (Bateria da Heroicidade) cruzava fogos com a Fortaleza de São João Baptista, do outro lado da baía.",
-   "medidas": "Área c. 1230 m²; plataforma a c. 13 m de altitude (LiDAR 2024).",
+   "descricao": "A sul do forte, mais abaixo e rente à água, a Bateria da Heroicidade é um terrapleno com musgo cercado por um parapeito largo, partido em blocos por canhoneiras, que cruzava fogos com a Fortaleza de São João Baptista, do outro lado da baía.",
+   "medidas": "Terraplenos a 12,9 e 13,9 m e parapeito a 15,3–15,9 m; c. 33 × 45 m (LiDAR 2024).",
    "fontes": [
     "lidar",
+    "commons",
     "wiki"
    ],
    "resumo": "Bateria rente ao mar, de 1828",
    "ancora": [
-    -40.0,
-    16.0,
-    80.0
+    -39.0,
+    16.4,
+    86.0
    ],
    "desde": 1828,
    "desdeTexto": "Bateria da Heroicidade, acrescentada em 1828"
   },
   {
    "id": "recinto",
-   "nome": "Recinto e terraplenos",
+   "nome": "Recinto",
    "grupo": "Recinto",
    "estado": "estado-atual",
-   "confianca": "média",
-   "descricao": "Por dentro, o recinto é um terreiro largo com relvados cortados por caminhos de terra batida e calçada, e os terraplenos sobem junto ao parapeito para as plataformas de artilharia.",
-   "medidas": "Chão do recinto a c. 26,6 m de altitude; adarve c. 6 a 8 m acima (LiDAR 2024).",
+   "confianca": "alta",
+   "descricao": "O recinto é um terreiro quase plano, com relvados cortados por caminhos de pavimento arroxeado entre lancis de pedra clara. No cruzamento está um pilar metálico alto; de lá saem uma escada vermelha em trincheira e uma vala murada. A sul ficam a piscina de cinco lados, o tanque e o lajeado à volta.",
+   "medidas": "Chão entre 26,6 m a norte e 25,2 m a sul; pilar até 35,15 m; escada até c. 22,5 m (LiDAR 2024).",
    "fontes": [
     "lidar",
+    "pestana",
     "orto"
    ],
-   "resumo": "Terreiro com relva e terraplenos",
+   "resumo": "Terreiro com caminhos, piscina e escada vermelha",
    "ancora": [
-    0.0,
-    29.0,
-    -5.0
+    -9.6,
+    30.0,
+    17.2
    ]
   }
  ],
