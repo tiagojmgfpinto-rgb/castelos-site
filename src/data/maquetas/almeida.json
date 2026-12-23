@@ -3,9 +3,13 @@
   "titulo": "Praça-forte de Almeida",
   "variante": "estado-atual",
   "detalheChao": true,
-  "versao": "0.8 provisória",
-  "data": "2026-11-25",
-  "sol": [-100, 220, 170],
+  "versao": "0.9 provisória",
+  "data": "2026-12-23",
+  "sol": [
+    -100,
+    220,
+    170
+  ],
   "origem": {
     "lat": 40.725642,
     "lon": -6.906288,
@@ -17,7 +21,7 @@
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "orto": {
-      "titulo": "Ortoimagem de 50 cm feita com a cor dos pontos do LiDAR 2024 da DGT (CC BY 4.0). Fronteiras das classes do chão (calçada, asfalto, prados, erva seca, terra) e verificação em planta.",
+      "titulo": "DGT, Ortofotos de 2025, 25 cm (CC BY 4.0): forma e cor de partida do solo natural, contorno dos campos, posição das canhoneiras. Ortoimagem de 50 cm feita com a cor dos pontos do LiDAR 2024: fronteiras das classes do chão.",
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "osm": {
@@ -36,18 +40,23 @@
       "url": "https://commons.wikimedia.org/wiki/Category:Almeida"
     },
     "fotos": {
-      "titulo": "Capturas e fotografias das portas, guaritas e vistas aéreas enviadas pelo autor do projeto como referência, novembro de 2026"
+      "titulo": "Fotografias e vídeos de drone publicados por terceiros (Flickr, YouTube), usados só como referência para conferir formas e medir cores; nenhum está na maqueta"
+    },
+    "sipa": {
+      "titulo": "SIPA, ficha IPA.00001382 (P. Noé, 2012): canhoneiras por baluarte, casamatas, datas",
+      "url": "http://www.monumentos.gov.pt/Site/APP_PagesUser/SIPA.aspx?id=1382"
     }
   },
   "limitacoes": [
     "Não foi usada planta cotada. As escarpas (os panos de muralha em talude) foram traçadas automaticamente no MDT de 50 cm e encostadas à aresta medida (erro esperado de 0,5 a 1 m em planta). Troços muito baixos ou tapados por árvores podem faltar ou estar partidos.",
-    "Topo e pé de cada pano medidos no LiDAR e filtrados ao longo dele (erro de 0,3 a 0,5 m na vertical). O perfil é esquemático: talude de 1/10 a 1/4, cordão de meia-cana a meia altura nos panos altos (fotografias das portas), parapeito de alvenaria e terrapleno por trás.",
-    "As guaritas foram postas nos ângulos salientes dos baluartes e revelins com mais de 4,5 m; o número (25) é uma estimativa.",
-    "Os túneis das portas são retos e com o comprimento estimado no LiDAR. O de Santo António do lado de dentro acaba num fundo escuro a 20 m: o traçado real (que deve dobrar para o pátio) não se vê no LiDAR.",
-    "Os arcos das pontes foram contados pela medida (vãos de c. 6,5 m), não nas fotografias de cada ponte.",
-    "O SIPA não respondeu durante o trabalho (erro 503); as fontes escritas são a Wikipédia e o Município.",
-    "O casario fica em volumes simples cinzentos, com a altura do MDS; o Picadeiro, o Paiol e a Casa dos Governadores estão nesse casario. As Casamatas são subterrâneas e só se vê o pátio, no relevo.",
-    "O chão já não é a ortoimagem drapeada: é desenhado por classes nítidas, cada uma com a sua cor (calçada de granito nas ruas e praças da vila, asfalto nas estradas de fora, relva nos prados verdes dos fossos e da esplanada, erva seca nos terraplenos, mato debaixo das copas, saibro, terra no campo lavrado a nascente), metro a metro a 50 cm pela cor da nuvem de pontos do voo de 2024 (de primavera), com correções à mão. As flores amarelas dos prados não entram."
+    "Topo e pé de cada pano medidos no LiDAR e filtrados ao longo dele (erro de 0,3 a 0,5 m na vertical). O perfil é esquemático: talude de 1/10 a 1/4, cordão de meia-cana nos panos altos, parapeito de alvenaria e terrapleno por trás.",
+    "As guaritas dos ângulos são as nove que a nuvem de pontos mostra; a forma segue as fotografias e é igual em todas.",
+    "As canhoneiras estão nas posições da ortofoto (102, contra as 105 que o SIPA conta); a profundidade dos cortes e a altura dos merlões de terra (1,1 a 1,4 m) são estimadas pelas fotografias.",
+    "As passagens das portas foram ligadas de um lado ao outro com o traçado que as duas bocas pedem; o interior (paredes, abóbada, luz) é esquemático. Na de dentro de São Francisco um fundo escuro, que só se vê do lado do fosso, imita a falta de luz das fotografias.",
+    "O casario fica em volumes simples cinzentos, com a altura do MDS; o Picadeiro, o Paiol, a Casa dos Governadores e os edifícios do baluarte do Trem estão nesse casario.",
+    "Das casamatas vê-se a cobertura e o pátio; os compartimentos por baixo não estão modelados.",
+    "O solo natural é uma textura feita a partir da ortofoto de 2025, limpa de sombras, carros e telhados e recolorida pelas fotografias; os regos dos campos lavrados são desenhados (a direção é a da ortofoto, o passo é estimado).",
+    "As árvores têm a posição, a altura e a copa do LiDAR; a espécie só está identificada nos pinheiros mansos e nas árvores do revelim da Cruz, nos ciprestes do adro e no cedro do Quartel."
   ],
   "distancia": 1300,
   "placas": [
@@ -67,15 +76,17 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Praça abaluartada em estrela de seis baluartes (São Pedro, Bandeira, Nossa Senhora das Brotas, Santa Bárbara, São João de Deus e São Francisco) com revelins entre eles, toda em panos de granito em talude com cordão e parapeito, cercada por um fosso seco largo e pela estrada coberta e esplanada de terra.",
-      "medidas": "64 panos traçados, com c. 8.6 km; sobem em mediana 5.7 m acima do pé e até 14.2 m (LiDAR). A Wikipédia dá 2,5 km de perímetro e um fosso de 12 m de fundo e 10 a 62 m de largura.",
+      "descricao": "Praça abaluartada em estrela de seis baluartes (São Pedro, Santo António, Nossa Senhora das Brotas ou do Trem, Santa Bárbara, São João de Deus e São Francisco) com revelins entre eles, toda em panos de granito em talude com cordão e parapeito, cercada por um fosso seco largo e pela estrada coberta e esplanada de terra. Nos parapeitos dos baluartes abrem-se as canhoneiras: cortes entre merlões largos de terra, cada um com a sua plataforma lajeada.",
+      "medidas": "48 panos traçados, com c. 6,9 km; sobem em mediana 5,9 m acima do pé e até 15,3 m (LiDAR). Canhoneiras na maqueta: Santa Bárbara 22, São João de Deus 27, São Francisco 17, São Pedro 10, Santo António 13, Trem 13 (o SIPA dá 23, 28, 18, 10, 13 e 13). A Wikipédia dá 2,5 km de perímetro e um fosso de 12 m de fundo e 10 a 62 m de largura.",
       "fontes": [
         "lidar",
+        "orto",
         "osm",
+        "sipa",
         "wikipedia",
         "fotos"
       ],
-      "resumo": "Seis baluartes, revelins e fosso em estrela",
+      "resumo": "Seis baluartes, revelins e fosso em estrela, com canhoneiras de terra",
       "ancora": [
         39.9,
         747.0,
@@ -87,9 +98,9 @@
       "nome": "Guaritas",
       "grupo": "Fortificação",
       "estado": "estado-atual",
-      "confianca": "baixa",
-      "descricao": "Guaritas redondas de granito sobre mísula nos ângulos salientes dos baluartes e revelins, com cúpula e remate (fotografia de referência).",
-      "medidas": "25 na maqueta (número estimado).",
+      "confianca": "média",
+      "descricao": "Guaritas redondas de granito sobre mísula em anéis nos ângulos salientes dos baluartes e revelins, com porta para o terrapleno, frestas, cornija e cúpula (fotografias). Estão as nove que a nuvem de pontos prova; as que ficam por cima das portas contam-se com elas.",
+      "medidas": "9 nos ângulos salientes, com c. 1,7 m de diâmetro; cimo da cúpula medido no LiDAR.",
       "fontes": [
         "fotos",
         "lidar"
@@ -107,15 +118,15 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "A entrada principal, a sul: porta dupla, uma no revelim e outra na cortina, ligadas por uma ponte de alvenaria sobre o fosso. Cada porta tem frontispício de cantaria com arco pleno, brasão e guarita por cima, passagem abobadada à prova de bomba e casa da guarda; à frente da porta de fora, a calçada com dois obeliscos (fotografias).",
-      "medidas": "Fora: soleira 741.4 m, passagem com 16 m; dentro: soleira 742.3 m, passagem com 25 m. Ponte com 37.4 m e tabuleiro a 742.3 m (LiDAR, classe 26).",
+      "descricao": "A entrada principal, a sul: porta dupla, uma no revelim da Cruz e outra na cortina, ligadas por uma calçada e por uma ponte maciça sobre o fosso. A de fora tem arco pleno, brasão entre pináculos e guarita por trás, e o corpo da casa da guarda com cobertura lajeada em águas. A de dentro tem o muro em ombros, quatro colunas de tambores, frontão curvo, armas reais e a guarita ao meio. As duas passagens estão abertas de um lado ao outro.",
+      "medidas": "Fora: soleira 741,0 m, passagem com 17 m; dentro: soleira 742,4 m, passagem com 20 m, frontispício com 9,8 m de largura para um arco de 2,6 m. Ponte com 37,4 m (LiDAR, classe 26).",
       "fontes": [
         "fotos",
         "lidar",
         "osm",
         "wikipedia"
       ],
-      "resumo": "Porta dupla com ponte, a entrada principal",
+      "resumo": "Porta dupla com ponte maciça, a entrada principal",
       "ancora": [
         151.0,
         752.4,
@@ -128,8 +139,8 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "A outra porta dupla, a poente: porta no revelim, com casa da guarda de cobertura baixa em duas águas, chaminé e guarita (fotografia), ponte curta, e porta na cortina com ponte de sete arcos. A porta de fora tem frontispício retangular com cornija, lápide, brasão e guarita por cima; a de dentro tem pilastras almofadadas, painel com o brasão entre duas seteiras, friso de tríglifos e, por cima, o frontão triangular aberto com a guarita redonda no vértice; à direita de quem chega, a janela gradeada e a chaminé da casa da guarda; nessa cortina o cordão corre à altura das impostas do arco (fotografia tirada da ponte, image 18). A Wikipédia diz que estão «rasgadas a Norte»; o LiDAR e o OSM põem-nas a poente. O túnel da porta de dentro acaba num fundo escuro (hipótese).",
-      "medidas": "Fora: soleira 745.4 m, passagem com 22 m; dentro: soleira 749.4 m, passagem com 20 m. Pontes de 18.6 e 44.7 m.",
+      "descricao": "A outra porta dupla, a poente. A de fora, no revelim, tem frontispício retangular com cornija, lápide, brasão e guarita por cima, e um corpo com cobertura lajeada, chaminé, lanternim de vidro e aço corten e escadaria. A de dentro tem pilastras, painel com o brasão entre duas seteiras, friso de tríglifos e frontão triangular aberto com a guarita no vértice; virado à vila fica o corpo da casa da guarda, de cantaria, com a porta em arco num pátio, janelas gradeadas, a escada junto ao muro e, em frente, o pelourinho. O túnel dobra e liga os dois lados. A Wikipédia diz que estão «rasgadas a Norte»; o LiDAR e o OSM põem-nas a poente.",
+      "medidas": "Fora: soleira 745,4 m; dentro: soleira 749,4 m, saída no pátio a 752,4 m. Pontes de 18,6 e 44,7 m (LiDAR).",
       "fontes": [
         "fotos",
         "lidar",
@@ -169,13 +180,13 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Três pontes de alvenaria sobre os fossos, com guardas de granito e arcos de volta perfeita (o número de arcos é estimado pela medida).",
-      "medidas": "São Francisco: 37.4 m, 6 arcos; Santo António: 44.7 m, 7 arcos; revelim de Santo António: 18.6 m, 3 arcos",
+      "descricao": "Três pontes maciças de alvenaria sobre os fossos, sem arcos, com muros a prumo, guardas de granito de topo arredondado e uma faixa central de lajes na calçada (fotografias aéreas e da ponte). A de São Francisco tem um contraforte a dois terços do comprimento.",
+      "medidas": "São Francisco: 37,4 m; Santo António: 44,7 m; revelim de Santo António: 18,6 m (LiDAR, classe 26).",
       "fontes": [
         "lidar",
         "fotos"
       ],
-      "resumo": "Pontes de alvenaria sobre o fosso",
+      "resumo": "Pontes maciças de alvenaria sobre o fosso",
       "ancora": [
         124.9,
         753.3,
@@ -248,7 +259,7 @@
       "grupo": "Edifícios militares",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Corpo comprido de dois pisos, caiado, com cunhais e cornija de granito, telhado de quatro águas de telha velha com chaminés, arcaria de arcos plenos sobre pilares de granito no rés-do-chão dos dois lados compridos (Terreiro do Poço do Rancho e Rua da Muralha) e escadaria de granito em V no topo nordeste (fotografia de D. Perez, Commons, e Street View). O número de arcos, as janelas e as chaminés são estimativas.",
+      "descricao": "Corpo comprido de dois pisos, caiado, com cunhais e cornija de granito, telhado de quatro águas de telha velha com chaminés, arcaria de arcos plenos sobre pilares de granito no rés-do-chão dos dois lados compridos (Terreiro do Poço do Rancho e Rua da Muralha) e escadaria de granito em V no topo nordeste (fotografia de D. Perez, Commons, e Street View). Os 21 arcos e janelas de cada lado e as chaminés da cumeeira vêm da nuvem de pontos e das fotografias aéreas.",
       "medidas": "105,5 × 14,6 m (OSM); beiral a c. 752,2 m e cumeeira a 755,8 m (MDS).",
       "fontes": [
         "commons",
@@ -264,12 +275,34 @@
       ]
     },
     {
+      "id": "casamatas",
+      "nome": "Casamatas de São João de Deus",
+      "grupo": "Edifícios militares",
+      "estado": "estado-atual",
+      "confianca": "média",
+      "descricao": "Quartel subterrâneo à prova de bomba no baluarte de São João de Deus, hoje Museu Histórico Militar. Vê-se de fora a cobertura de lajes e caleiras de granito em águas paralelas, com as chaminés de ventilação, o pátio rebaixado, o muro do recinto e o jardim de buxo da entrada.",
+      "medidas": "Coberturas com c. 2500 m² em 30 águas; pátio a 735,4 m (LiDAR). O SIPA e o Município contam 20 compartimentos abobadados, que não estão modelados.",
+      "fontes": [
+        "lidar",
+        "orto",
+        "sipa",
+        "municipio",
+        "fotos"
+      ],
+      "resumo": "Quartel subterrâneo com cobertura de lajes",
+      "ancora": [
+        226.0,
+        751.0,
+        -138.0
+      ]
+    },
+    {
       "id": "castelo",
       "nome": "Ruínas do castelo",
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "baixa",
-      "descricao": "Restos do castelo medieval no meio da praça, rodeados por um fosso seco: as bases de três torres redondas nos cantos norte, este e oeste, que o relevo e a ortoimagem mostram como anéis de pedra. As muralhas baixas do recinto estão no traçado das escarpas e no relevo. Alturas das torres estimadas no MDT.",
+      "descricao": "Restos do castelo medieval no meio da praça, rodeados por um fosso seco: as bases das torres redondas dos cantos, os muros baixos do recinto e pedras soltas, lidos no LiDAR, na ortofoto e nas fotografias aéreas, com os passadiços da visita.",
       "medidas": "Torres de 9 a 11 m de diâmetro, 3 a 3,5 m acima do fundo do fosso (MDT).",
       "fontes": [
         "lidar",
@@ -291,7 +324,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "Casario dentro das muralhas em volumes simples num cinzento neutro, para a fortificação sobressair; pegadas do OSM e do LiDAR, alturas do MDS.",
-      "medidas": "239 edifícios.",
+      "medidas": "262 edifícios.",
       "fontes": [
         "osm",
         "lidar"
@@ -309,8 +342,8 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Relevo do MDT de 50 cm (terraplenos, fossos, estrada coberta e esplanada) numa malha adaptativa, com o chão por classes nítidas: calçada, asfalto, prados, erva seca, mato, saibro e terra.",
-      "medidas": "41.7 ha, 299999 triângulos.",
+      "descricao": "Relevo do MDT de 50 cm (terraplenos, fossos, estrada coberta e esplanada) numa malha adaptativa. A calçada, o asfalto, o saibro e o lajeado são classes nítidas; a erva, a terra e os campos lavrados são um solo contínuo com a forma e o tom da ortofoto de 2025, sem sombras, carros nem telhados.",
+      "medidas": "68,3 ha, 528 mil triângulos.",
       "fontes": [
         "lidar",
         "orto"
@@ -323,10 +356,12 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Árvores do LiDAR (classes 3 a 5), com a altura e a copa medidas, afastadas das muralhas e dos edifícios.",
-      "medidas": "303 árvores.",
+      "descricao": "Árvores do LiDAR (classes 3 a 5), com a altura e a copa medidas, afastadas das muralhas e dos edifícios: pinheiros mansos e árvores de folha caduca no revelim da Cruz, ciprestes no adro da Torre do Relógio.",
+      "medidas": "478 árvores.",
       "fontes": [
-        "lidar"
+        "lidar",
+        "orto",
+        "fotos"
       ],
       "resumo": "Árvores medidas no LiDAR"
     }

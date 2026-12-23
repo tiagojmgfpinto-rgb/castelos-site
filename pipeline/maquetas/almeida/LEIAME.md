@@ -1,6 +1,6 @@
 # Maqueta 3D da Praça-forte de Almeida (estado atual)
 
-Versão 0.8, **provisória** (25 de novembro de 2026: chão por classes nítidas, metro a metro, sem a ortoimagem drapeada). A 0.2 corrige o que o autor do projeto pediu e o que se viu no Google Maps e no Street View (ver «Correções da 0.2»). A maqueta é gerada por código, à escala 1:1 e georreferenciada.
+Versão 0.9, **provisória** (23 de dezembro de 2026): refeita sobre a 0.8 com condições congeladas e revisão independente (ver «0.9»). As secções «Correções da 0.2», «Realismo» e «Chão (0.8)» são história. A maqueta é gerada por código, à escala 1:1 e georreferenciada.
 
 - **Origem:** centróide do anel da contraescarpa do fosso principal no OSM (retaining_wall fc68b085, 33,1 ha).
   - WGS84: 40,725642, −6,906288.
@@ -58,8 +58,8 @@ As vistas `p_<porta>`, `m_<monumento>` e `c_<foto>` são as de conferência; as 
 
 **Escarpas** (`tracar.py`)
 - Método de Valença, aplicado numa faixa de 45 m à volta das muralhas do OSM e de 60 m à volta da contraescarpa.
-- Resultado: 64 panos, c. 8,6 km.
-- Altura acima do pé: 5,7 m em mediana e até 14,2 m.
+- Resultado na maqueta: 48 panos, c. 6,9 km (os que as peças da 0.9 desenham saem do traçado).
+- Altura acima do pé: 5,9 m em mediana e até 15,3 m.
 - Nos panos com mais de 7 m o cordão fica a meia altura (0,46 da altura), como nas fotografias das portas.
 
 **Portas**
@@ -78,15 +78,15 @@ As vistas `p_<porta>`, `m_<monumento>` e `c_<foto>` são as de conferência; as 
 - Panos de remendo ligam a ponta da escarpa ao canto da casa.
 
 **Túneis**
-- Retos e com o comprimento lido no LiDAR. O terreno por cima fica acima do extradorso.
-- O degrau do terreno logo atrás da frontaria sai da malha. Sem isso, um campo de alturas tapa o vão: o teste de raios batia a 3,5 m.
-- **Hipótese:** o túnel de Santo António de dentro acaba num fundo escuro a 20 m. O traçado real, que deve dobrar para o pátio a c. (−150, −65), não se vê.
+- As cinco passagens estão abertas de um lado ao outro; `verificar_chao.py` percorre o eixo de cada uma a 1,2 m do chão.
+- A de dentro de Santo António dobra e sai no pátio do corpo virado à vila.
+- Na de dentro de São Francisco há um fundo escuro (`Sombra_passagem`) a 16 m da boca, com uma só face e material sem costas: quem olha do fosso vê o vão preto (F03), quem vem da rua não vê nada tapado.
 
 **Pontes**
 - Comprimento, largura, tabuleiro e guardas medidos na classe 26: São Francisco 37,4 m; Santo António 44,7 m e 18,6 m.
-- Os arcos (vãos de c. 6,5 m) são estimativa.
+- Maciças, sem arcos (fotografias aéreas G-009 e G-015).
 
-**Guaritas:** 25, postas automaticamente nos ângulos salientes. O número é estimado.
+**Guaritas:** nove nos ângulos salientes, as que a nuvem prova, mais as que estão por cima das portas.
 
 **Monumentos**
 
@@ -100,7 +100,7 @@ A pegada vem do OSM e as cotas do MDS. A orientação das fachadas foi conferida
 | Quartel das Esquadras | arcaria nos DOIS lados compridos (Street View do Terreiro do Poço do Rancho e da Rua da Muralha); telha velha escura (ortofotomapa); chaminés na água noroeste; escadaria em V no topo nordeste (fotografia de D. Perez) | 105,5 × 14,6 m; cumeeira 755,8 |
 | Castelo | — | bases de três torres redondas (N, E, W) lidas no relevo e na ortoimagem; alturas estimadas |
 
-**Ficam no casario cinzento:** o Picadeiro, o Paiol e a Casa dos Governadores. As Casamatas são subterrâneas e só se veem no relevo do pátio.
+**Ficam no casario cinzento:** o Picadeiro, o Paiol, a Casa dos Governadores e os edifícios do baluarte do Trem.
 
 ## Correções da 0.2 (10 nov., conferidas no Google Maps e no Street View)
 
@@ -133,7 +133,7 @@ A pegada vem do OSM e as cotas do MDS. A orientação das fachadas foi conferida
 
 **Teste de raios** (três alturas e três posições por porta)
 - As cinco passagens estão abertas.
-- Santo António de dentro termina no fundo escuro a 20 m (hipótese).
+- A de dentro de Santo António liga à vila desde a 0.9.
 
 **Visor real:** cores conferidas no Playwright.
 
@@ -156,3 +156,25 @@ A pegada vem do OSM e as cotas do MDS. A orientação das fachadas foi conferida
 ## Chão (0.8, 25 nov. 2026)
 
 O chão deixou de ser a ortoimagem drapeada (`chao.py` -> `dados/chao.json`, `kit/chao.py`, `kit/chao_blender.py`, método "metro a metro"). A proposta automática lê a cor da nuvem de pontos (voo de primavera: prados verdes), as classes e o declive a 50 cm: relva, erva seca, mato debaixo das copas, saibro e rocha. As correções à mão, por ordem: a vila dentro das muralhas (`INTRAMUROS`, pela rua que corre por dentro do terrapleno), onde o chão sem verde até 12 m das casas e as ruas do OSM (que aqui assentam bem) são calçada de granito; as estradas de fora em asfalto, com o traçado do OSM assente na faixa cinzenta (`chao.alinhar_osm`); o claro até 10 m das casas dos bairros de fora em calçada; o campo lavrado a nascente (`CAMPO_LAVRADO`) em terra. O relevo é uma malha adaptativa única (`chao.malhas_adaptativas`, 25 cm de erro, blocos até 16 m), um objeto por classe, com os buracos das frontarias das portas; as árvores assentam nessa malha (BVH dos objetos `Chao_`).
+
+## 0.9 (dezembro de 2026)
+
+As peças novas estão em `pecas/`, uma por ficheiro, com três passos que o `construir.py` chama por ordem: `cortar()` (mexe no traçado das escarpas), `preparar()` (nivelamentos, buracos e classes do chão) e `construir()` (a malha).
+
+| Ficheiro | O que faz |
+|---|---|
+| `base.py` | faces, vãos, muretes, pontes, túneis, taludes e nivelamentos comuns |
+| `sao_francisco.py`, `santo_antonio.py` | as quatro portas, as pontes, os corpos das casas da guarda e o pelourinho |
+| `quartel.py`, `casamatas.py`, `castelo.py` | os três monumentos |
+| `canhoneiras.py` | cortes, merlões de terra e plataformas (`dados/canhoneiras.json`) |
+| `guaritas.py` | as nove dos ângulos |
+| `arvoredo.py` | árvores por espécie, com a UV refeita e tufos pequenos nos pinheiros mansos e no cedro |
+| `natural.py` | o solo natural, a partir de `dados/orto2025.jpg` (DGT, 25 cm) |
+| `acabamento.py` | material, cor média e UV de cada elemento |
+
+- **Quantização:** o Draco vai com 16 bits na posição (volume da cena) e na UV. Com os 14 e 12 bits de antes, cada malha arredondava os bordos para um lado: abriam-se frestas de até 6 cm entre as classes do chão (1641 raios) e a textura saltava até 23 cm no solo.
+- **`verificar_chao.py`:** raios verticais de 0,5 em 0,5 m em toda a base; zero buracos. Corre também sobre o GLB descodificado do Draco.
+- **Terreno junto às muralhas:** o chão passa por baixo do maciço e o maciço não passa da bissetriz nos cunhais agudos; as faixas de calçada com mais de 30° de declive passam a terra por polígono, não triângulo a triângulo.
+- **Canhoneiras:** fundo 0,3 m acima da plataforma, lados a 54°, crista arredondada 1,1 a 1,4 m acima do fundo; o corte sobe até à faixa de relva da escarpa, que corre lisa por fora (G-207).
+- **Lavrados:** contorno em `natural.LAVRADOS`, lido na ortofoto; o bordo fino segue a cor dela.
+- **WebP** a 72 de qualidade, para o GLB ficar abaixo de 15 MB.
