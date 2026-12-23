@@ -108,7 +108,7 @@ def preparar():
     b.DENSOS.append(pd.buffer(1.5))
     junta = D.poly([(-2.15, 35.0), (1.7, 28.5), (2.25, 37.2), (6.0, 38.0), (2.5, 41.0), (-2.0, 41.0), (-2.25, 38.8)])
     b.nivelar(D.poly([(-2.0, 34.0), (1.6, 28.0), (2.2, 36.5), (6, 37.3), (6.5, 44), (-3, 44), (-2.0, 39.5)]), zjunta, 0.3)
-    b.EXATOS.append((junta, lambda x, y, z: zjunta(x, y) - 0.004))
+    b.EXATOS.append((junta, lambda x, y, z: zjunta(x, y) + 0.004))
     b.DENSOS.append(junta.buffer(1.0))
     b.DENSOS.append(shapely.LineString(SEGUE_XY).buffer(1.1))
     rua = D.poly([(-15, RUA(-15) - 0.3), (25, RUA(25) - 0.3), (25, RUA(25) - 5), (-15, RUA(-15) - 5)])

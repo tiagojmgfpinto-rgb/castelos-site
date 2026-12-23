@@ -149,6 +149,30 @@ def vestir_solo(obs, classes, n=4096):
     bm = bmesh.new()
     for o in alvo:
         bm.from_mesh(o.data)
+    # calçada, lajes e saibro não trepam taludes: as faces a mais de 34° dessas classes são terra
+    for k_, o in obs.items():
+        me = o.data
+        fn = np.empty(len(me.polygons) * 3, np.float32)
+        me.polygons.foreach_get("normal", fn)
+        mal = fn.reshape(-1, 3)[:, 2] < math.cos(math.radians(34))
+        if not mal.any():
+            continue
+        for fica in (True, False):
+            b2 = bmesh.new()
+            b2.from_mesh(me)
+            b2.faces.ensure_lookup_table()
+            bmesh.ops.delete(b2, geom=[b2.faces[i] for i in np.flatnonzero(mal if fica else ~mal)], context="FACES")
+            if fica:
+                resto = b2
+            else:
+                tmp = bpy.data.meshes.new("tmp")
+                b2.to_mesh(tmp)
+                b2.free()
+                bm.from_mesh(tmp)
+                bpy.data.meshes.remove(tmp)
+        resto.to_mesh(me)
+        resto.free()
+        print(f"  {k_}: {int(mal.sum())} faces inclinadas passam a terra")
     me = bpy.data.meshes.new("chao_solo")
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.003)
     bm.to_mesh(me)

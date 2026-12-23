@@ -319,7 +319,8 @@ ACABADOS = {
     "cunhal": ("pedra", "#b0a996", 0.93, "manchas"), "guarita_pedra": ("cantaria_l", "#a79f8c", 0.93, "manchas"),
     # portas (M02)
     "frontispicio": ("cantaria", "#b0a48e", 0.92, "manchas"), "frontispicio_liquen": ("cantaria_l", "#b0a48e", 0.92, "manchas"),
-    "cantaria": ("cantaria", "#aea693", 0.92, "manchas"), "aduela": ("pedra", "#b6ab96", 0.92, "manchas"), "cantaria_lisa": ("pedra", "#aaa292", 0.92, "manchas"),
+    "cantaria": ("cantaria", "#aea693", 0.92, "manchas"), "aduela": ("pedra", "#b9ae98", 0.92, "pedras"), "cantaria_lisa": ("pedra", "#aaa292", 0.92, "manchas"),
+    "armas_fundo": ("pedra", "#5f5747", 0.95, "manchas"),
     "tunel_pedra": ("cantaria", "#a39a88", 0.95, "tunel"), "tunel_chao": ("calcada", "#a09c97", 0.95, "tunel"),
     # pontes, muros toscos, castelo
     "guarda_ponte": ("bloco_l", "#a8a190", 0.95, "manchas"), "tosca": ("tosca", "#a59c89", 0.97, "manchas"), "pedra_solta": ("tosca", "#9d9482", 0.97, "manchas"),
@@ -367,6 +368,20 @@ def _uv(p, n, ob):
     return np.stack([u, v], 1), np.stack([ux, vx], 1)
 
 
+def _pecas_soltas(me, vi):
+    """Número da peça solta (vértices ligados por arestas) de cada canto."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    e = np.empty(len(me.edges) * 2, int)
+    me.edges.foreach_get("vertices", e)
+    e, nv = e.reshape(-1, 2), len(me.vertices)
+    return connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (nv, nv)), directed=False)[1][vi]
+
+
+_r = np.random.default_rng(1661)
+TONS_PEDRA = np.clip(_r.lognormal(0, 0.13, (257, 1)), 0.72, 1.3) * (1 + _r.normal(0, 0.025, (257, 3)))
+
+
 def vestir(ob):
     me = ob.data
     nomes = [m.name if m else "" for m in me.materials]
@@ -407,7 +422,10 @@ def vestir(ob):
             continue
         w = np.where(np.isfinite(uvc), uvc, agua if nome in EIXO else plano)
         uv[s] = w[s] / metros
-        col[s] = np.clip(lin(hexa(cor)) / MEDIAS[img] * tom(regra, p[s], n[s]), 0, 1)
+        t_ = tom(regra, p[s], n[s])
+        if regra == "pedras":       # cada pedra (peça solta da malha) com o seu tom
+            t_ = t_ * TONS_PEDRA[_pecas_soltas(me, vi)[s] % len(TONS_PEDRA)]
+        col[s] = np.clip(lin(hexa(cor)) / MEDIAS[img] * t_, 0, 1)
     name = mapa.name
     mapa.data.foreach_set("uv", uv.astype(np.float32).ravel())
     if corr:

@@ -10,7 +10,7 @@ import numpy as np
 import shapely
 
 from . import base as b
-from .base import K, ALV, CAN
+from .base import K, ALV, CAN, TOS
 
 DADOS = json.loads((Path(__file__).resolve().parents[1] / "dados" / "canhoneiras.json").read_text())
 COMPR = 9.5  # até onde vai o corte para fora da boca (m)
@@ -110,9 +110,13 @@ def entalhe(lin, a, topo, zmin):
 def preparar():
     from kit import chao
     plats, cortes = [], []
+    rng = np.random.default_rng(1810)
     for p in PECAS:
         pl = p.plataforma()
-        plats.append(pl)
+        # a erva entra pelas lajes: dentadas na orla (F43)
+        orla = pl.exterior
+        dent = [orla.interpolate(rng.random(), normalized=True).buffer(rng.uniform(0.18, 0.55), quad_segs=2) for _ in range(6)]
+        plats.append(pl.difference(shapely.union_all(dent)))
         b.EXATOS.append((pl.buffer(0.02), lambda x, y, z, zp=p.zp: np.full(np.shape(x), zp + 0.02)))
         cortes.append(p.soleira())
         for u in np.arange(-0.2, COMPR + 0.1, 0.7):
@@ -141,12 +145,18 @@ def preparar():
 
 def construir():
     m = K.Malha()
+    rng = np.random.default_rng(43)
     for p in PECAS:
-        # murete de alvenaria baixo ao fundo da plataforma (F43), com o topo à cota do corte
+        # murete de alvenaria tosca ao fundo da plataforma (F43), meio enterrado: pedras de alturas desiguais, sempre
+        # abaixo do fundo do corte, com a terra por cima
         zt = float(p.fundo(-0.35))
-        lado = 1.55
         f = b.Face(m, p.p(-0.42, 0), -p.d)
-        f.bloco(-lado, lado, p.zp - 0.5, zt, -0.45, 0.0, ALV)
+        s_ = -1.6
+        while s_ < 1.5:
+            w_ = rng.uniform(0.45, 0.85)
+            e_ = min(s_ + w_, 1.6)
+            f.bloco(s_, e_, p.zp - 0.5, zt - rng.uniform(0.10, 0.38) - 0.10 * abs(s_ + w_ / 2), -0.45, rng.uniform(-0.05, 0.07), TOS)
+            s_ = e_
         if p.tipo == "terra":
             continue
         for sg in (-1, 1):  # faces de alvenaria das ranhuras estreitas
@@ -160,7 +170,7 @@ def construir():
                 zz = [z0, z1, z1, z0] if sg > 0 else [z0, z1, z1, z0][::-1]
                 base = [float(p.fundo(u0)) - 0.6] * 4
                 if min(z0, z1) > float(p.fundo(u0)) + 0.15:
-                    m.prisma(q, base, zz, ALV, mat_topo=CAN)
+                    m.prisma(q, base, zz, ALV, mat_topo=TOS)
     b.objeto(m, "Canhoneiras", "escarpas", "Muralhas", uv=3.0)
     cont = {}
     for p in PECAS:

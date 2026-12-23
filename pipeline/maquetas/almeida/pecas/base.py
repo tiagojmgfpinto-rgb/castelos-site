@@ -32,8 +32,8 @@ CORTES = []  # polígonos onde as escarpas do tracar.py saem, porque a peça tem
 # materiais das peças, por índice (a mesma lista em todos os objetos; os que não se usam não entram no GLB)
 MAT = ["cantaria", "alvenaria", "sombra", "madeira_verde", "madeira", "cal", "ferro", "vidro", "laje", "telha_quartel",
        "relva", "cantaria_lisa", "corten", "metal", "lajeado_peca", "calcada_peca", "terra_peca", "buxo", "pedra_solta", "madeira_cinza",
-       "aduela", "capa_pedra", "cordao", "guarda_ponte", "tunel_pedra", "tunel_chao", "azulejo", "azul", "tosca", "guarita_pedra", "frontispicio", "lambril"]
-CAN, ALV, SOM, MV, MAD, CAL, FER, VID, LAJ, TEL, REL, LIS, COR, MET, LJD, CLC, TER, BUX, SOL, MDC, ADU, CAP, COD, GUA, TUN, TCH, AZU, AZL, TOS, GTA, FRO, LAM = range(len(MAT))
+       "aduela", "capa_pedra", "cordao", "guarda_ponte", "tunel_pedra", "tunel_chao", "azulejo", "azul", "tosca", "guarita_pedra", "frontispicio", "armas_fundo"]
+CAN, ALV, SOM, MV, MAD, CAL, FER, VID, LAJ, TEL, REL, LIS, COR, MET, LJD, CLC, TER, BUX, SOL, MDC, ADU, CAP, COD, GUA, TUN, TCH, AZU, AZL, TOS, GTA, FRO, ARF = range(len(MAT))
 BOCAS = []  # bocas (x, y, z) das passagens: a sombra dos túneis cresce com a distância a elas
 
 
@@ -229,8 +229,8 @@ class Face:
         a = np.linspace(0, math.pi, 25)
         fora_ = [(s0 + (r + larg - 0.02) * math.cos(t), zn + (r + larg - 0.02) * math.sin(t)) for t in a]
         den = [(s0 + r * math.cos(t), zn + r * math.sin(t)) for t in a]
-        self.extrudir(shapely.Polygon(fora_ + den[::-1]), d0, d0 + (d1 - d0) * 0.45, SOM)
-        j = 0.006
+        self.extrudir(shapely.Polygon(fora_ + den[::-1]), d0, d0 + (d1 - d0) * 0.45, ARF)
+        j = 0.011
         for k in range(n):
             t0, t1 = math.pi * k / n, math.pi * (k + 1) / n
             R = r + larg + (fecho if k == n // 2 else 0.0)
@@ -241,8 +241,8 @@ class Face:
         if ombreiras:
             m_ = max(1, int(round(omb / 0.5)))
             for sg in (-1, 1):
-                a0, a1 = sorted((s0 + sg * r, s0 + sg * (r + larg - 0.03)))
-                self.extrudir(shapely.box(a0, z0, a1, zn), d0, d0 + (d1 - d0) * 0.45, SOM)
+                a0, a1 = sorted((s0 + sg * r, s0 + sg * (r + larg * 0.76)))
+                self.extrudir(shapely.box(a0, z0, a1, zn), d0, d0 + (d1 - d0) * 0.45, ARF)
                 for k in range(m_):
                     b0, b1 = sorted((s0 + sg * r, s0 + sg * (r + larg * (1.0 if k % 2 else 0.78))))
                     self.extrudir(shapely.box(b0, z0 + omb * k / m_ + j, b1, z0 + omb * (k + 1) / m_ - j), d0, d1, mat)
@@ -518,7 +518,7 @@ def faixa_lajes(m, linha, zf, larg=0.9, comp=1.4, sobe=0.012):
     for i in range(len(q) - 1):
         c = [e[i] + (e[i + 1] - e[i]) * 0.008, d[i] + (d[i + 1] - d[i]) * 0.008, d[i + 1], e[i + 1]]
         z = [float(zf(*p)) for p in c]
-        m.prisma(c, [v - 0.25 for v in z], [v + sobe for v in z], LAJ)
+        m.prisma(c, [v - 0.25 for v in z], [v + sobe for v in z], LIS)
 
 
 def ponte(m, esq, dir_, ztab, zbase, guarda=0.85, esp=0.5, chao=CLC, faixa=0.9, folga=0.0, segue=(), zsegue=None):
@@ -563,7 +563,7 @@ def armas(f, s, z, h, d, mat=FRO):
     cart = shapely.union_all([caixa(-0.30, 0.14, 0.30, 0.70)] + [circ(sg * x, y, r) for sg in (-1, 1) for x, y, r in
                              ((0.29, 0.66, 0.085), (0.32, 0.52, 0.06), (0.30, 0.39, 0.075), (0.33, 0.25, 0.07), (0.24, 0.12, 0.10), (0.10, 0.07, 0.09))])
     e(cart.difference(campo), 0.0, 0.17 * cr)
-    e(cart, 0.0, 0.05 * cr)
+    f.extrudir(cart.union(campo), d, d + 0.05 * cr, ARF)
     for sg in (-1, 1):       # volutas e folhas em ressalto
         for x, y, r, k in ((0.29, 0.665, 0.062, 0.30), (0.265, 0.545, 0.05, 0.27), (0.27, 0.42, 0.058, 0.31), (0.29, 0.26, 0.055, 0.28), (0.235, 0.12, 0.072, 0.31), (0.11, 0.085, 0.055, 0.27)):
             e(circ(sg * x, y, r), 0.17 * cr, k * cr)

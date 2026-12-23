@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 
 from . import base as b
-from .base import K, CAN, ALV, SOM, FER, VID, LAJ, REL, COR, CLC, ADU, CAP, COD, GUA, FRO, TCH, TUN, AZU, AZL, LAM
+from .base import K, CAN, ALV, SOM, FER, VID, LAJ, REL, COR, CLC, ADU, CAP, COD, GUA, FRO, TCH, TUN, AZU, AZL
 
 Pg = shapely.Polygon
 
@@ -102,8 +102,8 @@ def preparar():
     b.DENSOS.append(shapely.Point(PEL).buffer(3.0))
     b.nivelar(A.poly([(SB, TRR), (S1 - 0.6, TRR), (S1 - 0.6, 12.8), (SB, 12.8)]), lambda X, Y: 753.75 + (A.st(X, Y)[0] - SB) * 0.08, 0.5)
     b.CHAO.append(("calcada", shapely.union_all([A.poly([(S0 + 0.6, TL + 0.1), (S1 + 2.5, TRR), (S1 + 2.5, 32), (-8.3, 32), (-8.8, 10)]), pat,
-                                                 shapely.LineString([A.p(S1 + 4.5, -14), A.p(S1 + 4.5, 12)]).buffer(4.4, cap_style="flat")])))
-    b.CHAO.append(("relva", A.poly([(S1, -14), (S1 + 2.6, -14), (S1 + 2.2, TRR + 0.5), (S1, TRR + 0.5)])))   # talude de relva entre a parede e a rua
+                                                 shapely.LineString([A.p(S1 + 7.2, -14), A.p(S1 + 7.0, 4), A.p(S1 + 5.0, 14)]).buffer(2.4, cap_style="flat")])))
+    b.CHAO.append(("relva", A.poly([(S1, -14), (S1 + 4.8, -14), (S1 + 4.6, 4), (S1 + 2.4, 13.5), (S1, TRR + 0.5)])))   # talude de relva entre a parede e a rua
     # o caminho que atravessa o revelim é calçada (F22) e o pé da cortina, relva
     cl = K.chao.ler(K.AQUI / "dados" / "chao.json")
     b.CHAO.append(("calcada", cl["asfalto"].intersection(shapely.box(-322, -75, -221, -18))))
@@ -232,7 +232,7 @@ def vila():
     b.tampo(m, A.poly([(-RE, TC - 0.95), (RE, TC - 0.95), (RE, TC + 0.4), (-RE, TC + 0.4)]), 752.47, TCH)
     for tt in np.arange(TC + 0.1, 25.5, 1.4):     # faixa central de lajes (T09)
         c = A.pts([(-0.45, tt), (0.45, tt), (0.45, tt + 1.36), (-0.45, tt + 1.36)])
-        b.solido(m, Pg(c), 752.0, lambda x, y: float(zpatio(x, y)) + 0.03, LAJ)
+        b.solido(m, Pg(c), 752.0, lambda x, y: float(zpatio(x, y)) + 0.03, b.LIS)
     # escada entre o muro e a ala esquerda, e o muro de suporte
     b.degraus(m, A.p(-9.0, 9.3), A.p(-13.6, 9.3), 1.15, 13, 753.15, 756.2, 752.4)
     b.murete(m, [A.p(*q) for q in PATIO_O], 0.55, 752.4, [756.75, 756.6, 756.45], ALV, capa=CAP)
@@ -257,7 +257,9 @@ def vila():
     f = lambda la, za, zb, mt=FRO: m.caixa(PEL, A.u, la, la, z0 + za, z0 + zb, mt)
     f(3.0, -0.8, 0.22, CAN), f(2.2, 0.22, 0.44, CAN), f(1.4, 0.44, 0.62, CAN)
     f(0.70, 0.62, 1.06), f(0.62, 1.06, 1.14), f(0.52, 1.14, 1.2)
-    K.oitavado(m, PEL, 0.225, 0.215, z0 + 1.2, z0 + 2.92, FRO, rot=math.atan2(A.u[1], A.u[0]) + math.pi / 8)
+    c = 0.22
+    loc = b.Loc(PEL, A.n)
+    b.solido(m, loc.poly([(-c, -c + 0.06), (-c + 0.06, -c), (c - 0.06, -c), (c, -c + 0.06), (c, c - 0.06), (c - 0.06, c), (-c + 0.06, c), (-c, c - 0.06)]), z0 + 1.2, z0 + 2.92, FRO)
     f(0.50, 2.92, 3.0), f(0.58, 3.0, 3.42), f(0.66, 3.42, 3.5)
     for n_ in (A.n, -A.n, A.u, -A.u):          # escudos nas quatro faces do capitel
         fe = b.Face(m, np.array(PEL) + n_ * 0.29, n_)
@@ -437,15 +439,16 @@ def frontaria_dentro():
     f.bloco(-0.62, 0.62, z(zb + 1.42), z(zb + 1.56), 0.0, 0.34, FRO)
     a = np.linspace(0, math.pi, 9)
     esc = lambda w, y0, y1: Pg([(-w, z(y1)), (-w, z(y0 + w))] + [(-w * math.cos(t), z(y0 + w - w * math.sin(t))) for t in a[1:-1]] + [(w, z(y0 + w)), (w, z(y1))])
-    f.extrudir(shapely.Point(0, z(zb + 0.66)).buffer(0.50, quad_segs=6), 0.17, 0.21, FRO)
-    f.extrudir(esc(0.40, zb + 0.18, zb + 1.14), 0.17, 0.28, FRO)
-    f.extrudir(esc(0.28, zb + 0.30, zb + 1.04), 0.28, 0.33, FRO)
+    f.extrudir(shapely.box(-0.50, z(zb + 0.05), 0.50, z(zb + 1.36)), 0.17, 0.176, b.ARF)
+    f.extrudir(shapely.Point(0, z(zb + 0.66)).buffer(0.46, quad_segs=6), 0.17, 0.24, FRO)
+    f.extrudir(esc(0.37, zb + 0.22, zb + 1.10), 0.17, 0.245, b.ARF)
+    f.extrudir(esc(0.33, zb + 0.26, zb + 1.07), 0.17, 0.32, FRO)
+    f.extrudir(esc(0.18, zb + 0.42, zb + 0.92), 0.32, 0.36, FRO)
     # janela gradeada logo acima do cordão e a chaminé quadrada da casa da guarda, à direita de quem chega
-    jan = shapely.box(6.0, z(omb + 1.55), 6.5, z(omb + 2.45))
+    jan = shapely.box(7.2, z(omb + 1.5), 7.78, z(omb + 2.5))
     f.moldura(jan, 0.16, -0.05, 0.05), f.extrudir(jan, -0.1, 0.012, SOM), f.grade(jan, 0.08, passo=0.14)
-    cz = K.PONTOS_TOPO["sa_dentro"]
-    f.bloco(8.7, 9.6, cz - 1.0, cz + 1.95, -3.4, -2.5, CAN)
-    f.bloco(8.58, 9.72, cz + 1.95, cz + 2.12, -3.52, -2.38, CAP)
+    from .sao_francisco import _chamine
+    _chamine(m, f.p(11.9, 0, -2.2)[:2], f.u, 1.25, 1.25, 758.4, 761.75)     # nuvem: (−173,2; −55,4), topo a 761,75
     # passagem até ao corpo de dentro
     b.tunel(m, [(*f.p(0, 0, 0.1)[:2], sole + 0.02), (*f.p(0, 0, -TUNEL - 0.3)[:2], sole + 0.03)], r, omb, bocas=(0,))
     b.objeto(m, "Porta_Santo_Antonio_Dentro", "portas_santo_antonio", "Portas", uv=2.5)

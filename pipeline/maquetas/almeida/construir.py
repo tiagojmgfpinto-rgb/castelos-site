@@ -1011,9 +1011,15 @@ def construir_terreno():
     fundo = float(bz.min()) - 10.0
     kk = len(bxy)
     anel = np.column_stack([bxy, bz])
-    verts = anel.tolist() + [[p[0], p[1], fundo] for p in anel] * 2
-    fs = [[i, (i + 1) % kk, kk + (i + 1) % kk, kk + i] for i in range(kk)]
-    fs.append(list(range(2 * kk, 3 * kk)))  # fundo com vértices próprios (normais não se misturam com as da saia)
+    # saia com vértices próprios por face e fundo em leque a partir do centro: arestas vivas e normais certas
+    verts, fs = [], []
+    for i in range(kk):
+        p, q = anel[i], anel[(i + 1) % kk]
+        fs.append([len(verts) + j for j in range(4)])
+        verts += [list(p), list(q), [q[0], q[1], fundo], [p[0], p[1], fundo]]
+    n0 = len(verts)
+    verts += [[p[0], p[1], fundo] for p in anel] + [[*bxy.mean(0), fundo]]
+    fs += [[n0 + i, n0 + (i + 1) % kk, n0 + kk] for i in range(kk)]
     mb = bpy.data.meshes.new("base")
     mb.from_pydata(verts, [], fs)
     mb.update()
@@ -1058,61 +1064,6 @@ def casa(m, poly, altura):
 
 
 # ---------------------------------------------------------------- vegetação
-
-
-ICO = {k: arvore_modelo(k) for k in (0, 1, 2)}
-MV, MF, MC = [], [], []
-
-
-def _lobo(cx, cy, cz, rx, rz, cor, base, topo, sub, irregular):
-    v0, f0 = ICO[sub]
-    b = len(MV)
-    pts = (v0 + rng.normal(0, irregular, v0.shape)) * np.array([rx, rx, rz]) + np.array([cx, cy, cz])
-    MV.extend(map(tuple, pts))
-    MF.extend([[b + i for i in fa] for fa in f0])
-    t = np.clip((pts[:, 2] - base) / max(topo - base, 0.1), 0, 1)
-    MC.extend(map(tuple, np.clip(np.array(cor)[None, :] * (0.6 + 0.5 * t ** 0.8)[:, None], 0, 1)))
-
-
-def plantar(x, y, z, raio, alt, especie, tronco):
-    """Árvore com posição, topo e raio de copa medidos no LiDAR; copa esquemática: folhosa (plátanos,
-    carvalhos e tílias dos largos e das encostas, copa redonda em lobos) ou pinheiro (copa alta e escura)."""
-    b = len(MV)
-    rt = 0.12 + 0.045 * raio
-    for k in range(6):
-        a = 2 * math.pi * k / 6
-        MV.append((x + rt * math.cos(a), y + rt * math.sin(a), z - 0.3))
-        MV.append((x + 0.7 * rt * math.cos(a), y + 0.7 * rt * math.sin(a), z + tronco + alt * 0.3))
-    for k in range(6):
-        j = (k + 1) % 6
-        MF.append([b + 2 * k, b + 2 * j, b + 2 * j + 1, b + 2 * k + 1])
-    MC.extend([(0.36, 0.30, 0.24)] * 12)
-    base, topo = z + tronco, z + tronco + alt
-    sh = 0.88 + 0.24 * rng.random()
-    if especie == "cipreste":  # fuso alto e escuro, quase do chão ao topo
-        cor = tuple(np.clip(np.array((0.17, 0.27, 0.15)) * sh, 0, 1))
-        _lobo(x, y, base + alt * 0.45, raio, alt * 0.45, cor, base, topo, 1, 0.06)
-        _lobo(x, y, base + alt * 0.82, raio * 0.55, alt * 0.2, cor, base, topo, 1, 0.06)
-        return
-    if especie == "pinheiro":
-        cor = tuple(np.clip(np.array((0.22, 0.31, 0.18)) * sh, 0, 1))
-        _lobo(x, y, topo - alt * 0.4, raio * 0.85, alt * 0.4, cor, base, topo, 1, 0.12)
-        for k in range(3):
-            a = rng.random() * 2 * math.pi
-            _lobo(x + raio * 0.45 * math.cos(a), y + raio * 0.45 * math.sin(a), topo - alt * 0.45, raio * 0.5, alt * 0.28, cor, base, topo, 1, 0.12)
-        return
-    cor = tuple(np.clip(np.array((0.33, 0.44, 0.20)) * sh, 0, 1))
-    if raio < 1.8:
-        _lobo(x, y, base + alt / 2, raio, alt / 2, cor, base, topo, 1, 0.07)
-        return
-    _lobo(x, y, topo - alt * 0.42, raio * 0.7, alt * 0.42, cor, base, topo, 2 if raio > 3 else 1, 0.07)
-    a0 = rng.random() * 2 * math.pi
-    for k in range(4):
-        a = a0 + 2 * math.pi * k / 4 + rng.normal(0, 0.3)
-        d = raio * (0.4 + 0.08 * rng.random())
-        rl = raio * (0.5 + 0.08 * rng.random())
-        c2 = tuple(np.clip(np.array(cor) * (0.92 + 0.14 * rng.random()), 0, 1))
-        _lobo(x + d * math.cos(a), y + d * math.sin(a), base + alt * (0.36 + 0.12 * rng.random()), rl, min(rl, alt * 0.4), c2, base, topo, 1, 0.07)
 
 
 # ---------------------------------------------------------------- portas
@@ -2166,9 +2117,9 @@ def igrejas():
 # ================================================================ peças da 0.9 (pecas/)
 
 pb.ligar(globals())
-from pecas import canhoneiras, casamatas, santo_antonio, sao_francisco, quartel, castelo, guaritas  # noqa: E402
+from pecas import canhoneiras, casamatas, santo_antonio, sao_francisco, quartel, castelo, guaritas, caminhos, arvoredo  # noqa: E402
 
-PECAS = [canhoneiras, casamatas, sao_francisco, santo_antonio, quartel, castelo, guaritas]
+PECAS = [canhoneiras, casamatas, sao_francisco, santo_antonio, quartel, castelo, guaritas, caminhos]
 
 # ================================================================ cena
 
@@ -2239,7 +2190,6 @@ material("base", (0.33, 0.26, 0.20), 0.95)
 # casario em volumes simples num cinzento neutro claro (como no castillos.site), para a fortaleza sobressair
 material("casa_parede", (0.80, 0.80, 0.79), 0.9)
 material("casa_telhado", (0.70, 0.70, 0.69), 0.9)
-material("arvore", (1, 1, 1), 0.9, None, vcor=True)
 
 MEDIDAS = {}
 
@@ -2412,7 +2362,6 @@ MEDIDAS["vila"] = {"edificios": len(pegadas), "do_osm": n_osm, "do_lidar": len(p
 
 print("vegetação…")
 pg_shp = shapely.union_all([shapely.Polygon(p).buffer(1.0) for p in pegadas] + [shapely.Polygon(z).buffer(1.5) for z in EVITAR])
-n_arv = 0
 # a cota do pé vem da malha do terreno já simplificada (com a base redonda, a simplificação tira mais vértices
 # longe da praça e o MDT chegava a ficar 2–5 m acima da malha: árvores a flutuar)
 from mathutils import Vector  # noqa: E402
@@ -2432,43 +2381,7 @@ def cota_malha(x, y, z_):
     return float((_mw @ hit[0]).z) if hit[0] is not None else z_
 
 
-for x, y, topo, _, r in LID["arvores"]:
-    x, y = float(x), float(y)
-    if not CONTORNO.contains(shapely.Point(x, y).buffer(2.0)):
-        continue
-    if arv_esc.query([x, y])[0] < 2.5 or pg_shp.contains(shapely.Point(x, y)):
-        continue
-    z = float(cota_t(x, y))
-    h = float(topo) - ZREF - z
-    if h < 2.5:
-        continue
-    z = min(z, cota_malha(x, y, z)) - 0.1
-    r = float(np.clip(r, 1.0, 6.5))
-    # ciprestes: as árvores altas e estreitas do adro da Torre do Relógio e do antigo cemitério junto ao castelo
-    # (fotografias de Hovallef e D. Perez: filas de ciprestes) e, no resto, as que são muito mais altas do que largas
-    perto_torre = math.hypot(x + 56.2, y - 37.6) < 70
-    if h > 6 and (h / r > 5.0 or (perto_torre and h / r > 2.2)):
-        plantar(x, y, z, float(np.clip(r * 0.55, 0.9, 1.6)), h - 0.6, "cipreste", tronco=0.6)
-        n_arv += 1
-        continue
-    especie = "pinheiro" if (h > 13 and r < 3.6 and rng.random() < 0.6) else "folhosa"
-    alt = float(np.clip(h * 0.62, 1.6, 2.2 * r))
-    plantar(x, y, z, r, alt, especie, tronco=max(h - alt, 0.8))
-    n_arv += 1
-me = bpy.data.meshes.new("vegetacao")
-me.from_pydata(MV, [], MF)
-me.update()
-me.shade_smooth()
-cl = np.array(MC) ** 2.2
-ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-ca.data.foreach_set("color", np.hstack([cl, np.ones((len(cl), 1))]).astype(np.float32).ravel())
-me.color_attributes.active_color = ca
-me.materials.append(MATS["arvore"])
-ob = bpy.data.objects.new("Vegetacao", me)
-bpy.context.scene.collection.objects.link(ob)
-ob["elemento"] = "vegetacao"
-ob.parent = GRUPOS["Vegetacao"]
-MEDIDAS["vegetacao"] = {"arvores": n_arv}
+arvoredo.construir(cota_malha, pg_shp)
 
 
 def ancora(x, y, acima=2.0):
