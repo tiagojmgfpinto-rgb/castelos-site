@@ -58,6 +58,20 @@ def _corpo_r():
 
 def cortar():
     b.CORTES.append(R.poly([(-17.6, -3), (17.6, -3), (17.6, 4), (-17.6, 4)]))
+    # a cortina da porta de dentro sobe em empena baixa até 760,85 por cima do frontispício (nuvem, F09)
+    ch = ("topo", "pe", "aresta", "fim")
+    for e in K.ESC:
+        if e["id"] != "e007":
+            continue
+        ln = shapely.LineString(e["linha"])
+        q = np.array(e["linha"], float)
+        d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+        c = ln.project(shapely.Point(GP))
+        dd = np.unique(np.round(np.concatenate([d, [x for x in (c - 21, c - 2.8, c + 2.8, c + 21) if 0 < x < d[-1]]]), 3))
+        for k in ch:
+            e[k] = np.interp(dd, d, np.array(e[k], float)).tolist()
+        e["linha"] = [list(ln.interpolate(x).coords[0]) for x in dd]
+        e["topo"] = [max(t, 760.85 - 0.112 * abs(x - c)) if abs(x - c) < 21.5 else t for t, x in zip(e["topo"], dd)]
 
 
 def preparar():
@@ -79,9 +93,16 @@ def preparar():
     b.nivelar(A.poly([(S0 - 2.5, -9), (S0, -9), (S0, TL), (S0 - 2.5, TL)]), lambda X, Y: np.interp(A.st(X, Y)[1], [-9, 0, 8.7], [757.35, 756.95, 756.2]), 1.2)
     # à direita: a rua junto à parede e o canteiro com o pelourinho
     b.nivelar(A.poly([(S1, -8), (S1 + 2, -8), (S1 + 2, TRR + 0.5), (S1, TRR + 0.5)]), lambda X, Y: np.interp(A.st(X, Y)[1], [-12, -3, 0, 5, 9, 12], [757.7, 757.15, 757.0, 756.65, 756.05, 755.8]), 0.8)
+    b.nivelar(shapely.Point(PEL).buffer(2.3), 755.02, 1.5)
     b.nivelar(A.poly([(SB, TRR), (S1 - 0.6, TRR), (S1 - 0.6, 12.8), (SB, 12.8)]), lambda X, Y: 753.75 + (A.st(X, Y)[0] - SB) * 0.08, 0.5)
     b.CHAO.append(("calcada", shapely.union_all([A.poly([(S0 + 0.6, TL + 0.1), (S1 + 2.5, TRR), (S1 + 2.5, 32), (-8.3, 32), (-8.8, 10)]), pat,
                                                  shapely.LineString([A.p(S1 + 4.5, -14), A.p(S1 + 4.5, 12)]).buffer(4.4, cap_style="flat")])))
+    b.CHAO.append(("relva", A.poly([(S1, -14), (S1 + 2.6, -14), (S1 + 2.2, TRR + 0.5), (S1, TRR + 0.5)])))   # talude de relva entre a parede e a rua
+    # o caminho que atravessa o revelim é calçada (F22) e o pé da cortina, relva
+    cl = K.chao.ler(K.AQUI / "dados" / "chao.json")
+    b.CHAO.append(("calcada", cl["asfalto"].intersection(shapely.box(-322, -75, -221, -18))))
+    ln = shapely.LineString(next(e["linha"] for e in K.ESC if e["id"].startswith("e007")))
+    b.CHAO.append(("relva", ln.buffer(8).intersection(PA.poly([(-60, 0.8), (60, 0.8), (60, 12), (-60, 12)]))))
     b.CHAO.append(("saibro", Pg(JARDIM)))
     b.CHAO.append(("saibro", A.poly([(SB + 0.1, TRR), (S1 - 1.0, TRR), (S1 - 1.0, 13.0), (SB + 0.1, 13.0)])))
     b.CHAO.append(("relva", lado))
@@ -104,7 +125,7 @@ def preparar():
     # --- pontes
     for loc, e, d, z, fim in ((PA, PA_E, PA_D, zpa, 46), (PR, PR_E, PR_D, zpr, 18.6)):
         g = loc.poly(e + d[::-1])
-        b.buraco(g.buffer(0.05).difference(loc.poly([(-9, fim - 0.5), (9, fim - 0.5), (9, 99), (-9, 99)])))
+        b.buraco(g.union(loc.poly([(-1.9, 1.2), (1.9, 1.2), (1.9, 0.0), (-1.9, 0.0)])).buffer(0.05).difference(loc.poly([(-9, fim - 0.5), (9, fim - 0.5), (9, 99), (-9, 99)])))
         b.nivelar(loc.poly([(e[-1][0], fim - 0.6), (d[-1][0], fim - 0.6), (d[-1][0], fim + 3.5), (e[-1][0], fim + 3.5)]), lambda X, Y, z=z: z(X, Y) - 0.02, 0.5)
         b.CHAO.append(("calcada", loc.poly([(e[-1][0], fim - 0.6), (d[-1][0], fim - 0.6), (d[-1][0] + 0.4, fim + 5), (e[-1][0] - 0.4, fim + 5)])))
         b.CHAO.append(("relva", g.buffer(5).difference(loc.poly([(-15, fim - 1), (15, fim - 1), (15, 99), (-15, 99)])).difference(loc.poly([(-20, -20), (20, -20), (20, 0.3), (-20, 0.3)]))))
@@ -207,12 +228,12 @@ def vila():
     b.murete(m, q, 0.22, zc(q) - 0.4, zc(q) + 0.12, CAN)
     q = K.densificar(g[1:], 1.8)
     for i in range(len(q) - 1):
-        p = [q[i], q[i] + (q[i + 1] - q[i]) * 0.86]
-        b.murete(m, p, 0.42, zc(p) - 0.4, zc(p) + 0.38, CAN)
+        p = [q[i], q[i] + (q[i + 1] - q[i]) * 0.8]
+        b.murete(m, p, 0.42, zc(p) - 0.4, zc(p) + 0.17, CAN)
     q = K.densificar(A.pts([(SB + 0.1, TRR + 0.1), (SB + 0.1, 13.0), (S1 - 1.0, 13.0), (S1 - 0.4, TRR + 0.2)]), 2.0)
     b.murete(m, q, 0.24, zc(q) - 0.4, zc(q) + 0.16, CAN)
     # pelourinho
-    z0 = 754.95
+    z0 = 755.0
     f = lambda la, za, zb, mt=CAN: m.caixa(PEL, A.u, la, la, z0 + za, z0 + zb, mt)
     f(3.0, -0.5, 0.26), f(2.1, 0.26, 0.52), f(0.86, 0.52, 1.05), f(0.76, 1.05, 1.12), f(0.48, 1.12, 2.72)
     f(0.56, 2.72, 2.8), f(0.72, 2.8, 3.22), f(0.60, 3.22, 3.3)
@@ -234,9 +255,6 @@ def revelim():
     g = Pg([(q[0][0], 745.4), (q[-1][0], 745.4)] + q[::-1]).difference(vao)
     f.extrudir(g, -1.65, 0.0, ALV, tras=True)
     f.extrudir(shapely.LineString(q).buffer(0.1, cap_style="flat", join_style="mitre"), -1.72, 0.06, CAN, tras=True)
-    ss = [-18.3, -4.2, 4.2, 18.3]
-    for a, c in ((ss[0], ss[1]), (ss[2], ss[3])):  # cordão e talude de baixo
-        f.bloco(a, c, 749.65, 749.97, -0.05, 0.17, CAN)
     m.face([f.p(-18.3, 740.6, 0.75), f.p(18.3, 740.6, 0.75), f.p(18.3, 745.4, 0.0), f.p(-18.3, 745.4, 0.0)], ALV)
     for sg in (-1, 1):
         t = [f.p(sg * 18.3, 740.6, 0.75), f.p(sg * 18.3, 745.4, 0.0), f.p(sg * 18.3, 740.6, -1.6)], [f.p(sg * 18.3, 745.4, 0.0), f.p(sg * 18.3, 745.4, -1.6), f.p(sg * 18.3, 740.6, -1.6)]
@@ -333,6 +351,8 @@ def pontes():
     m = K.Malha()
     b.ponte(m, PA.pts(PA_E), PA.pts(PA_D), zpa, 744.4, guarda=0.78)
     b.ponte(m, PR.pts(PR_E), PR.pts(PR_D), zpr, 740.4, guarda=0.82)
+    for loc, z in ((PA, 749.43), (PR, 745.41)):   # soleira entre o tabuleiro e o frontispício
+        b.solido(m, loc.poly([(-1.95, -0.9), (1.95, -0.9), (1.95, 1.0), (-1.95, 1.0)]), z - 1.5, z, LAJ)
     b.objeto(m, "Pontes_Santo_Antonio", "pontes", "Portas", uv=2.5)
     for nome, loc, e, d in (("ponte_santo_antonio", PA, PA_E, PA_D), ("ponte_santo_antonio_revelim", PR, PR_E, PR_D)):
         b.evitar(loc.poly(e + d[::-1]).buffer(1.2))

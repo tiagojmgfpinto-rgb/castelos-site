@@ -741,7 +741,7 @@ def escarpa(e, m, mq):
     # Na cortina das Portas de Santo António o cordão corre à altura das impostas do arco (image 18, revisão do perito):
     # baixa-se até 35 m da porta e volta à regra geral aos 60 m.
     g_ = PORTAS["sa_dentro"]
-    zi = g_["soleira"] - ZREF + g_["vao"]["omb"]
+    zi = g_["soleira"] - ZREF + g_["vao"]["omb"] + 0.9   # F09: o cordão fica 0,9 m acima da nascença do arco
     wg = np.clip((60.0 - np.hypot(*(lin - np.array(g_["ponto"])).T)) / 25.0, 0, 1)
     zc = np.where(h > 7.0, zc + (np.minimum(zc, zi) - zc) * wg, zc)
     zf = np.maximum(pe - 1.2, zbot)  # nos vãos das portas a face começa no arco
@@ -774,7 +774,7 @@ def escarpa(e, m, mq):
         perfil = [(a + bt * (topo - zf), zf), (a, topo), (a - 0.7, topo)]
         mats = [0, 0]
     # nos muros estreitos o maciço fica abaixo do chão da calçada, que é o terreno medido (lajeado contínuo)
-    baixa = np.where(T < 2.9, 0.5, 0.15)
+    baixa = np.where(T < 2.9, 0.5, 0.15 + 0.8 * np.clip((23.0 - np.hypot(*(lin - np.array(g_["ponto"])).T)) / 2.0, 0, 1))
     perfil += [(a - 0.9, topo - baixa), (a - T, topo - baixa), (a - T, zf)]
     # nos muros estreitos (calçadas sobre o fosso) o alto é lajeado, não terrapleno com erva
     mats += [1, 1, 0] if float(np.median(T)) < 2.5 else [2, 2, 0]
@@ -1147,7 +1147,7 @@ C_, S_, MV_, ALV_, CAL_, REL_, VID_, FER_ = range(8)
 MAT_PORTA = ["cantaria", "sombra", "madeira_verde", "alvenaria", "cal", "relva", "vidro", "ferro"]
 
 
-def guarita_redonda(m, c, z0, frente, r=0.72, h=2.1, mat=C_, misula=True):
+def guarita_redonda(m, c, z0, frente, r=0.72, h=2.1, mat=C_, misula=True, bola=True, zfr=0.9):
     """Guarita redonda de cantaria (fotografias das portas e de um ângulo dos baluartes): mísula em anéis, corpo
     cilíndrico com uma fresta para fora e a porta para dentro, cornija, cúpula em meia laranja e remate em bola."""
     c = np.asarray(c, float)
@@ -1159,7 +1159,7 @@ def guarita_redonda(m, c, z0, frente, r=0.72, h=2.1, mat=C_, misula=True):
         m.cilindro(c, 0.08, z0 - 1.45, z0 - 1.2, mat, k=8, r1=r * 0.46)
     m.cilindro(c, r + 0.1, z0, z0 + 0.22, mat, k=16)  # base moldurada
     m.cilindro(c, r, z0 + 0.22, z0 + h, mat, k=16)
-    for d_, larg, a_, b_ in ((u, 0.11, z0 + 0.9, z0 + 1.6), (w, 0.11, z0 + 0.9, z0 + 1.6), (-w, 0.11, z0 + 0.9, z0 + 1.6),
+    for d_, larg, a_, b_ in ((u, 0.11, z0 + zfr, z0 + zfr + 0.7), (w, 0.11, z0 + zfr, z0 + zfr + 0.7), (-w, 0.11, z0 + zfr, z0 + zfr + 0.7),
                              (-u, 0.48, z0 + 0.22, z0 + 1.75)):
         m.caixa(c + d_ * (r + 0.004), np.array([-d_[1], d_[0]]), larg, 0.02, a_, b_, S_)
     m.cilindro(c, r + 0.14, z0 + h, z0 + h + 0.12, mat, k=16)  # cornija
@@ -1171,6 +1171,8 @@ def guarita_redonda(m, c, z0, frente, r=0.72, h=2.1, mat=C_, misula=True):
         rr, zz = (r + 0.02) * math.cos(fi), zb + (r * 0.95) * math.sin(fi)
         m.cilindro(c, prev_r, prev_z, zz, mat, k=16, r1=max(rr, 0.02), topo=(k_ == 5))
         prev_r, prev_z = rr, zz
+    if not bola:   # as das portas de Santo António não têm remate (F08, F09)
+        return prev_z
     m.cilindro(c, 0.1, prev_z - 0.02, prev_z + 0.18, mat, k=8)
     m.esfera((c[0], c[1], prev_z + 0.36), 0.2, mat, k=10)
     return prev_z + 0.56
@@ -1251,7 +1253,7 @@ def porta_santo_antonio_dentro(Q, sole):
     r, omb = v["r"], v["omb"]
     tunel(Q, r, sole, omb, v["tunel"], v.get("sobe", 0.0))
     W = 3.4
-    ze = sole + 5.6
+    ze = sole + 7.35   # F09 e nuvem: a 0.8 tinha a cornija 1,7 m abaixo
     dt = -Q.bt * (ze + 2 - sole) - 0.6
     Q.bt, bt0 = 0.0, Q.bt
     pano_com_arco(Q, -W + 0.8, W - 0.8, sole, ze, r, omb, dt, 0.2)
@@ -1273,7 +1275,7 @@ def porta_santo_antonio_dentro(Q, sole):
     Q.bloco(-W - 0.3, W + 0.3, ze + 0.9, zc, dt, 0.7, C_)
     # frontão triangular aberto (revisão do perito e image 18): c. 6,8 m de largura e 1,6 m de altura sobre a cornija,
     # tímpano liso recuado e as duas cornijas inclinadas em ressalto, interrompidas no vértice onde assenta a guarita
-    Wf, Hf = W + 0.3, 1.6
+    Wf, Hf = W + 0.3, 2.0
     Q.placa([(-Wf + 0.35, zc), (Wf - 0.35, zc), (0.0, zc + Hf - 0.35)], dt, 0.3, C_)  # tímpano
     abre = 0.75  # meia abertura do vértice
     for sg in (-1, 1):
@@ -1281,14 +1283,14 @@ def porta_santo_antonio_dentro(Q, sole):
         cornija = [(sg * Wf, zc), (sg * (Wf - 0.45), zc), (sg * abre, z_ab - 0.32), (sg * abre, z_ab)]
         Q.placa(cornija, dt, 0.62, C_)
     # pedestal e guarita redonda no vértice (r ≈ 0,65 m, corpo ≈ 1,9 m, com cornija e cúpula)
-    zv = zc + Hf - 0.45
-    Q.bloco(-abre + 0.05, abre - 0.05, zc + Hf * (1 - abre / Wf) - 0.3, zv, -0.9, 0.35, C_)
-    zg = guarita_redonda(Q.m, Q.p(0.0, zv, -0.3)[:2], zv, Q.n, r=0.65, h=1.9, misula=False)
+    zv = zc + 0.5
+    Q.bloco(-abre - 0.1, abre + 0.1, zc, zv, -0.9, 0.45, C_)
+    zg = guarita_redonda(Q.m, Q.p(0.0, zv, -0.35)[:2], zv, Q.n, r=0.7, h=3.0, misula=False, bola=False, zfr=1.9)
     # janela gradeada à direita de quem chega (sul: s negativo), logo acima do cordão, a c. 5,8 m do eixo
-    Q.bloco(-W - 3.2, -W - 2.6, sole + omb + 0.4, sole + omb + 1.1, 0.0, 0.06, S_)
-    for k_ in range(4):
-        ss = -W - 3.15 + k_ * 0.16
-        Q.bloco(ss, ss + 0.03, sole + omb + 0.4, sole + omb + 1.1, 0.06, 0.1, FER_)
+    Q.bloco(-W - 3.1, -W - 2.7, sole + omb + 1.35, sole + omb + 2.1, 0.0, 0.06, S_)
+    for k_ in range(3):
+        ss = -W - 3.08 + k_ * 0.16
+        Q.bloco(ss, ss + 0.03, sole + omb + 1.35, sole + omb + 2.1, 0.06, 0.1, FER_)
     # chaminé quadrada de cantaria da casa da guarda, a sul, recuada atrás do parapeito (c. 0,9 × 0,9 m, c. 2 m acima)
     if getattr(Q, "topo", None) is not None:
         Q.bloco(-W - 5.8, -W - 4.9, Q.topo - 1.0, Q.topo + 2.0, -3.4, -2.5, C_)
@@ -1316,7 +1318,7 @@ def porta_santo_antonio_fora(Q, sole):
     Q.escudo(0.0, sole + omb + r + 1.1, 0.9, 1.05, 0.2, 0.34, C_)
     Q.bloco(-W - 0.1, W + 0.1, ze, ze + 0.25, -0.6, 0.36, C_)
     Q.bloco(-W - 0.25, W + 0.25, ze + 0.25, ze + 0.5, -0.6, 0.5, C_)
-    zg = guarita_redonda(Q.m, Q.p(0.0, 0.0, -0.4)[:2], ze + 0.5, Q.n, r=0.66, h=1.8, misula=False)
+    zg = guarita_redonda(Q.m, Q.p(0.0, 0.0, -0.4)[:2], ze + 0.5, Q.n, r=0.66, h=1.8, misula=False, bola=False)
     return zg - sole
 
 
