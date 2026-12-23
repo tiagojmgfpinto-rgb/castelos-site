@@ -25,7 +25,7 @@ OPACO = {"vidro_guarda": .38}
 # nome: (função que dá (cor, altura), metros que a imagem cobre (lado, ou largura e altura), rugosidade, força da normal, cor ou None)
 # Com cor, a imagem é partilhada (primeiro elemento de PARTILHA) e o material multiplica-a para chegar a esse tom.
 PANO, REBOCO, CUNHAL, MP = "#aca491", "#b9b6ab", "#94866f", (20.0, 10.0)
-PARTILHA = {k: ("pano", PANO) for k in ("alvenaria", "alvenaria_int", "alvenaria_mar", "bateria")}
+PARTILHA = {k: ("pano", PANO) for k in ("alvenaria", "alvenaria_parapeito", "alvenaria_int", "alvenaria_mar", "bateria")}
 PARTILHA.update({k: ("rochedo", "#4a5052") for k in ("rochedo", "rochedo_medio", "rochedo_claro")})
 PARTILHA.update({k: ("reboco", REBOCO) for k in ("reboco_gola", "alvenaria_sineira", "alvenaria_rampa", "bateria_int")})
 PARTILHA.update({k: ("cunhal", CUNHAL) for k in ("cunhal", "cunhal_escuro", "cunhal_torrado")})
@@ -36,10 +36,11 @@ _rochedo = lambda: tx.foto("rock_face", "#4a5052", metros=4.7, contraste=1.0, sa
 _cape = lambda: tx.foto("lichen_rock", "#7e7666", n=1024, metros=5.0, metros_foto=1.7, contraste=.42, saturacao=.12, mosaico=1.4, semente=9, liquen=.16, liquen_cor=(.66, .62, .48))  # noqa: E731
 IMAGENS = {
     "alvenaria": (lambda: tx.pano(PANO), MP, .95, .8, "#8d846e"),
+    "alvenaria_parapeito": (lambda: tx.pano(PANO), MP, .95, .8, "#786e59"),      # mais húmido e escuro por cima do cordão (fotos 43 e 44)
     "alvenaria_int": (lambda: tx.pano(PANO), MP, .95, .8, "#857c6c"),
     "alvenaria_mar": (lambda: tx.pano(PANO), MP, .95, .8, "#80776a"),
-    "alvenaria_sineira": (_reboco, MP, .95, .45, "#6b6151"),
-    "alvenaria_rampa": (_reboco, MP, .95, .45, "#685f50"),
+    "alvenaria_sineira": (_reboco, MP, .95, .45, "#60574a"),
+    "alvenaria_rampa": (_reboco, MP, .95, .45, "#5a5245"),
     "reboco_gola": (_reboco, MP, .95, .4, REBOCO),
     "bateria_int": (_reboco, MP, .95, .35, "#625949"),
     "cantaria_escura": (lambda: tx.foto("rock_01", "#4a453e", metros=3.0, contraste=.8, saturacao=.3), 3.0, .95, .7, None),

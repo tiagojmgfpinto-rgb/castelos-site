@@ -182,7 +182,7 @@ def construir(m):
             k = INICIO[p.nome]
             meio = Polygon([p.A + p.u * a + p.n * b for a, b in ((k, 2), (99, 2), (99, -5), (k, -5))])
             corpo, coroa = corpo.intersection(meio), coroa.intersection(meio)
-        mat = "alvenaria" if p.el == "frente_terra" else "alvenaria_mar"
+        mat = "alvenaria_parapeito" if p.el == "frente_terra" else "alvenaria_mar"
         o = para[p.el]
         # as duas faces compridas são polígonos inteiros em (s, z), com os entalhes recortados (sem costuras no pano)
         deg = DEGRAU.get(p.nome)

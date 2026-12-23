@@ -120,14 +120,14 @@ def pano(cor, n=2048, alto=10.0, sem=5, reboco=0.0, limpo=0.0):
     C = tons[r.integers(len(tons), size=n0)] * np.exp(r.normal(0, .13, n0))[:, None]
     L = C[ident] * (gf ** 1.25 * (1 + .13 * fino + .10 * po + .07 * pinta))[..., None]
     # argamassa e reboco velho: fina nas juntas, larga até tapar as pedras nas zonas menos gastas
-    larg = .016 + .034 * np.clip(.55 + .55 * zona + .75 * medio + .35 * fio + .4 * fino + reboco, 0, None)
+    larg = .016 + .034 * np.clip(.55 + .55 * zona + .38 * medio + .35 * fio + .4 * fino + reboco, 0, None)
     cheia = np.clip((larg - .020) / .035, 0, 1)                         # 0: junta comida e suja; 1: argamassa a cobrir
     larg = larg * np.exp(r.normal(0, .45, n0))[ident]
     m = np.clip((larg - d + .010 * pinta + .008 * po) / .026 + .5, 0, 1)
-    arg = (hexa("#847a68") ** 2.2 * (1 - cheia[..., None]) + hexa("#a09681") ** 2.2 * cheia[..., None]) * (gp * (1 + .07 * medio + .06 * fino + .05 * po))[..., None]
+    arg = (hexa("#7a705f") ** 2.2 * (1 - cheia[..., None]) + hexa("#968c76") ** 2.2 * cheia[..., None]) * (gp * (1 + .07 * medio + .06 * fino + .05 * po))[..., None]
     L = L * (1 - m[..., None]) + arg * m[..., None]
     # crosta escura (musgo seco) nas zonas húmidas
-    neg = np.clip(.30 * medio - .25 * zona + .35 * fio + .30 * fino - .30 - limpo, 0, 1)
+    neg = np.clip(.16 * medio - .25 * zona + .35 * fio + .30 * fino - .30 - limpo, 0, 1)
     L = L * (1 - neg[..., None] * np.array([.42, .44, .55]))
     # líquen: pintas com bordo quebrado, mais juntas onde há argamassa
     li = pinta + .55 * po + .45 * medio + .35 * fino + .25 * zona + .5 * m
@@ -136,8 +136,10 @@ def pano(cor, n=2048, alto=10.0, sem=5, reboco=0.0, limpo=0.0):
     cl = hexa("#bdb5a2") ** 2.2 * (1 + .08 * po + .05 * fino)[..., None]
     L = L * (1 - a[..., None]) + cl * a[..., None]
     # pintas miúdas e nítidas, em colónias
-    s = np.clip((ru(.055, 81, 2) + .45 * medio + .35 * fino - 1.55) / .28, 0, 1) * .62
-    L = L * (1 - s[..., None]) + cl * s[..., None]
+    col = .20 * medio + .40 * fino + .12 * zona + .35 * (m - .5)
+    for met, lim, forca, sm in ((.05, 1.20, .58, 81), (.10, 1.70, .50, 83), (.025, 1.15, .50, 85)):
+        s = np.clip((ru(met, sm, 2) + col - lim) / .30, 0, 1) * forca
+        L = L * (1 - s[..., None]) + (hexa("#c2bcaf") ** 2.2 * (1 + .10 * po)[..., None]) * s[..., None]
     am = np.clip((ru(.09, 91, 3) + .5 * ru(1.1, 95, 2) - 2.0) / .5, 0, 1)[..., None] * .5       # líquen ferrugem
     L = L * (1 - am * np.array([.0, .28, .75]))
     # escorrências: riscas estreitas mais escuras e algumas claras (cal lavada)

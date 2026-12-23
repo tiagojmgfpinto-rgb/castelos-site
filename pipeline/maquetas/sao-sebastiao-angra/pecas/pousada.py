@@ -79,7 +79,7 @@ def ala_branca(m):
     vaos = []
     for c in cs:
         vaos += [ret(c - 1.0, c + 1.0, 28.5, 30.75), ret(c - 1.0, c + 1.0, 25.5, 27.75)]
-    o.chapa(A, B, ret(0, L, z0, zp), "branco", vaos=vaos, incl=inc)
+    o.chapa(A, B, ret(.01, L - .01, z0, zp), "branco", vaos=vaos, incl=inc)      # 1 cm para dentro das empenas: a aresta não aparece nelas
 
     def P(s, z, k=0.0):
         q = A + u * s + n * (inc(z) + k)
@@ -205,9 +205,9 @@ def bloco_norte(m):
     pala = Polygon([(-27.40, 14.83), (-23.40, 13.73), (-18.00, 15.48), (-17.20, 14.63), (-22.50, 12.43), (-27.00, 13.38)])
     zp = plano((-27.4, 14.83, 29.78), (-18.0, 15.48, 29.78), (-22.5, 12.43, 29.5))
     o.prisma(pala, mais(zp, -.05), zp, "pala_cinza", fundo=True)
-    for a in ((-26.80, 13.68), (-24.40, 13.08), (-22.10, 12.88), (-19.50, 13.88), (-17.70, 14.58)):
+    for a in ((-26.80, 13.68), (-24.40, 13.08), (-22.45, 12.56), (-19.50, 13.88), (-17.70, 14.58)):
         q = (a[0] - .1, a[1] + 1.35)
-        o.tubo([(*a, zp(*a) - .09), (*q, zp(*q) - .09)], .04, "metal", 6)
+        o.tubo([(*a, zp(*a) - .07), (*q, zp(*q) - .07)], .04, "metal", 6)
 
     # andar recuado: aletas, três varandas, frente branca, janela grande de canto
     fr = [np.array(p) for p in ((-27.3, 20.43), (-19.1, 19.28))]
