@@ -2314,15 +2314,16 @@ def construir_terreno():
     junta("terra", eixo)                                                      # terreiro norte e resto do recinto
     junta("calcada", shapely.box(-58, -84, -26, -58).difference(eixo))         # largo do castelo (023)
     junta("praca", SE.praca())                                                # praça a norte da Sé (se16)
+    junta("canteiro", SE.canteiros())                                         # sebes da praça
+    junta("calcada_se", SE.calcada().difference(eixo))                        # adro e ruas à volta da Sé, em calçada miúda
     junta("erva", SE.talude().intersection(disco).difference(eixo))            # encosta por cima do muro branco da rua da Sé
     junta("calcada", TOR_PL.buffer(38).intersection(disco))                    # largo e ruas à volta da Porta da Cidade, de parede a parede
     for n in ("asfalto", "calcada", "carreiro"):                              # ruas e caminhos traçados (chao_tracar.py); o resto é solo natural
         junta(n, ext[n])
-    junta("calcada", SE.calcada())                                            # adro e ruas à volta da Sé
     for n, g in CERCA.chao():                                                 # baldio e canteiro ao pé da cerca
         junta(n, g.intersection(disco))
     junta("erva", disco)
-    RUAS_PL[:] = [shapely.union_all([cl[n] for n in ("asfalto", "calcada", "carreiro", "praca")]).buffer(0.5)]
+    RUAS_PL[:] = [shapely.union_all([cl[n] for n in ("asfalto", "calcada", "calcada_se", "carreiro", "praca")]).buffer(0.5)]
     dom = disco.difference(buracos_terreno())
     # as escavações têm muros e desníveis: aí a malha leva todos os nós da grelha; no resto basta a árvore quaternária
     esc = shapely.contains_xy(REC.AREIA, _TX, _TY)
@@ -2384,6 +2385,7 @@ PALETA_CHAO = {
     "relva": {"px": 512, "px_normal": 512, "cor": (0.37, 0.41, 0.21), "metros": 8.0}, "erva": {"cor": (0.68, 0.60, 0.42), "metros": 8.0},
     "carreiro": {"px": 512, "px_normal": 512, "cor": (0.60, 0.57, 0.52), "metros": 4.0, "textura": "lajes_retas"},
     "praca": {"px": 512, "px_normal": 512, "cor": (0.80, 0.70, 0.62), "metros": 4.8, "textura": "lajes_retas"},
+    "calcada_se": {"px": 768, "px_normal": 256, "cor": (0.62, 0.585, 0.53), "metros": 5.0, "textura": "calcada_miuda"},
     "calcada": {"cor": (0.62, 0.585, 0.53), "metros": 4.0}, "asfalto": {"px": 512, "px_normal": 512, "cor": (0.42, 0.42, 0.43), "metros": 6.0},
     "agua": {"cor": (0.25, 0.29, 0.28), "metros": 8.0}, **CERCA.PALETA}
 
@@ -2501,8 +2503,8 @@ def construir_arvores():
     r2 = arvores.plantar(longe, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_vila", semente=6)
     arb = [dict(x=x, y=y, z=chao_final(x, y) - 0.45, h=1.55 + 0.35 * math.sin(7 * x + y), raio=0.72 + 0.16 * math.sin(3 * x - y), tipo="folhosa") for x, y in JAR.ARBUSTOS]
     r3 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Interior"], nome="arvores_arbustos", semente=8, tronco_frac=0.2)
-    arb = [dict(x=x, y=y, z=chao_final(x, y) - 0.45, h=1.5 + 0.3 * math.sin(5 * x + y), raio=0.85 + 0.2 * math.sin(3 * x - y), tipo="folhosa") for x, y in SE.arbustos()]
-    r4 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_praca", semente=9, tronco_frac=0.2)      # sebes da praça a norte da Sé
+    arb = [dict(x=x, y=y, z=chao_final(x, y) - 1.05, h=h_, raio=r_, tipo="folhosa") for x, y, h_, r_ in SE.arbustos()]
+    r4 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Se"], nome="arvores_praca", semente=9, tronco_frac=0.2)      # sebes da praça a norte da Sé
     arvores._ICO[2] = fino
     V, Fc, C = [], [], []
     for x, y, a in JAR.PALMEIRAS:
@@ -2595,6 +2597,16 @@ if "export_vertex_color" in props:
     opcoes["export_vertex_color"] = "ACTIVE"
 if "export_active_vertex_color_when_no_material" in props:
     opcoes["export_active_vertex_color_when_no_material"] = True
+_vistas = {}       # imagens iguais (os relevos de areia, saibro e claro; as telhas da Sé) vão uma só vez no GLB
+for _im in list(bpy.data.images):
+    if _im.size[0]:
+        _a = np.empty(len(_im.pixels), np.float32)
+        _im.pixels.foreach_get(_a)
+        _k = (tuple(_im.size), _im.colorspace_settings.name, hash(_a.tobytes()))
+        if _k in _vistas:
+            _im.user_remap(_vistas[_k])
+        else:
+            _vistas[_k] = _im
 if "--sem-glb" not in sys.argv:
     bpy.ops.export_scene.gltf(**{k: v for k, v in opcoes.items() if k in props})
     print("GLB:", glb, round(glb.stat().st_size / 1e6, 2), "MB")

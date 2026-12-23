@@ -99,14 +99,20 @@ def buraco():
     return _mundo(PLANTA_L.buffer(-0.3))
 
 
+CALCADA = [(-13.4, 50), (-18, 30), (-21, 20), (-26, 9.5), (-31, -4), (-31, -6.5), (-32.4, -12), (-38.5, -26), (-35, -34), (-31, -44), (-22.4, -44), (-22.4, -20.6), (-3, -22.4), (-1.6, -29),
+           (4.4, -29), (4.4, -28.6), (37, -28.6), (43, -32), (51, -32), (51.4, -5), (47.6, -4), (39.6, -3.4), (45, 10), (44, 22), (36, 32), (22, 44), (6.2, 50.6)]
+
+
 def calcada():
-    """Largo a poente, rua sul, largo da cabeceira e rua norte: calçada de parede a parede (ortofoto)."""
-    return _mundo(shapely.union_all([
-        shapely.Polygon([(-14, 14), (-18, 14), (-24, 2), (-30, -6), (-29, -12), (-31, -24), (-34, -34), (-23, -34), (-22.5, -20), (-14, -20)]),
-        shapely.Polygon([(-24, -7), (22, -7), (22, -26), (4, -26), (4, -22), (-3, -20.5), (-24, -19)]),
-        shapely.Polygon([(20, 15), (36, 15), (38, 5), (39.5, -4), (50.6, -5), (50.6, -14), (50, -24), (36, -26), (20, -26)]),
-        shapely.Polygon([(16, 19), (24, 19), (36, 15), (34.5, 20), (33, 25), (29, 29), (22, 34), (15, 41), (10, 44), (7.5, 39), (12.6, 32), (13.4, 28), (19.5, 28.8), (20.2, 24.5)]),
-        shapely.Polygon([(-16, 9), (-16, 14), (-7, 19.5), (34, 20), (36.4, 14), (36, 9)])]))
+    """Largo a poente, ruas a sul e a norte e largo da cabeceira: calçada de parede a parede, sem ervas pelo meio (ortofoto, se03,
+    se07, se16). Passa um pouco por baixo das casas; a nascente e a norte acaba no muro branco da rua."""
+    return _mundo(shapely.Polygon(CALCADA)).difference(talude())
+
+
+def canteiros():
+    """Canteiro das sebes que fecha a praça a poente, a norte e a nordeste (se16, se33 e ortofoto)."""
+    g = shapely.Polygon([(-10.4, 19.2), (-8.2, 26.5), (-5.6, 34), (-2.7, 41.4), (-0.6, 44.6), (1.6, 44.6), (5.6, 40.9), (9.6, 37.4), (13.2, 32.2), (13.4, 28.0), (0, 24)])
+    return _mundo(g).difference(praca())
 
 
 def praca():
@@ -120,10 +126,16 @@ def talude():
 
 
 def arbustos():
-    """Sebes baixas a norte, nascente e poente da praça (se16 e ortofoto)."""
-    q = [(6.6 + 0.85 * i, 37.8 - 0.98 * i) for i in range(7)] + [(-4.5 + 1.35 * i, 40.6 + 0.5 * math.sin(2 * i)) for i in range(8)] + [(-3.6 + 1.35 * i, 42.2 + 0.4 * math.sin(3 * i)) for i in range(6)]
-    q += [(-6.6 - 0.35 * i, 29.4 - 1.35 * i) for i in range(6)] + [(-9.4 + 0.2 * i, 26.5 - 1.5 * i) for i in range(4)]
-    return [xy(u, v) for u, v in q]
+    """Sebes de zimbro que enchem o canteiro da praça (se16, se33 e ortofoto): x, y, altura e raio."""
+    rng = np.random.default_rng(161)
+    linhas = [([(-9.0, 20.4), (-6.6, 28.6), (-4.6, 34.6), (-2.2, 40.2)], 1.45), ([(-1.6, 40.6), (3.8, 40.4), (8.2, 36.9), (12.0, 32.0)], 1.45), ([(-0.9, 42.4), (3.0, 42.2)], 1.4)]
+    q = []
+    for pts, passo in linhas:
+        L = shapely.LineString(pts)
+        for a in np.arange(0.3, L.length, passo):
+            c = L.interpolate(a)
+            q.append((*xy(c.x + rng.uniform(-0.2, 0.2), c.y + rng.uniform(-0.2, 0.2)), float(rng.uniform(1.75, 2.15)), float(rng.uniform(0.95, 1.3))))
+    return q
 
 
 def palmeiras():
@@ -769,13 +781,18 @@ def torre(m):
     for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):            # pináculos em urna
         p = (cx + a * 2.82, cy + b * 2.82)
         q = lambda r, z: quad(p[0] - r, p[0] + r, p[1] - r, p[1] + r, z)      # noqa: E731, B023
-        loft(m, [q(0.50, 59.68), q(0.50, 59.98), q(0.44, 60.04), q(0.38, 60.22)], V)
-        torno(m, p, [(0.20, 60.20), (0.17, 60.36), (0.30, 60.52), (0.42, 60.70), (0.34, 60.78), (0.38, 60.86), (0.50, 60.98), (0.42, 61.06), (0.30, 61.16), (0.36, 61.24),
-                     (0.24, 61.36), (0.15, 61.50), (0.20, 61.62), (0.17, 61.78), (0.05, 61.90)], V, 10)
-    torno(m, TS_C, [(0.10, 64.18), (0.20, 64.32), (0.10, 64.46)], "se_ferro", 8)
-    torno(m, TS_C, [(0.09, 64.42), (0.17, 64.75), (0.20, 65.25), (0.22, 65.62), (0.13, 65.82), (0.07, 65.88), (0.11, 65.98), (0.10, 66.10), (0.02, 66.18)], "se_ferro", 8)
+        loft(m, [q(0.50, 59.68), q(0.50, 59.98), q(0.44, 60.04), q(0.38, 60.22)], "se_pinaculo")
+        torno(m, p, [(0.20, 60.20), (0.17, 60.36), (0.30, 60.52), (0.42, 60.70), (0.34, 60.78)], V, 10, topo=False)      # taça vinho; coroa de pedra gasta (se39)
+        torno(m, p, [(0.34, 60.78), (0.38, 60.86), (0.50, 60.98), (0.42, 61.06), (0.30, 61.16), (0.36, 61.24),
+                     (0.24, 61.36), (0.15, 61.50), (0.20, 61.62), (0.17, 61.78), (0.05, 61.90)], "se_pinaculo", 10)
+    # figura de ferro, fina e espalmada: manto, asas caídas, cabeça e braço erguido (se39)
+    f_ = "se_ferro"
+    torno(m, TS_C, [(0.05, 64.18), (0.12, 64.30), (0.05, 64.42)], f_, 8)
+    torno(m, TS_C, [(0.045, 64.40), (0.075, 64.75), (0.085, 65.20), (0.11, 65.58), (0.06, 65.78), (0.035, 65.84), (0.06, 65.92), (0.055, 66.02), (0.01, 66.10)], f_, 8)
     F = fc("O", 0.0)
-    barra(m, F.p(0.18, 65.62, 0), F.p(-0.42, 65.95, 0), 0.045, "se_ferro", 5)
+    for sg in (-1, 1):
+        placa(m, F, [(sg * 0.05, 65.62), (sg * 0.15, 65.70), (sg * 0.17, 65.30), (sg * 0.12, 64.92), (sg * 0.07, 65.15)], -0.02, 0.02, f_)
+    barra(m, F.p(0.08, 65.60, 0), F.p(-0.30, 65.88, 0), 0.022, f_, 5)
     cruz(m, fc("S", 0.0), 0.0, 66.1, 67.35, 0.0, r=0.022, braco=0.30)
 
 
@@ -887,21 +904,27 @@ def janela_gotica(m, F, sc, w_f, w_d, zs, zimp, zap, ze, prof, mat, lumes=2, ros
     k = 14
     w2 = (w_f + w_d) / 2
     dz = (w_f - w_d) / 2
+    mat_b = mat + "_b"
     c0 = arco_quebrado(sc, w_f, zs, zimp, zap, k)
     c1 = arco_quebrado(sc, w2, zs + ze / 2, zimp, zap - dz * 0.55, k)
     c2 = arco_quebrado(sc, w_d, zs + ze, zimp, zap - dz * 1.1, k)
-    tunel(m, F.pts(c0), F.pts(c0, -prof * 0.35), mat)
+    tunel(m, F.pts(c0), F.pts(c0, -prof * 0.35), mat_b)
     for a, b, d0, d1 in ((c0, c1, -prof * 0.35, -prof * 0.5), (c1, c2, -prof * 0.7, -prof)):
         for i in range(len(a)):
             j = (i + 1) % len(a)
             q = [F.p(*a[i], d0), F.p(*a[j], d0), F.p(*b[j], d1), F.p(*b[i], d1)]
-            face_n(m, q, F.n3, mat)
-    tunel(m, F.pts(c1, -prof * 0.5), F.pts(c1, -prof * 0.7), mat)
+            face_n(m, q, F.n3, mat_b)
+    tunel(m, F.pts(c1, -prof * 0.5), F.pts(c1, -prof * 0.7), mat_b)
+    for c, r, d in ((c0, 0.075, -0.07), (c1, 0.075, -prof * 0.5)):       # duas arquivoltas em toro, da soleira ao fecho (se01, se32)
+        q = np.array([*c[1:], c[0]])
+        q[:, 0] += np.sign(sc - q[:, 0]) * r * 0.55
+        q[:, 1] -= np.where(q[:, 1] > zimp, r * 0.45, 0)
+        tubo(m, F.pts(q, d), r, mat_b, k=6)
     if aro:
         k2 = 13
         dn = linha_quebrada(sc, w_f / 2, zimp, zap - zimp, k2)
         fo = linha_quebrada(sc, w_f / 2 + aro, zimp, zap - zimp + aro * 1.12, k2)
-        aduelas_arco(m, F, dn, fo, [mat, mat + "_b", mat], saliencia=0.035)
+        aduelas_arco(m, F, dn, fo, [mat_b, mat_b, mat], saliencia=0.06)
     if tapada:
         parede(m, F, c2, mat=tapada, d=-prof)
         return c0
@@ -915,10 +938,14 @@ def janela_gotica(m, F, sc, w_f, w_d, zs, zimp, zap, ze, prof, mat, lumes=2, ros
     fur = list(lum)
     if rosa:
         fur.append(circulo(sc, (zl + (zap - dz * 1.1)) / 2 + 0.20, 0.20, k=12))
-    parede(m, F, c2, fur, mat=mat, d=-prof)
+    parede(m, F, c2, fur, mat=mat_b, d=-prof)
     for q in fur:
-        tunel(m, F.pts(q, -prof), F.pts(q, -prof - 0.14), mat)
+        tunel(m, F.pts(q, -prof), F.pts(q, -prof - 0.14), mat_b)
     parede(m, F, c2, mat="se_vitral", d=-prof - 0.14)
+    if lumes == 2:                                               # mainel com colunelo e remate ogival de cada lume
+        barra(m, F.p(sc, zs + ze, -prof + 0.02), F.p(sc, zl + 0.05, -prof + 0.02), 0.055, mat_b, 6)
+        for q in lum:
+            placa(m, F, shapely.LineString([*q[1:], q[0]]).buffer(0.045, cap_style="flat").difference(shapely.Polygon(q)).intersection(shapely.Polygon(c2)), -prof - 0.01, -prof + 0.05, mat_b)
     for q in lum:                                                # caixilhos do vitral
         a, b = q[0][0], q[1][0]
         for z in np.arange(zs + ze + 0.7, zl, 0.75):
@@ -1102,16 +1129,60 @@ def abside(m):
         contraforte(m, b, n1 + n2, 1.05, [(1.38, 36.2, 43.4), (1.22, 43.4, 47.6), (0.86, 47.9, 51.6), (0.62, 51.8, 53.0)])
 
 
-def patina(co):
-    """O grés escurece com a humidade: contrafortes da abside, socos e pé das paredes (se01, se37)."""
-    u, v = (co[:, 0] - O[0]) * _C + (co[:, 1] - O[1]) * _S, -(co[:, 0] - O[0]) * _S + (co[:, 1] - O[1]) * _C
+def patina(ch):
+    """O grés escurece com a humidade: os 2 m de baixo de toda a cabeceira e os contrafortes da abside, mais nas ilhargas (se01, se32, se37)."""
+    eixos = []
+    for a, b, c in zip(ABS[:-2], ABS[1:-1], ABS[2:]):
+        n = sum(np.array([-(q[1] - p[1]), q[0] - p[0]]) / math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in ((a, b), (b, c)))
+        eixos.append(n / np.linalg.norm(n))
+    eixos = np.array(eixos)
     ab = shapely.Polygon(ABS)
-    d = shapely.distance(ab, shapely.points(u, v))
-    k = np.min([np.hypot(u - a, v - b) for a, b in ABS[1:5]], 0)
-    f = np.where((d > 0.32) & (k < 1.9), 0.70, 1.0)
-    f = np.where((k < 1.9) & (d > 0.32) & (co[:, 2] < 46), 0.60, f)
-    f = np.where(co[:, 2] < 38.6, 0.78, f)
-    return np.clip(f[:, None] * np.array([1.0, 1.0, 1.0]) - (f < 1)[:, None] * np.array([0.02, 0.0, 0.0]), 0, 1)
+
+    def cor(co, nrm):
+        u, v = (co[:, 0] - O[0]) * _C + (co[:, 1] - O[1]) * _S, -(co[:, 0] - O[0]) * _S + (co[:, 1] - O[1]) * _C
+        q, inv = np.unique(np.round(co[:, :2], 1), axis=0, return_inverse=True)
+        h = co[:, 2] - np.array([ch(*p) for p in q])[inv.ravel()]
+        t = np.clip((h - 0.2) / 2.4, 0, 1)
+        f = 0.62 + 0.38 * t * t * (3 - 2 * t)
+        D = np.stack([np.hypot(u - a, v - b) for a, b in ABS[1:5]], 1)
+        i = D.argmin(1)
+        nl = np.stack([nrm[:, 0] * _C + nrm[:, 1] * _S, -nrm[:, 0] * _S + nrm[:, 1] * _C], 1)
+        frente = (nl * eixos[i]).sum(1) > 0.6
+        cf = (shapely.distance(ab, shapely.points(u - 0.03 * nl[:, 0], v - 0.03 * nl[:, 1])) > 0.02) & (D.min(1) < 1.9) & (co[:, 2] < 53.4)
+        ilharga = cf & ~frente & (np.abs(nrm[:, 2]) < 0.5)
+        f = f * np.where(ilharga, 0.60, np.where(cf, 0.84, 1.0))
+        return np.clip(f[:, None] * np.array([1.0, 1.0, 1.0]) - ((1 - f) * 0.05)[:, None] * np.array([1.0, 0.0, 0.0]), 0, 1)
+    return cor
+
+
+def fatiar(m, mat, niveis):
+    """Corta as faces do material `mat` por planos horizontais, para o escurecido do pé seguir a cota e não a triangulação."""
+    k = m.i(mat)
+    V, Fs, M, UV = m.v, m.f, m.m, m.uv
+    m.v, m.f, m.m, m.uv = [], [], [], []
+    for f, mt, uv in zip(Fs, M, UV):
+        ps = [[V[i] for i in f]]
+        if mt == k and uv is None:
+            for z in niveis:
+                novos = []
+                for p in ps:
+                    zz = [q[2] - z for q in p]
+                    if min(zz) > -0.02 or max(zz) < 0.02:
+                        novos.append(p)
+                        continue
+                    for sg in (1, -1):
+                        r = []
+                        for a, b, za, zb in zip(p, p[1:] + p[:1], zz, zz[1:] + zz[:1]):
+                            if za * sg >= 0:
+                                r.append(a)
+                            if za * zb < 0:
+                                t = za / (za - zb)
+                                r.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z))
+                        if len(r) >= 3:
+                            novos.append(r)
+                ps = novos
+        for p in ps:
+            m.face(p, mt, uv)
 
 
 def absidiolos(m):
@@ -1341,18 +1412,22 @@ def porta_sol(m):
     rec(m, F, 5.40, 6.16, 40.52, 41.48, 0.0, 0.08, "se_ferro")             # vitrina de avisos
     rec(m, F, 5.47, 6.09, 40.60, 41.40, 0.08, 0.11, "se_relogio")
     # escadaria de poente para nascente, patamar e guarda maciça caiada
-    zp = 39.93
+    # o patamar fica 0,28 m abaixo da soleira: visto da rua (se44) o pé da porta aparece inteiro; dois degraus de pedra levam às portas
+    zp = 39.65
     caixa_uv(m, -0.2, u1, -18.35, vf + 0.02, 36.2, zp, "se_degrau")
+    caixa_uv(m, sc - 2.1, sc + 2.1, vf - 0.42, vf + 0.02, zp - 0.05, 39.92, "se_degrau")
+    caixa_uv(m, sc - 2.1, sc + 2.1, vf - 0.76, vf - 0.40, zp - 0.05, 39.785, "se_degrau")
+    caixa_uv(m, u1 - 0.38, u1 + 0.02, -17.75, -16.05, zp - 0.05, 39.92, "se_degrau")
     zi = 37.62
     n, h = N_SOL, (zp - zi) / (N_SOL + 1)
     for i in range(n):
         a = -0.2 - (4.45) * (i + 1) / n
         caixa_uv(m, a, -0.2, -18.35, vf + 0.02, 36.2 if i == n - 1 else zp - h * (i + 1) - 0.3, zp - h * (i + 1), "se_degrau")
-    g = [(-4.75, 36.2), (u1, 36.2), (u1, 39.90), (0.10, 39.90), (-0.30, 40.22), (-4.35, 38.32), (-4.75, 38.32)]
+    g = [(-4.75, 36.2), (u1, 36.2), (u1, 39.62), (0.10, 39.62), (-0.30, 39.94), (-4.35, 38.32), (-4.75, 38.32)]
     P = S_(-18.75)
     placa(m, P, g, -0.42, 0.0, C)
     face_n(m, [P.p(s, z, -0.42) for s, z in g], (0, 1, 0), C)
-    cap = [(-4.82, 38.32), (-4.33, 38.32), (-0.30, 40.22), (0.10, 39.90), (u1, 39.90)]
+    cap = [(-4.82, 38.32), (-4.33, 38.32), (-0.30, 39.94), (0.10, 39.62), (u1, 39.62)]
     cordao(m, P, cap, -0.48, 0.06, 0.13, "se_degrau")
 
 
@@ -1419,10 +1494,10 @@ def muro_caiado(m, linha, w, c):
 
 CORES = {   # os lisos; os que têm textura vêm de se_texturas.py
     "se_beirado": (0.90, 0.83, 0.77), "se_madeira_esc": (0.26, 0.11, 0.08), "se_calcario_azul": (0.64, 0.655, 0.665), "se_ferro": (0.14, 0.13, 0.13), "se_vidro": (0.27, 0.30, 0.33),
-    "se_vitral": (0.25, 0.265, 0.27), "se_sombra": (0.10, 0.085, 0.075), "se_bronze": (0.30, 0.31, 0.26), "se_verde": (0.10, 0.27, 0.21), "se_relogio": (0.80, 0.77, 0.66),
+    "se_vitral": (0.36, 0.385, 0.40), "se_sombra": (0.10, 0.085, 0.075), "se_bronze": (0.30, 0.31, 0.26), "se_verde": (0.10, 0.27, 0.21), "se_relogio": (0.80, 0.77, 0.66),
     "se_relogio_aro": (0.30, 0.27, 0.22), "se_pilarete": (0.30, 0.31, 0.32), "se_banco": (0.85, 0.71, 0.61)}
 COM_TEXTURA = ("se_cal", "se_cal_fachada", "se_cal_torre", "se_gres_portal", "se_gres_portal_b", "se_gres_moldura", "se_gres_cab", "se_gres_cab_b", "se_gres_cunhal", "se_vinho",
-               "se_telha", "se_telha_velha", "se_madeira", "se_calcario", "se_calcario_f", "se_gres_escuro", "se_cal_velha", "se_degrau")
+               "se_telha", "se_telha_velha", "se_madeira", "se_calcario", "se_calcario_f", "se_gres_escuro", "se_cal_velha", "se_degrau", "se_pinaculo")
 
 
 def materiais(material, px=lambda n: n):
@@ -1447,7 +1522,10 @@ def construir(Malha, grupo, chao, elemento="se"):
         usados = sorted(set(m.m))
         m.mats = [m.mats[i] for i in usados]
         m.m = [usados.index(i) for i in m.m]
-        ob = m.objeto(nome, elemento, grupo, uv=2.0, recalc=False, vcor=patina if nome in ("se_cabeceira", "se_transepto") else None)
+        cab = nome in ("se_cabeceira", "se_transepto")
+        if cab:
+            fatiar(m, "se_gres_cab", (37.0, 37.8, 38.6, 39.4, 40.2, 41.0, 41.8, 42.6, 43.4))
+        ob = m.objeto(nome, elemento, grupo, uv=2.0, recalc=False, vcor=patina(chao) if cab else None)
         uv_pendente(ob, materiais=("se_telha",), escala=METROS_TELHA)
         n += sum(len(f) - 2 for f in m.f)
     return dict(triangulos=n, comprimento=round(31.8 - FO_U + 0.62, 1), transepto=round(TR["NE"][1] - TR["SE"][1], 1), naves=round(VN - VS, 1), torre=2 * TS_H,
