@@ -37,8 +37,8 @@ def tufo(o, x, y, z, alt, raio, n, mats, rng, larg=.12, erecto=.4):
 
 def araucaria(m):
     """Araucária-de-norfolk única (5,7; 8,2): tronco à vista, 14 andares de ramos planos que sobem na ponta (fotos 08 e 37)."""
-    tr = m("Arvores_araucaria_tronco", "Vegetacao", "vegetacao", True)
-    co = m("Arvores_araucaria_copa", "Vegetacao", "vegetacao")
+    tr = m("Arvores_araucaria_tronco", "Vegetacao", None, True)
+    co = m("Arvores_araucaria_copa", "Vegetacao", None)
     rng = np.random.default_rng(3)
     c, z0, zt = np.array([5.7, 8.2]), 26.2, 43.1
     H = zt - z0
@@ -77,20 +77,20 @@ def redondas():
     """As duas árvores redondas do pé do baluarte SO: posição, altura e copa da nuvem."""
     lista = [{"x": -57.4, "y": 6.0, "z": terreno.z(-57.4, 6.0), "h": 5.6, "raio": 2.9, "tipo": "folhosa"},
              {"x": -61.3, "y": -3.4, "z": terreno.z(-61.3, -3.4), "h": 4.7, "raio": 2.3, "tipo": "folhosa"}]
-    karv.plantar(lista, pai=grupo("Vegetacao"), nome="arvores_poente", semente=4, tronco_frac=.22, cores={"folhosa": (.17, .25, .08)})
+    karv.plantar(lista, pai=grupo("Vegetacao"), nome="arvores_poente", semente=4, tronco_frac=.22, elemento=None, cores={"folhosa": (.17, .25, .08)})
     for o in list(bpy.data.objects):
         if o.name.startswith("arvores_poente") and o not in OBJETOS:
             OBJETOS.append(o)
 
 
 def canas(m):
-    o = m("Vegetacao_canas", "Vegetacao", "vegetacao")
+    o = m("Vegetacao_canas", "Vegetacao", None)
     D = ndi.maximum_filter(terreno.MDS - terreno.MDT, 3)
     X, Y = terreno.X, terreno.Y
     ne = (X > 36) & (Y > -4)
-    oeste = (X < -45) & (Y < 1) & (Y > -66) & ~((X > -52.5) & (Y < -50))      # junto à bateria há erva e só o canavial do muro (V11)
+    oeste = (X < -45) & (Y < 1) & (Y > -66) & ~((X > -54) & (Y < -36))      # junto à bateria há erva e só o canavial do muro (V11)
     c = classes()
-    ruas = shapely.union_all([c[k] for k in ("asfalto", "passeio", "calcada", "relva", "tinta") if k in c]).buffer(.8)
+    ruas = shapely.union_all([c[k] for k in ("asfalto", "passeio", "calcada", "relva", "tinta", "rocha") if k in c]).buffer(.8)
     fora = terreno.dentro(LIVRE) | terreno.dentro(ruas) | (np.hypot(X - CENTRO[0], Y - CENTRO[1]) > RAIO - 2) | (np.hypot(X + 57.4, Y - 6) < 5) | (np.hypot(X + 61.3, Y + 3.4) < 4)
     ok = (D > 1.3) & (ne | oeste) & ~fora & (terreno.Z > 3.2)
     r = np.random.default_rng(6)
@@ -112,7 +112,7 @@ def canas(m):
 
 def encosta(m):
     """Plantação da encosta poente: linhas quase norte-sul a cada 1,3 m, e três gramíneas altas (aérea a 5 cm)."""
-    o = m("Vegetacao_plantacao", "Vegetacao", "vegetacao")
+    o = m("Vegetacao_plantacao", "Vegetacao", None)
     r = np.random.default_rng(17)
     g = PLANTACAO.difference(CONTORNO.buffer(3.4)).difference(Point(-57.4, 6).buffer(3.2))
     shapely.prepare(g)
@@ -120,17 +120,17 @@ def encosta(m):
     w = np.array([d[1], -d[0]])
     for a in np.arange(-32, 32, 1.3):
         for s in np.arange(-42, 45, .5):
-            q = np.array([-57.0, 18.0]) + w * (a + r.uniform(-.12, .12)) + d * (s + r.uniform(-.1, .1))
-            if g.contains(Point(q)) and r.random() < .88:
-                tufo(o, *q, terreno.z(*q), r.uniform(.2, .38), .4, 4, ("plantas", "plantas", "folha"), r, .26, .6)
-    p = m("Vegetacao_gramineas", "Vegetacao", "vegetacao")
+            q = np.array([-57.0, 18.0]) + w * (a + r.uniform(-.22, .22)) + d * (s + r.uniform(-.2, .2))
+            if g.contains(Point(q)) and r.random() < .72:
+                tufo(o, *q, terreno.z(*q), r.uniform(.14, .32), .42, 4, ("plantas", "plantas", "folha"), r, .26, .6)
+    p = m("Vegetacao_gramineas", "Vegetacao", None)
     for x, y, h, ra in ((-51.0, 54.5, 1.7, 1.7), (-56.0, 32.2, 1.7, 1.7), (-55.0, 18.3, 1.8, 2.0)):
         tufo(p, x, y, terreno.z(x, y), h, ra, 46, ("cana_seca", "cana", "cana"), r, .13, .5)
 
 
 def canteiros(m):
     """Canteiros do largo norte: palmeiras baixas, aloés e arbustos (aérea a 5 cm)."""
-    o = m("Vegetacao_canteiros", "Vegetacao", "vegetacao")
+    o = m("Vegetacao_canteiros", "Vegetacao", None)
     r = np.random.default_rng(12)
     for x, y, h, ra, n, mats in ((0, 74, 1.7, 1.5, 22, ("folha", "folha_escura")), (4, 67, 1.6, 1.4, 22, ("folha", "folha_escura")), (17, 64, .9, 1.0, 18, ("aloe",)),
                                  (35, 53, 1.1, 1.1, 20, ("aloe", "folha")), (46, 58, 1.0, 1.1, 20, ("aloe",)), (55, 57, 1.5, 1.3, 20, ("folha", "folha_escura")),
@@ -142,7 +142,7 @@ def canteiros(m):
 def ervas(m):
     """Ervas e fetos nas juntas da cortina norte e dos baluartes (fotos 43 e 47)."""
     from .muralhas import POR
-    o = m("Vegetacao_ervas_muros", "Vegetacao", "vegetacao")
+    o = m("Muralha_ervas", "Muralhas", "frente_terra")       # é revestimento do muro, não árvore
     r = np.random.default_rng(31)
     for nome, n in (("cortina_n", 46), ("flanco_no_n", 8), ("face_no_o", 9), ("cortina_o", 12), ("flanco_ne", 6), ("face_no_n", 8), ("mar_norte", 10)):
         p = POR[nome]
@@ -151,7 +151,7 @@ def ervas(m):
             junto = r.random() < .3
             z = p.zc(s) + .16 if junto else p.zc(s) - r.uniform(.6, 6.0)
             q = p.fora(s, z)
-            if z < terreno.z(*(q[:2] + p.n * .3)) + .5 or (nome == "cortina_n" and abs(s - 18.55) < 1.9 and z < 31.2) or (nome == "cortina_n" and 22 < s < 23.1):
+            if z < terreno.z(*(q[:2] + p.n * .3)) + .5 or (nome == "cortina_n" and abs(s - 18.55) < 1.9 and z < 31.2) or (nome == "cortina_n" and 15.9 < s < 23.3 and z < 31.7):
                 continue
             t = r.uniform(.13, .3)
             for _k in range(7):

@@ -43,10 +43,10 @@ def guarda_sol(o, c, z):
 
 def construir(m):
     z = recinto.z
-    # mastro branco no alto da rampa da sineira (V06): na nuvem, junto ao murete, com 9 m
+    # mastro branco no alto da rampa da sineira (V06): na nuvem, junto ao murete, com 6 m
     b = m("Mastro", "Recinto", "sineira", True)
     c = rs(-1.2, 1.3)
-    b.revolucao(c, [(.16, 31.0), (.16, 31.35), (.06, 31.36), (.045, 36.5), (.03, 40.0), (0, 40.05)], "mobiliario_claro", 10)
+    b.revolucao(c, [(.16, 31.0), (.16, 31.35), (.06, 31.36), (.045, 34.5), (.03, 37.0), (0, 37.05)], "mobiliario_claro", 10)
     # dois sinos dentro da sineira, à frente dos arcos do lado sul
     s = m("Sineira_sinos", "Sineira", "sineira", True)
     A, B = np.array([-58.82, -22.87]), np.array([-54.0, -22.05])
@@ -62,16 +62,16 @@ def construir(m):
     p = np.array([-10.25, 20.75]) + unit(np.array([12.45, -4.4])) * 12.55 + dir_(unit(np.array([12.45, -4.4]))) * .95
     zz = z(*p)
     f.revolucao(p, [(.27, zz - .1), (.27, zz + 1.35), (.22, zz + 1.35), (.22, zz + 1.2), (0, zz + 1.2)], "corten", 18)
-    ap = m("Casas_apliques", "Casas", "casas_amarelas")
+    ap = m("Casas_apliques", "Casas", "casa_guarda")
     for k in (.75, 4.35, 6.2, 9.25, 11.05, 14.4):
         ap.caixa_s(A, B, k - .13, k + .13, 28.55, 28.8, 0, .2, "corten")
     # esplanada: mesas, cadeiras e espreguiçadeiras
     e = m("Mobiliario_esplanada", "Recinto", "recinto")
-    for x, y, cad in ((1.8, 13.6, 4), (4.8, 12.7, 4), (.8, 11.2, 4), (13.0, 9.6, 4), (10.8, 11.3, 3)):
+    for x, y, cad in ((2.6, 10.9, 4), (5.0, 12.5, 4), (8.4, 11.6, 4), (11.7, 9.6, 4), (3.6, 8.6, 3)):
         mesa(e, x, y, z(x, y), cadeiras=cad, a0=x)
     for x, y in ((8.6, 5.0), (9.9, 4.2)):
         espreguicadeira(e, (x, y), (.55, .8), z(x, y))
-    guarda_sol(e, (3.3, 14.3), z(3.3, 14.3))
+    guarda_sol(e, (3.9, 11.6), z(3.9, 11.6))
     # piscina: espreguiçadeiras viradas para a água
     q = m("Mobiliario_piscina", "Recinto", "recinto")
     centro = np.array([-32.3, -40.6])

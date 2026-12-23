@@ -3,7 +3,8 @@ from scipy import ndimage as ndi
 from scipy.spatial import ConvexHull
 
 from . import terreno
-from .chao import _rocha
+from .bateria import FORA
+from .chao import ESTALEIRO, _rocha
 from .geo import *  # noqa: F403
 from .planta import CENTRO, CONTORNO, MAR, RAIO
 
@@ -48,24 +49,28 @@ def bloco(o, c, r, rng, mat):
 def construir(m):
     X, Y, z = _superficie()
     rng = np.random.default_rng(8)
-    zona = _rocha().difference(CONTORNO.buffer(2.6)).difference(Polygon([(-60, -60), (-17, -60), (-17, -73), (-26, -92), (-33, -111), (-60, -111)]))
+    zona = _rocha().difference(CONTORNO.buffer(2.6)).difference(FORA.buffer(2.2)).difference(ESTALEIRO.buffer(1))
     ok = terreno.dentro(zona, X, Y) & (np.hypot(X - CENTRO[0], Y - CENTRO[1]) < RAIO - 2.6) & (z > MAR + .1)
     terra = ndi.distance_transform_edt(terreno.Z < MAR) * terreno.P       # ao largo a nuvem só tem ruído das ondas
     ok &= terreno.bil(terra, X, Y) < 2.2
     f = ndi.gaussian_filter(z, 2)
     livre = np.ones_like(ok)
     fino, largo = f - ndi.gaussian_filter(z, 7), f - ndi.gaussian_filter(z, 14)
+    acaso = rng.random(z.shape)                 # enche o que falta: a costa é toda blocos, não uma rampa com blocos em cima
     soma = {"rochedo": m("Rochedos_costa", "Terreno"), "rocha": m("Rochedos_costa_2", "Terreno")}
     n = 0
-    for res, raio, lim in ((largo, 1.75, .45), (fino, 1.05, .12), (fino, .62, -.05)):      # primeiro os grandes, depois os que cabem entre eles
+    for res, raio, lim in ((largo, 1.75, .45), (fino, 1.05, .12), (fino, .62, -.05), (acaso, .95, -9), (acaso, .6, .35)):      # primeiro os grandes, depois os que cabem entre eles
         k = int(raio * 1.25 / Q) * 2 + 1
         pico = (ndi.maximum_filter(np.where(ok & livre, res, -9), k) == res) & ok & livre & (res > lim)
         for i, j in zip(*np.nonzero(pico)):
             r = raio * rng.uniform(.75, 1.25)
             e = np.array([r * rng.uniform(.8, 1.25), r * rng.uniform(.65, 1.0), r * rng.uniform(.6, .85)])
-            c = (X[i, j], Y[i, j], z[i, j] - e[2] * rng.uniform(.55, .75))
+            topo = min(z[i, j], terreno.z(X[i, j], Y[i, j]) + 1.15 * e[2])       # nenhum bloco fica no ar ao pé do muro
+            c = (X[i, j], Y[i, j], topo - e[2] * rng.uniform(.55, .75))
             bloco(soma["rochedo" if rng.random() < .7 else "rocha"], c, e, rng, "rochedo" if rng.random() < .7 else "rocha")
             q = int(r * .8 / Q)
             livre[max(0, i - q):i + q + 1, max(0, j - q):j + q + 1] = False
             n += 1
+    # pedra isolada junto à borda da base (a nuvem dá-lhe 2,07 m)
+    bloco(soma["rochedo"], (-38.4, -125.1, 1.15), np.array([.95, .8, 1.0]), rng, "rochedo")
     print(f"  {n} blocos na costa")

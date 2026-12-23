@@ -43,6 +43,7 @@ def classes():
     c["relva"] = shapely.union_all([RELVA_N.difference(PLANTACAO), ILHA_N, RELVA_NE, FOSSO_E, ilha_o.buffer(-1.7)])
     c["erva"] = erva_o
     c["asfalto"] = rua_o.union(rua_n).difference(c["relva"]).difference(erva_o)
+    c["relva"] = c["relva"].union(Polygon([(-75, 96), (-45, 96), (-40, 60), (-58, 60), (-62, 70), (-68, 76), (-75, 80)]).difference(c["asfalto"]))
     c["plantacao"] = PLANTACAO
     c["canas"] = Polygon([(51, 23), (36.5, 9), (41, 5), (45, 8), (52, 14), (60, 22), (66, 30), (78, 42), (90, 52), (120, 60), (120, 48), (90, 35), (76, 28), (66, 18), (56, 9), (47, 2), (42, 2), (41, 5.5)]).buffer(0)
     c["rocha"] = _rocha()
@@ -68,7 +69,7 @@ def cor_mar(n=1024):
     y = ((1 - k) * 2 * RAIO - y0) % (2 * RAIO) + y0       # a imagem repete-se de 228 em 228 m a partir da origem da cena
     X, Y = np.meshgrid(x, y)
     agua = terreno.Z < MAR
-    d = terreno.bil(ndi.distance_transform_edt(agua) * terreno.P, X, Y)
+    d = terreno.bil(ndi.gaussian_filter(ndi.distance_transform_edt(agua) * terreno.P, 1.5), X, Y) - .3
     a, b, f = pf(n, 7, 71, 5), pf(n, 22, 72, 5), pf(n, 90, 73, 4)
     a, b, f = ((v - v.mean()) / v.std() for v in (a, b, f))
     baixio = np.clip(1.15 - d / (8 + 3 * a), 0, 1) ** 1.2
@@ -147,5 +148,5 @@ def _mar_poligono():
     g = Polygon()
     for p in ps:
         g = g.symmetric_difference(p)
-    g = g.intersection(DISCO.buffer(-.01)).simplify(.3)
+    g = g.simplify(.3).buffer(.8).intersection(DISCO.buffer(-.01))      # entra 80 cm por baixo da rocha: sem frestas na linha de água
     return g.difference(CONTORNO.buffer(-1)).difference(FORA.buffer(-1)).difference(ESTALEIRO)

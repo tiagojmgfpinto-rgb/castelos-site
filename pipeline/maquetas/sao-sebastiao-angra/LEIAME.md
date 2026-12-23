@@ -1,6 +1,6 @@
 # Maqueta 3D do Forte de São Sebastião, Angra do Heroísmo (estado atual)
 
-Versão 1.0 (23 dez. 2026), feita de raiz com o sistema de `pipeline/sistema/`; nada vem das versões 0.x. Está na **fase forma** da volta 1: a geometria está toda, com uma cor simples por elemento. Texturas, blocos salientes, rochas da costa e árvores são do acabamento.
+Versão 1.0 (23 dez. 2026), feita de raiz com o sistema de `pipeline/sistema/`; nada vem das versões 0.x. Está na **volta 1 completa**: forma, materiais, costa, vegetação e pormenores.
 
 Gerada por código, à escala 1:1. Origem num ponto do recinto (38,651886 N, 27,211995 W; PTRA08 / UTM 26N 481553,4; 4278168,5), x para este, y para norte; no visor, −z é o norte. As cotas são altitudes. Base redonda com centro em (0; −20) e raio de 114 m; mar a 0,63 m.
 
@@ -16,7 +16,7 @@ python pipeline/maquetas/sao-sebastiao-angra/construir.py
 # 4. chão sem buracos (raios verticais a cada 25 cm) e portão livre da ponte ao recinto
 python pipeline/maquetas/sao-sebastiao-angra/verificar_chao.py pipeline/maquetas/sao-sebastiao-angra/saida/rascunho.glb
 # 5. construção, comprovações, vitrina e láminas da volta
-python pipeline/sistema/volta.py sao-sebastiao-angra --volta 1 --fase forma
+python pipeline/sistema/volta.py sao-sebastiao-angra --volta 1
 ```
 
 Os ficheiros de `dados/` estão no repositório; `saida/` não.
@@ -27,7 +27,7 @@ Os ficheiros de `dados/` estão no repositório; `saida/` não.
 |---|---|
 | `planta.py` | O traçado: vértices da magistral, taludes, cotas do cordão e do parapeito, canhoneiras |
 | `geo.py` | Malhas, prismas, faces com vãos recuados, telhados, exportação |
-| `materiais.py` | Um material por elemento |
+| `materiais.py`, `texturas.py` | Um material por elemento, com a cor medida na vitrina; imagens da Poly Haven recoloridas e desenhos periódicos, guardados em `saida/cache` (a primeira construção leva c. 5 min) |
 | `muralhas.py` | Escarpas, cordão, parapeitos com capeamento, merlões e cunhais |
 | `pisos.py` | Plataformas, adarves, rampas e escadas do forte |
 | `torres.py` | As duas guaritas e a sineira |
@@ -37,6 +37,9 @@ Os ficheiros de `dados/` estão no repositório; `saida/` não.
 | `recinto.py` | Caminhos, lancis, praceta e pilar, escada vermelha, trincheira, piscina e tanque |
 | `bateria.py` | Bateria baixa |
 | `terreno.py`, `chao.py` | Relevo exterior, chão por classes, mar e base |
+| `costa.py` | Blocos de basalto angulosos nas saliências da nuvem a 25 cm |
+| `vegetacao.py` | Araucária em andares, árvores, canas, plantação em linhas, canteiros e ervas dos muros |
+| `pormenores.py` | Mastro, sinos, fonte, apliques, mobiliário e lugares de estacionamento |
 | `envolvente.py` | Cais, muros e edifícios vizinhos, em cinzento |
 
 ## Como se fez
@@ -45,15 +48,18 @@ Os ficheiros de `dados/` estão no repositório; `saida/` não.
 - **A nuvem manda na planta.** A aérea quase zenital está desviada para nordeste em relação à nuvem: c. 0,55 m em x e 0,45 m em y ao nível do recinto, e até 1 m nas coberturas altas. O que foi traçado na aérea (caminhos, piscina, escadas) foi acertado por essa diferença. Quem voltar a medir na aérea tem de fazer o mesmo.
 - **Muralhas.** Talude de 7 a 18 % medido em perfis e constante em cada pano, cordão redondo, parapeito vertical com capeamento. Dois panos quase no mesmo alinhamento têm de ter o mesmo talude, senão abre-se uma fenda no vértice.
 - **Pisos.** Planos ajustados por mínimos quadrados aos pontos do solo de cada plataforma. As superfícies vizinhas sobrepõem-se alguns centímetros, para não haver frestas.
+- **Cores.** O albedo escrito em `materiais.py` é mais escuro e saturado do que o alvo, porque a luz do visor (AgX) aclara e desbota. Mede-se sempre na vitrina, nas caixas do `condicoes.json`.
+- **Imagens.** A UV vai em metros (`geo.uv_metros`): nas paredes corre com a horizontal e a cota; no pano e no parapeito, com a distância corrida desde o primeiro pano (`Pano.s0`), para não haver costuras. As linhas da imagem invertem-se antes de entrar no Blender.
 - **Terreno.** Só fora do forte: MDT suavizado e recortado pelo pé das muralhas, dividido em classes (relva, terra, estrada, passeio, rocha, água).
 
 ## Medidas principais (LiDAR 2024)
 
 | Elemento | Medida |
 |---|---|
-| Portão | arco exterior de 2,28 m com fecho a 30,36 m; aro interior de 2,1 m com fecho a 30,1 m; soleira a 27,5 m; passagem de c. 13 m |
+| Portão | arco exterior de 2,28 m com fecho a 30,36 m; aro interior de 2,1 m com fecho a 30,1 m; soleira a 27,5 m; passagem de c. 13 m; eixo 18,54 m a nascente de V03 (a nuvem falha entre 17,36 e 19,73) |
+| Ponte | tabuleiro a 27,53–27,60 m; guardas paralelas à normal da cortina, a 2,5 m uma da outra, com o alto a 28,18 m |
 | Frente norte | cordão a 33,1 m; parapeito a 35,5–36,4 m |
-| Guaritas | corpo de 2,4 m (NO) e 2,3 m (NE); topos a 38,7 e 37,0 m |
+| Guaritas | corpo de 2,3 m e cornija de 2,55 m; topos a 38,7 e 37,0 m |
 | Sineira | 4,8 × 5,4 m; topo a 35,1 m; aberta em cima (o LiDAR dá 32,1 m lá dentro) |
 | Casa do Governador | beirado a 31,98 m; cumes a 33,52 e 33,44 m; calha comum a 32,2 m |
 | Ala branca | 36,5 m; 9 vãos por piso a 3,95 m; platibanda a 31,8 m |
@@ -64,5 +70,5 @@ Os ficheiros de `dados/` estão no repositório; `saida/` não.
 
 - Precisão típica de 0,1 a 0,3 m em cota e 0,3 a 0,5 m em planta.
 - A muralha virada ao mar e a fachada sudeste da Casa do Governador só se veem de longe nas fotografias: o número e o lugar dos vãos têm uma margem de um.
-- A berma ao pé da muralha do mar e dois degraus pequenos da mesma muralha, em (9; −36,5) e (20,5; −22,5), estão simplificados.
+- Dois degraus pequenos da mesma muralha, em (9; −36,5) e (20,5; −22,5), estão simplificados; os blocos da costa têm forma gerada.
 - Os interiores não estão modelados, salvo a passagem do portão.

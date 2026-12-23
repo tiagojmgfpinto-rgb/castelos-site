@@ -29,6 +29,10 @@
   "wiki": {
    "titulo": "Wikipédia — Forte de São Sebastião (Angra do Heroísmo): história, relatório de 1767, Bateria da Heroicidade (1828), Pousada",
    "url": "https://pt.wikipedia.org/wiki/Forte_de_S%C3%A3o_Sebasti%C3%A3o_(Angra_do_Hero%C3%ADsmo)"
+  },
+  "polyhaven": {
+   "titulo": "Poly Haven (CC0): fotografias de pedra, reboco, rocha, telha, madeira e pavimento usadas nas texturas (clay_roof_tiles, dark_wooden_planks, lichen_rock, plastered_stone_wall, rock_01, rock_face, rustic_stone_wall, stone_brick_wall_001, white_stucco, worn_asphalt, worn_plaster_wall), com a cor medida nas fotografias do forte.",
+   "url": "https://polyhaven.com/textures"
   }
  },
  "limitacoes": [
@@ -37,7 +41,8 @@
   "A fachada da Casa do Governador virada ao mar só se vê de longe nas fotografias: o número e o lugar dos vãos têm uma margem de um.",
   "A face da muralha virada ao mar, vista da água, não aparece nas fotografias encontradas; a altura do talude até à rocha vem do LiDAR.",
   "O interior das casas e da Pousada não está modelado. A passagem abobadada do Portão de Armas está aberta de um lado ao outro.",
-  "A envolvente (muros, pavilhão da marina, estradas) é simples e serve só para situar o forte. Não estão modelados os barcos, os carros nem o mobiliário."
+  "A envolvente (muros, pavilhão da marina, estradas) é simples e serve só para situar o forte. Não estão modelados os barcos nem os carros; as mesas e as espreguiçadeiras são volumes discretos, no lugar aproximado da aérea.",
+  "As manchas de líquen, as pedras negras salientes dos baluartes e as ervas dos muros são desenhadas ao jeito das fotografias, não uma a uma. Os blocos da costa estão nas saliências que a nuvem mostra, com forma gerada."
  ],
  "distancia": 165,
  "distanciaMinima": 10,
@@ -70,14 +75,14 @@
    "estado": "estado-atual",
    "confianca": "alta",
    "descricao": "A entrada do forte é pela frente de terra, a norte. Uma ponte de pedra sobre dois arcos atravessa o fosso até ao portão, de arco de volta perfeita em aduelas de cantaria. Por cima do cordão, uma edícula com pilastras guarda as armas reais com a coroa. A passagem abobadada atravessa o terrapleno e sai para o recinto pelo arco da casa da guarda.",
-   "medidas": "Vão de 2,1 m com o fecho a 30,1 m; soleira a 27,5 m, c. 2,3 m acima do fosso; passagem de c. 13 m (LiDAR e fotografias).",
+   "medidas": "Vão de 2,1 m com o fecho a 30,1 m; soleira a 27,5 m, c. 2,3 m acima do fosso; guardas da ponte a 28,2 m e passagem de c. 13 m (LiDAR e fotografias).",
    "fontes": [
     "lidar",
     "commons"
    ],
    "resumo": "Portão com armas reais e ponte sobre o fosso",
    "ancora": [
-    0.7,
+    0.3,
     34.6,
     -30.6
    ],
@@ -111,7 +116,7 @@
    "estado": "estado-atual",
    "confianca": "alta",
    "descricao": "Nos vértices noroeste e nordeste há duas guaritas de pedra, de corpo cilíndrico assente no alto do parapeito, com porta para o baluarte, frestas, cornija e cúpula rematada por um botão.",
-   "medidas": "Corpo com 2,3 a 2,4 m de diâmetro e cornija com 2,7 a 2,8 m; topo a 38,7 m (noroeste) e a 37,0 m (nordeste) (LiDAR 2024).",
+   "medidas": "Corpo com c. 2,3 m de diâmetro e cornija com c. 2,5 m; topo a 38,7 m (noroeste) e a 37,0 m (nordeste) (LiDAR 2024 e fotografias).",
    "fontes": [
     "lidar",
     "commons"

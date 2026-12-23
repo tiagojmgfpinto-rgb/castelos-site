@@ -125,14 +125,14 @@ def faixa_pousada(m, A, B, s0):
     f0, f1 = s0 + 3.72, s0 + 4.22
     o.chapa(A, B, ret(f0, f1, 27.35, 31.35), "faixa_pousada", off=.1, esp=.06, incl=incl)
     c = (f0 + f1) / 2
-    o.chapa(A, B, arco(c - .15, c + .15, 30.8, 31.2, 10).difference(arco(c - .08, c + .08, 30.7, 31.1, 8)), "letra", off=.115, esp=.012, incl=incl)
+    o.chapa(A, B, arco(c - .15, c + .15, 30.8, 31.2, 10).difference(arco(c - .08, c + .08, 30.7, 31.1, 8)), "letra", off=.125, esp=.012, incl=incl)
     o.chapa(A, B, Polygon([(c - .2, 27.42), (c + .2, 27.42), (c + .2, 27.75), (c + .02, 27.8), (c + .02, 27.95), (c - .06, 28.03), (c - .14, 27.95), (c - .14, 27.8), (c - .2, 27.78)]),
-            "letra", off=.115, esp=.012, incl=incl)
+            "letra", off=.125, esp=.012, incl=incl)
     _texto(o, A, B, "Pousada de S. Sebastiao", c, 30.45, 28.2)
     o.chapa(A, B, ret(s0 + 1.68, s0 + 2.1, 28.7, 29.15), "branco", off=.07, esp=.05, incl=incl)
     o.chapa(A, B, Polygon([(s0 + 1.8, 28.86), (s0 + 1.98, 28.86), (s0 + 2.0, 29.05), (s0 + 1.95, 28.98), (s0 + 1.89, 29.05), (s0 + 1.83, 28.98), (s0 + 1.78, 29.05)]), "soco", off=.085, esp=.012, incl=incl)
     o.chapa(A, B, ret(s0 + 2.28, s0 + 2.98, 28.68, 29.16), "porta_verde", off=.07, esp=.05, incl=incl)
-    o.chapa(A, B, ret(s0 + 2.34, s0 + 2.92, 28.74, 29.10), "bronze", off=.08, esp=.01, incl=incl, vaos=[ret(s0 + 2.37, s0 + 2.89, 28.77, 29.07)])
+    o.chapa(A, B, ret(s0 + 2.34, s0 + 2.92, 28.74, 29.10), "bronze", off=.092, esp=.022, incl=incl, vaos=[ret(s0 + 2.37, s0 + 2.89, 28.77, 29.07)])
     o.chapa(A, B, ret(s0 - 2.28, s0 - 1.75, 28.88, 29.2), "moldura", off=.07, esp=.05, incl=incl)
 
 
@@ -147,7 +147,7 @@ def _texto(o, A, B, txt, c, z0, z1):
             continue
         q = [ret(c - w / 2 + w * (k % 3) / 3, c - w / 2 + w * (k % 3 + 1) / 3, z0 - h * i - h * .85 * (k // 3 + 1) / 5, z0 - h * i - h * .85 * (k // 3) / 5) for k in range(15) if L[ch][k] == "1"]
         g = shapely.union_all([p.buffer(.002, join_style="mitre") for p in q])
-        o.chapa(A, B, g, "letra", off=.115, incl=incl)
+        o.chapa(A, B, g, "letra", off=.125, incl=incl)
 
 
 def ponte(m):

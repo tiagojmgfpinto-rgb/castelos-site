@@ -67,10 +67,11 @@ def main():
     for i, (cy, cx) in enumerate(ndi.center_of_mass(M, r, range(1, min(k, 15) + 1))):
         print(f"   ({X[0, int(cx)]:.1f}; {Y[int(cy), 0]:.1f}) {(r == i + 1).sum()} raios")
     # portão
-    eixo = np.array([-10.25, 20.75]) + np.array([12.45, -4.4]) / np.hypot(12.45, 4.4) * 7.02 - (0.4, 29.8)
+    porta = np.array([-.02, 29.87])         # centro do vão na face da cortina, medido na nuvem (pisos.PORTA)
+    eixo = np.array([-10.25, 20.75]) + np.array([12.45, -4.4]) / np.hypot(12.45, 4.4) * 7.02 - porta
     eixo /= np.hypot(*eixo)
     w = np.array([-eixo[1], eixo[0]])
-    og = [np.array([*(np.array([0.4, 29.8]) - eixo * 11 + w * t_), z_]) for t_ in (-.6, 0, .6) for z_ in (28.4, 29.0, 29.5)]
+    og = [np.array([*(porta - eixo * 11 + w * t_), z_]) for t_ in (-.6, 0, .6) for z_ in (28.4, 29.0, 29.5)]
     loc, ri, tr = m.ray.intersects_location(np.array(og), np.tile([*eixo, 0], (len(og), 1)))
     toca = [(np.round(loc[i], 1), nome[tr[i]]) for i in range(len(loc)) if np.linalg.norm(loc[i] - og[ri[i]]) < 32]
     print(f"portão: {len(og)} raios da ponte ao recinto, {len(toca)} toques em 32 m", toca[:4])

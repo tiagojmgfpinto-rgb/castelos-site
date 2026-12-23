@@ -55,7 +55,7 @@ def preparar(obras, rocha, planos=()):
     costa = ndi.gaussian_filter((Z < 9).astype(float), 3)
     Z = pouco * costa + liso * (1 - costa)
     # os blocos da costa são peças à parte (costa.py): a rocha por baixo fica lisa e um pouco mais funda
-    k = dentro(rocha) & ~m
+    k = dentro(rocha)
     Z = np.where(k & (Z > MAR + 1.2), ndi.gaussian_filter(Z, 2.2, mode="nearest") - .45, Z)
     for g, z in planos:
         k = dentro(g)
@@ -65,6 +65,9 @@ def preparar(obras, rocha, planos=()):
     fundo = Z < MAR + 0.12
     d = ndi.distance_transform_edt(fundo) * P
     Z = np.where(fundo, MAR - 0.15 - np.minimum(d * 0.5, 3.0), Z)
+    # a linha de água fica corrida, sem o degrau das células de 50 cm
+    w = np.clip(ndi.gaussian_filter((np.abs(Z - MAR) < .8).astype(float), 1.5) * 1.6, 0, 1)
+    Z = Z * (1 - w) + ndi.gaussian_filter(Z, 1.3) * w
     return Z
 
 
