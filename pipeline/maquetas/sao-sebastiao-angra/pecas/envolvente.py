@@ -72,5 +72,5 @@ def construir(m):
     p.tampa(pv, zp, "envolvente_topo")
     cs = Polygon([(-120, -92.5), (-61, -92.5), (-61, -95.6), (-120, -95.6)]).intersection(CORTE)
     p.prisma(cs, .0, 9.95, "envolvente", mat_topo="envolvente_topo")
-    p.prisma(Polygon([(-61, -92.5), (-54, -92.5), (-54, -95.6), (-61, -95.6)]), .0, 4.7, "envolvente", mat_topo="envolvente_topo")
+    p.prisma(Polygon([(-61, -92.5), (-52.4, -92.5), (-52.4, -96.3), (-61, -96.3)]), .0, 5.2, "envolvente", mat_topo="envolvente_topo")
     p.prisma(Polygon([(-120, -76.6), (-73.8, -76.6), (-73.8, -74.0), (-120, -74.0)]).intersection(CORTE), 2.0, 8.3, "envolvente", mat_topo="envolvente_topo")

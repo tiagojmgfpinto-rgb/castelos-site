@@ -47,7 +47,7 @@ def aresta(p, q, z, o=0.0):
     n1, c1 = lin(p, p.cord[1])
     n2, c2 = lin(q, q.cord[0])
     m = np.array([n1, n2])
-    if abs(np.linalg.det(m)) < 0.12:
+    if abs(np.linalg.det(m)) < 0.03:
         d = (n1 * c1 + n2 * c2) / 2
     else:
         d = np.linalg.solve(m, [c1, c2])
@@ -163,7 +163,7 @@ def construir(m):
             if o < -p.esp - .01:
                 ov = -viz.esp - .05
             a, b = v + p.n * o, v + viz.n * ov
-            if abs(p.u[0] * viz.u[1] - p.u[1] * viz.u[0]) < .06:
+            if abs(p.u[0] * viz.u[1] - p.u[1] * viz.u[0]) < .015:
                 return a
             return cruz(a, a + p.u, b, b + viz.u)
         corpo = Polygon([canto(0, 0), canto(1, 0), canto(1, -p.esp), canto(0, -p.esp)])

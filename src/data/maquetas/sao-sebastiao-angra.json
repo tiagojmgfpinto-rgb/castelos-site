@@ -111,7 +111,7 @@
    "estado": "estado-atual",
    "confianca": "alta",
    "descricao": "Nos vértices noroeste e nordeste há duas guaritas de pedra, de corpo cilíndrico assente no alto do parapeito, com porta para o baluarte, frestas, cornija e cúpula rematada por um botão.",
-   "medidas": "Corpo com c. 2,4 m de diâmetro; topo a 38,7 m (noroeste) e a 37,0 m (nordeste) (LiDAR 2024).",
+   "medidas": "Corpo com 2,3 a 2,4 m de diâmetro e cornija com 2,7 a 2,8 m; topo a 38,7 m (noroeste) e a 37,0 m (nordeste) (LiDAR 2024).",
    "fontes": [
     "lidar",
     "commons"
@@ -148,8 +148,8 @@
    "grupo": "Edifícios",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "Casa ocre de dois pisos, com cunhais brancos e soco negro, formada por dois corpos paralelos com telhados de quatro águas. As janelas do andar viradas ao recinto têm aventais brancos recortados; do lado do mar há contrafortes em talude.",
-   "medidas": "Fachada sudoeste de 11,4 m; beirado a 32,1 m e cume a 33,6 m, c. 7 m acima do recinto (LiDAR 2024).",
+   "descricao": "Casa ocre de dois pisos, com cunhais brancos e soco negro, formada por dois corpos paralelos com telhados de quatro águas e uma calha comum entre eles. As janelas do andar viradas ao recinto têm aventais brancos recortados; do lado do mar há contrafortes em talude.",
+   "medidas": "Fachada sudoeste de 11,4 m; beirado a 32,0 m e cume a 33,5 m, c. 7 m acima do recinto (LiDAR 2024).",
    "fontes": [
     "lidar",
     "commons",
@@ -229,7 +229,7 @@
    "estado": "estado-atual",
    "confianca": "média",
    "descricao": "A sul do forte, mais abaixo e rente à água, a Bateria da Heroicidade é um terrapleno lajeado cercado por um parapeito largo, partido em blocos por canhoneiras, que cruzava fogos com a Fortaleza de São João Baptista, do outro lado da baía.",
-   "medidas": "Terrapleno a 12,9 m e parapeito a 15,3–15,9 m; c. 33 × 45 m (LiDAR 2024).",
+   "medidas": "Terraplenos a 12,9 e 13,9 m e parapeito a 15,3–15,9 m; c. 33 × 45 m (LiDAR 2024).",
    "fontes": [
     "lidar",
     "commons",

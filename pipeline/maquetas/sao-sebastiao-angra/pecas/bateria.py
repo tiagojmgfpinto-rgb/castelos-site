@@ -69,7 +69,7 @@ def construir(m):
     p.prisma(faixa([(-48.75, -81.9), (-46.4, -82.25)], -.3, .3), 12, 15.0, "bateria", mat_topo="capeamento")
     p.prisma(faixa([(-44.7, -80.6), (-41.8, -79.9)], -.3, .3), 12, 15.0, "bateria", mat_topo="capeamento")
     # chão: terrapleno nascente, terraço poente, plataforma da ponta e zona rebaixada
-    oeste = Polygon([(-51.2, -63.0), (-51.2, -80.1), (-50.3, -80.2), (-48.7, -82.0), (-46.4, -82.3), (-44.6, -80.6), (-41.4, -79.9), (-42.0, -76.3), (-44.5, -63.0)])
+    oeste = Polygon([(-51.2, -63.76), (-51.2, -80.1), (-50.3, -80.2), (-48.7, -82.0), (-46.4, -82.3), (-44.6, -80.6), (-41.4, -79.9), (-42.0, -76.3), (-44.5, -62.85)])
     ch.prisma(oeste, 11.5, 13.9, "bateria", mat_topo="laje_bateria")
     leste = MIOLO.buffer(.3, join_style="mitre").union(Polygon([(-19.9, -62.3), V["V13"], V["V13"] + (-1, 3), V["V14"] + (.5, 2.2), (-22, -72), (-19.9, -71.8)]).buffer(0)).difference(oeste)
     ch.prisma(leste, 11.0, 12.9, "bateria", mat_topo="laje_bateria")

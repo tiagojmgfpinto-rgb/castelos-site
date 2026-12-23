@@ -1,0 +1,68 @@
+# Maqueta 3D do Forte de São Sebastião, Angra do Heroísmo (estado atual)
+
+Versão 1.0 (23 dez. 2026), feita de raiz com o sistema de `pipeline/sistema/`; nada vem das versões 0.x. Está na **fase forma** da volta 1: a geometria está toda, com uma cor simples por elemento. Texturas, blocos salientes, rochas da costa e árvores são do acabamento.
+
+Gerada por código, à escala 1:1. Origem num ponto do recinto (38,651886 N, 27,211995 W; PTRA08 / UTM 26N 481553,4; 4278168,5), x para este, y para norte; no visor, −z é o norte. As cotas são altitudes. Base redonda com centro em (0; −20) e raio de 114 m; mar a 0,63 m.
+
+## Como reconstruir
+
+```sh
+# 1. (só para refazer as medições) LiDAR de 2024 da ilha Terceira -> dados/lidar.npz, superficie.npz e orto.jpg
+python pipeline/maquetas/sao-sebastiao-angra/lidar.py NUVEM.laz MDE.tif
+# 2. rascunho em bruto, c. 5 s -> saida/rascunho.glb  (--so torres,portao para algumas peças)
+python pipeline/maquetas/sao-sebastiao-angra/construir.py --rascunho
+# 3. maqueta do site, c. 20 s -> public/maquetas/sao-sebastiao-angra/sao-sebastiao-angra.glb (Draco e WebP)
+python pipeline/maquetas/sao-sebastiao-angra/construir.py
+# 4. chão sem buracos (raios verticais a cada 25 cm) e portão livre da ponte ao recinto
+python pipeline/maquetas/sao-sebastiao-angra/verificar_chao.py pipeline/maquetas/sao-sebastiao-angra/saida/rascunho.glb
+# 5. construção, comprovações, vitrina e láminas da volta
+python pipeline/sistema/volta.py sao-sebastiao-angra --volta 1 --fase forma
+```
+
+Os ficheiros de `dados/` estão no repositório; `saida/` não.
+
+## Os módulos (`pecas/`)
+
+| Módulo | O que faz |
+|---|---|
+| `planta.py` | O traçado: vértices da magistral, taludes, cotas do cordão e do parapeito, canhoneiras |
+| `geo.py` | Malhas, prismas, faces com vãos recuados, telhados, exportação |
+| `materiais.py` | Um material por elemento |
+| `muralhas.py` | Escarpas, cordão, parapeitos com capeamento, merlões e cunhais |
+| `pisos.py` | Plataformas, adarves, rampas e escadas do forte |
+| `torres.py` | As duas guaritas e a sineira |
+| `portao.py` | Portão de Armas, armas reais, passagem abobadada e ponte |
+| `casas.py` | Casa do Governador, casa da guarda e ala do óculo |
+| `pousada.py` | Ala branca, bloco norte, terraços e rampa da garagem |
+| `recinto.py` | Caminhos, lancis, praceta e pilar, escada vermelha, trincheira, piscina e tanque |
+| `bateria.py` | Bateria baixa |
+| `terreno.py`, `chao.py` | Relevo exterior, chão por classes, mar e base |
+| `envolvente.py` | Cais, muros e edifícios vizinhos, em cinzento |
+
+## Como se fez
+
+- **Obras por construção.** Cada muro, piso e telhado é um volume de arestas retas sobre vértices medidos. O LiDAR deu cotas e serviu para conferir; nunca é a malha de uma obra.
+- **A nuvem manda na planta.** A aérea quase zenital está desviada para nordeste em relação à nuvem: c. 0,55 m em x e 0,45 m em y ao nível do recinto, e até 1 m nas coberturas altas. O que foi traçado na aérea (caminhos, piscina, escadas) foi acertado por essa diferença. Quem voltar a medir na aérea tem de fazer o mesmo.
+- **Muralhas.** Talude de 7 a 18 % medido em perfis e constante em cada pano, cordão redondo, parapeito vertical com capeamento. Dois panos quase no mesmo alinhamento têm de ter o mesmo talude, senão abre-se uma fenda no vértice.
+- **Pisos.** Planos ajustados por mínimos quadrados aos pontos do solo de cada plataforma. As superfícies vizinhas sobrepõem-se alguns centímetros, para não haver frestas.
+- **Terreno.** Só fora do forte: MDT suavizado e recortado pelo pé das muralhas, dividido em classes (relva, terra, estrada, passeio, rocha, água).
+
+## Medidas principais (LiDAR 2024)
+
+| Elemento | Medida |
+|---|---|
+| Portão | arco exterior de 2,28 m com fecho a 30,36 m; aro interior de 2,1 m com fecho a 30,1 m; soleira a 27,5 m; passagem de c. 13 m |
+| Frente norte | cordão a 33,1 m; parapeito a 35,5–36,4 m |
+| Guaritas | corpo de 2,4 m (NO) e 2,3 m (NE); topos a 38,7 e 37,0 m |
+| Sineira | 4,8 × 5,4 m; topo a 35,1 m; aberta em cima (o LiDAR dá 32,1 m lá dentro) |
+| Casa do Governador | beirado a 31,98 m; cumes a 33,52 e 33,44 m; calha comum a 32,2 m |
+| Ala branca | 36,5 m; 9 vãos por piso a 3,95 m; platibanda a 31,8 m |
+| Recinto | 26,6 m a norte, 25,2 m a sul; pilar até 35,15 m |
+| Bateria baixa | terraplenos a 12,9 e 13,9 m; muro transversal em y ≈ −63 |
+
+## Limites
+
+- Precisão típica de 0,1 a 0,3 m em cota e 0,3 a 0,5 m em planta.
+- A muralha virada ao mar e a fachada sudeste da Casa do Governador só se veem de longe nas fotografias: o número e o lugar dos vãos têm uma margem de um.
+- A berma ao pé da muralha do mar e dois degraus pequenos da mesma muralha, em (9; −36,5) e (20,5; −22,5), estão simplificados.
+- Os interiores não estão modelados, salvo a passagem do portão.
