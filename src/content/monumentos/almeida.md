@@ -16,7 +16,7 @@ classificacao:
   sipa: "IPA.00001382"
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-10-26T14:52:00Z"
+adicionado: "2026-12-24T00:05:00Z"
 prioritario: true
 
 subtitulo: "Praça-forte abaluartada dos séculos XVII e XVIII"
@@ -98,7 +98,7 @@ medidas:
   - conceito: "Casamatas"
     valor: "20 compartimentos abobadados (SIPA; Município de Almeida)"
   - conceito: "Panos de muralha (escarpas) traçados"
-    valor: "c. 8,6 km em 64 panos; altura acima do pé de 5,7 m em mediana e até 14,2 m (LiDAR DGT 2024)"
+    valor: "c. 6,9 km em 48 panos; altura acima do pé de 5,9 m em mediana e até 15,3 m (LiDAR DGT 2024)"
   - conceito: "Área dentro da contraescarpa do fosso principal"
     valor: "c. 33 ha (OpenStreetMap)"
   - conceito: "Pontes das portas"
@@ -118,12 +118,15 @@ visita:
     titulo: "Município de Almeida — Museu Histórico Militar de Almeida (Casamatas)"
     url: "https://www.cm-almeida.pt/espacos-municipais/1678-2/casamatas/"
     consultado: "2026-10-27"
-verificadoEm: "2026-11-10"
+verificadoEm: "2026-12-23"
 notas:
   - "O SIPA atribui a perda da torre de menagem à explosão de 1695 e regista outra explosão do paiol do castelo durante o cerco de 1810."
   - "Orientação das Portas de Santo António: o SIPA diz noroeste e a Wikipédia diz que estão «rasgadas a Norte», mas o LiDAR de 2024 e o OpenStreetMap põem-nas a poente do centro da praça. A maqueta segue o LiDAR."
   - "A porta magistral do revelim da Cruz, a sul-sudeste, é a que o Município e o OpenStreetMap chamam Portas de São Francisco; na maqueta tem esse nome."
   - "Coordenadas: centro do anel da contraescarpa no OpenStreetMap (origem da maqueta, 40,725642, -6,906288), a menos de 20 m das que a ficha tinha da Wikipédia (40,7258, -6,9064)."
+  - "Canhoneiras na maqueta: as posições vêm da ortofoto de 2025 e contam 22 em Santa Bárbara, 27 em São João de Deus, 17 em São Francisco, 10 em São Pedro, 13 em Santo António e 13 nas Brotas; o SIPA conta mais uma em cada um dos três primeiros."
+  - "As pontes das portas são maciças, sem arcos: as fotografias aéreas mostram os dois lados fechados."
+  - "Guaritas nos ângulos das muralhas: a nuvem de pontos do LiDAR mostra nove de pé."
 maquetas:
   - tipo: estado-atual
     publicada: "2026-11-10"
@@ -133,6 +136,8 @@ maquetas:
     provisoria: true
     fontes:
       - titulo: "DGT — LiDAR 2024 (nuvem de pontos com cor, MDT e MDS 50 cm, folhas 303418, 303419, 304418 e 304419)"
+        url: "https://cdd.dgterritorio.gov.pt"
+      - titulo: "DGT — Ortofotos de 2025, 25 cm (forma e cor de partida do solo, canhoneiras)"
         url: "https://cdd.dgterritorio.gov.pt"
       - titulo: "OpenStreetMap (ODbL), via Overture Maps"
       - titulo: "Wikipédia — Praça-forte de Almeida"
