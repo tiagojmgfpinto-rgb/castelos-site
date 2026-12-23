@@ -99,14 +99,14 @@ def buraco():
     return _mundo(PLANTA_L.buffer(-0.3))
 
 
-CALCADA = [(-13.4, 50), (-18, 30), (-21, 20), (-26, 9.5), (-31, -4), (-31, -6.5), (-32.4, -12), (-38.5, -26), (-35, -34), (-31, -44), (-22.4, -44), (-22.4, -20.6), (-3, -22.4), (-1.6, -29),
-           (4.4, -29), (4.4, -28.6), (37, -28.6), (43, -32), (51, -32), (51.4, -5), (47.6, -4), (39.6, -3.4), (45, 10), (44, 22), (36, 32), (22, 44), (6.2, 50.6)]
+CALCADA = [(-13.4, 50), (-18, 30), (-21, 20), (-26, 9.5), (-31, -4), (-31, -6.5), (-32.4, -12), (-38.5, -26), (-35, -34), (-31, -44), (-22.0, -44), (-22.0, -24), (-3.6, -25), (-1.6, -29),
+           (4.4, -29), (4.4, -28.6), (37, -28.6), (43, -32), (51, -32), (51.4, -5), (47.6, -4), (39.4, -3.6)]     # daqui segue pelo eixo do muro branco (ARCO), de sul para norte
 
 
 def calcada():
     """Largo a poente, ruas a sul e a norte e largo da cabeceira: calçada de parede a parede, sem ervas pelo meio (ortofoto, se03,
     se07, se16). Passa um pouco por baixo das casas; a nascente e a norte acaba no muro branco da rua."""
-    return _mundo(shapely.Polygon(CALCADA)).difference(talude())
+    return _mundo(shapely.Polygon([*CALCADA, *curva(ARCO, k=4)[::-1]]).buffer(0)).difference(talude())
 
 
 def canteiros():
@@ -128,13 +128,13 @@ def talude():
 def arbustos():
     """Sebes de zimbro que enchem o canteiro da praça (se16, se33 e ortofoto): x, y, altura e raio."""
     rng = np.random.default_rng(161)
-    linhas = [([(-9.0, 20.4), (-6.6, 28.6), (-4.6, 34.6), (-2.2, 40.2)], 1.45), ([(-1.6, 40.6), (3.8, 40.4), (8.2, 36.9), (12.0, 32.0)], 1.45), ([(-0.9, 42.4), (3.0, 42.2)], 1.4)]
+    linhas = [([(-9.0, 20.4), (-6.6, 28.6), (-4.6, 34.6), (-2.2, 40.2)], 1.45), ([(-1.6, 40.6), (3.8, 40.4), (8.2, 36.9), (12.0, 32.0)], 1.45), ([(-1.6, 42.4), (3.6, 42.2)], 1.4), ([(-1.0, 44.0), (2.2, 43.9)], 1.4)]
     q = []
     for pts, passo in linhas:
         L = shapely.LineString(pts)
         for a in np.arange(0.3, L.length, passo):
             c = L.interpolate(a)
-            q.append((*xy(c.x + rng.uniform(-0.2, 0.2), c.y + rng.uniform(-0.2, 0.2)), float(rng.uniform(1.75, 2.15)), float(rng.uniform(0.95, 1.3))))
+            q.append((*xy(c.x + rng.uniform(-0.2, 0.2), c.y + rng.uniform(-0.2, 0.2)), float(rng.uniform(1.75, 2.05)), float(rng.uniform(1.0, 1.35))))
     return q
 
 

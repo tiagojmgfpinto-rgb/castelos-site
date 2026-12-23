@@ -19,7 +19,7 @@ FIADA = 0.32
 _lin, _passo = TXT._lin, TXT._passo
 
 COR = {   # albedo sRGB, acertado na vitrina contra as medianas das fotografias (condicoes.json, M03–M08)
-    "cal": (0.972, 0.993, 1.0), "portal": (0.74, 0.50, 0.32), "portal_junta": (0.52, 0.36, 0.24), "cab": (0.50, 0.33, 0.26), "cab_junta": (0.40, 0.30, 0.24),
+    "cal": (0.975, 1.0, 1.0), "portal": (0.74, 0.50, 0.32), "portal_junta": (0.52, 0.36, 0.24), "cab": (0.50, 0.33, 0.26), "cab_junta": (0.40, 0.30, 0.24),
     "cunhal": (0.45, 0.23, 0.17), "cunhal_junta": (0.62, 0.47, 0.36), "vinho": (0.52, 0.33, 0.27), "telha": (0.61, 0.255, 0.125), "telha_velha": (0.50, 0.38, 0.29),
     "madeira": (0.36, 0.135, 0.07), "calcario": (0.80, 0.72, 0.58), "degrau": (0.74, 0.65, 0.53)}
 
@@ -56,7 +56,7 @@ def silhares(n, metros, cor, junta, comp, cores, semente, desvio=0.10, junta_m=0
 def cal(n, metros, cor, semente=301):
     """Cal que se repete: manchas largas quase invisíveis, cinzento leve e picadas raras do reboco."""
     a, b, f = (_fbm_periodico(n, semente + k, base=max(2, int(metros * q)), oit=o) for k, q, o in ((0, 0.4, 5), (1, 1.5, 4), (2, 6, 4)))
-    t = _lin(cor) * (1 - 0.03 * _passo(a, 0.48, 0.75) - 0.03 * (b - 0.5))[..., None]
+    t = np.clip(_lin(cor) * (1.02 - 0.03 * _passo(a, 0.48, 0.75) - 0.03 * (b - 0.5))[..., None], 0, 1)
     c = 0.6 * f + 0.4 * b
     m = _passo(c, np.quantile(c, 0.9985), np.quantile(c, 0.9998))[..., None]
     return np.clip(t * (1 - m) + _lin((0.72, 0.62, 0.48)) * m, 0, 1) ** (1 / 2.2)
@@ -72,7 +72,7 @@ def cal_pintada(quadro, pxm, cor, faixas, falhas, semente):
     ru = lambda k, m, o: _fbm_periodico(n, semente + k, base=max(2, int(L / m)), oit=o)[:h, :w]      # noqa: E731
     S, Z = np.meshgrid(s0 + (np.arange(w) + 0.5) / pxm, z0 + (np.arange(h) + 0.5) / pxm)
     larga, media, fina, ond = ru(0, 5.0, 5), ru(1, 1.0, 5), ru(2, 0.16, 3), ru(3, 2.0, 3)
-    t = _lin(cor) * (1 - 0.03 * _passo(larga, 0.48, 0.75) - 0.03 * (media - 0.5))[..., None]
+    t = np.clip(_lin(cor) * (1.02 - 0.03 * _passo(larga, 0.48, 0.75) - 0.03 * (media - 0.5))[..., None], 0, 1)
     fio = ndi.gaussian_filter1d(np.random.default_rng(semente).normal(size=(h, w)), 0.55 * pxm, axis=0, mode="wrap")
     fio = ndi.gaussian_filter1d(fio, 0.8, axis=1)
     fio = np.clip(0.5 + fio / fio.std() * 0.22, 0, 1)                # fios verticais da água
@@ -108,7 +108,7 @@ FAIXAS_T = [(-0.55, 51.8, 3.6, 0.35, 0.50, CZ), (0.45, 51.8, 3.0, 0.30, 0.45, CZ
 FALHAS_T = [(-1.9, 43.2, 0.45, 1.6, 0.14), (0.1, 47.9, 0.6, 0.5, 0.18), (-1.2, 41.9, 0.4, 0.5, 0.12), (0.0, 38.4, 2.4, 0.7, 0.05)]
 
 
-def calcada_miuda(n=768, metros=5.0, lado=0.10, semente=83):
+def calcada_miuda(n=640, metros=5.0, lado=0.10, semente=83):
     """Calçada miúda à volta da Sé (se03, se07): cubos de c. 10 cm com pouco contraste, para não desenhar uma quadrícula ao longe."""
     from kit.solo import textura_calcada_fiadas
     t, a = textura_calcada_fiadas(n=n, metros=metros, lado=lado, semente=semente)
@@ -120,21 +120,21 @@ def calcada_miuda(n=768, metros=5.0, lado=0.10, semente=83):
 
 def criar(px, quadro_f, quadro_t):
     from kit import solo
-    solo.TEXTURAS["calcada_miuda"] = (calcada_miuda, 5.0, 768, 256, 3.0, 0.6)     # a classe calcada_se da PALETA_CHAO usa-a
-    def pedra(nome, arr, metros, forca=0.7, relevo=None, vcor=False):
+    solo.TEXTURAS["calcada_miuda"] = (calcada_miuda, 5.0, 640, 256, 3.0, 0.6)     # a classe calcada_se da PALETA_CHAO usa-a
+    def pedra(nome, arr, metros, forca=0.7, relevo=None, vcor=False, pxn=None):
         t, a = arr
-        n = t.shape[0] // 2
+        n = pxn or t.shape[0] // 2
         a2 = ndi.zoom(a, n / a.shape[0], order=1, mode="grid-wrap", grid_mode=True)
         material(nome, (1, 1, 1), 0.93, imagem(nome, t), normal=imagem(nome + "_n", normais(a2, relevo or 4.5)), forca=forca, escala=2.0 / metros, vcor=vcor)
 
     C = COR
     pedra("se_gres_portal", silhares(px(768), 5.12, C["portal"], C["portal_junta"], (0.40, 0.72),
-                                     [((0.75, 0.51, 0.30), 5), ((0.80, 0.59, 0.37), 3), ((0.70, 0.45, 0.26), 3), ((0.73, 0.48, 0.33), 1), ((0.63, 0.43, 0.27), 1)], 311, 0.06, junta_m=0.010, rude=0.18), 5.12, forca=0.4)
+                                     [((0.75, 0.51, 0.30), 5), ((0.80, 0.59, 0.37), 3), ((0.70, 0.45, 0.26), 3), ((0.73, 0.48, 0.33), 1), ((0.63, 0.43, 0.27), 1)], 311, 0.06, junta_m=0.010, rude=0.18), 5.12, forca=0.4, relevo=3.4)
     # silhares da cabeceira: os tons das fotografias a 60 % da distância à média, para o xadrez não gritar
     cab = [((0.41, 0.25, 0.20), 5), ((0.46, 0.30, 0.235), 4), ((0.55, 0.42, 0.31), 5), ((0.61, 0.49, 0.36), 4), ((0.51, 0.38, 0.29), 4), ((0.36, 0.23, 0.19), 2)]
     med = np.average([c for c, _ in cab], axis=0, weights=[p for _, p in cab])
     cab = [(tuple(0.95 * np.array([1.0, 0.97, 0.94]) * (med + 0.6 * (np.array(c) - med))), p) for c, p in cab]
-    pedra("se_gres_cab", silhares(px(1024), 7.68, C["cab"], C["cab_junta"], (0.38, 0.85), cab, 317, 0.05, junta_m=0.010, rude=0.35, sujo=0.45, varia=0.28), 7.68, forca=0.55, vcor=True)
+    pedra("se_gres_cab", silhares(px(1024), 7.68, C["cab"], C["cab_junta"], (0.38, 0.85), cab, 317, 0.05, junta_m=0.010, rude=0.35, sujo=0.45, varia=0.28), 7.68, forca=0.55, vcor=True, pxn=px(384), relevo=1.9)     # o relevo mede-se por píxel: baixa com o tamanho da imagem
     pedra("se_gres_cunhal", silhares(px(512), 2.56, C["cunhal"], C["cunhal_junta"], (0.50, 0.95),
                                      [((0.45, 0.23, 0.17), 4), ((0.40, 0.20, 0.16), 2), ((0.52, 0.29, 0.20), 2), ((0.56, 0.37, 0.25), 1)], 323, 0.08, rude=0.35), 2.56, forca=0.55)
     # molduras, colunelos e aduelas: a mesma pedra sem juntas
@@ -145,7 +145,7 @@ def criar(px, quadro_f, quadro_t):
         t = (0.45 * t + 0.55 * ndi.gaussian_filter(t, (6, 6, 0), mode="wrap")) if "calcario" in nome else t      # o calcário tem o grão muito mais fino
         material(nome, (1, 1, 1), 0.92, imagem(nome, t), normal=imagem(nome + "_n", normais(a, 1.0)), forca=0.5, escala=2.0 / 1.5)
     t, a = TXT._silhares(px(256), 2.56, _linhas(2.56, (0.7, 1.3), 341), C["degrau"], (0.50, 0.43, 0.35), 0.010, 0.06, 341, gasto=0.02, grao=0.8)
-    material("se_degrau", (1, 1, 1), 0.95, imagem("se_degrau", t), normal=imagem("se_degrau_n", normais(a[::2, ::2], 2.0)), forca=0.5, escala=2.0 / 2.56)
+    material("se_degrau", (1, 1, 1), 0.95, imagem("se_degrau", t), normal=imagem("se_degrau_n", normais(a[::2, ::2], 1.0)), forca=0.5, escala=2.0 / 2.56)
     material("se_cal", (1, 1, 1), 0.92, imagem("se_cal", cal(px(512), 8.0, C["cal"])), escala=2.0 / 8.0)
     # cal velha da cúpula, com líquen e humidade (se39)
     n = px(512)

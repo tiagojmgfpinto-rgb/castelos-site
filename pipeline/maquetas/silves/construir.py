@@ -2385,7 +2385,7 @@ PALETA_CHAO = {
     "relva": {"px": 512, "px_normal": 512, "cor": (0.37, 0.41, 0.21), "metros": 8.0}, "erva": {"cor": (0.68, 0.60, 0.42), "metros": 8.0},
     "carreiro": {"px": 512, "px_normal": 512, "cor": (0.60, 0.57, 0.52), "metros": 4.0, "textura": "lajes_retas"},
     "praca": {"px": 512, "px_normal": 512, "cor": (0.80, 0.70, 0.62), "metros": 4.8, "textura": "lajes_retas"},
-    "calcada_se": {"px": 768, "px_normal": 256, "cor": (0.62, 0.585, 0.53), "metros": 5.0, "textura": "calcada_miuda"},
+    "calcada_se": {"px": 640, "px_normal": 256, "cor": (0.62, 0.585, 0.53), "metros": 5.0, "textura": "calcada_miuda"},
     "calcada": {"cor": (0.62, 0.585, 0.53), "metros": 4.0}, "asfalto": {"px": 512, "px_normal": 512, "cor": (0.42, 0.42, 0.43), "metros": 6.0},
     "agua": {"cor": (0.25, 0.29, 0.28), "metros": 8.0}, **CERCA.PALETA}
 
@@ -2503,7 +2503,7 @@ def construir_arvores():
     r2 = arvores.plantar(longe, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_vila", semente=6)
     arb = [dict(x=x, y=y, z=chao_final(x, y) - 0.45, h=1.55 + 0.35 * math.sin(7 * x + y), raio=0.72 + 0.16 * math.sin(3 * x - y), tipo="folhosa") for x, y in JAR.ARBUSTOS]
     r3 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Interior"], nome="arvores_arbustos", semente=8, tronco_frac=0.2)
-    arb = [dict(x=x, y=y, z=chao_final(x, y) - 1.05, h=h_, raio=r_, tipo="folhosa") for x, y, h_, r_ in SE.arbustos()]
+    arb = [dict(x=x, y=y, z=chao_final(x, y) - 1.25, h=h_, raio=r_, tipo="folhosa") for x, y, h_, r_ in SE.arbustos()]
     r4 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Se"], nome="arvores_praca", semente=9, tronco_frac=0.2)      # sebes da praça a norte da Sé
     arvores._ICO[2] = fino
     V, Fc, C = [], [], []
