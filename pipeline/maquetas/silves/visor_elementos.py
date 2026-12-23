@@ -26,6 +26,7 @@ CG = M["casa_guarda"]
 CI = M["cisterna"]
 BR = M["bracos_albarras"]
 ESC = M["escavacoes"]
+SE = M["se"]
 CHA = M["casa_cha"]
 EL = [
     dict(id="menagem", nome="Torre de menagem", grupo="Torre", estado="estado-atual", confianca="alta",
@@ -78,6 +79,11 @@ EL = [
          medidas=f"Planta de c. 20 × 12 m; platibanda do corpo sul a {n(PC['platibanda_sul'])} m, c. {n(PC['platibanda_sul'] - PC['chao_largo'], 0)} m acima do largo; beirado do corpo norte a {n(PC['beirado_norte'])} m; arco do largo com {n(PC['arco_poente'][0], 2)} m de vão e fecho a {n(PC['arco_poente'][1])} m; {PC['degraus']} degraus até ao terraço, a {n(PC['terraco_norte'])} m (LiDAR e fotografias).",
          fontes=["lidar", "osm", "commons"], resumo="Torreão da Porta de Loulé, século XIV", ancora=A["porta_cidade"], desde=1300,
          desdeTexto="século XIV"),
+    dict(id="se", nome="Sé de Silves", grupo="Se", estado="estado-atual", confianca="média",
+         descricao="Antiga catedral, junto à alcáçova. A cabeceira e o transepto, de grés vermelho, são a parte medieval mais antiga, com capela-mor poligonal e merlões. A fachada caiada tem ao centro um corpo de grés com o portal de arcos quebrados. A torre sineira e o remate da fachada são das obras feitas depois do terramoto de 1755; a Porta do Sol, a sul, é do século XVIII.",
+         medidas=f"C. {n(SE['comprimento'], 0)} m de comprimento e {n(SE['transepto'], 0)} m de largura no transepto; cumeeira das naves a {n(SE['cumeeira_nave'])} m e topo da cúpula da torre a {n(SE['cupula'])} m de altitude (LiDAR e fotografias).",
+         fontes=["lidar", "orto", "commons", "wiki"], resumo="Antiga catedral gótica, em grés e cal", ancora=A["se"], desde=1268,
+         desdeTexto="séculos XIII–XVIII"),
 ]
 d = json.loads(JS.read_text())
 d["elementos"] = EL
@@ -96,6 +102,7 @@ d["limitacoes"] = [
     "O corredor da porta da alcáçova por dentro, que vira a norte e sobe em rampa até ao recinto, está desenhado por hipótese a partir de uma única fotografia. Na Porta da Cidade, a sala entre os três arcos também é hipótese.",
     "Os braços das duas albarrãs têm o arco por baixo, como nas fotografias, mas a largura do braço (3,0–3,2 m) e a altura do arco são estimadas.",
     "A cerca da vila tem só os troços que o OpenStreetMap regista e o LiDAR confirma; onde as casas estão encostadas a altura pode ser a dos telhados. A espessura é a da Wikipédia (2,8 m).",
+    "A Sé está modelada só por fora. A fachada sul das naves não tem fotografia de frente e ficou lisa, só com o volume do LiDAR; a fachada norte está em parte tapada por árvores nas fotografias.",
     "Faltam a Cisterna dos Cães e a Porta da Traição. As árvores fora do recinto vêm do LiDAR, sem a espécie; as do jardim estão no sítio da ortofoto, com a forma aproximada. A vila está em volumes cinzentos tirados do LiDAR, sem telhados.",
 ]
 d["epocas"] = [

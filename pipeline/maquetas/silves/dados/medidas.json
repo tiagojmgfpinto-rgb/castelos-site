@@ -567,14 +567,32 @@
    "altura": 5.86
   }
  },
+ "se": {
+  "triangulos": 40727,
+  "comprimento": 45.7,
+  "transepto": 27.1,
+  "naves": 20.2,
+  "torre": 7.1,
+  "cumeeira_nave": 57.8,
+  "cumeeira_transepto": 57.9,
+  "abside": 54.4,
+  "cupula": 64.2,
+  "cornija_sinos": 59.7,
+  "varandim": 47.3,
+  "ancora": [
+   -81.0,
+   66.0,
+   112.4
+  ]
+ },
  "solo_orto": {
   "erva": {
-   "faces": 81720
+   "faces": 81285
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 160605,
- "edificios_vila": 559,
+ "terreno_triangulos": 162726,
+ "edificios_vila": 544,
  "arvores": 446,
  "arvores_info": {
   "recinto": {
@@ -664,6 +682,11 @@
    -32.7,
    59.5,
    -16.9
+  ],
+  "se": [
+   -80.0,
+   67.0,
+   112.0
   ]
  },
  "texturas_polyhaven": {
