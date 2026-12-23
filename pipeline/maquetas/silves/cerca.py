@@ -59,8 +59,8 @@ NOVOS = {
     # muro do quintal, da casa até à ponta nascente da sul_a
     "leste_c": ([(1.2, -195.3, 26.3), (-0.8, -198.0, 26.2), (-4.3, -202.5, 25.9), (-8.0, -206.3, 25.7), (-11.5, -209.6, 25.4), (-15.5, -213.0, 25.3), (-20.6, -216.4, 25.4)], 1.1),
     # do troço da Porta da Cidade para poente: 6,4 m de degrau entre o largo e a rua
-    # começa 3 m a poente da ponta do murete da escada (o degrau só é limpo na nuvem a partir de x −171) e acaba dentro da casa
-    "porta_poente": ([(-168.6, -244.65, 22.3), (-172.0, -245.6, 22.75), (-178.9, -248.1, 23.2), (-188.8, -251.6, 23.2), (-205.4, -256.85, 23.2)], 1.1),
+    # começa 1,6 m a poente da ponta do murete da escada, em degraus (o degrau só é limpo na nuvem a partir de x −171) e acaba dentro da casa
+    "porta_poente": ([(-167.3, -244.3, 22.1), (-172.0, -245.6, 22.75), (-178.9, -248.1, 23.2), (-188.8, -251.6, 23.2), (-205.4, -256.85, 23.2)], 1.1),
 }
 
 
@@ -170,7 +170,7 @@ class Obra:
 
 # ---- campos de reboco: o grau em cada ponto (s, z) da face. Limiares em GR: grés | juntas largas | reboco gasto | reboco inteiro
 GR = (-0.5, 0.35, 1.0)
-SEM_REBOCO = dict(graus=(-0.25,), nomes=PC.GRAUS[:2], fino=0.4, tol=0.12, dz=2)       # panos sem prova de reboco: só a argamassa a alargar
+SEM_REBOCO = dict(graus=(-0.25,), nomes=PC.GRAUS[:2], fino=0.5, tol=0.20, dz=2)       # panos sem prova de reboco: só a argamassa a alargar
 
 
 def limite(lim, larg=0.8, sem=1, man=1.5, manchas=()):
@@ -515,7 +515,7 @@ def norte_merloado(m, ob):
 
 # pontas de cada troço de contenção que não encostam a nada (m de pano desfeito): a nuvem corta-as ali
 ROTAS = {"norte_a": (0.8, 1.9), "norte_b": (2.4, 0.0), "leste_d": (0.4, 0.0), "leste_e": (0.7, 1.1), "oeste_b": (0.9, 0.5), "oeste_c": (0.5, 0.9), "sul_b": (0.0, 1.4), "leste": (0.0, 1.6),
-         "leste_b": (0.0, 1.2), "leste_c": (0.3, 0.0), "porta_poente": (2.6, 0.0)}
+         "leste_b": (0.0, 1.2), "leste_c": (0.3, 0.0), "porta_poente": (2.2, 0.0)}
 
 
 CURVOS = ("oeste_c",)              # aqui a grelha larga cortava a curva e dobrava a face
@@ -621,7 +621,7 @@ def vegetacao(cota, pai, pai_arb, casas=None):
         if nome == "norte_g":
             continue
         F, G, Z, ss = np.array(t["fora"]), np.array(t["dentro"]), np.array(t["topo"]), np.array(t["s"])
-        dens = 1.1 if nome == "poente" else 0.75
+        dens = 1.1 if nome == "poente" else 0.5
         ra, rb = (3.0 * q for q in ROTAS.get(nome, (0.0, 0.0)))     # nas pontas rotas o topo desce: sem erva em cima
         for s in np.arange(ss[0] + 0.5, ss[-1] - 0.5, 0.4):
             if ss[0] + ra < s < ss[-1] - rb and r.random() < dens * 0.6 and ruido(np.array([s]), np.array([0.0]), 4.0, 91)[0] > 0.45:      # topo
@@ -804,7 +804,7 @@ def construir(Malha, cota, fbm, pai, vcor):
     def contencao(m, ob):
         for i, nome in enumerate(CONTENCAO):
             t = D["trocos"][nome]
-            fita(m, ob, t["fora"], t["dentro"], t["topo"], solto(200 + 3 * i, 0.15 if nome == "leste_c" else -0.35), solto(300 + 3 * i), amp=0.04, dentes=0.05 if nome in ("leste_d", "leste_e") else 0.09, semente=80 + i, passo=1.2 if nome in CURVOS else 3.6, estilo=dict(SEM_REBOCO, fino=0.6, tol=0.18, dz=2 if nome in CURVOS else 3),
+            fita(m, ob, t["fora"], t["dentro"], t["topo"], solto(200 + 3 * i, 0.15 if nome == "leste_c" else -0.35), solto(300 + 3 * i), amp=0.04, dentes=0.05 if nome in ("leste_d", "leste_e") else 0.09, semente=80 + i, passo=1.2 if nome in CURVOS else 3.6, estilo=dict(SEM_REBOCO, fino=0.8, tol=0.30, dz=2 if nome in CURVOS else 4),
                  rota=ROTAS.get(nome, (0.0, 0.0)))
     objeto("cerca_poente", poente)
     objeto("torre_sudoeste", torre_so)

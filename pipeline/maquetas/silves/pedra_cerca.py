@@ -152,20 +152,20 @@ def materiais(material, px):
     def cria(nome, t, metros, nrm, forca):
         material(nome, (1, 1, 1), 0.94, imagem(nome, t), normal=nrm, forca=forca, escala=2.0 / metros, vcor=True)
     red = lambda a, k: ndi.zoom(a, 1 / k, order=1, mode="grid-wrap", grid_mode=True)      # noqa: E731
-    g = alvenaria(px(832), [(0.009, 0.6), (0.0165, 0.9), (0.042, 1.0)])
+    g = alvenaria(px(720), [(0.009, 0.6), (0.0165, 0.9), (0.042, 1.0)])
     n1 = imagem("cv_gres_n", normais(red(g[0][1], 2), METROS))
     for nome, (t, _r), nn in zip(GRAUS, g, (n1, n1, n1)):
         cria(nome, t, METROS, nn, 0.31)
     t, r = reboco_inteiro(px(896), COR["reboco"])
     cria("cv_reboco", t, METROS_REB, imagem("cv_reboco_n", normais(red(r, 2), METROS_REB)), 0.35)
-    t, r = alvenaria(px(576), [(0.012, 0.9)], semente=361, altura=(0.11, 0.20), comp=(0.18, 0.44), tosco=0.22)[0]
+    t, r = alvenaria(px(512), [(0.012, 0.9)], semente=361, altura=(0.11, 0.20), comp=(0.18, 0.44), tosco=0.22)[0]
     cria("cv_tosca", t, METROS, imagem("cv_tosca_n", normais(red(r, 2), METROS)), 0.42)
     cria("cv_rosa", taipa(px(256), METROS_REB, COR["rosa"], COR["reboco"], semente=351)[0], METROS_REB, None, 0)
-    t, r = muro_jardim(px(640), 4.0)
+    t, r = muro_jardim(px(448), 4.0)
     cria("cv_jardim", t, 4.0, imagem("cv_jardim_n", normais(red(r, 2), 4.0)), 0.5)
     material("cv_capa", COR["capa"], 0.92)
     # cunhais: silhares maiores e um pouco mais escuros do que o pano, sem fazerem moldura
-    t, r = cunhal(px(512), tuple(c * 0.92 for c in COR["pedra"]), tuple(c * 0.90 for c in COR["junta"]), semente=381)
+    t, r = cunhal(px(384), tuple(c * 0.92 for c in COR["pedra"]), tuple(c * 0.90 for c in COR["junta"]), semente=381)
     cria("cv_cunhal", t, METROS_CUNHAL, imagem("cv_cunhal_n", normais(red(r, 2), METROS_CUNHAL)), 0.38)
     # topo gasto: a massa da taipa com terra e pó de pedra, sem pintas nem juntas desenhadas
     n = px(384)
