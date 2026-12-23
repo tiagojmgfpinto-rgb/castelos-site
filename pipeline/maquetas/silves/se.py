@@ -1,0 +1,1199 @@
+"""Sé de Silves (dez. 2026, maqueta 0.4): só o exterior, à escala 1:1.
+
+Referencial local (u, v): u ao longo do eixo da nave (para a cabeceira, a nascente), v para norte, rodado 5,8° em relação ao
+mundo, com a origem em (−77; −112). A nuvem do LiDAR cai em esquadria neste referencial: as plantas e as cotas de todos os corpos
+foram lidas nela, e as posições dos vãos em fotografias orientadas por mínimos quadrados sobre pontos da nuvem (se40, se27, se39, se44,
+se01, se37, se16). O que não tem fotografia (resto da fachada sul das naves) fica liso.
+
+Usa a Malha do construir.py (passada em `construir`), as peças de formas.py e normais explícitas (nada se recalcula)."""
+import math
+
+import numpy as np
+import shapely
+from shapely.geometry import box
+
+from formas import (Face, aduelas_arco, arco_quebrado, arco_redondo, caixa, face_n, laje, linha_quebrada, parede_furada, ret,
+                    triangulos, tunel)
+
+O = np.array([-77.0, -112.0])
+_A = math.radians(5.8)
+_C, _S = math.cos(_A), math.sin(_A)
+Z0 = 35.9          # pé das paredes, sempre abaixo do chão
+
+
+def xy(u, v):
+    return (O[0] + u * _C - v * _S, O[1] + u * _S + v * _C)
+
+
+def _mundo(g):
+    return shapely.transform(g, lambda p: np.stack(xy(p[:, 0], p[:, 1]), 1))
+
+
+class Loc:
+    """Malha em coordenadas locais: roda cada face para o mundo."""
+
+    def __init__(self, m):
+        self.m = m
+
+    def face(self, pts, mat=0, uv=None):
+        self.m.face([(*xy(p[0], p[1]), p[2]) for p in pts], mat, uv)
+
+
+# ---------------------------------------------------------------- planta (m, no referencial local)
+
+TR = dict(SO=(12.25, -12.95), SE=(21.9, -13.15), NE=(21.2, 14.0), NO=(10.1, 13.5), K1=(10.2, 7.95), K0=(12.2, 7.95))   # transepto
+ABS = [(21.6, 5.45), (28.75, 5.45), (31.8, 2.7), (31.8, -2.05), (29.05, -5.05), (21.6, -5.05)]                       # abside
+AN = (21.4, 28.55, 5.45, 10.75)      # absidíolo norte: u0, u1, v0, v1
+AS = (21.6, 28.95, -10.7, -5.05)     # absidíolo sul
+TS_C, TS_H = (-9.4, -12.25), 3.55    # torre sineira: centro e meio lado (fora das pilastras)
+TN = (-13.5, -7.9, 8.55, 13.95)      # torreão noroeste
+FO_U = -13.25                        # plano da fachada
+VN, VS = 9.85, -10.4                 # paredes das colaterais
+CN, CS = 4.95, -5.3                  # paredes da nave central, por cima das colaterais
+PS = (-0.2, 7.1, -15.6)              # Porta do Sol: u0, u1, v da face
+SC = -0.45                           # eixo do portal
+
+
+def corpos():
+    """Plantas dos corpos (shapely, locais), para o chão, a vila, as árvores e a conferência."""
+    return {
+        "naves": box(FO_U, VS, 16, VN), "transepto": shapely.Polygon([TR[k] for k in ("SO", "SE", "NE", "NO", "K1", "K0")]),
+        "abside": shapely.Polygon(ABS), "absidiolo_n": box(AN[0], AN[2], AN[1], AN[3]), "absidiolo_s": box(AS[0], AS[2], AS[1], AS[3]),
+        "torre": box(TS_C[0] - TS_H, TS_C[1] - TS_H, TS_C[0] + TS_H, TS_C[1] + TS_H), "torreao": box(TN[0], TN[2], TN[1], TN[3]),
+        "portal": box(-14.75, -5.4, FO_U, 4.5), "sul_a": box(-6, -15.5, -2.7, VS), "sul_b": box(-2.7, -15.5, -0.2, VS),
+        "porta_sol": box(PS[0], PS[2], PS[1], VS), "sul_c": box(7.1, -11.1, 12.25, VS), "anexo_se": box(7.1, -18.9, 12.3, -11.1).union(box(12.2, -18.9, 13.9, -13.0)),
+        "anexo_n": box(-7.95, VN, -4.75, 13.85).union(box(-4.8, VN, -0.35, 11.25))}
+
+
+CORPOS = corpos()
+PLANTA_L = shapely.union_all(list(CORPOS.values()))
+N_POR, N_ADR, N_SOL = 10, 8, 13                              # degraus do portal, do adro e da Porta do Sol
+
+
+def _deg_portal(i):
+    return (-14.3 - 0.35 * i, -13.35, -2.95 - 0.36 * i, 2.15 + 0.36 * i, 39.93 - 0.185 * i)
+
+
+def _deg_adro(i):
+    return (-19.95 - 0.36 * i, -13.1, -11.2 - 0.36 * i, 2.6, 38.0 - 0.165 * i)
+
+
+ADRO_L = box(_deg_adro(N_ADR - 1)[0], _deg_adro(N_ADR - 1)[2], -13.1, 2.6)
+ESC_SOL_L = box(-4.75, -18.85, 7.1, PS[2])
+OBRA_PL = _mundo(PLANTA_L.union(ESC_SOL_L).union(ADRO_L))    # tudo o que é obra da Sé, em coordenadas do mundo
+PLANTA_PL = _mundo(PLANTA_L)
+
+
+def buraco():
+    """O chão não passa por baixo das paredes."""
+    return _mundo(PLANTA_L.buffer(-0.3))
+
+
+def terreno(X, Y, Z):
+    """O chão desce por baixo das escadarias (o LiDAR dá os próprios degraus); à volta fica o medido."""
+    for g, z in ((ADRO_L.buffer(-0.3), None), (ESC_SOL_L.buffer(-0.3), 37.2)):
+        g = _mundo(g)
+        l_ = shapely.contains_xy(g, X, Y)
+        if z is None:
+            du, dv = X - O[0], Y - O[1]
+            u, v = du * _C + dv * _S, -du * _S + dv * _C
+            k = np.maximum(np.maximum(-19.95 - u, -11.2 - v), 0) / 0.36
+            z = 37.72 - 0.165 * np.ceil(k)
+        Z = np.where(l_, np.minimum(Z, z), Z)
+    return Z
+
+
+# ---------------------------------------------------------------- peças
+
+def S_(v):          # faces viradas a sul, norte, poente e nascente: s é o próprio u (ou v)
+    return Face((0, v), (1, v), (0, -1))
+
+
+def N_(v):
+    return Face((0, v), (1, v), (0, 1))
+
+
+def O_(u):
+    return Face((u, 0), (u, 1), (-1, 0))
+
+
+def E_(u):
+    return Face((u, 0), (u, 1), (1, 0))
+
+
+def parede(m, F, cont, furos=(), zonas=(), mat="se_cal", d=0.0):
+    """Parede plana com furos, partida em zonas [(polígono, material)] sem sobreposições."""
+    pl = cont if hasattr(cont, "geom_type") else shapely.Polygon(cont)
+    if furos:
+        pl = pl.difference(shapely.union_all([shapely.Polygon(f) for f in furos]))
+    for z, mt in zonas:
+        for t in triangulos(pl.intersection(z)):
+            face_n(m, F.pts(t, d), F.n3, mt)
+        pl = pl.difference(z)
+    for t in triangulos(pl):
+        face_n(m, F.pts(t, d), F.n3, mat)
+
+
+def placa(m, F, cont, d0, d1, mat, mat_lado=None):
+    """Polígono (s, z), com buracos ou não, saliente da face entre as distâncias d0 e d1."""
+    pl = cont if hasattr(cont, "geom_type") else shapely.Polygon(cont)
+    for g in shapely.get_parts(pl.buffer(0)):
+        if g.geom_type != "Polygon" or g.area < 1e-4:
+            continue
+        g = shapely.geometry.polygon.orient(g)
+        for t in triangulos(g):
+            face_n(m, F.pts(t, d1), F.n3, mat)
+        t3 = np.array([*F.t, 0.0])
+        for an in [g.exterior, *g.interiors]:
+            c = np.array(an.coords)
+            for a, b in zip(c[:-1], c[1:]):
+                e = b - a
+                face_n(m, [F.p(*a, d0), F.p(*b, d0), F.p(*b, d1), F.p(*a, d1)], t3 * e[1] - np.array([0, 0, e[0]]), mat_lado or mat)
+
+
+def rec(m, F, s0, s1, z0, z1, d0, d1, mat):
+    placa(m, F, box(min(s0, s1), z0, max(s0, s1), z1), d0, d1, mat)
+
+
+def loft(m, secs, mat, topo=True, fundo=False):
+    """Sólido por secções com o mesmo número de pontos, em sentido direto vistas de cima, de baixo para cima."""
+    for a, b in zip(secs[:-1], secs[1:]):
+        for i in range(len(a)):
+            j = (i + 1) % len(a)
+            q = [a[i], a[j], b[j], b[i]]
+            if np.linalg.norm(np.subtract(b[i], b[j])) < 1e-4:
+                q = q[:3]
+            m.face(q, mat)
+    if topo and np.ptp(np.array(secs[-1])[:, 0]) > 1e-3:
+        m.face(secs[-1], mat)
+    if fundo:
+        m.face(secs[0][::-1], mat)
+
+
+def torno(m, c, perfil, mat, k=12, topo=True, fundo=False, n=2.0, rot=0.0):
+    """Sólido de revolução de perfil [(raio, z)]; n > 2 dá secção de superelipse (quadrada de cantos moles)."""
+    ang = np.linspace(0, 2 * math.pi, k, endpoint=False) + rot
+    secs = []
+    for p in perfil:
+        r, z = p[0], p[1]
+        nn = p[2] if len(p) > 2 else n
+        f = (np.abs(np.cos(ang)) ** nn + np.abs(np.sin(ang)) ** nn) ** (-1 / nn)
+        secs.append([(c[0] + r * q * math.cos(a), c[1] + r * q * math.sin(a), z) for q, a in zip(f, ang)])
+    loft(m, secs, mat, topo, fundo)
+
+
+def quad(x0, x1, y0, y1, z):
+    return [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+
+
+def caixa_uv(m, u0, u1, v0, v1, z0, z1, mat, mat_topo=None, fundo=False):
+    caixa(m, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], z0, z1, mat, mat_topo, fundo)
+
+
+def barra(m, a, b, r, mat, k=6):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    ax = (b - a) / max(np.linalg.norm(b - a), 1e-9)
+    p = np.cross(ax, [0, 0, 1] if abs(ax[2]) < 0.9 else [1, 0, 0])
+    p /= np.linalg.norm(p)
+    q = np.cross(ax, p)
+    an = [math.cos(t) * p * r + math.sin(t) * q * r for t in np.linspace(0, 2 * math.pi, k, endpoint=False)]
+    for i in range(k):
+        j = (i + 1) % k
+        m.face([a + an[i], a + an[j], b + an[j], b + an[i]], mat)
+    m.face([a + x for x in an][::-1], mat)
+    m.face([b + x for x in an], mat)
+
+
+def tubo(m, pts, r, mat, k=6):
+    """Toro ao longo de uma linha 3D contida num plano vertical."""
+    P = np.asarray(pts, float)
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    pl = np.cross(P[-1] - P[0], P[len(P) // 2] - P[0])
+    pl /= np.linalg.norm(pl)
+    an = []
+    for p, t in zip(P, T):
+        q = np.cross(pl, t)
+        an.append([p + r * (math.cos(a) * pl + math.sin(a) * q) for a in np.linspace(0, 2 * math.pi, k, endpoint=False)])
+    for a, b in zip(an[:-1], an[1:]):
+        for i in range(k):
+            j = (i + 1) % k
+            f = [a[i], a[j], b[j], b[i]]
+            c = (np.mean(a, 0) + np.mean(b, 0)) / 2
+            face_n(m, f, np.mean(f, 0) - c, mat)
+
+
+def agua(m, pts, mat="se_telha", esp=0.14, mat_lado="se_beirado"):
+    """Uma água do telhado (3 ou 4 pontos): face de cima na telha e bordo com a espessura do beirado."""
+    face_n(m, pts, (0, 0, 1), mat)
+    c = np.mean(np.asarray(pts, float), 0)
+    n = len(pts)
+    for i in range(n):
+        a, b = np.asarray(pts[i], float), np.asarray(pts[(i + 1) % n], float)
+        f = (a + b) / 2 - c
+        face_n(m, [a - [0, 0, esp], b - [0, 0, esp], b, a], (f[0], f[1], 0), mat_lado)
+    face_n(m, [np.asarray(p, float) - [0, 0, esp] for p in pts], (0, 0, -1), mat_lado)
+
+
+def cumeeira(m, a, b, mat="se_telha", r=0.13):
+    from kit.telhas import cumeeira as fiada
+    for q in fiada(a, b, r=r):
+        m.face(q, mat)
+
+
+def fiada_beirado(m, F, s0, s1, z, d, mat="se_beirado", passo=0.42):
+    """Bicos das telhas do beirado: meias canas caiadas a espreitar na ponta da água."""
+    n = max(int(round((s1 - s0) / passo)), 1)
+    for i in range(n):
+        s = s0 + (i + 0.5) * (s1 - s0) / n
+        an = [(s + 0.11 * math.cos(a), z + 0.10 * math.sin(a)) for a in np.linspace(0, math.pi, 5)]
+        placa(m, F, an, d - 0.16, d + 0.05, mat)
+
+
+def circulo(sc, zc, rx, rz=None, k=24):
+    rz = rx if rz is None else rz
+    return [(sc + rx * math.cos(a), zc + rz * math.sin(a)) for a in np.linspace(0, 2 * math.pi, k, endpoint=False)]
+
+
+def dentes(s0, sg, z0, z1, a, b, h=0.36):
+    """Cunhal em dentes: silhares alternados de comprimento a e b, a contar da aresta s0 para o lado sg."""
+    n = max(int(round((z1 - z0) / h)), 1)
+    h = (z1 - z0) / n
+    return shapely.union_all([box(min(s0, s0 + sg * (a if i % 2 else b)), z0 + i * h, max(s0, s0 + sg * (a if i % 2 else b)), z0 + (i + 1) * h + 1e-6)
+                              for i in range(n)])
+
+
+def degraus(pts, z_pe, h=0.36):
+    """Mancha de grés por baixo da cal, de topo aos degraus: pts = [(s, z)] da esquerda para a direita."""
+    s = [p[0] for p in pts]
+    q = []
+    n = max(int((s[-1] - s[0]) / 0.45), 1)
+    for i in range(n):
+        a, b = s[0] + (s[-1] - s[0]) * i / n, s[0] + (s[-1] - s[0]) * (i + 1) / n
+        z = np.interp((a + b) / 2, s, [p[1] for p in pts]) + (0.18 if i % 3 == 1 else 0.0)
+        q.append(box(a, z_pe, b + 1e-6, z_pe + round((z - z_pe) / h) * h))
+    return shapely.union_all(q)
+
+
+def cruz(m, F, s, z0, z1, d, r=0.035, braco=0.45, raios=False):
+    """Cruz de ferro no plano da face, com remates em botão."""
+    zc = z0 + (z1 - z0) * 0.68
+    rec(m, F, s - r, s + r, z0, z1, d - r, d + r, "se_ferro")
+    rec(m, F, s - braco, s + braco, zc - r, zc + r, d - r * 0.9, d + r * 0.9, "se_ferro")
+    for a, b in ((s - braco, zc), (s + braco, zc), (s, z1)):
+        placa(m, F, circulo(a, b, r * 2.6, k=8), d - r * 0.8, d + r * 0.8, "se_ferro")
+    if raios:
+        for a in np.linspace(0, 2 * math.pi, 8, endpoint=False) + math.pi / 8:
+            c, q = math.cos(a), math.sin(a)
+            placa(m, F, [(s - q * 0.03, zc + c * 0.03), (s + q * 0.03, zc - c * 0.03), (s + c * braco * 0.55, zc + q * braco * 0.55)],
+                  d - 0.012, d + 0.012, "se_ferro")
+
+
+def espiral(m, F, sc, zc, r, d0, d1, sentido=1, voltas=1.6, mat="se_vinho", esp=0.09):
+    """Voluta pintada: fita em espiral, com relevo leve."""
+    a = np.linspace(0, 2 * math.pi * voltas, int(18 * voltas))
+    q = r * (1 - 0.85 * a / a[-1])
+    ang = math.pi / 2 + sentido * a
+    pf = np.stack([sc + q * np.cos(ang), zc + q * np.sin(ang)], 1)
+    placa(m, F, shapely.LineString(pf).buffer(esp / 2, quad_segs=2, cap_style="flat"), d0, d1, mat)
+
+
+def cordao(m, F, pts, d0, d1, esp, mat):
+    """Capeamento que segue uma linha (s, z), com `esp` para cima e a passar as duas faces da parede."""
+    P = np.asarray(pts, float)
+    placa(m, F, np.vstack([P, P[::-1] + [0, esp]]), d0, d1, mat)
+    q = [F.p(*p, d0) for p in P]
+    q2 = [F.p(p[0], p[1] + esp, d0) for p in P]
+    for i in range(len(P) - 1):                       # face de trás
+        face_n(m, [q[i], q[i + 1], q2[i + 1], q2[i]], -F.n3, mat)
+
+
+# ---------------------------------------------------------------- fachada poente e portal
+
+# recorte do topo da fachada, medido na nuvem (v, z) de sul para norte
+FRONTAO = [(-9.0, 53.1), (-7.8, 53.1), (-7.4, 53.3), (-7.0, 53.62), (-6.7, 53.92), (-6.45, 53.82), (-6.1, 53.95), (-5.75, 54.2), (-5.5, 54.5),
+           (-5.25, 55.05), (-4.95, 55.25), (-4.6, 55.25), (-4.1, 55.7), (-3.4, 55.85), (-2.9, 55.95), (-2.65, 56.25), (-2.45, 56.75), (-2.25, 57.2), (-2.0, 57.55),
+           (-1.7, 57.7), (-1.45, 57.75), (-1.3, 58.05), (-1.05, 58.35), (-0.75, 58.5), (-0.15, 58.5), (0.2, 58.35), (0.42, 58.05), (0.58, 57.75), (0.9, 57.68),
+           (1.25, 57.52), (1.55, 57.2), (1.8, 56.75), (2.0, 56.25), (2.25, 55.95), (2.7, 55.8), (3.4, 55.6), (4.0, 55.1), (4.5, 55.05), (4.75, 54.75), (5.0, 54.4),
+           (5.3, 54.05), (5.65, 53.85), (5.95, 53.82), (6.2, 53.72), (6.5, 53.42), (6.9, 53.18), (7.4, 53.0), (8.6, 53.0)]
+
+
+def fachada(m):
+    F = O_(FO_U)
+    top = np.array(FRONTAO)
+    ocu = circulo(SC, 53.6, 1.42, k=36)
+    jan = [(-3.2, 47.3), (-2.5, 47.3), (-2.5, 49.28), (-2.68, 49.38), (-2.85, 49.41), (-3.02, 49.38), (-3.2, 49.28)]
+    parede(m, F, [(-9.0, 36.2), (8.6, 36.2), *[tuple(p) for p in top[::-1]]], [ocu, jan])
+    esp = 0.55
+    atras = Face((FO_U + esp, 0), (FO_U + esp, 1), (1, 0))
+    parede(m, atras, [(-9.0, 50.5), (8.6, 50.5), *[tuple(p) for p in top[::-1]]])
+    cordao(m, F, top, -esp - 0.06, 0.08, 0.10, "se_vinho")
+    # filete vinho por baixo do recorte e volutas
+    for i, j in ((0, 9), (12, 34), (36, 47)):
+        fio = shapely.LineString(top[i:j + 1] - [0, 0.10]).buffer(0.07, cap_style="flat", quad_segs=1)
+        placa(m, F, fio.intersection(shapely.Polygon([(-9.0, 50), (8.6, 50), *top[::-1]])), 0.0, 0.02, "se_vinho")
+    for s, z, r, sg in ((-1.95, 57.02, 0.40, 1), (1.05, 57.02, 0.40, -1), (-5.66, 54.02, 0.30, 1), (4.92, 54.12, 0.34, -1), (8.0, 52.55, 0.30, 1), (-8.15, 52.6, 0.30, -1)):
+        espiral(m, F, s, z, r, 0.0, 0.025, sg)
+    cruz(m, F, SC, 58.55, 60.95, -esp / 2, r=0.045, braco=0.62)
+    # óculo: três anéis de cantaria a descer até ao vitral
+    r = [1.42, 1.18, 0.96, 0.74]
+    d = [0.0, -0.16, -0.34, -0.50]
+    placa(m, F, shapely.Polygon(circulo(SC, 53.6, 1.52, k=36), [ocu]), -0.02, 0.07, "se_gres_portal")
+    for i in range(3):
+        a = circulo(SC, 53.6, r[i], k=36)
+        b = circulo(SC, 53.6, r[i + 1], k=36)
+        tunel(m, F.pts(a, d[i]), F.pts(a, d[i + 1]), "se_gres_portal")
+        for k in range(36):
+            j = (k + 1) % 36
+            face_n(m, [F.p(*a[k], d[i + 1]), F.p(*a[j], d[i + 1]), F.p(*b[j], d[i + 1] - 0.03), F.p(*b[k], d[i + 1] - 0.03)], F.n3, "se_gres_portal")
+    parede(m, F, circulo(SC, 53.6, r[3], k=36), mat="se_vidro", d=d[3] - 0.03)
+    rec(m, F, SC - 0.74, SC + 0.74, 53.57, 53.63, d[3] - 0.03, d[3], "se_ferro")
+    rec(m, F, SC - 0.03, SC + 0.03, 52.86, 54.34, d[3] - 0.03, d[3], "se_ferro")
+    # janela pequena com portada, a sul do eixo
+    tunel(m, F.pts(jan), F.pts(jan, -0.22), "se_gres_portal")
+    parede(m, F, jan, mat="se_madeira", d=-0.22)
+    rec(m, F, -2.87, -2.83, 47.3, 49.4, -0.22, -0.19, "se_madeira_esc")
+    placa(m, F, shapely.Polygon([(-3.45, 47.3), (-2.25, 47.3), (-2.25, 49.42), (-2.55, 49.62), (-2.85, 49.68), (-3.15, 49.62), (-3.45, 49.42)]).difference(shapely.Polygon(jan)), -0.01, 0.05, "se_gres_portal")
+
+
+def portal(m):
+    G = "se_gres_portal"
+    F = O_(-14.6)
+    H = [3.25, 2.90, 2.55, 2.20, 1.85, 1.50]
+    AP = [46.70, 46.30, 45.89, 45.48, 45.07, 44.66]
+    ZS, ZI = 39.95, 42.95
+    prof = 1.28
+    D = [-prof * i / 5 for i in range(6)]
+    K = 20
+    cont = [arco_quebrado(SC, 2 * h, ZS, ZI, a, K) for h, a in zip(H, AP)]
+    b0, b1, zt = -5.22, 4.32, 46.95
+    parede(m, F, ret(b0, b1, 36.2, zt), [cont[0]], mat=G)
+    for v, n in ((b0, -1), (b1, 1)):
+        face_n(m, [(-14.6, v, 36.2), (FO_U, v, 36.2), (FO_U, v, zt), (-14.6, v, zt)], (0, n, 0), G)
+    # arquivoltas: cada ordem entra 26 cm e estreita 35 cm; toro na aresta de cada uma
+    for i in range(5):
+        a, b = cont[i], cont[i + 1]
+        tunel(m, F.pts(a, D[i]), F.pts(a, D[i + 1]), G, "se_degrau")
+        for k in range(1, len(a)):
+            j = (k + 1) % len(a)
+            face_n(m, [F.p(*a[k], D[i + 1]), F.p(*a[j], D[i + 1]), F.p(*b[j], D[i + 1]), F.p(*b[k], D[i + 1])], F.n3, G)
+        lin = linha_quebrada(SC, H[i] - 0.055, ZI + 0.08, AP[i] - ZI - 0.14, K)
+        tubo(m, F.pts(lin, D[i] - 0.02), 0.075, G)
+        lin = linha_quebrada(SC, H[i] - 0.20, ZI + 0.08, AP[i] - ZI - 0.30, K)
+        tubo(m, F.pts(lin, D[i + 1] + 0.02), 0.045, G, k=5)
+    # guarda-chuva exterior do arco
+    fora = linha_quebrada(SC, H[0] + 0.22, ZI, AP[0] - ZI + 0.24, K)
+    dentro = linha_quebrada(SC, H[0] + 0.02, ZI, AP[0] - ZI + 0.02, K)
+    placa(m, F, [*fora, *dentro[::-1]], 0.0, 0.11, G)
+    # colunelos: quatro por lado, com base, fuste de calcário e capitel; ábaco corrido em degraus
+    for sg in (-1, 1):
+        for i in range(1, 5):
+            s, d = SC + sg * (H[i] + 0.17), D[i] + 0.13
+            c = F.p(s, 0, d)[:2]
+            caixa(m, [(c[0] - 0.15, c[1] - 0.15), (c[0] + 0.15, c[1] - 0.15), (c[0] + 0.15, c[1] + 0.15), (c[0] - 0.15, c[1] + 0.15)], ZS - 0.02, ZS + 0.42, G)
+            torno(m, c, [(0.145, ZS + 0.42), (0.145, ZS + 0.48), (0.105, ZS + 0.54), (0.125, ZS + 0.60), (0.09, ZS + 0.64)], G, 10, topo=False)
+            torno(m, c, [(0.088, ZS + 0.62), (0.082, ZI - 0.48)], "se_calcario_azul" if (i < 4 and sg > 0) else "se_calcario", 10, topo=False)
+            torno(m, c, [(0.115, ZI - 0.50), (0.115, ZI - 0.45), (0.09, ZI - 0.43), (0.12, ZI - 0.30), (0.17, ZI - 0.16), (0.155, ZI - 0.12), (0.19, ZI - 0.05)], G, 8,
+                  fundo=True, rot=math.pi / 8)
+        for i in range(0, 6):                                  # ábaco: uma laje por ordem
+            s0 = SC + sg * (H[i] - 0.09)
+            s1 = SC + sg * (H[i - 1] if i else 3.55)
+            d0, d1 = D[i] - (0.26 if i < 5 else 0.0), D[i] + 0.09
+            rec(m, F, s0, s1, ZI - 0.06, ZI + 0.08, d0 if i < 5 else D[5] - 0.02, d1, G)
+    # portas: duas folhas almofadadas, recuadas 1,3 m
+    porta = shapely.Polygon(cont[5])
+    parede(m, F, porta, mat="se_madeira", d=D[5])
+    for lado in (-1, 1):
+        a, b = sorted((SC + lado * 0.05, SC + lado * 1.46))
+        w = (b - a) / 3
+        for z0, z1 in ((40.10, 40.62), (40.70, 41.30), (41.38, 41.98), (42.06, 42.72), (42.95, 43.50), (43.58, 44.05), (44.12, 44.6)):
+            for c in range(3):
+                q = box(a + c * w + 0.05, z0, a + (c + 1) * w - 0.05, z1).intersection(porta.buffer(-0.07))
+                if q.area > 0.02:
+                    placa(m, F, q, D[5], D[5] + 0.035, "se_madeira")
+    rec(m, F, SC - 0.03, SC + 0.03, ZS, 44.55, D[5], D[5] + 0.05, "se_madeira_esc")
+    placa(m, F, box(SC - 1.6, 42.78, SC + 1.6, 42.90).intersection(porta), D[5], D[5] + 0.05, "se_madeira_esc")
+    caixa_uv(m, -14.35, -13.2, SC - 1.6, SC + 1.6, 39.6, ZS, "se_degrau")
+    # pés dos contrafortes, 14 cm mais largos até à imposta
+    for v0, v1 in ((-5.4, -3.86), (2.98, 4.5)):
+        fora_v = v0 if v0 < 0 else v1
+        caixa_uv(m, -14.74, -14.59, v0, v1, 36.2, ZI, G)
+        a, b = sorted((fora_v, b0 if v0 < 0 else b1))
+        caixa_uv(m, -14.6, FO_U + 0.01, a, b, 36.2, ZI, G)
+        # moldura da imposta
+        caixa_uv(m, -14.82, FO_U + 0.01, min(v0, v1) - (0.08 if v0 < 0 else -0.0), max(v0, v1) + (0.08 if v0 > 0 else 0.0), ZI - 0.02, ZI + 0.12, G)
+    # varandim sobre cachorros
+    caixa_uv(m, -14.72, FO_U + 0.01, b0 - 0.12, b1 + 0.12, 46.95, 47.14, G, fundo=True)
+    caixa_uv(m, -14.95, FO_U + 0.01, -4.25, 3.38, 47.02, 47.30, G, fundo=True)
+    for v in np.linspace(-4.05, 3.18, 11):
+        q = [(-14.93, 47.02), (-14.93, 46.86), (-14.80, 46.62), (-14.58, 46.62), (-14.58, 47.02)]
+        P = Face((0, v - 0.12), (1, v - 0.12), (0, -1))
+        placa(m, P, q, -0.24, 0.0, G)
+        face_n(m, [(a, v + 0.12, z) for a, z in q], (0, 1, 0), G)
+    # contrafortes por cima do varandim: dois andares, capa inclinada e pináculo com cogulhos
+    for v0, v1, v2, v3 in ((-5.15, -3.55, -4.98, -3.62), (2.72, 4.25, 2.78, 4.08)):
+        caixa_uv(m, -14.45, FO_U + 0.01, v0, v1, 47.13, 50.55, G)
+        loft(m, [quad(-14.57, FO_U + 0.01, v0 - 0.12, v1 + 0.12, 50.55), quad(-14.57, FO_U + 0.01, v0 - 0.12, v1 + 0.12, 50.66),
+                 quad(-14.20, FO_U + 0.01, v2, v3, 50.95)], G, fundo=True)
+        caixa_uv(m, -14.20, -12.75, v2, v3, 50.9, 55.35, G)
+        loft(m, [quad(-14.32, -12.63, v2 - 0.12, v3 + 0.12, 55.35), quad(-14.32, -12.63, v2 - 0.12, v3 + 0.12, 55.52)], G, fundo=True)
+        c = ((v2 + v3) / 2)
+        uc = -13.75
+        loft(m, [quad(uc - 0.42, uc + 0.42, c - 0.45, c + 0.45, 55.5), quad(uc - 0.17, uc + 0.17, c - 0.18, c + 0.18, 56.86)], G)
+        loft(m, [quad(uc - 0.21, uc + 0.21, c - 0.22, c + 0.22, 56.84), quad(uc - 0.21, uc + 0.21, c - 0.22, c + 0.22, 56.93)], G, fundo=True)
+        for i in range(4):
+            t = (i + 0.4) / 4.4
+            h = 0.45 - 0.27 * t
+            for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                torno(m, (uc + su * h * 0.95, c + sv * h), [(0.03, 55.5 + 1.3 * t), (0.10, 55.6 + 1.3 * t), (0.05, 55.74 + 1.3 * t)], G, 5, fundo=True)
+
+
+def escadaria_portal(m):
+    for i in range(N_POR):
+        u0, u1, v0, v1, z = _deg_portal(i)
+        caixa_uv(m, u0, u1, v0, v1, z - (0.3 if i < N_POR - 1 else 0.9), z, "se_degrau")
+    for i in range(N_ADR):
+        u0, u1, v0, v1, z = _deg_adro(i)
+        caixa_uv(m, u0, u1, v0, v1, z - (0.3 if i < N_ADR - 1 else 1.2), z, "se_degrau")
+
+
+# ---------------------------------------------------------------- torre sineira
+
+def torre(m):
+    cx, cy = TS_C
+    C, V = "se_cal", "se_vinho"
+
+    def fc(nome, h):
+        n = {"O": (-1, 0), "E": (1, 0), "S": (0, -1), "N": (0, 1)}[nome]
+        A = (cx + n[0] * h, cy + n[1] * h)
+        t = (0, 1) if n[0] else (1, 0)
+        return Face(A, (A[0] + t[0], A[1] + t[1]), n)
+
+    def cantos(secs, mat, fundo=True, topo=True):
+        """Peça nos quatro cantos: secções (h, larg, z), do canto h para dentro."""
+        for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            ss = []
+            for h, w, z in secs:
+                x = sorted((cx + a * h, cx + a * (h - w)))
+                y = sorted((cy + b * h, cy + b * (h - w)))
+                ss.append(quad(*x, *y, z))
+            loft(m, ss, mat, topo, fundo)
+
+    def anel(h, z0, z1, mat, larg=0.5):
+        """Friso corrido a toda a volta (saliente do corpo)."""
+        g = box(cx - h, cy - h, cx + h, cy + h).difference(box(cx - h + larg, cy - h + larg, cx + h - larg, cy + h - larg))
+        laje(m, g, z0, z1, mat)
+        for t in triangulos(g):
+            face_n(m, [(*p, z0) for p in t], (0, 0, -1), mat)
+
+    h = 3.43
+    # fuste
+    ocu = circulo(-0.05, 48.95, 0.44, 0.42, k=20)
+    sac = ret(-0.72, 0.18, 47.0, 48.95)
+    for n in "OESN":
+        F = fc(n, h)
+        furos = {"O": [ocu], "S": [sac]}.get(n, [])
+        parede(m, F, ret(-h, h, 36.0, 53.3), furos, mat=C)
+        rec(m, F, -h, h, 46.95, 47.22, 0.0, 0.05, V) if n != "S" else (rec(m, F, -h, -0.95, 46.95, 47.22, 0, 0.05, V), rec(m, F, 0.42, h, 46.95, 47.22, 0, 0.05, V))
+        rec(m, F, -h, h, 51.88, 52.04, 0.0, 0.05, V)
+        rec(m, F, -h, h, 52.72, 52.86, 0.0, 0.09, V)
+        rec(m, F, -h, h, 52.86, 53.32, 0.0, 0.14, C)
+        for s0, s1 in ((-2.10, -1.02), (1.02, 2.10)):
+            rec(m, F, s0, s1, 47.2, 51.9, 0.0, 0.05, V)
+            sm = (s0 + s1) / 2                               # pendente por baixo da faixa
+            placa(m, F, [(s0, 46.96), (s0 + 0.12, 46.72), (s0 + 0.32, 46.62), (sm, 46.28), (s1 - 0.32, 46.62), (s1 - 0.12, 46.72), (s1, 46.96)], 0.0, 0.05, V)
+    F = fc("O", h)
+    tunel(m, F.pts(ocu), F.pts(ocu, -0.5), C)
+    parede(m, F, ocu, mat="se_sombra", d=-0.5)
+    F = fc("S", h)
+    tunel(m, F.pts(sac), F.pts(sac, -0.25), "se_calcario")
+    parede(m, F, sac, mat="se_vidro", d=-0.25)
+    for s in (-0.72, -0.27, 0.18):
+        rec(m, F, s - 0.035, s + 0.035, 47.0, 48.95, -0.25, -0.2, "se_madeira_esc")
+    for z in (47.05, 47.7, 48.3, 48.9):
+        rec(m, F, -0.72, 0.18, z - 0.03, z + 0.03, -0.25, -0.2, "se_madeira_esc")
+    placa(m, F, box(-0.92, 47.0, 0.38, 49.2).difference(box(-0.72, 47.0, 0.18, 48.95)), 0.0, 0.07, "se_calcario")
+    rec(m, F, -1.0, 0.46, 46.82, 47.0, -0.01, 0.62, "se_calcario")
+    for a, b in (((-0.95, 0.58), (0.41, 0.58)), ((-0.95, 0.02), (-0.95, 0.58)), ((0.41, 0.02), (0.41, 0.58))):
+        p, q = np.array(a), np.array(b)
+        for z in (47.95, 47.1):
+            barra(m, F.p(p[0], z, p[1]), F.p(q[0], z, q[1]), 0.018, "se_ferro", 4)
+        nb = max(int(np.linalg.norm(q - p) / 0.13), 1)
+        for i in range(nb + 1):
+            r = p + (q - p) * i / nb
+            barra(m, F.p(r[0], 47.0, r[1]), F.p(r[0], 47.95, r[1]), 0.010, "se_ferro", 4)
+    # cunhais: soco, fuste, capitel de folhas e cornija
+    cantos([(3.72, 1.32, 36.0), (3.72, 1.32, 40.55)], V, fundo=False, topo=False)
+    cantos([(3.82, 1.52, 40.55), (3.82, 1.52, 40.72), (3.70, 1.30, 40.85), (3.70, 1.30, 40.95), (3.55, 1.08, 41.1)], V)
+    cantos([(3.55, 1.08, 41.05), (3.55, 1.08, 51.95)], V, fundo=False, topo=False)
+    cantos([(3.64, 1.24, 51.92), (3.64, 1.24, 52.02), (3.56, 1.08, 52.06), (3.58, 1.12, 52.30), (3.72, 1.38, 52.60), (3.86, 1.62, 52.78)], V)
+    for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):                                # volutas e folhas do capitel
+        for h_, z, r in ((3.62, 52.28, 0.13), (3.74, 52.60, 0.15)):
+            for t in (0.0, 0.55, 1.08):
+                for p in ((cx + a * h_, cy + b * (3.60 - t)), (cx + a * (3.60 - t), cy + b * h_)):
+                    torno(m, p, [(0.03, z - 0.2), (r * 0.8, z - 0.08), (r, z + 0.04), (0.04, z + 0.12)], V, 6, fundo=True)
+    cantos([(3.80, 1.55, 52.78), (3.86, 1.62, 52.90), (3.95, 1.75, 53.0), (3.95, 1.75, 53.12), (4.06, 1.92, 53.2), (4.06, 1.92, 53.32)], V)
+    laje(m, box(cx - 3.57, cy - 3.57, cx + 3.57, cy + 3.57), 53.2, 53.32, C)
+    # andar dos relógios
+    h = 3.13
+    for n in "OESN":
+        F = fc(n, h)
+        parede(m, F, ret(-h, h, 53.3, 54.95), mat=C)
+        placa(m, F, circulo(0, 53.98, 0.70, k=28), 0.0, 0.09, "se_relogio_aro")
+        placa(m, F, circulo(0, 53.98, 0.62, k=28), 0.09, 0.11, "se_relogio")
+        for k in range(12):
+            a = k * math.pi / 6
+            e, f = np.array([math.sin(a), math.cos(a)]), np.array([math.cos(a), -math.sin(a)]) * 0.022
+            c = np.array([0, 53.98])
+            placa(m, F, [c + e * 0.42 - f, c + e * 0.42 + f, c + e * 0.57 + f, c + e * 0.57 - f], 0.11, 0.12, "se_ferro")
+        for a, L, w in ((math.radians(118), 0.34, 0.032), (math.radians(125) if n == "S" else math.radians(140), 0.48, 0.022)):
+            e, f = np.array([math.sin(a), math.cos(a)]), np.array([math.cos(a), -math.sin(a)]) * w
+            c = np.array([0, 53.98])
+            placa(m, F, [c - e * 0.08 - f, c - e * 0.08 + f, c + e * L + f * 0.4, c + e * L - f * 0.4], 0.12, 0.135, "se_ferro")
+        rec(m, F, -h, h, 54.80, 54.97, 0.0, 0.10, C)
+        rec(m, F, -h, h, 54.97, 55.12, 0.0, 0.17, C)
+    cantos([(3.92, 1.70, 53.32), (3.92, 1.70, 53.40), (3.72, 1.50, 53.52), (3.52, 1.30, 53.80), (3.40, 1.18, 54.2), (3.36, 1.14, 54.6), (3.42, 1.22, 54.68),
+            (3.42, 1.22, 54.76), (3.34, 1.12, 54.80), (3.34, 1.12, 54.94), (3.44, 1.24, 54.98), (3.44, 1.24, 55.06), (3.28, 1.06, 55.16)], V)
+    # andar dos sinos: um vão em arco por face, câmara aberta, um sino em cada vão
+    vao = arco_redondo(0, 1.42, 55.25, 57.88, k=14)
+    h, e = 3.10, 0.85
+    for n in "OESN":
+        F = fc(n, h)
+        parede(m, F, ret(-h, h, 54.95, 59.7), [vao], mat=C)
+        tunel(m, F.pts(vao), F.pts(vao, -e), C)
+        parede_furada(m, F, ret(-(h - e), h - e, 54.95, 59.2), [vao], C, -e, -1)
+        placa(m, F, shapely.Polygon(arco_redondo(0, 1.86, 55.25, 57.88, k=14)).difference(shapely.Polygon(vao)), -0.01, 0.06, V)
+        for s0, s1 in ((-2.24, -1.75), (1.75, 2.24)):
+            rec(m, F, s0, s1, 55.1, 58.9, 0.0, 0.035, C)
+        rec(m, F, -h, h, 58.88, 59.0, 0.0, 0.09, V)
+        rec(m, F, -h, h, 59.0, 59.28, 0.0, 0.14, C)
+        rec(m, F, -h, h, 59.28, 59.45, 0.0, 0.28, C)
+        rec(m, F, -h, h, 59.45, 59.62, 0.0, 0.42, C)
+        # sino e cabeçalho verde
+        d = -0.50
+        c = F.p(0, 0, d)[:2]
+        torno(m, c, [(0.46, 55.62), (0.47, 55.68), (0.38, 55.86), (0.30, 56.12), (0.27, 56.42), (0.20, 56.56), (0.06, 56.62)], "se_bronze", 14, fundo=True)
+        barra(m, (c[0], c[1], 55.45), (c[0], c[1], 55.9), 0.05, "se_ferro", 5)
+        placa(m, F, [(-0.42, 56.62), (0.42, 56.62), (0.42, 56.80), (0.26, 56.88), (0.26, 57.05), (0.36, 57.18), (0.30, 57.36), (0.20, 57.42), (0.20, 57.80), (-0.20, 57.80),
+                     (-0.20, 57.42), (-0.30, 57.36), (-0.36, 57.18), (-0.26, 57.05), (-0.26, 56.88), (-0.42, 56.80)], d - 0.12, d + 0.12, "se_verde")
+        face_n(m, [F.p(s, z, d - 0.12) for s, z in ((-0.26, 56.62), (0.26, 56.62), (0.2, 57.8), (-0.2, 57.8))], -F.n3, "se_verde")
+        barra(m, F.p(-0.74, 56.72, d), F.p(0.74, 56.72, d), 0.04, "se_ferro", 5)
+    hi = h - e
+    face_n(m, quad(cx - hi, cx + hi, cy - hi, cy + hi, 55.0), (0, 0, 1), C)
+    face_n(m, quad(cx - hi, cx + hi, cy - hi, cy + hi, 59.2), (0, 0, -1), C)
+    cantos([(3.24, 1.0, 55.1), (3.24, 1.0, 58.88)], V, fundo=False, topo=False)
+    cantos([(3.32, 1.12, 58.86), (3.32, 1.12, 58.98), (3.28, 1.06, 59.0), (3.40, 1.22, 59.26), (3.52, 1.36, 59.30), (3.52, 1.36, 59.42), (3.68, 1.56, 59.50),
+            (3.68, 1.56, 59.60), (3.74, 1.62, 59.64), (3.74, 1.62, 59.70)], V)
+    laje(m, box(cx - 3.52, cy - 3.52, cx + 3.52, cy + 3.52), 59.58, 59.68, C)
+    # ático e cúpula em sino, lanternim, figura e cruz
+    torno(m, TS_C, [(3.02, 59.66, 24), (3.02, 60.22, 24), (2.78, 60.34, 12), (2.46, 60.52, 7), (2.22, 60.78, 4.6), (2.06, 61.10, 3.8), (1.88, 61.50, 3.4), (1.66, 61.92, 3.1),
+                     (1.38, 62.34, 2.8), (1.06, 62.68, 2.6), (0.80, 62.88, 2.5), (0.72, 63.0, 2.5)], C, 40)
+    torno(m, TS_C, [(0.72, 62.98), (0.64, 63.12), (0.60, 63.70), (0.66, 63.74), (0.66, 63.80)], C, 8, rot=math.pi / 8)
+    torno(m, TS_C, [(0.72, 63.78), (0.72, 63.86), (0.62, 63.88), (0.55, 64.04), (0.36, 64.16), (0.12, 64.2)], V, 14, fundo=True)
+    for n in "OESN":                                             # óculos ovais das quatro faces da cúpula
+        F = fc(n, 0.0)
+        zs, rs = (60.52, 60.78, 61.10, 61.50, 61.92), (2.46, 2.22, 2.06, 1.88, 1.66)
+        an = np.linspace(0, 2 * math.pi, 24, endpoint=False)
+        L = [[(0.0 + rx * math.cos(t), 61.02 + rz * math.sin(t)) for t in an] for rx, rz in ((0.60, 0.42), (0.46, 0.28))]
+        P3 = lambda q, e: F.p(q[0], q[1], float(np.interp(q[1], zs, rs)) + e)      # noqa: E731, B023
+        for i in range(24):                                     # aro pintado que segue a curva da cúpula
+            j = (i + 1) % 24
+            fo_, de_ = L
+            c3 = np.array(F.p(0, 61.02, 2.05))
+            face_n(m, [P3(fo_[i], 0.09), P3(fo_[j], 0.09), P3(de_[j], 0.09), P3(de_[i], 0.09)], F.n3, V)
+            q = [P3(fo_[i], -0.12), P3(fo_[j], -0.12), P3(fo_[j], 0.09), P3(fo_[i], 0.09)]
+            face_n(m, q, np.mean(q, 0) - c3, V)
+            q = [P3(de_[i], -0.12), P3(de_[j], -0.12), P3(de_[j], 0.09), P3(de_[i], 0.09)]
+            face_n(m, q, c3 - np.mean(q, 0), V)
+    for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):            # pináculos em urna
+        p = (cx + a * 2.82, cy + b * 2.82)
+        q = lambda r, z: quad(p[0] - r, p[0] + r, p[1] - r, p[1] + r, z)      # noqa: E731, B023
+        loft(m, [q(0.50, 59.68), q(0.50, 59.98), q(0.44, 60.04), q(0.38, 60.22)], V)
+        torno(m, p, [(0.20, 60.20), (0.17, 60.36), (0.30, 60.52), (0.42, 60.70), (0.34, 60.78), (0.38, 60.86), (0.50, 60.98), (0.42, 61.06), (0.30, 61.16), (0.36, 61.24),
+                     (0.24, 61.36), (0.15, 61.50), (0.20, 61.62), (0.17, 61.78), (0.05, 61.90)], V, 10)
+    torno(m, TS_C, [(0.10, 64.18), (0.20, 64.32), (0.10, 64.46)], "se_ferro", 8)
+    torno(m, TS_C, [(0.09, 64.42), (0.17, 64.75), (0.20, 65.25), (0.22, 65.62), (0.13, 65.82), (0.07, 65.88), (0.11, 65.98), (0.10, 66.10), (0.02, 66.18)], "se_ferro", 8)
+    F = fc("O", 0.0)
+    barra(m, F.p(0.18, 65.62, 0), F.p(-0.42, 65.95, 0), 0.045, "se_ferro", 5)
+    cruz(m, fc("S", 0.0), 0.0, 66.1, 67.35, 0.0, r=0.022, braco=0.30)
+
+
+# ---------------------------------------------------------------- torreão noroeste
+
+def torreao(m):
+    u0, u1, v0, v1 = TN
+    G = "se_gres_cunhal"
+    faces = {"O": (O_(u0), v0, v1), "N": (N_(v1), u0, u1), "E": (E_(u1), v0, v1), "S": (S_(v0), u0, u1)}
+    for k, (F, a, b) in faces.items():
+        zb = 41.45 if k in "ON" else 40.0
+        zon = []
+        for s0, sg in ((a, 1), (b, -1)):
+            if (k, s0) in (("S", u1), ("E", v0)):
+                continue
+            zon.append((dentes(s0, sg, zb, 48.35, 0.52, 0.95), G))
+            zon.append((box(min(s0, s0 + sg * 0.95), 48.35, max(s0, s0 + sg * 0.95), 52.95), G))
+        furos, oc, fr = [], None, None
+        if k in "ON":
+            sc = (a + b) / 2
+            oc = circulo(sc, 49.45, 0.48, 0.32, k=20)
+            fr = arco_redondo(sc + 0.1, 0.42, 42.6, 44.55, k=6) if k == "O" else ret(sc - 0.045, sc + 0.045, 46.5, 47.85)
+            furos = [oc, fr]
+        parede(m, F, ret(a, b, 36.2, 53.0), furos, zon)
+        if oc:
+            tunel(m, F.pts(oc), F.pts(oc, -0.55), G)
+            parede(m, F, oc, mat="se_sombra", d=-0.55)
+            placa(m, F, shapely.Polygon(circulo(sc, 49.45, 0.64, 0.47, k=20)).difference(shapely.Polygon(oc)), -0.01, 0.06, G)
+            tunel(m, F.pts(fr), F.pts(fr, -0.4), "se_cal" if k == "N" else G)
+            parede(m, F, fr, mat="se_sombra" if k == "N" else "se_gres_portal", d=-0.4 if k == "N" else -0.12)
+            rec(m, F, a, b, 36.2, 41.40, 0.0, 0.12, "se_cal")
+            rec(m, F, a - 0.02, b + 0.02, 41.38, 41.52, 0.0, 0.17, G)
+    g = lambda e: box(u0 - e, v0 - e * 0, u1 + e, v1 + e)     # noqa: E731
+    laje(m, g(0.13), 48.30, 48.46, G)
+    for t in triangulos(g(0.13)):
+        face_n(m, [(*p, 48.30) for p in t], (0, 0, -1), G)
+    # capitéis de folhas nos cantos, com a cornija por cima
+    for (a, su), (b, sv) in (((u0, -1), (v1, 1)), ((u1, 1), (v1, 1)), ((u0, -1), (v0, -1))):
+        w = 0.95
+        q = lambda e, z: quad(*sorted((a + su * e, a - su * (w + e))), *sorted((b + sv * e, b - sv * (w + e))), z)   # noqa: E731, B023
+        loft(m, [q(0.03, 52.0), q(0.07, 52.06), q(0.03, 52.12), q(0.05, 52.35), q(0.20, 52.72)], G, fundo=True)
+        loft(m, [q(0.28, 52.72), q(0.28, 52.82), q(0.38, 52.90), q(0.42, 53.04), q(0.42, 53.12)], G, fundo=True)
+        for t in (0.05, 0.48, 0.90):
+            for p in ((a + su * 0.10, b - sv * t), (a - su * t, b + sv * 0.10)):
+                torno(m, p, [(0.03, 52.26), (0.13, 52.42), (0.16, 52.58), (0.04, 52.70)], G, 6, fundo=True)
+    laje(m, box(u0 - 0.10, v0, u1 + 0.10, v1 + 0.10), 52.92, 53.06, "se_cal")
+    c = ((u0 + u1) / 2, (v0 + v1) / 2)
+    e = 0.12
+    q = [(u0 - e, v0 - e), (u1 + e, v0 - e), (u1 + e, v1 + e), (u0 - e, v1 + e)]
+    for i in range(4):
+        a, b = q[i], q[(i + 1) % 4]
+        agua(m, [(*a, 53.2), (*b, 53.2), (*c, 54.4)], "se_telha_velha")
+        cumeeira(m, (*a, 53.24), (*c, 54.42), "se_telha_velha")
+
+
+# ---------------------------------------------------------------- naves e transepto
+
+def naves(m):
+    N = N_(VN)
+    jan = [ret(4.98, 5.44, 45.75, 47.65), ret(0.88, 1.33, 43.0, 44.45)]
+    parede(m, N, ret(TN[1], 10.2, 36.2, 51.9), jan)
+    for j in jan:
+        tunel(m, N.pts(j), N.pts(j, -0.35), "se_gres_cunhal")
+        parede(m, N, j, mat="se_vidro", d=-0.35)
+    # vão antigo tapado e caiado, junto ao transepto (se16)
+    arco = [(6.95, 40.6), (10.15, 40.6), (10.15, 46.0), (9.6, 46.55), (8.9, 46.8), (8.2, 46.8), (7.5, 46.5), (6.95, 46.0)]
+    placa(m, N, arco, 0.0, 0.18, "se_cal")
+    placa(m, N, [(6.88, 45.92), (7.5, 46.46), (8.2, 46.78), (8.9, 46.78), (9.6, 46.52), (10.15, 45.98), (10.15, 46.12), (9.6, 46.68), (8.9, 46.95), (8.2, 46.95), (7.5, 46.64), (6.88, 46.08)],
+          0.0, 0.26, "se_gres_cunhal")
+    S = S_(VS)
+    parede(m, S, ret(-5.9, TR["SO"][0], 36.2, 51.8))
+    # cimalha e beirado das colaterais e da nave central
+    for F, a, b, z in ((N, TN[1], 10.2, 51.95), (S, -5.9, 12.25, 51.85)):
+        rec(m, F, a, b, z - 0.55, z - 0.42, 0.0, 0.06, "se_cal")
+        rec(m, F, a, b, z - 0.22, z - 0.08, 0.0, 0.14, "se_cal")
+        rec(m, F, a, b, z - 0.08, z + 0.02, 0.0, 0.22, "se_cal")
+        fiada_beirado(m, F, a, b, z, 0.26)
+    for F, z in ((N_(CN), 54.3), (S_(CS), 54.3)):
+        parede(m, F, ret(FO_U + 0.5, 16.0, 53.9, 55.45))
+        rec(m, F, FO_U + 0.55, 12.3, 54.9, 55.02, 0.0, 0.06, "se_cal")
+        rec(m, F, FO_U + 0.55, 12.3, 55.22, 55.42, 0.0, 0.14, "se_cal")
+        fiada_beirado(m, F, FO_U + 0.55, 12.2, 55.38, 0.2)
+    u0 = FO_U + 0.55
+    zc, vc = 57.78, (CN + CS) / 2
+    agua(m, [(u0, CN + 0.22, 55.52), (12.95, CN + 0.22, 55.52), (12.95, vc, zc), (u0, vc, zc)])
+    agua(m, [(u0, CS - 0.22, 55.42), (12.95, CS - 0.22, 55.42), (12.95, vc, zc), (u0, vc, zc)])
+    cumeeira(m, (u0, vc, zc + 0.03), (12.95, vc, zc + 0.03))
+    face_n(m, [(12.94, CN, 55.6), (12.94, CS, 55.5), (12.94, vc, zc - 0.02)], (1, 0, 0), "se_beirado")
+    agua(m, [(TN[1], VN + 0.25, 52.08), (10.2, VN + 0.25, 52.08), (10.2, CN, 54.42), (TN[1], CN, 54.42)])
+    agua(m, [(u0, TN[2] + 0.02, 52.68), (TN[1], TN[2] + 0.02, 52.68), (TN[1], CN, 54.42), (u0, CN, 54.42)])
+    agua(m, [(10.2, 7.95, 52.94), (12.3, 7.95, 52.94), (12.3, CN, 54.42), (10.2, CN, 54.42)])
+    st = TS_C[1] + 3.43
+    zt = 51.98 + (st - VS + 0.25) * (54.38 - 51.98) / (CS - VS + 0.25)
+    agua(m, [(-5.97, VS - 0.25, 51.98), (12.3, VS - 0.25, 51.98), (12.3, CS, 54.38), (-5.97, CS, 54.38)])
+    agua(m, [(u0, st, zt), (-5.97, st, zt), (-5.97, CS, 54.38), (u0, CS, 54.38)])
+
+
+def _tr_face(a, b, n, ref):
+    """Face entre dois cantos do transepto com s igual à coordenada `ref` (0 = u, 1 = v), apesar do pequeno desvio."""
+    a, b = np.array(a, float), np.array(b, float)
+    p0 = a + (b - a) * (0 - a[ref]) / (b[ref] - a[ref])
+    p1 = a + (b - a) * (1 - a[ref]) / (b[ref] - a[ref])
+    return Face(p0, p1, n)
+
+
+def janela_gotica(m, F, sc, w_f, w_d, zs, zimp, zap, ze, prof, mat, lumes=2, rosa=True, aro=0.32, tapada=None):
+    """Janelão ogival com o vão a afunilar por ordens e a rede de dois lumes. w_f/w_d: vão de fora e de dentro; zap: fecho do
+    arco de fora; ze: altura a que a soleira sobe para dentro."""
+    k = 14
+    w2 = (w_f + w_d) / 2
+    dz = (w_f - w_d) / 2
+    c0 = arco_quebrado(sc, w_f, zs, zimp, zap, k)
+    c1 = arco_quebrado(sc, w2, zs + ze / 2, zimp, zap - dz * 0.55, k)
+    c2 = arco_quebrado(sc, w_d, zs + ze, zimp, zap - dz * 1.1, k)
+    tunel(m, F.pts(c0), F.pts(c0, -prof * 0.35), mat)
+    for a, b, d0, d1 in ((c0, c1, -prof * 0.35, -prof * 0.5), (c1, c2, -prof * 0.7, -prof)):
+        for i in range(len(a)):
+            j = (i + 1) % len(a)
+            q = [F.p(*a[i], d0), F.p(*a[j], d0), F.p(*b[j], d1), F.p(*b[i], d1)]
+            face_n(m, q, F.n3, mat)
+    tunel(m, F.pts(c1, -prof * 0.5), F.pts(c1, -prof * 0.7), mat)
+    if aro:
+        k2 = 13
+        dn = linha_quebrada(sc, w_f / 2, zimp, zap - zimp, k2)
+        fo = linha_quebrada(sc, w_f / 2 + aro, zimp, zap - zimp + aro * 1.12, k2)
+        aduelas_arco(m, F, dn, fo, [mat, mat + "_b", mat], saliencia=0.035)
+    if tapada:
+        parede(m, F, c2, mat=tapada, d=-prof)
+        return c0
+    lum = []
+    zl = zimp - 0.05
+    if lumes == 2:
+        g = (w_d - 0.16 - 0.10) / 2
+        for sg in (-1, 1):
+            lum.append(arco_quebrado(sc + sg * (g / 2 + 0.08), g, zs + ze + 0.02, zl, zl + g * 0.95, 8))
+    fur = list(lum)
+    if rosa:
+        fur.append(circulo(sc, (zl + (zap - dz * 1.1)) / 2 + 0.20, 0.20, k=12))
+    parede(m, F, c2, fur, mat=mat, d=-prof)
+    for q in fur:
+        tunel(m, F.pts(q, -prof), F.pts(q, -prof - 0.14), mat)
+    parede(m, F, c2, mat="se_vitral", d=-prof - 0.14)
+    for q in lum:                                                # caixilhos do vitral
+        a, b = q[0][0], q[1][0]
+        for z in np.arange(zs + ze + 0.7, zl, 0.75):
+            rec(m, F, a, b, z - 0.02, z + 0.02, -prof - 0.14, -prof - 0.10, "se_ferro")
+    return c0
+
+
+def transepto(m):
+    G = "se_gres_cab"
+    SO, SE, NE, NO, K1 = (np.array(TR[k]) for k in ("SO", "SE", "NE", "NO", "K1"))
+    ze = 56.45
+    uc_s, uc_n = 16.95, 16.15
+    zc = 57.92
+    # face sul: empena, janelão tapado pelo vitral, soco de grés e cunhal nascente
+    F = _tr_face(SO, SE, (0, -1), 0)
+    c0 = arco_quebrado(16.1, 2.0, 43.9, 51.7, 53.5, 14)
+    zon = [(degraus([(SO[0], 47.0), (16, 47.4), (SE[0], 48.0)], 36.0), G), (dentes(SE[0], -1, 47.0, 56.3, 0.95, 1.5), G), (box(20, 56.29, 22, 57), G)]
+    parede(m, F, [(SO[0], 36.2), (SE[0], 36.2), (SE[0], ze), (uc_s, zc - 0.1), (SO[0], ze)], [c0], zon)
+    janela_gotica(m, F, 16.1, 2.0, 1.2, 43.9, 51.7, 53.5, 0.5, 0.75, "se_gres_portal", aro=0.3)
+    # face norte: empena, faixa vertical de grés, porta tapada
+    F = _tr_face(NO, NE, (0, 1), 0)
+    porta = arco_redondo(14.75, 1.15, 40.7, 42.4, k=8)
+    zon = [(degraus([(NO[0], 48.4), (11.0, 48.0), (11.4, 46.3), (14.5, 46.8), (17, 47.2), (19.6, 47.2), (NE[0], 47.6)], 36.0), G),
+           (dentes(16.2, -1, 46.6, 51.6, 0.35, 0.75).union(dentes(16.19, 1, 46.6, 51.6, 0.40, 0.70)), G), (dentes(NE[0], -1, 47.0, 56.4, 0.8, 1.35), G)]
+    parede(m, F, [(NO[0], 36.2), (NE[0], 36.2), (NE[0], ze), (uc_n, zc - 0.1), (NO[0], ze)], [porta], zon)
+    tunel(m, F.pts(porta), F.pts(porta, -0.12), G)
+    parede(m, F, porta, mat="se_cal", d=-0.12)
+    for a, b in ((11.45, 14.05), (15.45, NE[0])):
+        rec(m, F, a, b, 36.2, 42.3, 0.0, 0.10, G)
+    # contrafortes baixos dos cantos norte
+    loft(m, [quad(NO[0] - 0.02, 11.45, 13.0, NO[1] + 0.62, 36.2), quad(NO[0] - 0.02, 11.45, 13.0, NO[1] + 0.62, 45.7), quad(NO[0] - 0.02, 11.45, 13.0, NO[1] + 0.07, 46.4)], G)
+    loft(m, [quad(20.0, NE[0] + 0.55, 12.2, NE[1] + 0.45, 36.2), quad(20.0, NE[0] + 0.55, 12.2, NE[1] + 0.45, 46.0), quad(20.0, NE[0] + 0.05, 12.2, NE[1] + 0.05, 46.75)], G)
+    # face nascente, por cima da abside e dos absidíolos
+    F = _tr_face(SE, NE, (1, 0), 1)
+    zon = [(degraus([(SE[1], 48.4), (-12.0, 49.0), (-10.7, 49.9), (-10.6, 50.6), (10.4, 50.6), (10.8, 49.9), (11.6, 48.4), (13.0, 47.4), (NE[1], 47.2)], 36.0), G),
+           (dentes(SE[1], 1, 48.0, 56.4, 0.75, 1.3), G), (dentes(NE[1], -1, 47.0, 56.4, 0.8, 1.45), G)]
+    parede(m, F, ret(SE[1], NE[1], 36.2, ze), [], zon)
+    rec(m, F, SE[1], AS[2], 36.2, 41.3, 0.0, 0.12, G)
+    Fs = _tr_face(SO, SE, (0, -1), 0)
+    rec(m, Fs, 14.0, SE[0] + 0.12, 36.2, 41.3, 0.0, 0.12, G)
+    # face poente: braço sul por cima da colateral e do anexo; braço norte livre
+    F = _tr_face(SO, (12.2, 7.95), (-1, 0), 1)
+    parede(m, F, ret(SO[1], 7.95, 36.2, ze), [], [(dentes(SO[1], 1, 47.0, 56.4, 0.6, 1.0), G)])
+    F = _tr_face(K1, NO, (-1, 0), 1)
+    parede(m, F, ret(K1[1], NO[1], 36.2, ze), [], [(box(9.85, 36, 14, 47.6), G)])
+    F = Face((0, 7.95), (1, 7.95), (0, -1))
+    parede(m, F, ret(10.2, 12.2, 50.0, ze + 0.1))
+    # cimalhas e telhado de duas águas com o bico do braço norte mais largo
+    for A, B, n, r in ((SE, NE, (1, 0), 1), (SO, (12.2, 7.95), (-1, 0), 1), (K1, NO, (-1, 0), 1)):
+        F = _tr_face(A, B, n, r)
+        rec(m, F, A[1], B[1], ze - 0.20, ze - 0.02, 0.0, 0.12, "se_cal")
+        fiada_beirado(m, F, A[1], B[1], ze + 0.03, 0.22, "se_telha_velha")
+    es, en = SO[1] - 0.12, NE[1] + 0.12
+    cs, cn = (uc_s, es, zc), (uc_n, en, zc)
+    ck = tuple(np.array(cs) + (np.array(cn) - cs) * (7.8 - es) / (en - es))
+    zb = 56.58
+    agua(m, [(SE[0] + 0.24, es - 0.2, zb), (NE[0] + 0.24, en, zb), cn, cs], "se_telha_velha")
+    agua(m, [(SO[0] - 0.24, es, zb), cs, ck, (SO[0] - 0.24, 7.8, zb)], "se_telha_velha")
+    agua(m, [(K1[0] - 0.24, 7.8, 56.40), ck, cn, (NO[0] - 0.24, NO[1] + 0.12, 56.40)], "se_telha_velha")
+    cumeeira(m, (cs[0], cs[1], zc + 0.03), (cn[0], cn[1], zc + 0.03), "se_telha_velha")
+    # sineta de grés no telhado, sobre o braço norte (se37)
+    F = O_(12.35)
+    arc = arco_redondo(9.1, 0.72, 57.35, 58.35, k=8)
+    corpo = [(8.35, 56.4), (9.85, 56.4), (9.85, 58.95), (9.1, 59.45), (8.35, 58.95)]
+    parede(m, F, corpo, [arc], mat="se_gres_cunhal")
+    parede(m, E_(12.95), corpo, [arc], mat="se_gres_cunhal")
+    tunel(m, F.pts(arc), F.pts(arc, -0.6), "se_gres_cunhal")
+    for (a, b), n in ((((8.35, 56.4), (8.35, 58.95)), (0, -1, 0)), (((9.85, 56.4), (9.85, 58.95)), (0, 1, 0)), (((8.27, 58.92), (9.1, 59.47)), (0, -1, 1)),
+                      (((9.93, 58.92), (9.1, 59.47)), (0, 1, 1))):
+        face_n(m, [(12.33, *a), (12.97, *a), (12.97, *b), (12.33, *b)], n, "se_gres_cunhal")
+    for v in (8.5, 9.7):
+        torno(m, (12.65, v), [(0.12, 58.95), (0.17, 59.12), (0.09, 59.26), (0.11, 59.42), (0.02, 59.66)], "se_gres_cunhal", 8, fundo=True)
+
+
+# ---------------------------------------------------------------- cabeceira
+
+def cachorrada(m, F, a, b, z, passo=0.55, mat="se_gres_cab", h=0.30, d=0.24):
+    n = max(int((b - a) / passo), 1)
+    for i in range(n):
+        s = a + (i + 0.5) * (b - a) / n
+        P0, P1 = F.p(s - 0.10, 0, 0), F.p(s + 0.10, 0, 0)
+        q = [(0.0, z), (0.0, z - h), (d * 0.45, z - h), (d, z - h * 0.35), (d, z)]
+        for P, sg in ((P0, -1), (P1, 1)):
+            face_n(m, [(P[0] + F.n[0] * e, P[1] + F.n[1] * e, zz) for e, zz in q], np.array([*F.t, 0]) * sg, mat)
+        for (e0, z0), (e1, z1), nn in zip(q[1:-1], q[2:], ((0, -1), (1, -1), (1, 0))):
+            face_n(m, [F.p(s - 0.10, z0, e0), F.p(s + 0.10, z0, e0), F.p(s + 0.10, z1, e1), F.p(s - 0.10, z1, e1)], F.n3 * nn[0] + np.array([0, 0, nn[1]]), mat)
+
+
+def _fora(P, e):
+    """Linha aberta P (sentido dos ponteiros) afastada e para fora, com cantos vivos."""
+    P = np.asarray(P, float)
+    T = np.diff(P, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    N = np.stack([-T[:, 1], T[:, 0]], 1)
+    out = [P[0] + N[0] * e]
+    for i in range(1, len(P) - 1):
+        b = N[i - 1] + N[i]
+        out.append(P[i] + b * (e / (1 + N[i - 1] @ N[i])))
+    out.append(P[-1] + N[-1] * e)
+    return np.array(out)
+
+
+def fita(m, P, e0, e1, z0, z1, mat, z1b=None):
+    """Friso ao longo da linha P: do afastamento e0 ao e1, de z0 a z1 (z1b: cota do lado da parede, para a pingadeira)."""
+    a, b = _fora(P, e0), _fora(P, e1)
+    z1b = z1 if z1b is None else z1b
+    for i in range(len(P) - 1):
+        n = np.array([*(b[i] - a[i] + b[i + 1] - a[i + 1]), 0.0])
+        face_n(m, [(*b[i], z0), (*b[i + 1], z0), (*b[i + 1], z1), (*b[i], z1)], n, mat)
+        face_n(m, [(*a[i], z1b), (*a[i + 1], z1b), (*b[i + 1], z1), (*b[i], z1)], (0, 0, 1), mat)
+        face_n(m, [(*a[i], z0), (*a[i + 1], z0), (*b[i + 1], z0), (*b[i], z0)], (0, 0, -1), mat)
+
+
+def contraforte(m, p, d, w, andares, mat="se_gres_cab"):
+    """Contraforte num ângulo: p no canto, d para fora; andares = [(avanço, z0, z1)] com capa inclinada até ao andar seguinte."""
+    p, d = np.asarray(p, float), np.asarray(d, float) / np.linalg.norm(d)
+    t = np.array([-d[1], d[0]])
+
+    def q(av, z, zb=None):
+        a = [p - d * 0.4 - t * w / 2, p + d * av - t * w / 2, p + d * av + t * w / 2, p - d * 0.4 + t * w / 2]
+        return [(*a[0], zb if zb is not None else z), (*a[1], z), (*a[2], z), (*a[3], zb if zb is not None else z)]
+    for i, (av, z0, z1) in enumerate(andares):
+        seg = andares[i + 1][0] if i + 1 < len(andares) else 0.05
+        h = (av - seg) * 0.9
+        loft(m, [q(av, z0), q(av, z1)], mat, topo=False)
+        loft(m, [q(av + 0.07, z1), q(av + 0.07, z1 + 0.12), q(seg, z1 + 0.12 + h)], mat, fundo=True)
+
+
+def abside(m):
+    G = "se_gres_cab"
+    P = np.array(ABS)
+    for i in range(5):
+        A, B = P[i], P[i + 1]
+        t = (B - A) / np.linalg.norm(B - A)
+        F = Face(A, B, (-t[1], t[0]))
+        L = F.L
+        furos = []
+        if 0 < i < 4:
+            sc = L / 2
+            furos = [arco_quebrado(sc, 2.3, 43.95, 50.75, 52.55, 14)]
+        parede(m, F, ret(0, L, 36.2, 54.05), furos, mat=G)
+        if furos:
+            janela_gotica(m, F, sc, 2.3, 1.42, 43.95, 50.75, 52.55, 0.55, 0.62, G, aro=0.28)
+        cachorrada(m, F, 0.3 if i else 0.4, L - 0.3, 53.72, 0.5)
+    fita(m, P, 0.0, 0.17, 36.2, 43.35, G, 43.62)
+    fita(m, P, 0.0, 0.30, 53.70, 53.92, G)
+    fita(m, P, 0.0, 0.22, 53.92, 54.42, G)
+    dentro = _fora(P, -0.28)
+    for i in range(5):                                     # parapeito por dentro
+        a, b = dentro[i], dentro[i + 1]
+        face_n(m, [(*a, 54.0), (*b, 54.0), (*b, 54.42), (*a, 54.42)], np.array([*(P[i:i + 2].mean(0) - (a + b) / 2), 0]) * -1, G)
+        face_n(m, [(*a, 54.42), (*b, 54.42), (*P[i + 1], 54.42), (*P[i], 54.42)], (0, 0, 1), G)
+    # ameias com remate piramidal: um merlão em cada ângulo e os outros a c. 1 m de eixo a eixo
+    eixo = _fora(P, -0.02)
+    for i in range(5):
+        a, b = eixo[i], eixo[i + 1]
+        L = np.linalg.norm(b - a)
+        t = (b - a) / L
+        n = np.array([-t[1], t[0]])
+        k = {0: 7, 4: 7, 2: 5}.get(i, 4)
+        for j in range(k + 1):
+            if (j == k and i < 4) or (i == 0 and j == 0) or (i == 4 and j == k):
+                continue
+            c = a + t * L * j / k
+            tt, nn = t, n
+            if j == 0:
+                nn = n + np.array([-(eixo[i] - eixo[i - 1])[1], (eixo[i] - eixo[i - 1])[0]]) / np.linalg.norm(eixo[i] - eixo[i - 1])
+                nn /= np.linalg.norm(nn)
+                tt = np.array([nn[1], -nn[0]])
+            q = lambda r, z: [(*(c + tt * x * r - nn * y * r * 0.92), z) for x, y in ((-1, -1), (-1, 1), (1, 1), (1, -1))]   # noqa: E731, B023
+            loft(m, [q(0.19, 54.40), q(0.19, 54.98), q(0.225, 54.99), q(0.225, 55.04), q(0.03, 55.22)], G)
+    # cobertura baixa de telha velha
+    r = [(*p, 54.2) for p in _fora(P, -0.25)]
+    c0, c1 = (21.6, 0.2, 54.66), (28.4, 0.25, 54.62)
+    for q in ([r[0], r[1], c1, c0], [r[1], r[2], c1], [r[2], r[3], c1], [r[3], r[4], c1], [r[4], r[5], c0, c1]):
+        face_n(m, q, (0, 0, 1), "se_telha_velha")
+    # contrafortes escalonados nos quatro ângulos
+    for i in range(1, 5):
+        a, b, c = P[i - 1], P[i], P[i + 1]
+        n1, n2 = (np.array([-(q - p)[1], (q - p)[0]]) / np.linalg.norm(q - p) for p, q in ((a, b), (b, c)))
+        contraforte(m, b, n1 + n2, 1.05, [(1.38, 36.2, 43.4), (1.22, 43.4, 47.6), (0.86, 47.9, 51.6), (0.62, 51.8, 53.0)])
+
+
+def absidiolos(m):
+    G = "se_gres_cab"
+    for (u0, u1, v0, v1), sg, sc, zz in ((AN, 1, 8.15, 45.0), (AS, -1, -8.05, 43.7)):
+        vf = v1 if sg > 0 else v0
+        vi = v0 if sg > 0 else v1
+        lado = N_(vf) if sg > 0 else S_(vf)
+        parede(m, lado, ret(u0, u1, 36.2, 49.62), mat=G)
+        F = E_(u1)
+        zap = 49.0 if sg > 0 else 48.7
+        fo = arco_quebrado(sc, 2.0, zz - 0.3, zap - 1.5, zap, 14)
+        parede(m, F, ret(v0, v1, 36.2, 49.62), [fo], mat=G)
+        janela_gotica(m, F, sc, 2.0, 1.0, zz - 0.3, zap - 1.5, zap, 0.4, 0.6, G, rosa=False, aro=0.26)
+        P = [(u0, vf), (u1, vf), (u1, vi)] if sg > 0 else [(u1, vi), (u1, vf), (u0, vf)]
+        fita(m, P, 0.0, 0.14, 36.2, 41.2, G, 41.45)
+        if sg < 0:                                          # soco em degraus da face nascente (se01, se07)
+            for i in range(4):
+                e = 0.62 - 0.13 * i
+                caixa_uv(m, u1 - 0.05, u1 + e, v0 + 0.9, v1 - 0.02, 36.2, 41.6 + 0.5 * i, G)
+        cachorrada(m, lado, u0 + 0.3, u1, 49.62, 0.55, h=0.26, d=0.20)
+        cachorrada(m, F, v0, v1, 49.62, 0.55, h=0.26, d=0.20)
+        fita(m, P, 0.0, 0.26, 49.60, 49.80, G)
+        # telhado de três águas
+        e, zb, zt = 0.30, 49.98, 50.84 if sg > 0 else 50.62
+        a, b, c, d = (u0, vf + sg * e, zb), (u1 + e, vf + sg * e, zb), (u1 + e, vi, zb), (u0, vi, zt)
+        r = (u1 - 2.2, vi, zt)
+        agua(m, [a, b, r, d], "se_telha_velha")
+        agua(m, [b, c, r], "se_telha_velha")
+        cumeeira(m, b, r, "se_telha_velha", r=0.11)
+        fiada_beirado(m, lado, u0, u1 + 0.2, zb - 0.06, 0.32, "se_telha_velha")
+        fiada_beirado(m, F, v0, v1, zb - 0.06, 0.32, "se_telha_velha")
+
+
+# ---------------------------------------------------------------- corpos do lado sul e do lado norte
+
+def corpos_sul(m):
+    C = "se_cal"
+    vf = -15.5
+    # corpo encostado à torre (telhado a cair para nascente) e corpo seguinte (a cair para sul)
+    F = S_(vf)
+    jan = ret(-4.35, -4.0, 46.3, 47.5)                        # fresta da se39
+    parede(m, F, [(-6.0, 36.2), (-2.7, 36.2), (-2.7, 49.1), (-6.0, 49.75)], [jan])
+    tunel(m, F.pts(jan), F.pts(jan, -0.3), C)
+    parede(m, F, jan, mat="se_sombra", d=-0.3)
+    parede(m, E_(-2.7), ret(vf, VS, 36.2, 49.1))
+    parede(m, F, ret(-2.7, PS[0], 36.2, 46.4))
+    agua(m, [(-6.0, vf - 0.2, 49.95), (-2.5, vf - 0.2, 49.28), (-2.5, VS, 49.28), (-6.0, VS, 49.95)], "se_telha_velha")
+    agua(m, [(-2.7, vf - 0.25, 46.52), (PS[0], vf - 0.25, 46.52), (PS[0], VS, 47.68), (-2.7, VS, 47.68)], "se_telha_velha")
+    fiada_beirado(m, F, -5.9, -2.6, 49.15, 0.2)
+    fiada_beirado(m, F, -2.6, PS[0], 46.45, 0.24)
+    # corpo baixo a nascente da Porta do Sol e anexo sudeste
+    parede(m, S_(-11.1), ret(7.1, 12.3, 44.0, 46.75))
+    face_n(m, quad(7.1, 12.3, -11.1, VS, 46.8), (0, 0, 1), "se_telha_velha")
+    rec(m, S_(-11.1), 7.1, 12.3, 46.62, 46.82, 0.0, 0.15, "se_beirado")
+    u0, u1, v0 = 7.1, 13.75, -18.85
+    ze = 43.78
+    F = S_(v0)
+    parede(m, F, ret(u0, u1, 36.2, ze))
+    F = E_(u1)
+    ja = [ret(v - 0.22, v + 0.22, 41.0, 41.9) for v in (-17.3, -15.0)]      # duas janelas pequenas (se01, se07)
+    parede(m, F, ret(v0, -13.05, 36.2, ze), ja)
+    for j in ja:
+        tunel(m, F.pts(j), F.pts(j, -0.2), C)
+        parede(m, F, j, mat="se_vidro", d=-0.2)
+    F = O_(u0)
+    porta = ret(-17.45, -16.35, 39.95, 42.15)
+    parede(m, F, ret(v0, PS[2], 36.2, ze), [porta])
+    tunel(m, F.pts(porta), F.pts(porta, -0.25), "se_calcario")
+    parede(m, F, porta, mat="se_madeira", d=-0.25)
+    rec(m, F, -16.92, -16.88, 39.95, 42.15, -0.25, -0.21, "se_madeira_esc")
+    placa(m, F, box(-17.72, 39.95, -16.08, 42.42).difference(box(-17.45, 39.0, -16.35, 42.15)), 0.0, 0.09, "se_calcario")
+    rec(m, F, -17.85, -15.95, 42.42, 42.55, 0.0, 0.14, "se_calcario")
+    e, zb, uc = 0.22, 43.96, 9.75
+    zc = 45.18
+    s0, s1 = (u0 - e, v0 - e), (u1 + e, v0 - e)
+    vh = v0 + 2.5
+    agua(m, [(*s0, zb), (*s1, zb), (uc, vh, zc)], "se_telha")
+    agua(m, [(*s0, zb), (uc, vh, zc), (uc, -11.1, zc), (u0 - e, -11.1, zb)], "se_telha")
+    zk = zb + (u1 + e - 12.3) * (zc - zb) / (u1 + e - uc)
+    agua(m, [(*s1, zb), (u1 + e, -13.0, zb), (uc, -13.0, zc), (uc, vh, zc)], "se_telha")
+    agua(m, [(12.3, -13.0, zk), (12.3, -11.1, zk), (uc, -11.1, zc), (uc, -13.0, zc)], "se_telha")
+    cumeeira(m, (uc, vh, zc + 0.02), (uc, -11.1, zc + 0.02))
+    for F, a, b in ((S_(v0), u0, u1), (E_(u1), v0, -13.05), (O_(u0), v0, PS[2])):
+        rec(m, F, a, b, ze - 0.12, ze + 0.02, 0.0, 0.10, C)
+        fiada_beirado(m, F, a, b, zb - 0.09, 0.22)
+
+
+def porta_sol(m):
+    C, V, K = "se_cal", "se_vinho", "se_calcario"
+    u0, u1, vf = PS
+    F = S_(vf)
+    sc = 3.42
+    vao = [(sc - 1.0, 39.95), (sc + 1.0, 39.95), (sc + 1.0, 44.0), (sc + 0.82, 44.13), (sc + 0.5, 44.24), (sc, 44.28), (sc - 0.5, 44.24), (sc - 0.82, 44.13), (sc - 1.0, 44.0)]
+    parede(m, F, ret(u0, u1, 36.2, 47.4), [vao], mat=C)
+    parede(m, O_(u0), ret(vf, VS, 36.2, 47.35), mat=C)
+    parede(m, E_(u1), ret(vf, VS, 36.2, 47.35), mat=C)
+    # corpo atrás: duas águas até à parede da colateral
+    e = 0.12
+    agua(m, [(u0 - e, vf + 0.45, 47.42), (sc, vf + 0.45, 49.32), (sc, VS, 49.32), (u0 - e, VS, 47.42)], "se_telha_velha")
+    agua(m, [(u1 + e, vf + 0.45, 47.42), (sc, vf + 0.45, 49.32), (sc, VS, 49.32), (u1 + e, VS, 47.42)], "se_telha_velha")
+    cumeeira(m, (sc, vf + 0.5, 49.35), (sc, VS, 49.35), "se_telha_velha")
+    # pilastras, entablamento
+    for a, b in ((u0 - 0.06, 0.72), (6.26, u1 + 0.06)):
+        rec(m, F, a, b, 40.55, 47.4, 0.0, 0.10, V)
+        rec(m, F, a - 0.08, b + 0.08, 36.2, 40.45, 0.0, 0.20, V)
+        rec(m, F, a - 0.04, b + 0.04, 40.45, 40.6, 0.0, 0.15, V)
+        rec(m, F, a - 0.05, b + 0.05, 46.62, 46.74, 0.0, 0.16, V)
+        rec(m, F, a - 0.08, b + 0.08, 47.08, 47.22, 0.0, 0.26, V)
+        rec(m, F, a - 0.14, b + 0.14, 47.22, 47.42, 0.0, 0.36, V)
+    rec(m, F, 0.72, 6.26, 46.58, 46.74, 0.0, 0.07, V)
+    rec(m, F, 0.72, 6.26, 46.94, 47.04, 0.0, 0.07, V)
+    rec(m, F, 0.72, 6.26, 47.04, 47.24, 0.0, 0.16, C)
+    rec(m, F, 0.72, 6.26, 47.24, 47.42, 0.0, 0.28, C)
+    laje(m, box(u0 - 0.1, vf, u1 + 0.1, vf + 0.6), 47.30, 47.42, C)
+    # frontão recortado (metade de poente; a outra é o espelho)
+    meio = [(-2.62, 47.4), (-2.74, 47.62), (-2.78, 47.92), (-2.66, 48.2), (-2.42, 48.36), (-2.05, 48.38), (-1.74, 48.52), (-1.56, 48.8), (-1.46, 49.12), (-1.50, 49.36), (-1.42, 49.38),
+            (-1.28, 49.12), (-1.02, 49.02), (-0.72, 49.10), (-0.60, 49.34), (-0.70, 49.62), (-0.66, 49.72), (-0.42, 49.72), (0.0, 49.98)]
+    perf = [(sc + s, z) for s, z in meio] + [(sc - s, z) for s, z in meio[-2::-1]]
+    T = Face((0, vf + 0.05), (1, vf + 0.05), (0, -1))
+    tri = shapely.union_all([shapely.Point(sc + a * 0.33, 48.32 + b * 0.30).buffer(0.30, 5) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]).union(box(sc - 0.3, 48.05, sc + 0.3, 48.6))
+    oc = list(shapely.geometry.polygon.orient(tri).exterior.coords)[:-1]
+    parede(m, T, perf, [oc], mat=C)
+    parede(m, N_(vf + 0.5), perf, [], mat=C)
+    cordao(m, T, perf[1:-1], -0.50, 0.06, 0.07, V)
+    placa(m, T, tri.buffer(0.20, quad_segs=4).difference(tri), 0.0, 0.08, K)
+    placa(m, T, tri.buffer(0.08, quad_segs=4).difference(tri), 0.08, 0.13, K)
+    n = len(oc)
+    cen = np.array(T.p(sc, 48.32, -0.12))
+    for i in range(n):
+        a, b = oc[i], oc[(i + 1) % n]
+        q = [T.p(*a), T.p(*b), T.p(*b, -0.25), T.p(*a, -0.25)]
+        face_n(m, q, cen - np.mean(q, 0), K)
+    parede(m, T, tri, mat="se_vidro", d=-0.25)
+    for s in (-0.2, 0.2):
+        rec(m, T, sc + s - 0.02, sc + s + 0.02, 47.75, 48.9, -0.25, -0.21, "se_madeira")
+    rec(m, T, sc - 0.6, sc + 0.6, 48.42, 48.46, -0.25, -0.21, "se_madeira")
+    for sg in (-1, 1):
+        espiral(m, T, sc + sg * 2.36, 47.80, 0.30, 0.0, 0.03, sg, voltas=1.1, esp=0.07)
+    # remate com cornija dupla, pedestal e cruz de ferro
+    for z, w, d in ((49.60, 0.80, 0.14), (49.98, 0.88, 0.22)):
+        q = [(-w, z), (-w * 0.62, z), (-w * 0.42, z - 0.02), (0, z + 0.26), (w * 0.42, z - 0.02), (w * 0.62, z), (w, z)]
+        placa(m, T, [(sc + a, b) for a, b in q] + [(sc + a, b + 0.11) for a, b in q[::-1]], -0.55, d, V)
+    placa(m, T, [(sc - 0.78, 49.7), (sc + 0.78, 49.7), (sc + 0.8, 50.0), (sc + 0.35, 50.0), (sc, 50.24), (sc - 0.35, 50.0), (sc - 0.8, 50.0)], -0.5, 0.10, C)
+    loft(m, [quad(sc - 0.42, sc + 0.42, vf - 0.05, vf + 0.45, 50.08), quad(sc - 0.30, sc + 0.30, vf + 0.0, vf + 0.40, 50.30), quad(sc - 0.18, sc + 0.18, vf + 0.05, vf + 0.35, 50.58)], C)
+    cruz(m, T, sc, 50.5, 52.3, -0.15, r=0.028, braco=0.52, raios=True)
+    # fogaréus sobre as pilastras
+    for s in (0.24, 6.62):
+        c = (s, vf + 0.12)
+        caixa_uv(m, s - 0.30, s + 0.30, vf - 0.18, vf + 0.42, 47.42, 47.86, C)
+        torno(m, c, [(0.16, 47.84), (0.12, 47.96), (0.16, 48.06)], V, 4, rot=math.pi / 4, topo=False)
+        torno(m, c, [(0.18, 48.06), (0.40, 48.46), (0.42, 48.50)], C, 4, rot=math.pi / 4, fundo=True)
+        torno(m, c, [(0.44, 48.48), (0.44, 48.55), (0.16, 48.60), (0.15, 48.72)], V, 4, rot=math.pi / 4, fundo=True)
+        torno(m, c, [(0.15, 48.70), (0.13, 48.84), (0.03, 48.96)], C, 8)
+    # portal rococó de calcário
+    tunel(m, F.pts(vao), F.pts(vao, -0.32), K)
+    parede(m, F, vao, mat="se_madeira", d=-0.32)
+    lado = [(-1.0, 39.95), (-1.0, 44.0), (-0.82, 44.13), (-0.5, 44.24), (0, 44.28)]
+    fora = [(0, 45.80), (-0.42, 45.55), (-0.62, 45.36), (-0.70, 45.08), (-0.84, 44.84), (-1.22, 44.74), (-1.40, 44.70), (-1.42, 44.10), (-1.36, 43.75), (-1.46, 43.5), (-1.34, 43.3), (-1.32, 41.6),
+            (-1.42, 41.4), (-1.52, 41.1), (-1.60, 40.6), (-1.92, 40.1), (-1.98, 39.95)]
+    mold = [(sc + s, z) for s, z in lado + fora] + []
+    mold2 = [(sc - s, z) for s, z in lado + fora]
+    for q in (mold, mold2):
+        placa(m, F, q, 0.0, 0.10, K)
+    for sg in (-1, 1):
+        rec(m, F, sc + sg * 1.03, sc + sg * 1.30, 41.3, 44.0, 0.10, 0.15, K)
+        rec(m, F, sc + sg * 0.99, sc + sg * 1.36, 39.95, 41.25, 0.10, 0.20, K)
+        q = [(-1.30, 44.62), (-1.58, 44.46), (-1.82, 44.40), (-1.90, 44.46), (-1.70, 44.62), (-1.62, 44.86), (-1.56, 45.10), (-1.40, 45.16), (-1.30, 45.02), (-1.36, 44.92), (-1.42, 44.86), (-1.24, 44.80),
+             (-0.95, 44.92), (-0.86, 44.82)]
+        placa(m, F, [(sc - sg * s, z) for s, z in q], 0.0, 0.22, K)
+        for z, r in ((43.55, 0.14), (42.35, 0.12), (41.0, 0.16)):
+            placa(m, F, circulo(sc + sg * 1.17, z, r, r * 1.25, k=9), 0.10, 0.22, K)
+    q = [(-0.98, 45.82), (-0.70, 45.74), (-0.42, 45.78), (0, 46.10), (0.42, 45.78), (0.70, 45.74), (0.98, 45.82), (0.98, 45.94), (0.66, 45.92), (0.42, 45.96), (0, 46.30), (-0.42, 45.96), (-0.66, 45.92),
+         (-0.98, 45.94)]
+    placa(m, F, [(sc + s, z) for s, z in q], 0.0, 0.34, K)
+    placa(m, F, [(sc + s, z) for s, z in ((-0.72, 45.3), (0.72, 45.3), (0.8, 45.8), (0.42, 45.8), (0, 46.12), (-0.42, 45.8), (-0.8, 45.8))], 0.0, 0.14, K)
+    placa(m, F, circulo(sc, 45.12, 0.34, 0.42, k=14), 0.10, 0.19, K)
+    placa(m, F, circulo(sc, 44.62, 0.30, 0.12, k=12), 0.10, 0.18, K)
+    # folhas da porta com almofadas
+    pv = shapely.Polygon(vao).buffer(-0.06)
+    for sg in (-1, 1):
+        a, b = sorted((sc + sg * 0.10, sc + sg * 0.94))
+        for z0, z1 in ((40.10, 40.90), (41.02, 41.78), (41.90, 42.72), (43.10, 44.2)):
+            g = box(a, z0, b, z1).intersection(pv)
+            placa(m, F, g, -0.32, -0.285, "se_madeira")
+            placa(m, F, g.buffer(-0.12), -0.285, -0.26, "se_madeira")
+    rec(m, F, sc - 0.05, sc + 0.05, 39.95, 44.2, -0.32, -0.27, "se_madeira_esc")
+    rec(m, F, sc - 1.0, sc + 1.0, 42.80, 42.98, -0.32, -0.27, "se_madeira_esc")
+    rec(m, F, 5.30, 6.08, 42.38, 42.92, 0.0, 0.03, "se_madeira_esc")       # placa de bronze
+    rec(m, F, 5.40, 6.16, 40.52, 41.48, 0.0, 0.08, "se_ferro")             # vitrina de avisos
+    rec(m, F, 5.47, 6.09, 40.60, 41.40, 0.08, 0.085, "se_relogio")
+    # escadaria de poente para nascente, patamar e guarda maciça caiada
+    zp = 39.93
+    caixa_uv(m, -0.2, u1, -18.35, vf + 0.02, 36.2, zp, "se_degrau")
+    zi = 37.62
+    n, h = N_SOL, (zp - zi) / (N_SOL + 1)
+    for i in range(n):
+        a = -0.2 - (4.45) * (i + 1) / n
+        caixa_uv(m, a, -0.2, -18.35, vf + 0.02, 36.2 if i == n - 1 else zp - h * (i + 1) - 0.3, zp - h * (i + 1), "se_degrau")
+    g = [(-4.75, 36.2), (u1, 36.2), (u1, 40.33), (-0.15, 40.33), (-4.35, 38.32), (-4.75, 38.32)]
+    P = S_(-18.75)
+    placa(m, P, g, -0.42, 0.0, C)
+    face_n(m, [P.p(s, z, -0.42) for s, z in g], (0, 1, 0), C)
+    cap = [(-4.82, 38.32), (-4.33, 38.32), (-0.14, 40.33), (u1, 40.33)]
+    cordao(m, P, cap, -0.48, 0.06, 0.13, "se_degrau")
+
+
+def anexos_norte(m):
+    C, G = "se_cal", "se_gres_cunhal"
+    # corpo maior, encostado ao torreão, e corpo baixo a nascente: uma só água a cair para norte
+    F = N_(13.85)
+    parede(m, F, ret(TN[1], -4.75, 36.2, 45.4), mat=C)
+    F = N_(11.25)
+    parede(m, F, ret(-4.75, -0.35, 36.2, 46.2), [], [(dentes(-0.35, -1, 40.9, 46.0, 0.22, 0.55), G)])
+    zi = lambda v: 46.72 - (v - 9.9) * 1.2 / 4.0           # noqa: E731
+    for u, v0, v1 in ((-4.75, 11.25, 13.85), (-0.35, VN, 11.25)):
+        parede(m, E_(u), [(v0, 36.2), (v1, 36.2), (v1, zi(v1) - 0.1), (v0, zi(v0) - 0.1)], [], [(dentes(v1, -1, 40.9, 45.9, 0.3, 0.6), G)] if u > -1 else [])
+    agua(m, [(TN[1], 14.05, zi(14.05)), (-4.6, 14.05, zi(14.05)), (-4.6, VN, zi(VN)), (TN[1], VN, zi(VN))], "se_telha_velha")
+    agua(m, [(-4.6, 11.48, zi(11.48)), (-0.2, 11.48, zi(11.48)), (-0.2, VN, zi(VN)), (-4.6, VN, zi(VN))], "se_telha_velha")
+    fiada_beirado(m, N_(13.85), TN[1] + 0.1, -4.65, zi(14.05) - 0.08, 0.2)
+    fiada_beirado(m, N_(11.25), -4.6, -0.25, zi(11.48) - 0.08, 0.23)
+
+
+# ---------------------------------------------------------------- materiais e construção
+
+CORES = {   # albedo (sRGB) de partida; o acabamento acerta-os na vitrina
+    "se_cal": (0.90, 0.90, 0.88), "se_gres_portal": (0.72, 0.50, 0.33), "se_gres_portal_b": (0.66, 0.43, 0.28), "se_gres_cab": (0.52, 0.34, 0.26), "se_gres_cab_b": (0.60, 0.43, 0.32),
+    "se_gres_cunhal": (0.50, 0.27, 0.20), "se_vinho": (0.52, 0.33, 0.27), "se_telha": (0.72, 0.36, 0.25), "se_telha_velha": (0.55, 0.44, 0.36), "se_beirado": (0.84, 0.76, 0.70),
+    "se_madeira": (0.36, 0.14, 0.09), "se_madeira_esc": (0.24, 0.10, 0.07), "se_calcario": (0.78, 0.72, 0.60), "se_calcario_azul": (0.66, 0.68, 0.70), "se_degrau": (0.74, 0.67, 0.56),
+    "se_ferro": (0.14, 0.13, 0.13), "se_vidro": (0.16, 0.18, 0.20), "se_vitral": (0.13, 0.15, 0.17), "se_sombra": (0.07, 0.06, 0.05), "se_bronze": (0.30, 0.31, 0.26), "se_verde": (0.10, 0.27, 0.21),
+    "se_relogio": (0.74, 0.72, 0.62), "se_relogio_aro": (0.30, 0.27, 0.22)}
+
+
+def materiais(material):
+    for n, c in CORES.items():
+        material(n, c, 0.35 if n in ("se_vidro", "se_vitral") else 0.9)
+
+
+OBJETOS = {"se_fachada": (fachada, portal, escadaria_portal), "se_torre_sineira": (torre,), "se_torreao": (torreao,), "se_naves": (naves, corpos_sul, anexos_norte),
+           "se_transepto": (transepto,), "se_cabeceira": (abside, absidiolos), "se_porta_sol": (porta_sol,)}
+
+
+def construir(Malha, grupo, elemento="se"):
+    """Constrói a Sé no grupo dado; devolve as medidas para o JSON."""
+    from kit.telhas import METROS_TELHA, uv_pendente
+    n = 0
+    for nome, fs in OBJETOS.items():
+        m = Malha(list(CORES))
+        for f in fs:
+            f(Loc(m))
+        usados = sorted(set(m.m))
+        m.mats = [m.mats[i] for i in usados]
+        m.m = [usados.index(i) for i in m.m]
+        ob = m.objeto(nome, elemento, grupo, uv=2.0, recalc=False)
+        uv_pendente(ob, materiais=("se_telha",), escala=METROS_TELHA)
+        n += sum(len(f) - 2 for f in m.f)
+    return dict(triangulos=n, comprimento=round(31.8 - FO_U + 0.62, 1), transepto=round(TR["NE"][1] - TR["SE"][1], 1), naves=round(VN - VS, 1), torre=2 * TS_H,
+                cumeeira_nave=57.8, cumeeira_transepto=57.9, abside=54.4, cupula=64.2, cornija_sinos=59.7, varandim=47.3,
+                ancora=[round(float(xy(-4, 0)[0]), 1), 66.0, round(-float(xy(-4, 0)[1]), 1)])

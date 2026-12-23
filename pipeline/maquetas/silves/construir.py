@@ -49,6 +49,7 @@ from comum import CENTRO_BASE, RAIO_BASE  # noqa: E402
 import jardim as JAR  # noqa: E402
 import pedra as PED  # noqa: E402
 import recinto as REC  # noqa: E402
+import se as SE  # noqa: E402
 import solo_oliva  # noqa: E402
 import texturas as TXT  # noqa: E402
 from formas import (Face, aduelas_arco, arco_quebrado, arco_redondo, caixa, face_n, janela_fresta, laje, linha_quebrada, linha_redonda,  # noqa: E402
@@ -310,8 +311,8 @@ RAIZ_OB["variante"] = CFG["variante"]
 RAIZ_OB["versao"] = CFG["versao"]
 GRUPOS = {}
 # "Muralhas_grupo", "Torre_grupo" e "Interior_grupo" são o que o visor enquadra ao abrir (a alcáçova); a cerca da vila
-# fica em "Muralha_vila_grupo" e o resto em Terreno/Vegetacao/Envolvente, todos fora do enquadramento
-for g in ["Terreno", "Torre", "Muralhas", "Interior", "Muralha_vila", "Envolvente", "Vegetacao"]:
+# fica em "Muralha_vila_grupo", a Sé em "Se_grupo" e o resto em Terreno/Vegetacao/Envolvente, todos fora do enquadramento
+for g in ["Terreno", "Torre", "Muralhas", "Interior", "Muralha_vila", "Se", "Envolvente", "Vegetacao"]:
     e = bpy.data.objects.new(g + "_grupo", None)
     bpy.context.scene.collection.objects.link(e)
     e.parent = RAIZ_OB
@@ -416,6 +417,7 @@ material("calcada", (0.66, 0.64, 0.60), 0.95)
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)        # a vila: um só cinzento
 material("base", (0.33, 0.24, 0.19), 0.95)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)
+SE.materiais(material)
 
 MEDIDAS = {}
 
@@ -2045,12 +2047,12 @@ _cerca_l = [shapely.LineString([x["c"] for x in v["estacoes"]]).buffer(ESP_CERCA
             for v in MUR["cerca"].values()]
 _cerca_t = [shapely.Polygon(t["poligono"]).buffer(0.3) for t in MUR["cerca_torres"].values()]
 CERCA_PL = shapely.union_all(_cerca_l + _cerca_t)
-OBRA_PL = shapely.union_all([ALCACOVA_PL, CERCA_PL] + [shapely.Polygon(CASA_GUARDA).buffer(0.3)])
+OBRA_PL = shapely.union_all([ALCACOVA_PL, CERCA_PL, SE.OBRA_PL] + [shapely.Polygon(CASA_GUARDA).buffer(0.3)])
 # para as árvores: dentro da alcáçova há árvores (jardim e recinto), por isso só se afastam dos muros, das torres,
 # da casa da guarda, da cisterna e da cerca
 _muros = [shapely.LineString([x["c"] for x in v["estacoes"] if x]).buffer(2.2) for v in MUR["panos"].values()]
 CASTELO_PL = shapely.union_all(_muros + [p.buffer(0.5) for p in OBST_PL.values()] + [CERCA_PL, shapely.Polygon(CISTERNA).buffer(0.8), TOR_PL.buffer(1.5), REC.CHA.buffer(0.5),
-                              REC.TOLDO.buffer(0.3), shapely.Point(-32.6, -71.4).buffer(2.5)])
+                              REC.TOLDO.buffer(0.3), shapely.Point(-32.6, -71.4).buffer(2.5), SE.OBRA_PL.buffer(0.5)])
 
 
 def _chao_castelo():
@@ -2270,6 +2272,7 @@ _ZI = np.where(_l, 50.58, _ZI)
 for _g, _z in JAR.niveis():
     _l = shapely.contains_xy(_g, _TX, _TY)
     _ZI = np.where(_l, _z(_TX, _TY) if callable(_z) else _z, _ZI)
+_ZE = SE.terreno(_TX, _TY, _ZE)      # escadarias da Sé: o chão desce por baixo dos degraus
 TZ = np.where(_DENTRO, _ZI, _ZE)
 
 
@@ -2281,7 +2284,7 @@ def chao_final(x, y):
 def buracos_terreno():
     """Onde o chão é o da construção: casa da guarda, torreão e sala da Porta da Cidade, cisterna e casa de chá."""
     return shapely.union_all([shapely.Polygon(CG.q()).buffer(-0.12), TOR_PL.buffer(-0.15), shapely.Polygon(CISTERNA).buffer(-0.12),
-                              REC.CHA.buffer(0.02)])
+                              REC.CHA.buffer(0.02), SE.buraco()])
 
 
 RUAS_PL = []       # ruas e caminhos, para as árvores não nascerem neles
@@ -2534,6 +2537,8 @@ casa_cha()
 jardins()
 print("cerca…")
 cerca()
+print("Sé…")
+MEDIDAS["se"] = SE.construir(Malha, GRUPOS["Se"])
 print("terreno…")
 construir_terreno()
 print("vila…")
@@ -2564,6 +2569,7 @@ MEDIDAS["ancoras"] = {
     "cerca_norte": _anc(-176.5, 29.0, 60.0),
     "escavacoes": _anc(24.0, -32.0, 55.0),
     "casa_cha": _anc(-32.7, 16.85, 59.5),
+    "se": _anc(-80.0, -112.0, 67.0),
 }
 MEDIDAS["texturas_polyhaven"] = polyhaven.aplicar(dict(polyhaven.PADRAO, chao_calcada=("square_cobblestone", 768, 0.4, 5.0, 1.7)))       # madeira, ferro, telha, calçada e terra com fotografia, com a cor média de cada um
 MEDIDAS["texturas_foto"] = fontes_fotos()

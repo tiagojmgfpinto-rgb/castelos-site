@@ -36,7 +36,7 @@ const W = +q.get('w') || 1200, H = +q.get('h') || 800;
 const LUZ = await (await fetch('/luz.json')).json();
 const TONS = { AgX: THREE.AgXToneMapping, Neutral: THREE.NeutralToneMapping, ACES: THREE.ACESFilmicToneMapping, Nenhum: THREE.NoToneMapping };
 // Grupos fora do enquadramento (igual a FORA_DO_ENQUADRAMENTO em Maqueta.tsx)
-const FORA = /^(Terreno|Vegetacao|Envolvente|Vila|Caminhos|Afloramentos|Rochedos|Edificios|Espigueiros|Santuario|Muralha_vila)_grupo$/;
+const FORA = /^(Terreno|Vegetacao|Envolvente|Vila|Caminhos|Afloramentos|Rochedos|Edificios|Espigueiros|Santuario|Muralha_vila|Se)_grupo$/;
 // O que não é obra na máscara (silhueta) e no contorno
 const NAO_OBRA = /terreno|base|chao_|vegeta|arvores|envolvente|casario|edificios|caminhos|rio_|mar_|rochedos|afloramentos|relvados|vila_grupo/;
 const nomes = (o) => { let s = ''; while (o) { s += ' ' + o.name.toLowerCase() + ' '; o = o.parent; } return s; };
