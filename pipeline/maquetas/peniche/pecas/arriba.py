@@ -77,6 +77,10 @@ def _planos(base, P, up, grupo):
     return np.where(out > 8, base, out)
 
 
+# sítios onde as fendas finas e as lascas davam dentes: (x, y, raio) — a poente do Fortim e junto ao arco com mata-cães
+CALMA = [(-25.0, -72.5, 9.5), (-61.5, -27.0, 8.5)]
+
+
 def talhe(P, up, base):
     """O campo talhado: panos direitos entre fendas inclinadas, bancadas, lascas e rugosidade (metros; positivo é rocha)."""
     onda = np.stack([0.45 * ruido3(P, 8.0, 11 + q, 2) + 0.13 * ruido3(P, 1.4, 53 + q, 2) for q in (0, 1)], 1)
@@ -94,6 +98,7 @@ def talhe(P, up, base):
     _, g = np.unique(i * 1000003 + j * 1009 + k, return_inverse=True)
     f = _planos(base, P, up, g.ravel())
     D = 0.95 * (_sorte(5, i, j) - 0.5) + 0.50 * (_sorte(6, i, j, k) - 0.5)
+    calma = np.max([np.clip((r_ - np.hypot(P[:, 0] - a_, P[:, 1] - b_)) / 2.5, 0, 1) for a_, b_, r_ in CALMA], axis=0)
     D += 0.12 * (_sorte(7, i, j) - 0.5) * (u - um) * 2 + 0.12 * (_sorte(8, i, j) - 0.5) * (v - vm) * 2 + 0.10 * (_sorte(9, i, j, k) - 0.6) * (w - wm) * 2
     # panos partidos em lascas altas (c58): segunda ordem de fendas, só nalgumas zonas
     zona = ruido3(P, (9, 9, 14), 16) > -0.02
@@ -105,7 +110,7 @@ def talhe(P, up, base):
     p_, _, d_, _ = _trocos(u - 0.25 * v, 0.5, 1.9, 27)
     q_, _, _, _ = _trocos(v + 0.3 * u, 0.5, 1.9, 28)
     k_, _, dk_, _ = _trocos(w + 1.3 * _sorte(4, p_, q_) + 0.1 * u, 0.9, 3.8, 29)
-    D += zona * (0.34 * (_sorte(11, p_, q_, k_) - 0.5))
+    D += zona * (1 - 0.8 * calma) * (0.34 * (_sorte(11, p_, q_, k_) - 0.5))
     # lascas de faces planas e arestas vivas
     for cel, inc, sem in ((1.9, 0.045, 31), (0.8, 0.05, 32)):
         g = np.random.default_rng(sem)
@@ -114,15 +119,16 @@ def talhe(P, up, base):
         G = G + g.uniform(-0.48, 0.48, G.shape) * cel
         _, q = cKDTree(G).query(P, workers=4)
         n = g.normal(0, inc, G.shape)
-        D += np.einsum("ij,ij->i", n[q], P - G[q]) + 0.05 * cel * (g.random(len(G))[q] - 0.5)
+        D += (1 - 0.8 * calma) * np.einsum("ij,ij->i", n[q], P - G[q]) + 0.05 * cel * (g.random(len(G))[q] - 0.5)
     D += 0.04 * ruido3(P, 1.1, 17, 2) + 0.04 * ruido3(P, 0.5, 18, 1)
     # fendas de largura e fundura desiguais, que se perdem e voltam
     for d, jn, s_ in ((du, ju, 41), (dv, jv, 42)):
         abre = np.clip(ruido3(P + s_, (3, 3, 5), 19) * 2.2 + 0.30 + 0.6 * _sorte(s_ + 9, jn), 0, 1)
         lar, fun = 0.14 + 0.14 * _sorte(s_, jn) ** 2, 0.35 + 1.3 * _sorte(s_ + 5, jn) ** 2
-        D -= abre * fun * np.clip(1.15 - d / lar, 0, 1)
+        D -= abre * (1 - 0.9 * calma) * fun * np.clip(1.15 - d / lar, 0, 1)
     D -= 0.25 * np.clip(ruido3(P, (6, 6, 3), 20) * 2.2 + 0.1, 0, 1) * np.clip(1.1 - dw / 0.2, 0, 1)
     # nos topos a rocha segue o relevo
+    f, D = f + (base - f) * 0.4 * calma, D * (1 - 0.4 * calma)
     return f + D * (1 - 0.6 * np.clip((up - 0.55) / 0.35, 0, 1))
 
 

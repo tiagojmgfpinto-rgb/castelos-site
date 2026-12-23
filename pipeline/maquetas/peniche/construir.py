@@ -44,12 +44,12 @@ PECAS = {  # pela ordem de construção
 }
 
 
-def podar_enterradas():
+def podar_enterradas(so=lambda ob: True):
     """Tira das peças de obra os bocados soltos que ficaram inteiros debaixo do terreno (fiadas de cunhal, soleiras):
     não se veem e só pesam. A porta fica de fora, porque a passagem corre por baixo do adarve."""
     fora = 0
     for ob in list(bpy.data.objects):
-        if ob.type != "MESH" or ob.name.startswith(("Chao_", "Terreno", "Base", "Afloramentos", "Rochedos", "Vegetacao", "Mar", "Porta_ponte")):
+        if ob.type != "MESH" or not so(ob) or ob.name.startswith(("Chao_", "Terreno", "Base", "Afloramentos", "Rochedos", "Vegetacao", "Mar", "Porta_ponte")):
             continue
         me = ob.data
         V = np.array([v.co for v in me.vertices])
@@ -67,6 +67,12 @@ def podar_enterradas():
         alto = V[:, 2] > terreno.cota_t(V[:, 0], V[:, 1]) + 0.05
         vivos = {lab[inv[q] * nm + m] for m, v in polys for q in v if alto[q]}
         morre = [k for k, (m, v) in enumerate(polys) if lab[inv[v[0]] * nm + m] not in vivos]
+        if any(m.name.endswith("2_m") for m in me.materials):       # faces de alvenaria inteiras debaixo do chão
+            chao = np.min([terreno.cota_t(V[:, 0] + dx, V[:, 1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)], axis=0)    # o lado mais baixo do muro
+            chao = np.where(np.hypot(V[:, 0] - 3.0, V[:, 1] + 73.0) < 7.0, terreno.cota_t(V[:, 0], V[:, 1]), chao)      # aqui a arriba cobre o pé dos dois lados
+            baixo = (V[:, 2] < chao - 0.02) & (np.hypot(*(V[:, :2] - terreno.PONTE["a"]).T) > 6.0)   # menos à volta da porta
+            feito = set(morre)
+            morre += [k for k, (_, v) in enumerate(polys) if k not in feito and baixo[v].all()]
         if ob.name == "Ponte":      # triângulos do tímpano que ficam inteiros no chão, no encontro com o campo
             morre += [k for k, (_, v) in enumerate(polys) if k not in set(morre) and all(
                 q[2] < terreno.cota_t(q[0], q[1]) - 0.05 for q in [*V[v], V[v].mean(0)])]
@@ -119,6 +125,12 @@ def main():
     t = time.time()
     if "--liso" not in sys.argv:
         acabamento.acabar()
+        for _ in range(2):    # as duas alvenarias partem os panos; a segunda passagem leva os bocados que a primeira deixou soltos
+            podar_enterradas(lambda ob: any(m.name.endswith("2_m") for m in ob.data.materials))
+    if not so or "chao" in so:
+        for ob in terreno.remendar():
+            if "--liso" not in sys.argv:
+                acabamento.vestir(ob)
     print(f"acabamento: {time.time() - t:.1f} s", flush=True)
     exportar(destino)
     if so:
@@ -131,7 +143,7 @@ def main():
         return
     SAIDA.mkdir(parents=True, exist_ok=True)
     final = SAIDA / "peniche.glb"
-    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(destino), str(final), "--quantize-texcoord", "16"], check=True)
+    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(destino), str(final), "--quantize-texcoord", "15", "--quantize-normal", "8"], check=True)
     subprocess.run([sys.executable, str(AQUI.parents[1] / "kit" / "webp.py"), str(final)], check=True)
     print("GLB Draco:", final, round(final.stat().st_size / 1e3), "kB")
 

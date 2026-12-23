@@ -333,6 +333,7 @@ def arco_mata_caes(m):
     r, zn, z0 = 1.3, 10.6, -1.0
     Q.pano_vao(-meia, meia, z0, 13.3, -2.4, 0.15, "muralha", r, z0, zn)
     Q.arco_sz(0, r, r + 0.45, zn, 0.15, 0.24, "cunhal", k=11, aduelas=True)
+    Q.bloco(-r - 0.1, r + 0.1, z0, zn + r + 0.1, -2.38, -2.2, "sombra")      # o fundo da fenda, às escuras
     nc = 9
     for k in range(nc):
         s = -meia + 0.25 + (2 * meia - 0.5) * k / (nc - 1)

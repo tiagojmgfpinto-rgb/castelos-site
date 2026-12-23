@@ -276,7 +276,8 @@ def compor():
     c, n = np.array([-65.0, -19.9]), unit(np.array([-1.3, -3.8]))
     t = np.array([n[1], -n[0]])
     rs, rd = (X - c[0]) * t[0] + (Y - c[1]) * t[1], (X - c[0]) * n[0] + (Y - c[1]) * n[1]
-    Z = np.where((np.abs(rs) < 1.25) & (rd > -2.0) & (rd < 9.0), np.minimum(Z, NIVEL - 0.8), Z)
+    Z = np.where((np.abs(rs) < 7.5) & (rd > -8.0) & (rd < np.where(np.abs(rs) < 4.5, -1.4, -3.0)), np.maximum(Z, 13.45), Z)        # por trás do arco o adarve é de nível
+    Z = np.where((np.abs(rs) < 1.25) & (rd > -1.4) & (rd < 9.0), np.minimum(Z, NIVEL - 0.8), Z)
     # revelim: a plataforma de erva chega certa aos muros, sem os dentes que o LiDAR deixa no degrau para o pátio
     plat = shapely.contains_xy(PLATAFORMA, X, Y)
     beira = plat & ~shapely.contains_xy(PLATAFORMA.buffer(-2.0), X, Y)
@@ -304,6 +305,18 @@ def rev_fora(X, Y):
     a = np.array([p[:2] for p in T.REVELIM_FORA], float)
     d, _, _ = lado_da_linha(X, Y, a)
     return d * (-1 if lado_da_linha(np.array([70.0]), np.array([92.0]), a)[0][0] > 0 else 1) > 0
+
+
+def junto_glacis():
+    """Nós do chão em filas paralelas ao muro baixo do glacis: a malha encontra-o a direito, sem dentes de serra no pé."""
+    out = []
+    for g in T.GLACIS:
+        lin = shapely.LineString(g)
+        for o in (0.0, 0.5, 1.1, 2.0):
+            for s in ((1, -1) if o else (1,)):
+                q = lin.offset_curve(o * s, join_style="mitre") if o else lin
+                out.append(np.vstack([np.array(shapely.segmentize(p, 1.0).coords)[:, :2] for p in shapely.get_parts(q)]))
+    return out
 
 
 def pes_regulares(Z, fica):
@@ -369,6 +382,7 @@ def pes_regulares(Z, fica):
     d_mb[c_] = shapely.distance(mb, shapely.points(XG[c_], YG[c_]))
     ter_, enr_ = shapely.Polygon(T.TERREIRO).buffer(0), shapely.Polygon(T.ENROCAMENTO).buffer(0)
     # o desnível cai todo por trás do muro: por fora a rua chega de nível ao betão
+    JUNTO.extend(junto_glacis())
     fora_ = est.difference(ter_).union(est.union(ter_).intersection(mb.buffer(0.8))).buffer(0)
     JUNTO.append(np.vstack([np.array(shapely.segmentize(mb.offset_curve(o), 0.8).coords)[:, :2] for o in (-1.4, -0.9, -0.4, 0.0, 0.4, 0.9, 1.4)]))
     for pol, sg, desce in ((ter_, 1.6, 0.0), (enr_, 2.2, 0.45), (fora_, 3.0, 0.0)):
@@ -465,6 +479,14 @@ def classes_do_chao():
             cl[k] = cl[k].difference(crista)
     cl["erva"] = cl["erva"].union(crista.difference(cl["agua"])).buffer(0)
     rocha = rocha.difference(crista)
+    # nesgas de erva que a classificação deixou na esquina do pátio com o porto e na rocha ao pé da água
+    for k, z in (("lajeado", shapely.box(98, -5.4, 107, 0.5)), ("rocha", P([(90, -8), (99.5, -8), (101.5, -15.5), (90, -17)]))):
+        g = cl["erva"].intersection(z)
+        cl["erva"] = cl["erva"].difference(z)
+        if k == "rocha":
+            rocha = rocha.union(g).buffer(0)
+        else:
+            cl[k] = cl[k].union(g).buffer(0)
     # contorno irregular, sem ilhas de menos de 1,5 m2
     natural_ = U([p for p in shapely.get_parts(_tremer(rocha)) if p.area > 1.5])
     fixo = U([cl[k] for k in cl if k not in ("rocha", "erva", "relva", "mato", "terra")])
@@ -531,16 +553,35 @@ def costa_ingreme(Z):
     return ndi.binary_opening(ing, iterations=1), longe
 
 
-def recorte_arriba(ingreme, longe):
+def recinto():
+    """Células do lado de dentro das muralhas (e a meia espessura delas): aí o chão é sempre o das classes, corrido até ao muro."""
+    p = [w["pts"] for w in T.MURALHAS]
+    linhas = shapely.union_all([shapely.LineString([q[:2] for q in l]) for l in p] + [shapely.LineString(q) for q in
+                                ([(-67.5, -19.1), (-63.1, -20.55)], [(102.8, -2.9), (102.6, -6.35)])])      # o arco com mata-cães e a esquina para o porto
+    muro = ndi.binary_closing(shapely.contains_xy(linhas.buffer(0.45), XG, YG), iterations=1)
+    lab, _ = ndi.label(~muro)
+    k = lab == lab[np.searchsorted(LYS, -10.0), np.searchsorted(LXS, 20.0)]
+    if k[0, 0] or k[-1, -1]:
+        raise SystemExit("as muralhas não fecham: o recinto derrama para fora")
+    k = ndi.binary_dilation(k, iterations=1)
+    c, n = np.array([-65.0, -19.9]), unit(np.array([-1.3, -3.8]))        # debaixo do arco com mata-cães é a fenda
+    s, d = (XG - c[0]) * n[1] - (YG - c[1]) * n[0], (XG - c[0]) * n[0] + (YG - c[1]) * n[1]
+    return k & ~canais_tunel(XG, YG) & ~((np.abs(s) < 2.2) & (d > -2.2))
+
+
+def recorte_arriba(ingreme, longe, dentro):
     """Polígono que a rocha da arriba ocupa: as encostas e 2 m à volta, sem deixar nesgas de chão até aos muros."""
     k = ndi.binary_dilation(ingreme, iterations=4)
-    k = ndi.binary_closing(k | (longe <= 0), iterations=3) & ndi.binary_dilation(ingreme, iterations=6)
+    k = ndi.binary_closing(k | (longe <= 0), iterations=3) & ndi.binary_dilation(ingreme, iterations=6) & ~dentro
     from skimage.measure import find_contours
     g = ndi.gaussian_filter(np.pad(k.astype(float), 1), 0.9)
     pol = [shapely.Polygon(np.column_stack([LXS[0] + (c[:, 1] - 1) * LPASSO, LYS[0] + (c[:, 0] - 1) * LPASSO])).buffer(0) for c in find_contours(g, 0.5) if len(c) > 12]
     pol.sort(key=lambda p: -p.area)
     fora = shapely.Polygon()
-    for p in pol:        # contornos dentro de contornos são ilhas de chão
+    for p in pol:        # contornos dentro de contornos são ilhas de chão; as pequenas, fora do recinto, são rocha
+        q = p.representative_point()
+        if fora.contains(q) and p.area < 25 and not dentro[np.searchsorted(LYS, q.y), np.searchsorted(LXS, q.x)]:
+            continue
         fora = fora.symmetric_difference(p)
     return fora.simplify(0.12)
 
@@ -559,13 +600,15 @@ def construir_chao(buracos=()):
     Z, densos = solo.relevo_rocha(LXS, LYS, Z, lajes, exagero=1.5, rugosidade=0.22, orla=0.7, semente=5)
     ZT[:] = [Z]
     densos = densos[amostra(D_MAR, densos[:, 0], densos[:, 1]) > 6.0]
-    JUNTO.append(densos[np.random.default_rng(6).random(len(densos)) < 0.28])       # 28 % dos nós chegam para o relevo das lajes
+    JUNTO.append(densos[np.random.default_rng(6).random(len(densos)) < 0.20])       # 20 % dos nós chegam para o relevo das lajes
     # o chão acaba numa linha corrida, 2 m para lá da beira da arriba, e daí para fora a rocha é a do volume
     ingreme, longe = costa_ingreme(Z)
-    corte = recorte_arriba(ingreme, longe)
+    dentro = recinto() & ~shapely.contains_xy(shapely.LineString([PONTE["a"], PONTE["b"]]).buffer(5.0), XG, YG)
+    corte = recorte_arriba(ingreme, longe, dentro)
     classes = {k: (g if k == "agua" else g.difference(corte)) for k, g in classes.items()}
     dominio = CONTORNO.difference(shapely.union_all(list(buracos))) if buracos else CONTORNO
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio, pontos_extra=np.unique(np.vstack(JUNTO), axis=0))
+    faces = shapely.union_all([shapely.LineString([p[:2] for p in w["pts"]]) for w in T.MURALHAS]).difference(shapely.Point(83.2, 15.3).buffer(6.0))      # na boca do túnel o corte é à vista
     rocha_v, rocha_f = [], []
     gy_, gx_ = np.gradient(ndi.gaussian_filter(Z, 2.0), LPASSO)
     NZ_S = 1.0 / np.sqrt(1.0 + gx_ ** 2 + gy_ ** 2)
@@ -587,6 +630,11 @@ def construir_chao(buracos=()):
         if nome == "agua":     # o fundo do mar fica como está; o que sobe acima da água é rocha
             ing = V[Fc][:, :, 2].max(axis=1) > NIVEL + 0.02
         ing = _maioria(Fc, ing) if nome != "agua" else ing
+        ing &= (amostra(dentro.astype(float), cen[:, 0], cen[:, 1]) < 0.5) | shapely.contains_xy(GULLY, cen[:, 0], cen[:, 1])
+        if nome != "agua":      # a face que cai a pique dentro da espessura do muro não é chão: via-se por fora, à frente da alvenaria
+            cai = (nz < 0.5) & (amostra(dentro.astype(float), cen[:, 0], cen[:, 1]) > 0.02) & shapely.dwithin(shapely.points(cen[:, :2]), faces, 1.1)
+            Fc, ing = Fc[~cai], ing[~cai]
+            pecas[nome] = (V, Fc)
         if ing.any():
             rocha_v.append(V)
             rocha_f.append(Fc[ing])
@@ -610,7 +658,7 @@ def construir_chao(buracos=()):
         desl = np.cumsum([0] + [len(v) for v in rocha_v[:-1]])
         V, Fc = np.vstack(rocha_v), np.vstack([f + d for f, d in zip(rocha_f, desl)])
         cen = V[Fc].mean(1)
-        feito = ndi.binary_dilation(ingreme, iterations=6)
+        feito = ndi.binary_dilation(ingreme, iterations=6) & ~dentro
         Fc = Fc[amostra(feito.astype(float), cen[:, 0], cen[:, 1]) < 0.5]
         us, inv = np.unique(Fc, return_inverse=True)
         ob = arriba.objeto("Terreno_cortes", V[us], inv.reshape(-1, 3), "arriba", "terreno", "Terreno")
@@ -637,6 +685,46 @@ def construir_chao(buracos=()):
         m.face([(*bxy[i], fundo), (*bxy[j], fundo), (*bxy[j], bz[j]), (*bxy[i], bz[i])], "base")
     m.face([(*p, fundo) for p in bxy[::-1]], "base")
     m.objeto("Base", None, "Terreno", uv=4.0, recalc=False)
+
+
+def remendar():
+    """Fecha o que ainda deixa ver o fundo da base entre a rocha talhada, os blocos e o mar (verificar_chao.py mede-o): em cada
+    buraco uma rocha à cota do que está à volta, com as bordas metidas por baixo. Corre depois de todas as peças."""
+    import verificar_chao as vc
+    X, Y, dentro = vc.grelha()
+    total, novos = 0, []
+    for volta in range(4):
+        pecas = []
+        for ob in bpy.data.objects:
+            if ob.type != "MESH":
+                continue
+            me = ob.data
+            me.calc_loop_triangles()
+            V, Fc = np.empty(len(me.vertices) * 3), np.empty(len(me.loop_triangles) * 3, int)
+            me.vertices.foreach_get("co", V), me.loop_triangles.foreach_get("vertices", Fc)
+            pecas.append((vc.BASE if ob.name == "Base" else vc.MAR if ob.name == "Terreno_mar" else vc.CHAO, V.reshape(-1, 3), Fc.reshape(-1, 3)))
+        R, H = vc.primeiro(pecas, X, Y, dentro, cotas=True)
+        B = vc.buracos(R, X, Y)
+        if not B.any():
+            break
+        Zc = cota_t(X, Y)
+        bom = ~B & dentro & (H < np.maximum(Zc, NIVEL) + 1.2)            # o cimo dos muros não conta
+        peso = sum(ndi.gaussian_filter(bom.astype(float), s) * w for s, w in ((1.2, 1.0), (3.0, 0.05), (9.0, 1e-3))) + 1e-9
+        viz = sum(ndi.gaussian_filter(np.where(bom, H, 0.0), s) * w for s, w in ((1.2, 1.0), (3.0, 0.05), (9.0, 1e-3))) / peso
+        k = ndi.binary_dilation(B, iterations=2 + volta)
+        z = np.where(B, viz, np.minimum(viz, np.where(bom, H, 99.0)) - 0.06)
+        z = np.maximum(z, NIVEL + 0.03)
+        i, j = np.nonzero(k[:-1, :-1] & k[1:, :-1] & k[:-1, 1:] & k[1:, 1:])
+        idx = np.arange(X.size).reshape(X.shape)
+        a, b, c, d = idx[i, j], idx[i, j + 1], idx[i + 1, j + 1], idx[i + 1, j]
+        Fc = np.vstack([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+        us, inv = np.unique(Fc, return_inverse=True)
+        V = np.column_stack([X.ravel()[us], Y.ravel()[us], z.ravel()[us]])
+        novos.append(arriba.objeto(f"Terreno_remendo{volta}", V, inv.reshape(-1, 3), "arriba", "terreno", "Terreno", topo=ndi.maximum_filter(ZT[0], 25)))
+        total += int(B.sum())
+        print(f"remendo {volta}: {B.sum() * vc.PASSO ** 2:.1f} m2, {len(Fc)} triângulos")
+    MEDIDAS["remendo_m2"] = round(total * vc.PASSO ** 2, 1)
+    return novos
 
 
 ICO = {k: arvore_modelo(k) for k in (0, 1, 2)}
@@ -668,7 +756,7 @@ def construir_mar():
     xs = np.arange(LXS[0] + 1, LXS[-1] - 1, passo)
     ys = np.arange(LYS[0] + 1, LYS[-1] - 1, passo)
     X, Y = np.meshgrid(xs, ys)
-    agua_d = ndi.binary_dilation(AGUA, iterations=6)
+    agua_d = ndi.binary_dilation(AGUA, iterations=10)
     # o plano acaba no círculo da base: os vértices de fora do raio são puxados para a borda
     raio = np.hypot(X - BASE_C[0], Y - BASE_C[1])
     usa = (amostra(agua_d.astype(float), X, Y) > 0.01) & (raio < BASE_R + 1.45)

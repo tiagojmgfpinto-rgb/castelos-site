@@ -75,18 +75,37 @@ def _lin(c):
     return np.asarray(c, float) ** 2.2
 
 
-def img_alvenaria():
+def _alvenaria(semente):
+    """Alvenaria de calcário (a foto de sempre), sem as filas de juntas claras: a foto tem faixas com a argamassa quase branca
+    que se liam de 8 em 8 m. A luz fica por igual numa janela de 0,3 m e o branco das juntas desce até perto do tom da pedra."""
     n, m = 2048, 8.0
-    t, r = fotos.textura_foto("old_stone_wall", n=n, metros=m, cor=(0.70, 0.665, 0.60), contraste=1.45, saturacao=0.9, variacao=0.16, mosaico=2.0,
-                              mosaico_borda=0.10, semente=5)
-    # líquen ocre e negro em pintas, pedras soltas mais escuras e buracos dos andaimes
-    lq, ng = _ruido(n, 26, 61, 4), _ruido(n, 34, 77, 4)
-    a = np.clip((lq - np.quantile(lq, 0.80)) / 0.06, 0, 1)[..., None] * 0.55
-    b = np.clip((ng - np.quantile(ng, 0.84)) / 0.05, 0, 1)[..., None] * 0.55
+    t, r = fotos.textura_foto("old_stone_wall", n=n, metros=m, cor=(0.70, 0.665, 0.60), contraste=1.25, saturacao=0.9, variacao=0.0, mosaico=1.6,
+                              mosaico_borda=0.14, semente=semente)
     L = _lin(t)
+    lu = L.mean(-1)
+    local = ndi.gaussian_filter(lu, (0.10 * n / m, 0.45 * n / m), mode="wrap")           # janela deitada: apaga filas, guarda pedras
+    x = lu / local
+    dp = np.sqrt(ndi.gaussian_filter((x - 1) ** 2, (0.16 * n / m, 0.45 * n / m), mode="wrap"))
+    x = 1 + (x - 1) * np.clip(np.median(dp) / np.maximum(dp, 1e-3), 0.5, 1.5) ** 0.9     # o mesmo contraste em toda a imagem
+    x = np.where(x > 1.12, 1.12 + (x - 1.12) * 0.42, x)                                  # argamassa mais baixa
+    x = np.where(x < 0.5, 0.5 + (x - 0.5) * 0.5, x)
+    cro = L / np.maximum(lu, 1e-4)[..., None]
+    cro = cro / ndi.gaussian_filter(cro, (40, 90, 0), mode="wrap") * cro.reshape(-1, 3).mean(0)
+    L = cro * (x * lu.mean() / x.mean())[..., None]
+    # líquen ocre e negro em pintas pequenas, sem manchas que se reconheçam ao repetir
+    lq, ng = _ruido(n, 44, semente + 56, 4), _ruido(n, 52, semente + 72, 4)
+    a = np.clip((lq - np.quantile(lq, 0.80)) / 0.08, 0, 1)[..., None] * 0.34
+    b = np.clip((ng - np.quantile(ng, 0.84)) / 0.07, 0, 1)[..., None] * 0.40
     L = L * (1 - a) + L.mean(-1, keepdims=True) * np.array([1.30, 0.92, 0.42]) * a
-    L = L * (1 - b * 0.75)
-    return L ** (1 / 2.2), r
+    return np.clip(L * (1 - b * 0.75), 0, 1) ** (1 / 2.2), r
+
+
+def img_alvenaria():
+    return _alvenaria(5)
+
+
+def img_alvenaria2():
+    return _alvenaria(23)
 
 
 def img_pedra():
@@ -148,11 +167,11 @@ def img_ponte():
     L = L * (1 - 0.72 * e * np.array([0.92, 1.0, 1.05]))
     c = _ruido(n, 16, 88, 5)
     f = np.clip((c - np.quantile(c, 0.965)) / 0.015, 0, 1)[..., None]
-    L = L * (1 - f) + np.array(_lin((0.68, 0.61, 0.50))) * g[..., None] * f
+    L = L * (1 - f) + np.array(_lin((0.85, 0.70, 0.44))) * g[..., None] * f      # falhas pouco mais pálidas: em cinzento pareciam buracos
     v = np.linspace(0, 1, n)[:, None, None]
     L = L * (1 - 0.30 * np.clip((v - 0.62) / 0.3, 0, 1) * (0.5 + _ruido(n, 7, 19, 4))[..., None])
     L[:6] = L[:6].mean(1, keepdims=True)
-    return L ** (1 / 2.2), r * 0.3 - ndi.gaussian_filter(f[..., 0], 1.2) * 0.3
+    return L ** (1 / 2.2), r * 0.3 - ndi.gaussian_filter(f[..., 0], 2.5) * 0.05
 
 
 def img_calcada():
@@ -267,8 +286,8 @@ def img_escamas():
 
 # imagem: (função, metros por repetição, força do relevo, px do relevo)
 IMAGENS = {
-    "alvenaria": (img_alvenaria, 8.0, 7.0, 1024), "pedra": (img_pedra, 4.0, 2.0, 512), "ocre": (img_ocre, 9.0, 9.0, 1024),
-    "cal": (img_cal, 6.0, 0.8, 512), "ponte": (img_ponte, 10.0, 5.0, 512), "calcada": (img_calcada, 5.0, 4.5, 1024),
+    "alvenaria": (img_alvenaria, 8.0, 7.0, 1024), "alvenaria2": (img_alvenaria2, 8.0, 7.0, 1024), "pedra": (img_pedra, 4.0, 2.0, 512), "ocre": (img_ocre, 9.0, 9.0, 1024),
+    "cal": (img_cal, 6.0, 0.8, 512), "ponte": (img_ponte, 10.0, 2.2, 512), "calcada": (img_calcada, 5.0, 4.5, 1024),
     "rocha": (img_rocha, 7.0, 7.0, 1024), "arriba": (img_arriba, 7.0, 11.0, 1024), "erva": (img_erva, 9.0, 4.0, 512), "betao": (img_betao, 5.0, 1.2, 512), "escamas": (img_escamas, 1.0, 3.0, 256),
     "madeira": (_simples("dark_wooden_planks", 2.0, 512, (0.78, 0.76, 0.73), rodar=True, contraste=0.8, saturacao=0.5), 2.0, 2.0, 512),
     "deque": (_simples("wood_planks", 3.0, 512, (0.78, 0.77, 0.75), contraste=0.7, saturacao=0.3), 3.0, 1.5, 256),
@@ -287,7 +306,7 @@ def _imagens_brutas(nome):
     import inspect
     faz, metros = IMAGENS[nome][:2]
     return _guardar([nome, metros, inspect.getsource(faz) if inspect.isfunction(faz) and faz.__name__.startswith("img_") else str([IMAGENS[nome][1:], [str(c.cell_contents) for c in faz.__closure__ or ()]])
-                     + inspect.getsource(_simples) + nome, 1], faz)
+                     + inspect.getsource(_simples) + nome + (inspect.getsource(_alvenaria) if nome.startswith("alvenaria") else ""), 1], faz)
 
 
 def _imagens(nome):
@@ -319,7 +338,7 @@ ACABADOS = {
     "capa_merlao": ("erva", "#a39878", 0.97, "manchas"), "erva_merlao": ("erva", "#76794a", 0.98, "manchas"), "erva_relvado": ("erva", "#6f7a45", 0.98, "manchas"), "erva_canteiro": ("erva", "#a08c5c", 0.98, "manchas"),
     # reboco ocre (M02) e amarelo (M05)
     "ocre": ("ocre", "#c99d4e", 0.92, "fortim"), "canhoneira": ("ocre", "#cfa24a", 0.92, "manchas"), "ocre_muro": ("ocre", "#d6a94a", 0.92, "manchas"),
-    "ponte": ("ponte", "#dcb470", 0.92, "manchas"), "amarelo_capela": ("cal", "#e0bb74", 0.9, "leve"), "ponte_base": ("ponte", "#b9ab8a", 0.95, "manchas"),
+    "ponte": ("ponte", "#e2b057", 0.92, "manchas"), "amarelo_capela": ("cal", "#e0bb74", 0.9, "leve"), "ponte_base": ("ponte", "#b9ab8a", 0.95, "manchas"),
     # cal (M03)
     "cal": ("cal", "#ffffff", 0.88, None), "cal_torre": ("cal", "#ffffff", 0.88, None), "cal_capela": ("cal", "#ffffff", 0.88, None),
     "muro_branco": ("cal", "#eeece6", 0.9, None), "beiral": ("cal", "#dcdbd6", 0.85, None),
@@ -367,6 +386,7 @@ def _tom(regra, P, N):
         t = t * (1 - 0.5 * o) + t * np.array([1.16, 0.95, 0.62]) * 0.5 * o
         cz = np.clip(0.55 + 0.45 * (1 - larga), 0, 1)[:, None] * sombra[:, None]
         t = t * (0.92 + 0.16 * np.clip((fbm(q[0] / 17, q[1] / 11, 1.0, 47) - 0.3) / 0.4, 0, 1))[:, None]        # manchas largas de ±8 %
+        t = t * (1 + 0.16 * (fbm(q[0] / 6.5, q[1] / 5.0, 1.0, 48) - 0.5) / 0.32)[:, None]        # e outras de 5 a 6 m, ±8 %
         t = t * (1 - cz) + t.mean(1, keepdims=True) * np.array([0.80, 0.88, 1.02]) * cz
         pe = np.clip(1 - (P[:, 2] - cota_t(P[:, 0], P[:, 1]) - 0.2) / (1.6 + 1.6 * media), 0, 1) * (np.abs(N[:, 2]) < 0.6)
         return t * (1 - 0.40 * pe[:, None] * np.array([1.0, 0.92, 1.05]))
@@ -392,15 +412,11 @@ def dividir(ob, mats, passo=1.6):
     bm.free()
 
 
-def _baralho(zc, n, s, hz):
-    """Desvio (m) da imagem da alvenaria por plano e por faixa de duas fiadas de `dividir` (3,2 m)."""
-    m = n[s]
-    a = np.round(np.arctan2(m[:, 1], m[:, 0]) / 0.12)
-    ok = ~hz[s]
-    faixa = np.floor((zc[s] - 0.37) / 3.2)
-    h = np.where(ok, np.sin(a * 12.9898 + faixa * 78.233) * 43758.5453, 0.0)
-    h2 = np.where(ok, np.sin(a * 39.346 + faixa * 11.135) * 24634.6345, 0.0)
-    return (h - np.floor(h)) * 8.0, (h2 - np.floor(h2)) * 8.0
+def _baralho(n, d):
+    """Por pano (rumo da face e afastamento à origem, d): desvio em u e v (m), espelho, meia volta e qual das duas imagens."""
+    a, b = np.round(np.arctan2(n[:, 1], n[:, 0]) / 0.12), np.round(d / 3.0)
+    f = [np.modf(np.abs(np.sin(a * p + b * q + 0.7) * 43758.5453))[0] for p, q in ((12.9898, 78.233), (39.346, 11.135), (73.156, 52.235), (27.17, 91.7), (5.33, 33.91))]
+    return f[0] * 8.0, f[1] * 8.0, np.where(f[2] < 0.5, -1.0, 1.0), np.where(f[3] < 0.5, -1.0, 1.0), f[4] < 0.5
 
 
 def vestir(ob):
@@ -467,13 +483,22 @@ def vestir(ob):
             c_ = col[s] * alvo
             col[s] = c_ / np.maximum(c_.max(1, keepdims=True), 1)      # sem mudar de tom nos mais claros
             continue
-        if img == "alvenaria":        # cada plano, e nele cada faixa de c. 3 m, lê outro sítio da imagem: não há repetição à vista
-            du, dv = _baralho(((np.minimum.reduceat(p[:, 2], ini) + np.maximum.reduceat(p[:, 2], ini)) / 2)[pol], n, s, hz)
-            uv[s] = np.stack([u[s] + du, v[s] + dv], 1) / metros
+        if img == "alvenaria":        # cada pano lê outro sítio da imagem, espelhada ou de cabeça para baixo, e metade deles a segunda imagem
+            m_ = np.add.reduceat(p, ini)[pol] / lt[pol][:, None]
+            du, dv, eu, ev, seg = _baralho(n, np.where(hz, 0, (m_[:, 0] * n[:, 0] + m_[:, 1] * n[:, 1]) / h))
+            uv[s] = np.stack([u * eu + du, v * ev + dv], 1)[s] / metros
+            seg = seg & s
+            if seg.any():
+                t2, n2, _ = _imagens("alvenaria2")
+                if nome + "2_m" not in km.MATS:
+                    km.material(nome + "2_m", (1, 1, 1), rug, t2, vcor=True, normal=n2, forca=1.0)
+                me.materials.append(km.MATS[nome + "2_m"])
+                mi[pol[seg]] = len(me.materials) - 1
+                col[seg] = (_lin(MEDIAS[img]) / _lin(MEDIAS["alvenaria2"]))
         elif img not in ("rocha", "arriba") and nome != "casca":
             vv = v - (PONTE["deck"] + 1.05 if img == "ponte" else 0)
             uv[s] = np.stack([u, vv], 1)[s] / metros
-        col[s] = np.clip(alvo * _tom(regra, p[s], n[s]), 0, 1)
+        col[s] = np.clip(alvo * _tom(regra, p[s], n[s]) * np.where((k == i)[s][:, None] & (img == "alvenaria"), col[s], 1.0), 0, 1)
         if nome == "chao_rocha" and ob.name == "Chao_rocha":      # manchas de erva e de terra nas covas da laje (c14, c66)
             q = p[s]
             a = np.clip((fbm(q[:, 0] / 3.2, q[:, 1] / 1.9, 1.0, 91) - 0.50) / 0.07, 0, 1) * 0.8
@@ -487,6 +512,8 @@ def vestir(ob):
             bordo[us[ct == 1].ravel()] = True
             a = (bordo[vi] * 0.65)[s][:, None]
             col[s] = col[s] * (1 - a) + np.clip(_lin(hexa("#8d7f5c")) / _lin(MEDIAS[img]), 0, 1) * a
+    if len(me.materials) > len(nomes):
+        me.polygons.foreach_set("material_index", mi.astype(np.int32))
     cup = [i for i, x in enumerate(nomes) if x == "guarita_cupula"]
     if cup:             # cúpulas com normais suaves; os seis gomos das guaritas (60°) ficam vivos
         me.set_sharp_from_angle(angle=math.radians(50))

@@ -132,7 +132,7 @@ def vestir_solo(obs, classes, n=4096):
     uvn, tn, nm = nt.nodes.new("ShaderNodeUVMap"), nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeNormalMap")
     uvn.uv_map = nm.uv_map = "Pormenor"
     _, rel = solo.textura_erva_fina(1024, 3.0, 19)
-    tn.image = imagem("chao_solo_n", normais(np.asarray(rel, float), 3.5))
+    tn.image = imagem("chao_solo_n", normais(np.asarray(rel, float).reshape(512, 2, 512, 2).mean((1, 3)), 1.75))
     tn.image.colorspace_settings.name = "Non-Color"
     nm.inputs["Strength"].default_value = 1.0
     nt.links.new(uvn.outputs["UV"], tn.inputs["Vector"])
@@ -224,6 +224,27 @@ def _tufo(x, y, z, r, h, g, cor, folhas=(4, 8)):
     return V, F, C
 
 
+def _arbusto(x, y, z, r, h, g, cor, folhas):
+    """Arbusto seco: raminhos e folhas miúdas a encher uma cúpula irregular, escuros por dentro e claros por fora."""
+    F, V, C = [], [], []
+    lobos = g.normal(0, 0.45, (4, 3)) * [r, r, 0] + g.uniform(0.62, 1.0, (4, 1)) * [0, 0, h]          # três ou quatro cabeças
+    for _ in range(folhas):
+        lb = lobos[g.integers(4)]
+        a, e, u = g.uniform(0, 6.283), math.asin(g.uniform(0.0, 0.98)), g.uniform(0.25, 1.0) ** 0.6
+        n = np.array([math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)])
+        q = np.array([lb[0], lb[1], 0.0]) + n * [r * 0.62, r * 0.62, lb[2]] * u
+        d = n + g.normal(0, 0.55, 3) + [0, 0, 0.4]
+        d *= g.uniform(0.13, 0.26) * (0.5 + 0.5 * h) / np.linalg.norm(d)
+        t = np.cross(d, g.normal(size=3))
+        t *= g.uniform(0.028, 0.055) * (0.6 + 0.6 * h) / max(np.linalg.norm(t), 1e-6)
+        luz = (0.40 + 0.75 * u * (0.45 + 0.55 * q[2] / h)) * g.choice([0.8, 1.0, 1.25])
+        o = np.array([x, y, z - 0.03])
+        F.append((len(V), len(V) + 1, len(V) + 2))
+        V += [o + q - t, o + q + t, o + q + d]
+        C += [np.clip(cor * luz * 0.75, 0, 1), np.clip(cor * luz * 0.75, 0, 1), np.clip(cor * luz * 1.1, 0, 1)]
+    return V, F, C
+
+
 def tufos():
     """Tufos de erva seca, arbustos rasteiros e pedras soltas na crista nascente e na ponta poente, sobre o chão."""
     classes = classes_do_chao()
@@ -247,7 +268,7 @@ def tufos():
     g = np.random.default_rng(77)
     V, F, C, pedras = [], [], [], []
     n = {"tufos": 0, "arbustos": 0, "pedras": 0}
-    for zona, dens in ((FAIXA_SE, 34.0), (poente, 5.0)):
+    for zona, dens in ((FAIXA_SE, 28.0), (poente, 5.0)):
         z_ = (zona if zona is FAIXA_SE else zona.intersection(nat)).intersection(CONTORNO.buffer(-2)).difference(perto if zona is FAIXA_SE else fora)
         x0, y0, x1, y1 = z_.bounds
         k = int((x1 - x0) * (y1 - y0) * dens)
@@ -288,18 +309,22 @@ def tufos():
         b = len(V)
         V.extend(v), F.extend(tuple(i + b for i in t) for t in f), C.extend(c)
 
-    def moita(x, y, z, r, h, cor, num):
-        for _ in range(num):
-            a, d = g.uniform(0, 6.283), r * 0.55 * math.sqrt(g.random())
-            junta(*_tufo(x + d * math.cos(a), y + d * math.sin(a), z, r * 0.6, h * g.uniform(0.6, 1.0), g, cor))
     # erva verde a sair dos merlões em caixa do parapeito SO (c03, c11, d088)
     from .muralhas import CAIXAS
-    n["merloes"] = 0
+    n["merloes"] = n["moitas"] = 0
     for planta, cota in CAIXAS:
         pol = shapely.Polygon(planta).buffer(0).buffer(-0.12)
         if pol.is_empty:
             continue
         x0, y0, x1, y1 = pol.bounds
+        eixo = pol.minimum_rotated_rectangle.exterior.coords        # moitas baixas a sair do rebordo: veem-se do mar (V04)
+        lados = sorted((np.array(eixo[i + 1]) - np.array(eixo[i]) for i in range(2)), key=lambda q: np.hypot(*q))
+        meio, comp = np.array(pol.centroid.coords[0]), float(np.hypot(*lados[1]))
+        for s in np.arange(0.35, comp - 0.2, 0.75):
+            q = meio + lados[1] / comp * (s - comp / 2 + g.uniform(-0.2, 0.2)) + lados[0] * g.uniform(-0.15, 0.15)
+            if g.random() < 0.8:
+                junta(*_arbusto(*q, cota + 0.05, g.uniform(0.4, 0.62), g.uniform(0.5, 0.85), g, np.array(ac.hexa(g.choice(["#4f5a30", "#5a6236", "#6b6a3c"]))), 55))
+                n["moitas"] += 1
         for _ in range(int(pol.envelope.area * 1.7)):
             x, y = g.uniform(x0, x1), g.uniform(y0, y1)
             if shapely.contains_xy(pol, x, y):
@@ -308,7 +333,19 @@ def tufos():
     # crista junto do parapeito SE (V12, c62): arbustos secos de 0,5 a 1,2 m e pedras à vista
     zona = FAIXA_SE.difference(perto).intersection(CONTORNO.buffer(-2))
     n["arbustos_se"], n["pedras_se"] = 0, 0
-    postos = []
+    # os arbustos grandes, à vista da V12: castanho-dourado e verde seco (c62)
+    postos, n["arbustos_grandes"] = [], 0
+    for _ in range(4000):
+        x, y = g.uniform(13, 42), g.uniform(-50, -2)
+        if n["arbustos_grandes"] >= 12 or not shapely.contains_xy(zona, x, y) or any(math.hypot(x - a, y - b) < 2.6 for a, b in postos):
+            continue
+        z, nz = poisa(x, y)
+        if z < NIVEL + 7 or nz < 0.6:
+            continue
+        h = g.uniform(0.6, 1.2)
+        junta(*_arbusto(x, y, z, h * g.uniform(0.75, 1.0), h, g, np.array(ac.hexa(["#b98d45", "#a07a3c", "#747a3c", "#c49a50"][n["arbustos_grandes"] % 4])), 380))
+        n["arbustos_grandes"] += 1
+        postos.append((x, y))
     for _ in range(3000):
         x, y = g.uniform(-2, 60), g.uniform(-62, 18)
         if (n["arbustos_se"] >= 34 and n["pedras_se"] >= 26) or not shapely.contains_xy(zona, x, y) or any(math.hypot(x - a, y - b) < 1.3 for a, b in postos):
@@ -318,7 +355,7 @@ def tufos():
             continue
         if n["arbustos_se"] < 34 and (g.random() < 0.6 or n["pedras_se"] >= 26):
             h = g.uniform(0.35, 0.8)
-            moita(x, y, z, h * g.uniform(0.8, 1.2), h, np.array(ac.hexa(g.choice(["#7d6a3c", "#8a7443", "#5f6335", "#6b5b36"]))), 10)
+            junta(*_arbusto(x, y, z, h * g.uniform(0.7, 1.0), h, g, np.array(ac.hexa(g.choice(["#97783f", "#a5854a", "#6a6d3a", "#7d6a3c"]))), 52))
             n["arbustos_se"] += 1
         elif n["pedras_se"] < 26:
             r = g.uniform(0.25, 0.6)
