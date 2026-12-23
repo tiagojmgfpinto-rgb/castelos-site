@@ -363,12 +363,25 @@ def pes_regulares(Z, fica):
         out[r0:r1, c0:c1][k], dmin[r0:r1, c0:c1][k] = novo[k], d[k]
     # terreiro do porto: pavimento alisado; enrocamento: talude corrido, os blocos vêm em rochedos()
     est = shapely.Polygon([*T.MURO_PORTO_BAIXO, (190, -30), (190, 70), (157, 70)]).buffer(0)
-    for pol, sg, desce in ((T.TERREIRO, 1.6, 0.0), (T.ENROCAMENTO, 2.2, 0.45), (est, 3.0, 0.0)):
-        pol = shapely.Polygon(pol).buffer(0)
+    mb = shapely.LineString(T.MURO_PORTO_BAIXO[1:])
+    d_mb = np.full(XG.shape, 99.0)
+    c_ = (XG > 135) & (YG > -15) & (YG < 65)
+    d_mb[c_] = shapely.distance(mb, shapely.points(XG[c_], YG[c_]))
+    ter_, enr_ = shapely.Polygon(T.TERREIRO).buffer(0), shapely.Polygon(T.ENROCAMENTO).buffer(0)
+    # o desnível cai todo por trás do muro: por fora a rua chega de nível ao betão
+    fora_ = est.difference(ter_).union(est.union(ter_).intersection(mb.buffer(0.8))).buffer(0)
+    JUNTO.append(np.vstack([np.array(shapely.segmentize(mb.offset_curve(o), 0.8).coords)[:, :2] for o in (-1.4, -0.9, -0.4, 0.0, 0.4, 0.9, 1.4)]))
+    for pol, sg, desce in ((ter_, 1.6, 0.0), (enr_, 2.2, 0.45), (fora_, 3.0, 0.0)):
         k = shapely.contains_xy(pol, XG, YG) & ~AGUA & (Z < 9.0)
         p = np.maximum(ndi.gaussian_filter(k.astype(float), sg / LPASSO), 1e-3)
         lis = ndi.gaussian_filter(np.where(k, out, 0.0), sg / LPASSO) / p
         f = np.clip(ndi.distance_transform_edt(k) * LPASSO / 0.8, 0, 1)
+        if pol is not enr_:                # de cada lado do muro baixo o chão chega-lhe de nível, sem rampa: conta só o que está a mais de 2 m
+            k2 = k & (d_mb > 2.0) & (shapely.contains_xy(est.difference(ter_), XG, YG) if pol is fora_ else True)
+            p2 = ndi.gaussian_filter(k2.astype(float), 3.0 / LPASSO)
+            l2 = ndi.gaussian_filter(np.where(k2, out, 0.0), 3.0 / LPASSO) / np.maximum(p2, 1e-4)
+            a = np.clip((4.0 - d_mb) / 2.0, 0, 1) * (p2 > 1e-3)
+            lis, f = lis * (1 - a) + l2 * a, np.maximum(f, a * (d_mb < 4.0))
         out = np.where(k, out * (1 - f) + (np.maximum(lis - desce, NIVEL + 0.1)) * f, out)
     return out
 
@@ -546,7 +559,7 @@ def construir_chao(buracos=()):
     Z, densos = solo.relevo_rocha(LXS, LYS, Z, lajes, exagero=1.5, rugosidade=0.22, orla=0.7, semente=5)
     ZT[:] = [Z]
     densos = densos[amostra(D_MAR, densos[:, 0], densos[:, 1]) > 6.0]
-    JUNTO.append(densos[np.random.default_rng(6).random(len(densos)) < 0.4])       # 40 % dos nós chegam para o relevo das lajes
+    JUNTO.append(densos[np.random.default_rng(6).random(len(densos)) < 0.28])       # 28 % dos nós chegam para o relevo das lajes
     # o chão acaba numa linha corrida, 2 m para lá da beira da arriba, e daí para fora a rocha é a do volume
     ingreme, longe = costa_ingreme(Z)
     corte = recorte_arriba(ingreme, longe)
@@ -578,10 +591,9 @@ def construir_chao(buracos=()):
             rocha_v.append(V)
             rocha_f.append(Fc[ing])
             pecas[nome] = (V, Fc[~ing])
-    V, Fa, fundo, pele = arriba.escavar(Z, ingreme, longe, ~shapely.contains_xy(corte, XG, YG) & (Z > NIVEL + 0.3) & (longe > 0), [p for p in PENEDOS if p[2] > 2.5])
-    ob = arriba.objeto("Terreno_arriba", V, Fa, "arriba", "terreno", "Terreno", fundo, alvo=36000)
-    arriba.objeto("Terreno_blocos", pele[0], pele[1], "arriba", "terreno", "Terreno", fundo, tom=pele[2])
-    MEDIDAS["arriba_triangulos"] = len(ob.data.polygons) + len(pele[1])
+    V, Fa, sombra = arriba.escavar(Z, ingreme, longe, ~shapely.contains_xy(corte, XG, YG) & (Z > NIVEL + 0.3) & (longe > 0), [p for p in PENEDOS if p[2] > 2.5])
+    ob = arriba.objeto("Terreno_arriba", V, Fa, "arriba", "terreno", "Terreno", sombra, alvo=arriba.TRIANGULOS, angulo=arriba.ANGULO, topo=ndi.maximum_filter(Z, 25))
+    MEDIDAS["arriba_triangulos"] = len(ob.data.polygons)
     # saia de rocha por baixo da linha onde o chão acaba: tapa as frestas junto às fendas
     vs, fs = [], []
     for g in shapely.get_parts(corte.boundary):
@@ -696,7 +708,7 @@ def construir_mar():
     bpy.context.view_layer.objects.active = ob
     mod = ob.modifiers.new("dec", "DECIMATE")
     mod.decimate_type = "COLLAPSE"
-    mod.ratio = min(1.0, 70000 / (2 * len(Fq)))
+    mod.ratio = min(1.0, 32000 / (2 * len(Fq)))
     mod.use_collapse_triangulate = True
     dg = bpy.context.evaluated_depsgraph_get()
     me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
@@ -715,7 +727,7 @@ PENEDOS = [(-29.5, -79.5, 4.6, 6.5), (-33.5, -84.0, 3.0, 3.6), (-25.5, -84.5, 2.
 
 def _solto(x, y, z, r, achata, semente):
     g = np.random.default_rng(semente)
-    return arriba.bloco_partido(x, y, z, (r * g.uniform(1.8, 2.6), r * g.uniform(1.3, 1.9), 2 * r * achata), g.uniform(0, 3.14), semente, 0.24, 0.7)
+    return arriba.rolado(x, y, z, (r * g.uniform(1.9, 2.8), r * g.uniform(1.4, 2.0), 2 * r * achata), g.uniform(0, 3.14), semente)
 
 
 def rochedos():
@@ -745,7 +757,7 @@ def rochedos():
         if r_ <= 2.5 and CONTORNO.contains(shapely.Point(x, y).buffer(r_ + 1)):
             pecas.append(_solto(x, y, NIVEL + h * 0.15, r_, h * 0.85 / r_, 900 + k))
     V, Fa = arriba.juntar(pecas)
-    arriba.objeto("Rochedos", V, Fa, "rochedo", "mar", "Rochedos", angulo=12, tom=_tons(pecas), baixo=1.4)
+    arriba.objeto("Rochedos", V, Fa, "rochedo", "mar", "Rochedos", angulo=14, tom=_tons(pecas), baixo=2.0)
     MEDIDAS["rochedos"] = len(pecas)
     afloramentos()
 

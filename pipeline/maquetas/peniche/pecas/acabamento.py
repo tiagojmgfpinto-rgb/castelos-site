@@ -197,17 +197,27 @@ def img_rocha():
 def img_arriba():
     """A pedra da arriba: calcário rugoso, com estratos ténues e escorridos; as juntas e as arestas são da geometria (c08, c57)."""
     n, m = 1024, 7.0
-    t1, r1 = fotos.textura_foto("rock_face", n=n, metros=m, metros_foto=7.0, cor=(0.80, 0.77, 0.71), contraste=0.95, saturacao=0.22, variacao=0.0, semente=61)
-    t2, r2 = fotos.textura_foto("rock_face", n=n, metros=m, metros_foto=3.5, cor=(0.80, 0.77, 0.71), contraste=0.85, saturacao=0.25, variacao=0.0,
+    t1, r1 = fotos.textura_foto("rock_face", n=n, metros=m, metros_foto=7.0, cor=(0.80, 0.77, 0.71), contraste=1.6, saturacao=0.22, variacao=0.0, semente=61)
+    t2, r2 = fotos.textura_foto("rock_face", n=n, metros=m, metros_foto=3.5, cor=(0.80, 0.77, 0.71), contraste=1.4, saturacao=0.25, variacao=0.0,
                                 mosaico=3.5, mosaico_borda=0.4, semente=62)
     a = np.clip((_ruido(n, 4, 63, 4) - 0.42) / 0.16, 0, 1)[..., None]
     L, r = _lin(t1) * a + _lin(t2) * (1 - a), r1 * a[..., 0] + r2 * (1 - a[..., 0])
     y = np.arange(n)[:, None] / n + (_ruido(n, 4, 64, 4) - 0.5) * 0.12
     est = sum(np.sin(2 * np.pi * (k * y + f)) * w for k, f, w in ((9, 0.1, 0.4), (17, 0.4, 0.35), (31, 0.7, 0.25)))
-    L = L * (1 + 0.13 * est * np.clip(_ruido(n, 6, 65, 3) * 2 - 0.5, 0, 1))[..., None]
+    L = L * (1 + 0.20 * est * np.clip(_ruido(n, 6, 65, 3) * 2 - 0.5, 0, 1))[..., None]
     L = L * (0.74 + 0.52 * _ruido(n, 5, 66, 5))[..., None]
     e = _escorridos(n, 67, 70, (0.06, 0.45), (0.003, 0.014))[..., None]
-    return np.clip(L * (1 - 0.35 * e), 0, 1) ** (1 / 2.2), r
+    # fissuras finas e interrompidas, mais altas do que largas, sem quadrícula
+    from scipy.spatial import cKDTree
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    fis = np.zeros((n, n))
+    for k, (np_, ax, ay, larg, corte) in enumerate(((34, 1.9, 0.5, 3.0, 0.46),)):
+        pts = np.random.default_rng(68 + k).random((np_, 2)) * n
+        pts = np.vstack([pts + (i * n, j * n) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+        ond, on2 = (_ruido(n, 9, 80 + k, 5) - 0.5) * 60, (_ruido(n, 9, 84 + k, 5) - 0.5) * 60
+        d, _ = cKDTree(pts * [ax, ay]).query(np.column_stack([((xx + ond) * ax).ravel(), ((yy + on2) * ay).ravel()]), k=2, workers=3)
+        fis = np.maximum(fis, np.clip(1 - (d[:, 1] - d[:, 0]).reshape(n, n) / larg, 0, 1) * np.clip((_ruido(n, 6, 88 + k, 3) - corte) / 0.08, 0, 1))
+    return np.clip(L * (1 - 0.55 * e) * (1 - 0.45 * fis[..., None]), 0, 1) ** (1 / 2.2), r - 0.6 * ndi.gaussian_filter(fis, 0.7)
 
 
 def img_erva():
@@ -259,7 +269,7 @@ def img_escamas():
 IMAGENS = {
     "alvenaria": (img_alvenaria, 8.0, 7.0, 1024), "pedra": (img_pedra, 4.0, 2.0, 512), "ocre": (img_ocre, 9.0, 9.0, 1024),
     "cal": (img_cal, 6.0, 0.8, 512), "ponte": (img_ponte, 10.0, 5.0, 512), "calcada": (img_calcada, 5.0, 4.5, 1024),
-    "rocha": (img_rocha, 7.0, 7.0, 1024), "arriba": (img_arriba, 7.0, 7.0, 1024), "erva": (img_erva, 9.0, 4.0, 512), "betao": (img_betao, 5.0, 1.2, 512), "escamas": (img_escamas, 1.0, 3.0, 256),
+    "rocha": (img_rocha, 7.0, 7.0, 1024), "arriba": (img_arriba, 7.0, 11.0, 1024), "erva": (img_erva, 9.0, 4.0, 512), "betao": (img_betao, 5.0, 1.2, 512), "escamas": (img_escamas, 1.0, 3.0, 256),
     "madeira": (_simples("dark_wooden_planks", 2.0, 512, (0.78, 0.76, 0.73), rodar=True, contraste=0.8, saturacao=0.5), 2.0, 2.0, 512),
     "deque": (_simples("wood_planks", 3.0, 512, (0.78, 0.77, 0.75), contraste=0.7, saturacao=0.3), 3.0, 1.5, 256),
     "ferrugem": (_simples("rusty_metal_02", 2.0, 512, (0.76, 0.60, 0.48), contraste=0.7, saturacao=0.3), 2.0, 1.0, 256),
@@ -322,11 +332,11 @@ ACABADOS = {
     "passadico": ("deque", "#8f8a83", 0.9, "manchas"), "ferrugem": ("ferrugem", "#5d493d", 0.85, None), "corten": ("ferrugem", "#8a4f2e", 0.85, None),
     "telha": ("telha", "#8a7152", 0.9, None),
     # chão por classes (as outras, naturais, vêm da ortofoto limpa: natural.py)
-    "chao_lajeado": ("calcada", "#d8cfc1", 0.95, "manchas"), "chao_calcada": ("cubos", "#c3bcae", 0.95, "manchas"), "chao_asfalto": ("asfalto", "#8a8884", 0.95, "manchas"),
+    "chao_lajeado": ("calcada", "#d8cfc1", 0.95, "manchas"), "chao_calcada": ("cubos", "#c3bcae", 0.95, "manchas"), "chao_asfalto": ("asfalto", "#716f6c", 0.95, "manchas"),
     "chao_saibro": ("saibro", "#beb4a2", 0.96, "manchas"), "chao_rocha": ("rocha", "#9f937f", 0.95, "manchas"),
     "chao_encosta": ("rocha", "#a99b84", 0.95, "manchas"),
     # rocha (M07): a cor por vértice vem de arriba.cor_rocha
-    "arriba": ("arriba", "#b3a48c", 0.95, "rocha"), "rochedo": ("arriba", "#b3a48c", 0.95, "rocha"), "casca": ("escamas", "#5b4a3a", 0.95, None),
+    "arriba": ("arriba", "#ece0ca", 0.95, "rocha"), "rochedo": ("arriba", "#b3a48c", 0.95, "rocha"), "casca": ("escamas", "#5b4a3a", 0.95, None),
 }
 
 
@@ -454,7 +464,8 @@ def vestir(ob):
             continue
         alvo = _lin(hexa(cor)) / _lin(MEDIAS[img])
         if regra == "rocha":
-            col[s] = np.clip(col[s] * alvo, 0, 1)
+            c_ = col[s] * alvo
+            col[s] = c_ / np.maximum(c_.max(1, keepdims=True), 1)      # sem mudar de tom nos mais claros
             continue
         if img == "alvenaria":        # cada plano, e nele cada faixa de c. 3 m, lê outro sítio da imagem: não há repetição à vista
             du, dv = _baralho(((np.minimum.reduceat(p[:, 2], ini) + np.maximum.reduceat(p[:, 2], ini)) / 2)[pol], n, s, hz)
@@ -463,6 +474,12 @@ def vestir(ob):
             vv = v - (PONTE["deck"] + 1.05 if img == "ponte" else 0)
             uv[s] = np.stack([u, vv], 1)[s] / metros
         col[s] = np.clip(alvo * _tom(regra, p[s], n[s]), 0, 1)
+        if nome == "chao_rocha" and ob.name == "Chao_rocha":      # manchas de erva e de terra nas covas da laje (c14, c66)
+            q = p[s]
+            a = np.clip((fbm(q[:, 0] / 3.2, q[:, 1] / 1.9, 1.0, 91) - 0.50) / 0.07, 0, 1) * 0.8
+            v = np.clip((fbm(q[:, 0] / 2.1, q[:, 1] / 2.1, 1.0, 92) - 0.42) / 0.15, 0, 1)[:, None]
+            c_ = (_lin(hexa("#7a6845")) * (1 - v) + _lin(hexa("#666a3b")) * v) / _lin(MEDIAS[img])
+            col[s] = col[s] * (1 - a[:, None]) + np.clip(c_, 0, 1) * a[:, None]
         if nome == "chao_rocha" and ob.name == "Chao_rocha":      # a laje morre na terra: os vértices do bordo tomam a cor dela
             ar = np.sort(np.array([e for q in me.polygons for e in q.edge_keys]), axis=1)
             us, ct = np.unique(ar, axis=0, return_counts=True)

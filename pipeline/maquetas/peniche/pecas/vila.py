@@ -262,14 +262,15 @@ def casario(m):
 def construir():
     m, md = Malha(), Malha()
     glacis(m)
-    # muros de betão do porto: o do terreiro, a olhar para o estacionamento, e o que segura o enrocamento (c16, c24)
+    # muros de betão do porto: o do terreiro, a olhar para o estacionamento, e o que segura o enrocamento, que baixa até
+    # morrer no pé do baluarte (c16, c24)
     for linha, alto, pe in ((T.MURO_PORTO_BAIXO, 0.75, 1.9), (T.MURO_ENROCAMENTO, 1.15, 1.6)):
         P = np.array(linha, float)
         ac = comprimentos(P)
         ss = np.arange(0, ac[-1] + 1, 2.0)
         zs = np.array([_em_volta(*ponto_em(P, min(s, ac[-1])), 1.5, np.median if alto > 1 else np.max) for s in ss])
         zs = np.convolve(np.pad(ndi.median_filter(zs, 5, mode="nearest"), 3, mode="edge"), np.ones(7) / 7, "valid")
-        muro_corrido(m, linha, 0.42, lambda x, y, s: float(np.interp(s, ss, zs)) + alto, lambda x, y, s: _em_volta(x, y, 1.2, np.min) - 0.5, "betao")
+        muro_corrido(m, linha, 0.42, lambda x, y, s: float(np.interp(s, ss, zs)) + (alto if alto < 1 else 0.35 + (alto - 0.35) * min(s / 14.0, 1.0)), lambda x, y, s: _em_volta(x, y, 1.2, np.min) - 0.5, "betao")
     m.objeto("Glacis", "muralhas", "Muralhas", uv=4.0)
     m = Malha()
     revelim(m, md)

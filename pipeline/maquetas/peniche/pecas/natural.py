@@ -205,12 +205,16 @@ def ondas(n=512):
 ZONA_SE = shapely.Polygon([(-2, -62), (6, -58), (30, -26), (52, 2), (64, 14), (60, 20), (40, -4), (18, -34), (2, -50)])
 
 
-def _tufo(x, y, z, r, h, g, cor, folhas=(11, 18)):
+# para os tufos a faixa vai até à beira da rocha (c62)
+FAIXA_SE = shapely.Polygon([(-2, -62), (9, -64), (36, -32), (58, -6), (69, 9), (60, 20), (40, -4), (18, -34), (2, -50)])
+
+
+def _tufo(x, y, z, r, h, g, cor, folhas=(6, 10)):
     V, F, C = [], [], []
     for _ in range(int(g.integers(*folhas))):
         a, d = g.uniform(0, 6.283), r * math.sqrt(g.random()) * 0.55
         p = np.array([x + d * math.cos(a), y + d * math.sin(a), z - 0.04])
-        t = np.array([math.cos(a + 1.57), math.sin(a + 1.57), 0]) * r * g.uniform(0.035, 0.075)
+        t = np.array([math.cos(a + 1.57), math.sin(a + 1.57), 0]) * r * g.uniform(0.045, 0.09)
         ponta = p + np.array([math.cos(a) * r * g.uniform(0.35, 1.0), math.sin(a) * r * g.uniform(0.35, 1.0), h * g.uniform(0.6, 1.1)])
         b = len(V)
         V += [p - t, p + t, ponta]
@@ -232,7 +236,7 @@ def tufos():
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get()
-    arv = [BVHTree.FromObject(bpy.data.objects[k], dg) for k in ("Chao_erva", "Chao_rocha", "Terreno_arriba", "Terreno_blocos") if k in bpy.data.objects]
+    arv = [BVHTree.FromObject(bpy.data.objects[k], dg) for k in ("Chao_erva", "Chao_rocha", "Terreno_arriba") if k in bpy.data.objects]
 
     def poisa(x, y):
         t = [h for h in (a.ray_cast(Vector((x, y, 40.0)), Vector((0, 0, -1))) for a in arv) if h[0] is not None]
@@ -243,32 +247,34 @@ def tufos():
     g = np.random.default_rng(77)
     V, F, C, pedras = [], [], [], []
     n = {"tufos": 0, "arbustos": 0, "pedras": 0}
-    for zona, dens in ((ZONA_SE, 10.0), (poente, 0.36)):
-        z_ = (zona if zona is ZONA_SE else zona.intersection(nat)).intersection(CONTORNO.buffer(-2)).difference(perto if zona is ZONA_SE else fora)
+    for zona, dens in ((FAIXA_SE, 19.0), (poente, 2.4)):
+        z_ = (zona if zona is FAIXA_SE else zona.intersection(nat)).intersection(CONTORNO.buffer(-2)).difference(perto if zona is FAIXA_SE else fora)
         x0, y0, x1, y1 = z_.bounds
         k = int((x1 - x0) * (y1 - y0) * dens)
         P = np.column_stack([g.uniform(x0, x1, k), g.uniform(y0, y1, k)])
         P = P[shapely.contains_xy(z_, P[:, 0], P[:, 1])]
-        P = P[fbm(P[:, 0] / 4, P[:, 1] / 4, 1.0, 15) > (0.18 if zona is ZONA_SE else 0.42)]
+        # em manchas: cheias no meio, ralas para fora
+        mancha = fbm(P[:, 0] / 2.6, P[:, 1] / 2.6, 1.0, 15)
+        P = P[g.random(len(P)) < np.clip((mancha - (0.28 if zona is FAIXA_SE else 0.50)) / 0.22, 0, 1)]
         for x, y in P:
             z, nz = poisa(x, y)
-            if z < NIVEL + 3 or nz < (0.55 if zona is ZONA_SE else 0.74):
+            if z < NIVEL + 3 or nz < (0.55 if zona is FAIXA_SE else 0.74):
                 continue
             q = g.random()
-            if q < (0.70 if zona is ZONA_SE else 0.72):
-                v, f, c = _tufo(x, y, z, g.uniform(0.22, 0.5), g.uniform(0.16, 0.38), g, np.array(ac.hexa(g.choice(["#927840", "#846f38", "#646533"]))))
+            if q < (0.89 if zona is FAIXA_SE else 0.93):
+                v, f, c = _tufo(x, y, z, g.uniform(0.09, 0.26), 0.05 + 0.23 * g.random() ** 2, g, np.array(ac.hexa(g.choice(["#a08648", "#8f7840", "#75703a", "#5d6532"]))))
                 n["tufos"] += 1
-            elif q < (0.98 if zona is ZONA_SE else 0.86):          # arbusto seco rasteiro: muitos ramos curtos
+            elif q < (0.985 if zona is FAIXA_SE else 0.988):          # arbusto seco rasteiro: muitos ramos curtos
                 v, f, c = [], [], []
                 cor = np.array(ac.hexa(g.choice(["#56592f", "#4c5529", "#6b5f38"])))
-                for _ in range(3):
-                    a, b_, d = _tufo(x + g.normal(0, 0.18), y + g.normal(0, 0.18), z, g.uniform(0.35, 0.6), g.uniform(0.3, 0.5), g, cor)
+                for _ in range(4):
+                    a, b_, d = _tufo(x + g.normal(0, 0.14), y + g.normal(0, 0.14), z, g.uniform(0.2, 0.36), g.uniform(0.18, 0.34), g, cor)
                     f += [tuple(i + len(v) for i in t) for t in b_]
                     v, c = v + a, c + d
                 n["arbustos"] += 1
             else:
                 r = g.uniform(0.14, 0.42)
-                pedras.append(arriba.penedo(x, y, z + r * 0.12, r, g.uniform(0.45, 0.8), int(g.integers(1e6))))
+                pedras.append(arriba.rolado(x, y, z - r * 0.1, (r * 2, r * 1.5, r * 1.2), g.uniform(0, 3.14), int(g.integers(1e6))))
                 n["pedras"] += 1
                 continue
             b = len(V)
@@ -298,7 +304,7 @@ def tufos():
                 junta(*_tufo(x, y, cota + 0.42, g.uniform(0.28, 0.5), g.uniform(0.34, 0.55), g, np.array(ac.hexa(g.choice(["#6f7a45", "#7a8248", "#616d3a"])))))
                 n["merloes"] += 1
     # crista junto do parapeito SE (V12, c62): arbustos secos de 0,5 a 1,2 m e pedras à vista
-    zona = ZONA_SE.difference(perto).intersection(CONTORNO.buffer(-2))
+    zona = FAIXA_SE.difference(perto).intersection(CONTORNO.buffer(-2))
     n["arbustos_se"], n["pedras_se"] = 0, 0
     postos = []
     for _ in range(3000):
@@ -309,12 +315,12 @@ def tufos():
         if z < NIVEL + 6 or nz < 0.7:
             continue
         if n["arbustos_se"] < 34 and (g.random() < 0.6 or n["pedras_se"] >= 26):
-            h = g.uniform(0.5, 1.2)
-            moita(x, y, z, h * g.uniform(0.7, 1.0), h, np.array(ac.hexa(g.choice(["#7d6a3c", "#8a7443", "#5f6335", "#6b5b36"]))), 9)
+            h = g.uniform(0.35, 0.8)
+            moita(x, y, z, h * g.uniform(0.8, 1.2), h, np.array(ac.hexa(g.choice(["#7d6a3c", "#8a7443", "#5f6335", "#6b5b36"]))), 10)
             n["arbustos_se"] += 1
         elif n["pedras_se"] < 26:
             r = g.uniform(0.25, 0.6)
-            pedras.append(arriba.bloco_partido(x, y, z + r * 0.15, (r * 2, r * 1.4, r * 1.1), g.uniform(0, 3.14), int(g.integers(1e6)), 0.2, 0.7))
+            pedras.append(arriba.rolado(x, y, z - r * 0.12, (r * 2.2, r * 1.6, r * 1.3), g.uniform(0, 3.14), int(g.integers(1e6))))
             n["pedras_se"] += 1
         postos.append((x, y))
     # tufos no bordo das lajes: a rocha não acaba em corte
@@ -329,7 +335,7 @@ def tufos():
                 continue
             z, nz = poisa(p.x, p.y)
             if z > NIVEL + 3 and nz > 0.6:
-                junta(*_tufo(p.x, p.y, z, g.uniform(0.18, 0.42), g.uniform(0.10, 0.28), g, np.array(ac.hexa(g.choice(["#8a7a46", "#7d7440", "#6a6a38"])))))
+                junta(*_tufo(p.x, p.y, z, g.uniform(0.10, 0.28), g.uniform(0.06, 0.20), g, np.array(ac.hexa(g.choice(["#8a7a46", "#7d7440", "#6a6a38"])))))
                 n["tufos"] += 1
     ob = malha_vcor("Relvados_tufos", "vegetacao", "Terreno", np.array(V), F, np.array(C), "tufos")
     # a erva recebe a luz como o chão: normais ao alto dos dois lados (as folhas são lâminas de uma face só)
