@@ -121,11 +121,11 @@ def encosta(m):
     for a in np.arange(-32, 32, 1.3):
         for s in np.arange(-42, 45, .5):
             q = np.array([-57.0, 18.0]) + w * (a + r.uniform(-.22, .22)) + d * (s + r.uniform(-.2, .2))
-            if g.contains(Point(q)) and r.random() < .72:
-                tufo(o, *q, terreno.z(*q), r.uniform(.14, .32), .42, 4, ("plantas", "plantas", "folha"), r, .26, .6)
+            if g.contains(Point(q)) and r.random() < .86:
+                tufo(o, *q, terreno.z(*q), r.uniform(.2, .42), .5, 9, ("plantas", "folha", "folha"), r, .36, .6)
     p = m("Vegetacao_gramineas", "Vegetacao", None)
     for x, y, h, ra in ((-51.0, 54.5, 1.7, 1.7), (-56.0, 32.2, 1.7, 1.7), (-55.0, 18.3, 1.8, 2.0)):
-        tufo(p, x, y, terreno.z(x, y), h, ra, 46, ("cana_seca", "cana", "cana"), r, .13, .5)
+        tufo(p, x, y, terreno.z(x, y), h, ra, 170, ("cana_seca", "cana", "cana"), r, .15, .5)
 
 
 def canteiros(m):

@@ -39,6 +39,7 @@ def classes():
                                    + [faixa([(-85 + .0 * i, 48.8 - .85 * i), (-82.6, 48.9 - .85 * i)], -.22, .22) for i in range(5)])
     c["passeio"] = shapely.union_all([passeio_o, ilha_o.difference(ilha_o.buffer(-1.7)), ilhota, passeio_n, passeio_il,
                                       RELVA_NE.buffer(1.7).difference(RELVA_NE).difference(Polygon([(20, 53), (62, 50), (62, 30), (20, 30)]))])
+    c["tinta"] = c["tinta"].difference(c["passeio"])          # a passadeira acaba no lancil, não sobe ao passeio
     c["calcada"] = CALCADA
     c["relva"] = shapely.union_all([RELVA_N.difference(PLANTACAO), ILHA_N, RELVA_NE, FOSSO_E, ilha_o.buffer(-1.7)])
     c["erva"] = erva_o
