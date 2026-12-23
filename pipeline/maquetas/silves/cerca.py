@@ -631,7 +631,8 @@ def vegetacao(cota, pai, pai_arb, casas=None):
             if r.random() < 0.55:                                                                         # pé
                 a, b = (np.array([np.interp(s, ss, Q[:, k]) for k in (0, 1)]) for Q in (F, G))
                 p = a + unit(a - b) * r.uniform(0.35, 1.0)
-                if casas is None or not casas.contains(shapely.Point(*p)):
+                deg = np.ptp([float(cota(p[0] + dx, p[1] + dy)) for dx, dy in ((0, 0), (0.7, 0), (-0.7, 0), (0, 0.7), (0, -0.7))])   # num degrau o tufo ficava enterrado
+                if deg < 0.8 and (casas is None or not casas.contains(shapely.Point(*p))):
                     S.append((*p, float(cota(*p)), r.uniform(0.25, 0.65), r.uniform(0.2, 0.9)))
     for nome, n in (("sudoeste", 75), ("norte_2", 26), ("norte_3", 26), ("norte_4", 20), ("norte_5", 18)):
         t = D["torres"][nome]
@@ -667,7 +668,7 @@ def vegetacao(cota, pai, pai_arb, casas=None):
         planta_arb(x, y, r.uniform(3.4, 4.4), 0.85, "conifera", 0.1)
     # baldio: copas da foto do Tiago (lugar e tamanho reprojetados) acertadas com as copas do MDS: grandes, e de tamanhos diferentes
     for x, y, h, raio in ARBUSTOS:
-        planta_arb(x, y, h, raio, enterra=0.32 * h)
+        planta_arb(x, y, h, raio, enterra=(0.42 if h > 5 else 0.34) * h)
     x0, y0, x1, y1 = BALDIO.bounds
     for x, y in zip(r.uniform(x0, x1, 220), r.uniform(y0, y1, 220)):
         rr = float(np.clip(r.lognormal(-0.25, 0.4), 0.5, 1.7))
@@ -710,7 +711,9 @@ def _tirar_ilhas(me, altura, fundir=False):
     faces = [(p.material_index, list(p.vertices)) for p in me.polygons]
     dona = {}
     for i, (k, vs) in enumerate(faces):                         # vizinhas são as que partilham uma aresta só entre as duas (como no tecnico.py)
-        if me.polygons[i].area > 1e-6:
+        q = V[vs]
+        # as lascas com menos de 1,2 cm de altura não ligam: a quantização do Draco (7 mm) desfá-las e a ilha solta-se
+        if me.polygons[i].area * 2 > 0.012 * max(np.linalg.norm(q - np.roll(q, 1, 0), axis=1)):
             for a, b in zip(vs, vs[1:] + vs[:1]):
                 dona.setdefault((k, *sorted((chave[a], chave[b]))), []).append(i)
     for fs in dona.values():
@@ -783,7 +786,7 @@ def limpar_enterradas(objetos, chao_obs):
     def solo(x, y):
         h = bvh.ray_cast(Vector((float(x), float(y), 300.0)), Vector((0, 0, -1)))[0]
         return h.z if h else -1e9
-    return sum(_tirar_ilhas(o.data, lambda W: W[:, 2] - np.array([solo(*w[:2]) for w in W]) + 0.02, fundir) for fundir in (True, True, False) for o in objetos)
+    return sum(_tirar_ilhas(o.data, lambda W: W[:, 2] - np.array([solo(*w[:2]) for w in W]) + 0.02, fundir) for fundir in (True, True, True, False) for o in objetos)
 
 
 def construir(Malha, cota, fbm, pai, vcor):
