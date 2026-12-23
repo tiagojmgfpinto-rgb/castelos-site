@@ -5,7 +5,7 @@ from .pisos import corte_n
 VERGA = .22            # recuo das janelas
 
 
-def vao(o, A, B, s0, s1, z0, z1, tipo="janela", mold=.18, forma=None, contorno=None, prof=VERGA, grelha=None, vidro="vidro"):
+def vao(o, A, B, s0, s1, z0, z1, tipo="janela", mold=.18, forma=None, contorno=None, prof=VERGA, grelha=None, vidro="vidro_escuro"):
     """Enche um vão já recortado na parede: ombreiras são da parede; aqui vão a moldura saliente, o vidro recuado e o
     caixilho. Devolve o recorte a tirar da parede."""
     g = forma or ret(s0, s1, z0, z1)

@@ -1,4 +1,6 @@
 """Portão de Armas: arco de aduelas, folhas verdes abertas, passagem abobadada até ao recinto, armas reais e ponte."""
+from shapely.affinity import scale
+
 from . import terreno
 from .geo import *  # noqa: F403
 from .muralhas import FUROS, POR
@@ -89,34 +91,59 @@ def construir(m):
 
 
 def armas(m, A, B, s0):
-    """Edícula das armas reais: pilastras, entablamento, escudo com coroa, sobre o cordão. u + = nascente."""
-    el = "portao_armas"
-    o = m("Armas_reais", "Portao", el)
+    """Edícula das armas reais (foto 48): pilastras, entablamento e cornija fina ao nível do parapeito; escudo com os
+    sete castelos e os cinco escudetes, coroa saliente, frontão raso e placa da inscrição. u + = nascente."""
+    o = m("Armas_reais", "Portao", "portao_armas")
     c = s0 + .06                         # na foto 47 o eixo da edícula fica 6 cm a poente do fecho do arco
-    e0, e1 = c - .78, c + .78
-    o.caixa_s(A, B, e0, e1, 33.24, 33.42, -.1, .24, "cantaria")                       # base
-    for a, b in ((e0 + .04, e0 + .3), (e1 - .3, e1 - .04)):
-        o.caixa_s(A, B, a, b, 33.42, 35.3, -.1, .16, "cantaria")
-        o.caixa_s(A, B, a - .04, b + .04, 33.42, 33.54, -.1, .2, "cantaria")
-        o.caixa_s(A, B, a - .04, b + .04, 35.3, 35.42, -.1, .2, "cantaria")
-    o.caixa_s(A, B, e0, e1, 35.42, 35.66, -.1, .18, "cantaria")
-    o.caixa_s(A, B, e0 - .07, e1 + .07, 35.66, 35.92, -1.0, .27, "cantaria")
-    o.caixa_s(A, B, e0 + .3, e1 - .3, 33.42, 35.42, -.1, .05, "cantaria")             # fundo
-    # escudo português (cantos redondos em baixo), bordadura e escudete
-    def escudo(l, z0, z1):
-        r = l / 2
-        return Polygon([(c - r, z1), (c + r, z1)][::-1] + [(c - r * math.cos(t), z0 + r - r * math.sin(t)) for t in np.linspace(0, math.pi, 13)])
-    o.chapa(A, B, escudo(.74, 34.2, 34.98), "capeamento", off=.17, esp=.14)
-    o.chapa(A, B, escudo(.5, 34.32, 34.86), "cantaria", off=.21, esp=.05)
-    for ds, dz in ((0, .27), (-.12, .27), (.12, .27), (0, .4), (0, .14)):
-        o.caixa_s(A, B, c + ds - .04, c + ds + .04, 34.32 + dz - .045, 34.32 + dz + .045, .2, .245, "capeamento")
-    # coroa: aro, cinco hastes e bola
-    o.caixa_s(A, B, c - .34, c + .34, 34.99, 35.08, 0, .22, "cantaria")
-    coroa = [(c - .4, 35.08)] + [(c + .4 * math.sin(t), 35.08 + .24 * math.cos(t)) for t in np.linspace(-1.35, 1.35, 11)] + [(c + .4, 35.08)]
-    o.chapa(A, B, Polygon(coroa), "capeamento", off=.17, esp=.14)
-    for k in (-.26, -.13, 0, .13, .26):
-        o.caixa_s(A, B, c + k - .022, c + k + .022, 35.08, 35.27 - abs(k) * .3, .1, .21, "cantaria")
-    o.caixa_s(A, B, c - .045, c + .045, 35.3, 35.4, .05, .2, "cantaria")
+    L = .68                              # meia largura
+    e0, e1 = c - L, c + L
+    pedra, claro = "cantaria", "pedra_armas"
+    K = (35.72 - 33.24) / (35.84 - 33.24)                                             # o topo medido é 35,72
+    Z = lambda z: 33.24 + (z - 33.24) * K
+    cx = lambda a, b, z0, z1, f, mat=pedra, d0=-.1: o.caixa_s(A, B, c + a, c + b, Z(z0), Z(z1), d0, f, mat)
+
+    def chapa(g, mat, off, esp):
+        o.chapa(A, B, scale(g, 1, K, origin=(c, 33.24)), mat, off=off, esp=esp)
+    cx(-L, L, 33.24, 35.6, .04)                                                       # fundo
+    for l in (-1, 1):                                                                 # pilastras: base, fuste, capitel
+        a, b = sorted((l * (L - .02), l * (L - .22)))
+        cx(a, b, 33.24, 35.42, .13)
+        for z0, z1, d in ((33.24, 33.36, .05), (33.36, 33.42, .025), (35.24, 35.28, .02), (35.34, 35.39, .025), (35.39, 35.44, .05)):
+            cx(a - d, b + d, z0, z1, .13 + d)
+    cx(-L + .02, L - .02, 35.44, 35.56, .11)                                          # arquitrave e friso
+    cx(-L + .02, L - .02, 35.56, 35.74, .14)
+    cx(-L - .07, L + .07, 35.74, 35.84, .27, d0=-1.0)                                 # cornija fina, a toda a grossura
+    # placa da inscrição, com as linhas de letras gravadas, e frontão raso por cima
+    cx(-.44, .44, 33.27, 33.98, .06, claro)
+    for k in range(6):                                                                # palavras de comprimento desigual
+        x, n = -.39 + .03 * (k % 2), k
+        while x < .3:
+            w = (.05, .11, .07, .14, .09)[n % 5]
+            cx(x, x + w, 33.345 + k * .105, 33.37 + k * .105, .064, "interior")
+            x, n = x + w + .03, n + 1
+    chapa(Polygon([(c - .3, 34.04), (c + .3, 34.04), (c, 34.2)]), pedra, off=.1, esp=.08)
+
+    def escudo(l, z0, z1, x=0.):
+        r = l / 2                        # cantos inferiores redondos
+        return Polygon([(c + x + r, z1), (c + x - r, z1)] + [(c + x - r * math.cos(t), z0 + r - r * math.sin(t)) for t in np.linspace(0, math.pi, 13)])
+    for l in (-1, 1):                                                                 # almofadas triangulares
+        chapa(Polygon([(c + l * .45, 34.3), (c + l * .45, 34.98), (c + l * .37, 34.64)]).buffer(0), pedra, off=.07, esp=.05)
+    chapa(escudo(.66, 34.24, 35.0), pedra, off=.12, esp=.1)
+    chapa(escudo(.4, 34.4, 34.9), claro, off=.15, esp=.05)
+    for x, z in ((-.255, 34.93), (0, 34.95), (.255, 34.93), (-.265, 34.68), (.265, 34.68), (-.17, 34.4), (.17, 34.4)):   # castelos
+        cx(x - .05, x + .05, z - .045, z + .03, .17, claro)
+        cx(x - .062, x + .062, z + .03, z + .055, .18, claro)
+        cx(x - .015, x + .015, z - .04, z + .005, .174, "interior")
+    for x, z in ((0, 34.7), (-.125, 34.7), (.125, 34.7), (0, 34.825), (0, 34.565)):   # escudetes em cruz
+        chapa(escudo(.105, z - .06, z + .05, x), pedra, off=.175, esp=.03)
+    # coroa: aro largo que avança sobre o escudo, corpo bojudo, florões e cruz
+    for a, z0, z1, f in ((.33, 35.0, 35.05, .27), (.36, 35.05, 35.12, .3), (.385, 35.12, 35.2, .28), (.33, 35.2, 35.26, .22), (.2, 35.26, 35.31, .17)):
+        chapa(Polygon([(c - a, z0 + .02), (c - a + .05, z0), (c + a - .05, z0), (c + a, z0 + .02), (c + a - .03, z1), (c - a + .03, z1)]),
+                claro if f == .3 else pedra, off=f, esp=f + .02)
+    for x in (-.28, -.14, 0, .14, .28):
+        cx(x - .03, x + .03, 35.13, 35.25 - abs(x) * .1, .31, claro)
+    cx(-.045, .045, 35.31, 35.36, .15, claro)
+    cx(-.018, .018, 35.36, 35.43, .13, claro)
 
 
 def faixa_pousada(m, A, B, s0):

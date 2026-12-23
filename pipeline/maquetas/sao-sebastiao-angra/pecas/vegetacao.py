@@ -154,12 +154,13 @@ def ervas(m):
             if z < terreno.z(*(q[:2] + p.n * .3)) + .5 or (nome == "cortina_n" and abs(s - 18.55) < 1.9 and z < 31.2) or (nome == "cortina_n" and 15.9 < s < 23.3 and z < 31.7):
                 continue
             t = r.uniform(.13, .3)
+            mat = ("folha", "plantas", "folha_escura")[_ % 3]      # um material por tufo: as lâminas nascem juntas
             for _k in range(7):
                 a = r.uniform(-1.4, 1.4)
                 d = np.array([*(p.u * math.sin(a) + p.n * math.cos(a) * .8), r.uniform(-.5, .7)])
                 w = np.array([*p.u, 0]) * t * .28
-                b = np.array(q) - np.array([*p.n, 0]) * .02
-                o.face([b - w, b + w, b + d * t * 1.5], ("folha", "plantas", "folha_escura")[_k % 3], (*p.n, .5))
+                b = np.array(q) - np.array([*p.n, 0]) * (.02 - .012 * _k)
+                o.face([b - w, b + w, b + d * t * 1.5], mat, (*p.n, .5))
 
 
 def construir(m):

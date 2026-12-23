@@ -12,7 +12,7 @@ from .geo import MATS, METROS, PENDENTE, RODAR, bpy
 
 LISOS = {
     "vidro_claro": ("#8fb2bf", 0.12), "caixilho": ("#efece4", 0.6), "caixilho_metal": ("#6a6e70", 0.5), "porta_verde": ("#0f5a44", 0.55),
-    "metal": ("#6a6e70", 0.45), "corten": ("#6e4636", 0.85), "pilar": ("#5a5350", 0.6), "interior": ("#5b5348", 0.95),
+    "metal": ("#6a6e70", 0.45), "corten": ("#6e4636", 0.85), "pilar": ("#5a5350", 0.6), "interior": ("#5b5348", 0.95), "pedra_armas": ("#a39b8a", 0.92),
     "agua_piscina": ("#1b7f8f", 0.08), "revest_piscina": ("#4f9fa8", 0.6), "tinta": ("#e8e8e4", 0.8), "faixa_pousada": ("#b9bfc6", 0.6),
     "base": ("#4a4640", 0.9), "envolvente": ("#b4b4b1", 0.95), "envolvente_topo": ("#9d9d9a", 0.95), "tronco": ("#5b4a3a", 1.0),
     "mobiliario": ("#66788a", 0.7), "mobiliario_claro": ("#e6e6e2", 0.7), "bronze": ("#7a6a44", 0.45), "letra": ("#ffffff", 0.7),
