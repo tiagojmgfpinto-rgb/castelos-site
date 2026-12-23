@@ -45,7 +45,8 @@ def preparar():
     ENTRADA, JARDIM, RAMPA = (b.tm(g) for g in (ENTRADA_TM, JARDIM_TM, RAMPA_TM))
     fach = Pg([FACH[0], (189.4, 129.4), OESTE[1], OESTE[0], SO, (200.2, 112.8), FACH[1]])
     todo = b.tm(RECINTO.union(fach).buffer(0.4, join_style="mitre"))
-    b.buraco(todo.buffer(-0.15))
+    muros = shapely.LineString([OESTE[3], CANTO_N, NO, NE, SE, SO]).buffer(0.9, single_sided=True, join_style="mitre", cap_style="flat")
+    b.buraco(b.tm(shapely.union_all([RECINTO.buffer(0.01), fach, muros]).buffer(-0.06, join_style="mitre")))
     fora = todo.buffer(9).difference(b.tm(Pg([(170, 100), (197.5, 100), (199.0, 112.6), (194.6, 131.6), (199, 140), (196, 150), (170, 150)])))
     # o MDT desce em rampa para dentro do recinto: à volta fica plano à cota medida
     b.nivelar(todo.buffer(6.0).intersection(fora), CHAO_EXT, 2.0)

@@ -2368,6 +2368,8 @@ if "igrejas" in globals():
 print("peças da 0.9…")
 for p_ in PECAS:
     p_.construir()
+(AQUI / "saida").mkdir(exist_ok=True)
+(AQUI / "saida" / "passagens.json").write_text(json.dumps(pb.PASSAGENS))
 
 print("casario…")
 m = Malha()

@@ -26,6 +26,7 @@ class Contexto:
 
 K = Contexto()
 EDICOES, BURACOS, CHAO, EXATOS, DENSOS, PONTOS = [], [], [], [], [], []
+PASSAGENS = []  # eixos (x, y, z do chão) dos túneis, para o verificar_chao.py
 CORTES = []  # polígonos onde as escarpas do tracar.py saem, porque a peça tem o seu próprio pano
 
 # materiais das peças, por índice (a mesma lista em todos os objetos; os que não se usam não entram no GLB)
@@ -262,6 +263,7 @@ def varrer_perfil(m, perfil, caminho, mat, fechado=False):
 
 def tunel(m, caminho, r, omb, mat=ALV, chao=CLC, k=12):
     """Passagem abobadada ao longo de um caminho (x, y, z do chão): paredes, abóbada de volta perfeita e chão."""
+    PASSAGENS.append([[float(v) for v in p] for p in caminho])
     a = np.linspace(0, math.pi, k + 1)
     per = [(r, 0.0), (r, omb)] + [(r * math.cos(t), omb + r * math.sin(t)) for t in a[1:-1]] + [(-r, omb), (-r, 0.0)]
     varrer_perfil(m, per, caminho, mat)
@@ -386,6 +388,35 @@ def buraco(poly, folga=0.0):
     return g
 
 
+def degrau(faixa, baixo=None, zb=None, alto=None, za=None):
+    """Degrau vivo do terreno debaixo de um muro: a `faixa` (dentro da grossura do muro) sai da malha e os vértices dos
+    dois lados ficam à cota do pé e do coroamento, sem triângulos inclinados a espreitar pela face."""
+    BURACOS.append(faixa)
+    DENSOS.append(faixa.buffer(1.3))
+    if baixo is not None:
+        EXATOS.append((baixo.buffer(0.02), lambda x, y, z: np.minimum(z, zb(x, y) if callable(zb) else zb)))
+    if alto is not None:
+        EXATOS.append((alto.buffer(0.02), lambda x, y, z: np.maximum(z, za(x, y) if callable(za) else za)))
+
+
+def degrau_muro(linha, zb, za, lado=1, larg=0.17, faixa=1.5):
+    """degrau() ao longo do eixo de um muro; lado = 1 se o fosso fica à esquerda da linha."""
+    ln = shapely.LineString(linha)
+    if zb is None:                       # o pé é o do terreno a 1,4 m do eixo
+        pt = np.array([ln.interpolate(d).coords[0] for d in np.arange(0, ln.length, 0.5)])
+        tg = np.gradient(pt, axis=0)
+        tg /= np.linalg.norm(tg, axis=1)[:, None]
+        fora = pt + lado * 1.4 * np.column_stack([-tg[:, 1], tg[:, 0]])
+
+        def zb_(x, y):
+            k = np.argmin(np.hypot(np.asarray(x)[:, None] - pt[:, 0], np.asarray(y)[:, None] - pt[:, 1]), axis=1)
+            z = K.amostra(K.ZTER[0], fora[:, 0], fora[:, 1])
+            return np.minimum.reduce([np.roll(z, i) for i in (-1, 0, 1)])[k]
+        zb = zb_
+    lat = lambda sg: ln.buffer(sg * faixa, single_sided=True, join_style="mitre").difference(ln.buffer(larg - 0.01, cap_style="flat"))
+    degrau(ln.buffer(larg, cap_style="flat", join_style="mitre"), lat(lado), zb, lat(-lado) if za is not None else None, za)
+
+
 def evitar(poly):
     """Sem casas nem árvores aqui."""
     g = shapely.Polygon(poly) if not hasattr(poly, "geom_type") else poly
@@ -440,7 +471,8 @@ def ponte(m, esq, dir_, ztab, zbase, guarda=0.85, esp=0.5, chao=CLC, faixa=0.9, 
     """Ponte ou calçada maciça: esq e dir_ são os eixos das duas guardas (listas de (x, y)), ztab(x, y) a cota do
     tabuleiro. Muros a prumo até zbase, sem arcos; guardas de granito de topo arredondado; faixa central de lajes."""
     esq, dir_ = np.asarray(esq, float), np.asarray(dir_, float)
-    A, B = K.desvio(esq, esp / 2 + 0.03), K.desvio(dir_, -esp / 2 - 0.03)
+    e_ = (esp / 2 - 0.025) * (-1 if shapely.LinearRing([esq[0], esq[-1], dir_[0]]).is_ccw else 1)   # para fora do tabuleiro
+    A, B = K.desvio(esq, e_), K.desvio(dir_, -e_)
     g = shapely.Polygon(np.vstack([A, B[::-1]]))
     g = shapely.polygons(shapely.get_coordinates(shapely.segmentize(g.exterior, 3.0)))
     lados(m, g, zbase, ztab, ALV)

@@ -43,9 +43,14 @@ PA_E = [(-2.8, 0.7), (-2.85, 10), (-3.2, 16), (-3.3, 22), (-3.55, 28), (-3.7, 34
 PA_D = [(2.0, 0.7), (2.0, 10), (1.6, 16), (1.6, 22), (1.5, 28), (1.2, 34), (0.9, 42), (1.1, 46)]
 zpa = b.interp_t(PA, [0, 2, 10, 22, 34, 46, 52], [749.4, 749.75, 749.6, 749.3, 749.1, 748.9, 748.7])
 PR = b.Loc((-326.6, -19.7), (-0.6536, 0.7568))
-PR_E = [(-2.45, 0.5), (-2.5, 10), (-2.6, 18.6)]
-PR_D = [(2.15, 0.5), (2.25, 10), (2.4, 18.6)]
+PR_E = [(-2.45, 0.5), (-2.5, 10), (-2.6, 18.6), (-2.9, 25)]
+PR_D = [(2.15, 0.5), (2.25, 10), (2.4, 18.6), (2.6, 25)]
 zpr = b.interp_t(PR, [0, 18, 24], [745.42, 745.32, 745.6])
+
+
+MURO_S = [(-222.6, -52.0), (-223.25, -54.0), (-224.5, -56.6)]
+MURO_R = [PR.p(2.4, 20.0), (-342.75, -7.0)]
+MURO_N = [(-223.3, -47.2), (-224.2, -46.6), (-225.1, -45.6)]
 
 
 def _corpo_a():
@@ -122,10 +127,24 @@ def preparar():
     b.DENSOS.append(cr.buffer(2.2))
     b.CHAO.append(("relva", cr.buffer(6).difference(R.poly([(-3.4, TF), (2.6, TF), (2.6, 40), (-3.4, 40)]))))
     b.CHAO.append(("calcada", R.poly([(-3.4, TF - 0.3), (2.6, TF - 0.3), (3.2, 27.5), (-2.4, 27.5)])))
+    for fosso, rua in (([(-222.2, -52.3), (-222.85, -54.0), (-223.9, -56.3), (-223.2, -57), (-219, -57), (-216, -51.3)], [(-223.2, -52), (-223.8, -54), (-225, -56.6), (-229, -57), (-229, -50)]),
+                       ([(-223.0, -47.0), (-223.9, -46.3), (-224.5, -45.2), (-223.8, -44.2), (-219, -42), (-217, -46.4)], [(-223.6, -47.6), (-224.5, -47), (-225.6, -46), (-228.5, -47.5), (-228, -50), (-223.5, -50)])):
+        b.nivelar(Pg(fosso), 744.8, 0.35, so_baixar=True)
+        b.nivelar(Pg(rua), 748.85, 0.2, so_subir=True)
+    b.degrau_muro(PA.pts([(2.0, 1.6), (2.0, 10), (1.6, 16), (1.6, 22), (1.5, 28), (1.2, 34), (0.9, 42)]).tolist() + MURO_S, None, 748.82, lado=1)
+    b.degrau_muro(PA.pts([(-2.8, 1.6), (-2.85, 10), (-3.2, 16), (-3.3, 22), (-3.55, 28), (-3.7, 34), (-3.9, 42)]).tolist() + MURO_N, None, 748.82, lado=-1)
+    # contraescarpa do revelim: os muros morrem nas guardas da ponte, que seguem para lá dela
+    b.nivelar(Pg([PR.p(-2.7, 10), PR.p(-2.75, 19.6), (-337.3, -4.1), (-334, -1), (-329, -8)]), 741.6, 0.4, so_baixar=True)
+    b.nivelar(Pg([PR.p(2.5, 10), PR.p(2.5, 19.4), (-341.4, -8.2), (-345, -11), (-338, -15)]), 741.6, 0.4, so_baixar=True)
+    b.degrau_muro([PR.p(-2.45, 1.6), PR.p(-2.5, 10), PR.p(-2.7, 21.2)], None, 745.33, lado=-1)
+    b.degrau_muro([PR.p(2.15, 1.6), PR.p(2.25, 10)] + MURO_R, None, 745.33, lado=1)
+    b.CHAO.append(("calcada", PR.poly([(-2.6, 18), (2.4, 18), (2.6, 27), (-2.9, 27)])))
+    # frente do revelim: o terreno acaba dentro da grossura do muro
+    b.degrau(R.poly([(-18.25, 0.1), (18.25, 0.1), (18.25, 1.9), (-18.25, 1.9)]), R.poly([(-20, -6), (20, -6), (20, 0.1), (-20, 0.1)]), 741.5)
     # --- pontes
-    for loc, e, d, z, fim in ((PA, PA_E, PA_D, zpa, 46), (PR, PR_E, PR_D, zpr, 18.6)):
+    for loc, e, d, z, fim in ((PA, PA_E, PA_D, zpa, 46), (PR, PR_E, PR_D, zpr, 24.6)):
         g = loc.poly(e + d[::-1])
-        b.buraco(g.union(loc.poly([(-1.9, 1.2), (1.9, 1.2), (1.9, 0.0), (-1.9, 0.0)])).buffer(0.05).difference(loc.poly([(-9, fim - 0.5), (9, fim - 0.5), (9, 99), (-9, 99)])))
+        b.buraco(g.union(loc.poly([(-1.9, 1.2), (1.9, 1.2), (1.9, 0.0), (-1.9, 0.0)])).buffer(-0.08).difference(loc.poly([(-9, fim - 0.5), (9, fim - 0.5), (9, 99), (-9, 99)])))
         b.nivelar(loc.poly([(e[-1][0], fim - 0.6), (d[-1][0], fim - 0.6), (d[-1][0], fim + 3.5), (e[-1][0], fim + 3.5)]), lambda X, Y, z=z: z(X, Y) - 0.02, 0.5)
         b.CHAO.append(("calcada", loc.poly([(e[-1][0], fim - 0.6), (d[-1][0], fim - 0.6), (d[-1][0] + 0.4, fim + 5), (e[-1][0] - 0.4, fim + 5)])))
         b.CHAO.append(("relva", g.buffer(5).difference(loc.poly([(-15, fim - 1), (15, fim - 1), (15, 99), (-15, 99)])).difference(loc.poly([(-20, -20), (20, -20), (20, 0.3), (-20, 0.3)]))))
@@ -209,7 +228,7 @@ def vila():
     z = 749.40 + (752.44 - 749.40) * d / d[-1]
     b.tunel(m, [(*p, zz) for p, zz in zip(P, z)], RE, 2.55, ALV, CLC)
     _boca(m, GP - NG * (TUNEL - 0.05), NG, 1.65, 2.9, 749.40, RE, 2.55)
-    b.tampo(m, A.poly([(-RE, TC - 0.95), (RE, TC - 0.95), (RE, TC + 0.4), (-RE, TC + 0.4)]), 752.45, CLC)
+    b.tampo(m, A.poly([(-RE, TC - 0.95), (RE, TC - 0.95), (RE, TC + 0.4), (-RE, TC + 0.4)]), 752.47, CLC)
     for tt in np.arange(TC + 0.1, 25.5, 1.4):     # faixa central de lajes (T09)
         c = A.pts([(-0.45, tt), (0.45, tt), (0.45, tt + 1.36), (-0.45, tt + 1.36)])
         b.solido(m, Pg(c), 752.0, lambda x, y: float(zpatio(x, y)) + 0.03, LAJ)
@@ -349,6 +368,12 @@ def lanternim(m):
 
 def pontes():
     m = K.Malha()
+    # os muros do revelim fecham contra as guardas da ponte (nuvem)
+    for linha, zz, pe, alto in ((MURO_S, [749.68, 749.65, 749.6], (-223.3, -56.4), (-224.4, -56.25)), (MURO_N, [749.68, 749.3, 749.0], (-224.0, -45.2), (-224.85, -45.68))):
+        b.murete(m, linha, 0.55, 743.7, zz, CAN, arredondado=True)
+        m.face([(*pe, 743.7), (*alto, 743.7), (*alto, 748.8)], ALV)
+    b.murete(m, MURO_R, 0.55, 740.4, 746.1, CAN)
+    m.face([(-341.5, -8.1, 740.5), (-342.2, -7.3, 740.5), (-342.2, -7.3, 745.9)], ALV)
     b.ponte(m, PA.pts(PA_E), PA.pts(PA_D), zpa, 744.4, guarda=0.78)
     b.ponte(m, PR.pts(PR_E), PR.pts(PR_D), zpr, 740.4, guarda=0.82)
     for loc, z in ((PA, 749.43), (PR, 745.41)):   # soleira entre o tabuleiro e o frontispício

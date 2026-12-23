@@ -43,6 +43,18 @@ OBELISCOS = [((133.8, -281.75), 3.75), ((147.45, -286.2), 3.7)]
 MARCOS = [((119.3, -277.6), 3.0), ((109.3, -293.8), 2.9), ((102.2, -297.3), 2.7), ((160.85, -290.5), 3.1), ((164.5, -297.1), 3.0), ((160.15, -310.5), 2.95)]
 
 
+GUARDA_E = [D.p(1.7, 30.6), (147.0, -205.3), (149.6, -203.6), (152.0, -202.0), (153.6, -200.9)]
+# escada da rua, a nascente do corpo (nuvem): patamar a 745,9, degraus para nascente e saída entre o muro e a escarpa
+ER_PAT = [(125.95, -148.64), (127.38, -150.69), (129.3, -148.9), (128.3, -147.0), (129.7, -146.6), (129.7, -145.3), (128.9, -145.3)]
+ER_A, ER_B = [(129.3, -148.9), (128.3, -147.0)], [(132.0, -147.1), (131.2, -145.9)]
+ER_CHAO = [(129.72, -146.4), (131.2, -145.9), (132.0, -147.1), (132.6, -146.4), (132.6, -145.8), (131.3, -144.6), (131.1, -143.4), (130.2, -143.4), (129.72, -144.9)]
+ER_MURO = [(126.75, -151.35), (129.5, -149.3), (132.2, -147.4), (132.95, -146.6), (132.95, -145.6), (131.65, -144.5), (131.45, -143.5), (132.1, -142.6)]
+# o muro de suporte da rua para nascente (x, y, cota da rua), 0,8 a 3,5 m de altura: na 0.8 estava 2 m atrás e era um pano solto
+RUA_L = [(134.42, -141.71, 743.2), (136.75, -139.75, 743.3), (139.27, -138.13, 743.3), (141.95, -136.77, 743.55), (144.38, -134.97, 743.7), (146.95, -133.44, 743.95), (149.63, -132.08, 744.2), (152.37, -130.8, 744.45), (155.05, -129.44, 744.75), (157.73, -128.07, 744.95), (160.36, -126.63, 745.25), (163.14, -125.44, 745.45), (165.97, -124.33, 745.7), (168.65, -122.97, 745.95), (171.48, -121.86, 746.15)]
+ER_ESC = lambda: [D.p(13.6, RUA(13.6) + 0.45), D.p(17.5, -21.1), D.p(17.5, -18.6), D.p(13.6, -18.6)]
+MURO_O = [D.p(-2.15, 36.8), (143.85, -209.2), (142.95, -210.65), (141.9, -211.6)]
+
+
 def _corpo_d():
     return [(-13.3, -0.3), (13.5, 1.1), (13.6, RUA(13.6)), (-16.4, RUA(-16.4)), (-16.4, -7.4), (-12.6, -7.4), (-12.6, -3.0), (-13.3, -3.0)]
 
@@ -52,6 +64,7 @@ def _corpo_f():
 
 
 def cortar():
+    b.CORTES.append(Pg([(124, -153), (138, -153), (150, -138), (146, -131), (124, -140)]))
     b.CORTES.append(shapely.Point(D.p(-2.15, 37.0)).buffer(4.0))   # o muro do revelim acaba na guarda da ponte
     b.CORTES.append(D.poly([(-12.2, -6), (12.6, -6), (12.6, 9), (-12.2, 9)]))
     b.CORTES.append(F_.poly([(-2.95, 0), (2.45, 0), (2.2, 22), (-4.0, 22)]))   # os lados da ponte, que o traçado tomou por escarpas
@@ -71,13 +84,14 @@ def preparar():
     b.CHAO.append(("calcada", F_.poly([(W0 + 0.5, TR), (W1, TR), (W1, TA - 4), (W0 + 0.5, TA - 4)])))
     # porta de dentro: corpo, talude e ponte
     cd = D.poly(_corpo_d())
-    b.buraco(cd.union(D.poly(TALUDE)).buffer(-0.05))
+    # entre a escada de nascente e o muro da frente o terreno desce à vista (MDT 747 -> 742,4)
+    b.buraco(cd.difference(D.poly([(10.65, -6.95), (13.9, -6.95), (13.9, -0.5), (10.65, -0.5)])).union(D.poly(TALUDE)).buffer(-0.05))
     b.nivelar(D.poly([(-26, -7.5), (-16.4, -7.5), (-16.4, -23.5), (-26, -23.5)]), lambda X, Y: np.clip(746.0 - (D.st(X, Y)[0] + 16.2) * 0.45, 745.9, 748.6), 1.5)
     b.nivelar(D.poly([(13.6, -8), (19, -8), (19, -20), (13.6, -20)]), 747.05, 1.5)
     b.nivelar(D.poly([(-12.0, 4.3), (12.6, 4.8), (12.6, 9), (-12.0, 9)]), 738.1, 1.0, so_baixar=True)
     b.DENSOS.append(cd.buffer(2.5).union(D.poly(TALUDE).buffer(1.5)))
     pd = D.poly(PD_E + PD_D[::-1])
-    b.buraco(pd.buffer(0.05).difference(D.poly([(-9, 37), (9, 30), (9, 60), (-9, 60)])))
+    b.buraco(pd.buffer(-0.08).difference(D.poly([(-9, 37), (9, 30), (9, 60), (-9, 60)])))
     b.nivelar(pd.buffer(2.0).intersection(D.poly([(-9, 4.5), (9, 4.5), (9, 29), (-9, 35.0)])), 738.0, 1.5, so_baixar=True)
     b.nivelar(D.poly([(-2.6, 34.6), (1.9, 28.0), (4, 38), (1, 44), (-3, 44)]), lambda X, Y: zpd(X, Y) - 0.02, 0.4)
     b.CHAO.append(("calcada", D.poly([(-2.6, 36.5), (1.9, 30.0), (7.5, 36.5), (3.0, 41), (3.0, 46), (-2.2, 46)])))
@@ -87,6 +101,24 @@ def preparar():
     b.nivelar(D.poly([(13.6, RUA(13.6) + 0.8), (22, RUA(22) + 0.8), (22, -14), (13.6, -14)]), 747.0, 0.6)
     b.DENSOS.append(rua.buffer(1.5))
     b.CHAO.append(("calcada", rua))
+    er = shapely.union_all([Pg(ER_PAT), Pg(ER_A + ER_B[::-1]), Pg(ER_CHAO), Pg(ER_ESC())])
+    b.nivelar(shapely.LineString(ER_MURO).buffer(-1.0, single_sided=True, join_style="mitre").difference(er), 746.72, 1.0)
+    b.buraco(shapely.union_all([er.buffer(-0.04), shapely.LineString(ER_MURO[:6]).buffer(0.21, cap_style="flat"), shapely.LineString([D.p(13.5, RUA(13.5) + 0.45), (128.8, -145.1)]).buffer(0.25, cap_style="flat")]))
+    b.DENSOS.append(er.buffer(2.0))
+    lr = ER_MURO[5:] + [q[:2] for q in RUA_L]
+    xr, zr = [131.5] + [q[0] for q in RUA_L], [743.2] + [q[2] for q in RUA_L]
+    zrua = lambda x, y: np.interp(x, xr, zr)
+    ln = shapely.LineString(lr)
+    b.nivelar(ln.buffer(3.0, single_sided=True).difference(er.buffer(0.3)), zrua, 0.5, so_baixar=True)
+    b.nivelar(ln.buffer(-1.0, single_sided=True).difference(er.buffer(0.3)), 746.72, 0.6)
+    b.degrau_muro(lr, zrua, 746.72)
+    # muro da rua do corpo: a rua chega plana ao pé
+    b.degrau_muro([D.p(-16.3, RUA(-16.3) + 0.35), D.p(13.6, RUA(13.6) + 0.4), (128.7, -145.15)], lambda x, y: np.interp(D.st(x, y)[0], [-16, -8, 0, 14, 21], [743.5, 743.33, 743.2, 743.15, 743.2]), None)
+    fn = Pg([D.p(1.9, 24), D.p(1.9, 30.4), (147.0, -204.95), (149.7, -203.2), (153.3, -200.8), (152, -196.5), (143, -194)])
+    b.nivelar(fn, 737.75, 0.3, so_baixar=True)
+    b.CHAO.append(("relva", fn))
+    # a guarda de nascente da ponte e a que abre para o largo do revelim
+    b.degrau_muro([D.p(1.75, 1.8), D.p(1.75, 9), D.p(1.55, 16), D.p(1.75, 26)] + GUARDA_E, None, None)
     # porta de fora: corpo e ponte
     cf = F_.poly(_corpo_f())
     b.buraco(cf.buffer(-0.05))
@@ -95,16 +127,14 @@ def preparar():
     b.nivelar(F_.poly([(W1, -1.6), (W1 + 3, -1.6), (W1 + 3, -18), (W1, -18)]), 744.3, 1.0)
     b.DENSOS.append(cf.buffer(2.0))
     pf = F_.poly(PF_E[:3] + PF_D[:3][::-1])
-    b.buraco(pf.buffer(0.1))
+    b.buraco(pf.buffer(-0.08))
     b.nivelar(F_.poly([(W0 - 5, TF - 0.5), (W1 + 3, TF - 0.5), (W1 + 3, 8.4), (W0 - 5, 8.4)]), 738.3, 0.6, so_baixar=True)
     b.DENSOS.append(pf.buffer(2.0))
     b.CHAO.append(("relva", F_.poly([(-11, 0.5), (15, 0.5), (15, 17), (2.4, 17), (2.4, 9), (-2.9, 9), (-3.4, 17), (-11, 17)])))
-    q0, q1 = np.array(D.p(-2.6, 36.5)), np.array((141.2, -210.4))
-    w = b.un(q1 - q0)
-    w = np.array([w[1], -w[0]])
-    if w @ D.u > 0:
-        w = -w
-    b.nivelar(Pg([q0 + w * 0.5, q1 + w * 0.5, q1 + w * 4, q0 + w * 4]), 737.75, 0.4, so_baixar=True)
+    # o muro baixo que continua a guarda de poente: fosso de um lado, rua do outro (nuvem)
+    b.nivelar(Pg([D.p(-2.3, 29), D.p(-2.3, 37.0), (143.55, -209.15), (142.7, -210.45), (141.85, -211.25), (141.2, -211.55), (140.2, -210.9), (136, -207), (134, -200)]), 737.6, 0.35, so_baixar=True)
+    b.nivelar(Pg([D.p(-1.9, 37.2), (144.2, -209.2), (143.25, -210.95), (142.4, -212.0), (145, -215), (149, -211), (146, -206)]), 742.1, 0.2, so_subir=True)
+    b.degrau_muro([D.p(-2.35, 1.6), D.p(-2.35, 9), D.p(-2.0, 16), D.p(-2.1, 25)] + MURO_O, None, 742.05, lado=-1)
     b.CHAO.append(("calcada", F_.poly([(-2.6, 8.8), (1.7, 8.8), (1.6, 14), (2.2, 17.3), (1.8, 26), (-3.0, 26), (-2.7, 14)])))
     b.nivelar(F_.poly([(-2.6, 9), (1.7, 9), (2.2, 17.3), (-3.1, 17.3)]), zpf, 0.4)
 
@@ -219,7 +249,19 @@ def dentro():
     fr.moldura(b.arco(sa, ZTR, 1.45, 2.35), 0.42, 0.0, 0.09, base=False)
     fr.extrudir(shapely.LineString(pq).buffer(0.13, cap_style="flat", join_style="mitre"), -0.98, 0.08, CAN, tras=True)
     b.solido(m, D.poly([(2.2, RUA(2.2) + 0.8), (9.5, RUA(9.5) + 0.8), (9.5, RUA(9.5) + 3.0), (2.2, RUA(2.2) + 2.0)]), 748.0, lambda x, y: 750.1 - (D.st(x, y)[1] + 22.5) * 0.25, ALV, topo=LAJ)
-    b.murete(m, [D.p(13.5, RUA(13.5) + 0.45), D.p(22.8, RUA(22.8) + 0.45)], 0.9, 742.2, [747.45, 747.35], ALV, capa=CAN)
+    b.murete(m, [D.p(13.5, RUA(13.5) + 0.45), (128.9, -145.05)], 0.6, 742.2, [747.6, 746.65], ALV, capa=CAN)
+    for i in range(6):
+        s0, s1 = 13.6 + 3.9 * i / 6, 13.6 + 3.9 * (i + 1) / 6
+        b.solido(m, D.poly([(s0, -18.6), (s1, -18.6), (s1, RUA(s1) + 0.4), (s0, RUA(s0) + 0.4)]), 742.6, 746.87 - 0.184 * i, CAN)
+    b.solido(m, Pg(ER_PAT), 742.6, 745.9, ALV, topo=LAJ)
+    A0, B0 = np.array(ER_A), np.array(ER_B)
+    for i in range(10):
+        e0, e1 = A0 + (B0 - A0) * i / 10, A0 + (B0 - A0) * (i + 1) / 10
+        b.solido(m, Pg([*e0, *e1[::-1]]), 742.6, 745.73 - 0.175 * i, CAN)
+    b.solido(m, Pg(ER_CHAO), 742.6, lambda x, y: float(np.interp(y, [-145.8, -143.5], [744.1, 743.26])), ALV, topo=CLC)
+    b.murete(m, ER_MURO + [q[:2] for q in RUA_L], 0.62, 742.6, 746.85, ALV, capa=CAN)
+    for sa, t0 in ((-12.6, -7.4), (10.6, -7.0)):    # espelho entre a cobertura e o primeiro degrau
+        m.face([(*D.p(sa, t0), 745.0), (*D.p(sa, RUA(sa)), 745.0), (*D.p(sa, RUA(sa)), zagua(sa)), (*D.p(sa, t0), zagua(sa))], CAN)
     # chaminé de granito com as aberturas do capelo
     _chamine(m, (110.39, -168.1), D.u, 1.05, 0.95, 748.6, 751.76)
     # talude de pedra miúda entre as duas escarpas baixas
@@ -241,9 +283,10 @@ def dentro():
         zt = [742.2, 742.2, 740.0, 740.0] if lado < 0 else [740.0, 740.0, 742.2, 742.2]
         m.prisma(q, 736.2, zt, ALV)
     # a guarda de poente dobra e segue como muro baixo do revelim (G-015)
-    b.murete(m, [D.p(-2.15, 37.0), (141.2, -210.4)], 0.55, 736.8, [743.0, 742.9], CAN, arredondado=True)
+    b.murete(m, MURO_O, 0.55, 736.8, [743.0, 742.95, 742.85, 742.5], CAN, arredondado=True)
+    m.face([(140.46, -210.69, 736.2), (141.9, -211.87, 736.2), (141.9, -211.87, 742.1), (141.4, -211.46, 742.1), (141.3, -211.37, 741.2)], ALV)
     # guarda que abre para nascente e o pilar com capelo
-    p = [D.p(1.7, 30.6), (147.0, -205.3), (149.6, -203.6), (152.0, -202.0), (153.6, -200.9)]
+    p = GUARDA_E
     b.murete(m, p[1:], 0.5, [738.0, 738.0, 737.6, 737.3], [742.95, 742.6, 741.9, 741.4], CAN, arredondado=True)
     b.murete(m, p[:2], 0.5, 737.5, 742.98, CAN, arredondado=True)
     m.caixa((154.0, -200.65), (0.83, 0.55), 0.8, 0.8, 736.8, 742.0, CAN)
