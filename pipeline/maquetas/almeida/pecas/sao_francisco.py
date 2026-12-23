@@ -96,7 +96,7 @@ def preparar():
     cd = D.poly(_corpo_d())
     # entre a escada de nascente e o muro da frente o terreno desce à vista (MDT 747 -> 742,4)
     b.buraco(cd.difference(D.poly([(10.65, -6.95), (13.9, -6.95), (13.9, -0.5), (10.65, -0.5)])).union(D.poly(TALUDE)).buffer(-0.05))
-    b.nivelar(D.poly([(-26, -7.5), (-16.4, -7.5), (-16.4, -23.5), (-26, -23.5)]), lambda X, Y: np.clip(746.0 - (D.st(X, Y)[0] + 16.2) * 0.45, 745.9, 748.6), 1.5)
+    b.nivelar(D.poly([(-26, -12.5), (-16.4, -7.5), (-16.4, -23.5), (-26, -23.5)]), lambda X, Y: np.clip(746.0 - (D.st(X, Y)[0] + 16.2) * 0.45, 745.9, 748.6), 1.5)
     b.nivelar(D.poly([(13.6, -8), (19, -8), (19, -20), (13.6, -20)]), 747.05, 1.5)
     b.nivelar(D.poly([(-12.0, 4.3), (12.6, 4.8), (12.6, 9), (-12.0, 9)]), 738.1, 1.0, so_baixar=True)
     b.DENSOS.append(cd.buffer(2.5).union(D.poly(TALUDE).buffer(1.5)))

@@ -755,6 +755,38 @@ def vaos(lin, topo, pe, a, fim):
     return lin, topo, pe, a, fim, zbot
 
 
+def _meio_angulo(lin):
+    """Meio ângulo interior (rad) dos cunhais salientes de menos de 120°; 0 nos outros vértices."""
+    out = np.zeros(len(lin))
+    for i in np.nonzero(angulos(lin) > 60)[0]:
+        out[i] = (math.pi - math.radians(float(angulos(lin)[i]))) / 2
+    return out
+
+
+def junto_aos_cunhais(lin, topo, pe, a, fim, zbot, fundos=(0.9, 3.0)):
+    """Nós extra nos dois panos de cada cunhal agudo, onde a capa e o maciço deixam de caber até à bissetriz."""
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    md = _meio_angulo(lin)
+    novos = [s[i] + sg * (T_ - a[i]) / math.tan(md[i]) for i in np.nonzero(md)[0] for sg in (-1, 1) for T_ in fundos]
+    novos = [x for x in novos if 0.1 < x < s[-1] - 0.1 and np.abs(s - x).min() > 0.15]
+    if not novos:
+        return lin, topo, pe, a, fim, zbot
+    ss = np.unique(np.concatenate([s, novos]))
+    z_ = np.full(len(ss), -np.inf)
+    z_[np.searchsorted(ss, s)] = zbot
+    return (np.column_stack([np.interp(ss, s, lin[:, 0]), np.interp(ss, s, lin[:, 1])]), *(np.interp(ss, s, v) for v in (topo, pe, a, fim)), z_)
+
+
+def recuo_maximo(lin):
+    """Quanto se pode entrar no maciço, em cada nó, sem passar da bissetriz dos cunhais agudos do mesmo pano."""
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    md, lim = _meio_angulo(lin), np.full(len(lin), np.inf)
+    for i in np.nonzero(md)[0]:
+        perto = np.abs(s - s[i]) < 25
+        lim[perto] = np.minimum(lim[perto], np.abs(s - s[i])[perto] * math.tan(md[i]))
+    return lim
+
+
 def escarpa(e, m, mq):
     """Um pano de escarpa: face em talude até ao cordão, parapeito de alvenaria por cima e o maciço por
     trás (escondido pelo terrapleno). Os valores medidos (topo, pé, aresta) vêm do tracar.py."""
@@ -762,6 +794,7 @@ def escarpa(e, m, mq):
                                     np.clip(np.array(e["aresta"]), -2.0, 1.0), np.array(e["fim"]))
     lin, topo, pe, a, fim = canhoneiras.vertices(lin, topo, pe, a, fim)
     lin, topo, pe, a, fim, zbot = vaos(lin, topo, pe, a, fim)
+    lin, topo, pe, a, fim, zbot = junto_aos_cunhais(lin, topo, pe, a, fim, zbot)
     # vértices de 3 em 3 m, para a cor e o líquen terem onde mudar
     s_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
     ss = np.unique(np.concatenate([s_] + [np.linspace(a_, b_, int(np.ceil((b_ - a_) / 3.0)) + 1) for a_, b_ in zip(s_, s_[1:]) if b_ - a_ > 3.0]).round(5))
@@ -784,6 +817,10 @@ def escarpa(e, m, mq):
     peso_ = np.gradient(sl_) if len(sl_) > 1 else np.ones(1)
     nuc_ = np.exp(-0.5 * ((sl_[:, None] - sl_[None]) / 8.0) ** 2) * np.maximum(peso_, 1e-3)[None]
     zc = topo - (nuc_ @ desce) / nuc_.sum(1)
+    for q0_, tras_, frente_, dz_ in e.get("sobe_cordao", ()):      # ângulos das guaritas: o cordão segue à cota dos dois panos
+        i_ = int(np.argmin(np.hypot(*(lin - q0_).T)))
+        if np.hypot(*(lin[i_] - q0_)) < 0.3:
+            zc = zc + np.interp(sl_ - sl_[i_], [-tras_, 0, frente_], [0, dz_, 0])
     # Na cortina das Portas de Santo António o cordão corre à altura das impostas do arco (image 18, revisão do perito):
     # baixa-se até 35 m da porta e volta à regra geral aos 60 m.
     g_ = PORTAS["sa_dentro"]
@@ -843,6 +880,9 @@ def escarpa(e, m, mq):
     perfil += [(a - 0.9, topo - baixa), (a - T, topo - baixa - np.where(T < 2.9, 0.0, 0.14)), (a - T, zf)]
     # nos muros estreitos (calçadas sobre o fosso) o alto é lajeado, não terrapleno com erva
     mats += [4, 4, 0] if float(np.median(T)) < 2.5 else [2, 2, 0]
+    # o maciço e a capa não passam da bissetriz nos cunhais agudos: atravessavam o outro pano (fendas a prumo)
+    lim_ = recuo_maximo(lin)
+    perfil = [(np.maximum(np.broadcast_to(o_, (len(lin),)), np.minimum(a - 0.1, -lim_)), z_) for o_, z_ in perfil]
     varrer(m, lin, perfil, mats)
     if e["id"][:4] == "e016":      # cunhal agudo do revelim da Cruz: fecha o triângulo que a faixa de relva deixa atrás da capa
         i_ = int(np.argmin(np.hypot(*(lin - (197.68, -192.21)).T)))
@@ -865,7 +905,7 @@ def escarpa(e, m, mq):
     t = (lin[k + 1] - lin[k]) / seg[k][:, None]
     nr = np.column_stack([t[:, 1], -t[:, 0]])
     ESC_DADOS.append(dict(xy=xy, nr=nr, a=np.interp(ss, s, a), bt=np.interp(ss, s, bt), topo=np.interp(ss, s, topo),
-                          pe=np.interp(ss, s, pe), zc=np.interp(ss, s, zc), id=e["id"], alto=alto, h=np.interp(ss, s, h)))
+                          pe=np.interp(ss, s, pe), zc=np.interp(ss, s, zc), T=np.interp(ss, s, T), id=e["id"], alto=alto, h=np.interp(ss, s, h)))
     # cunhais de cantaria nos ângulos salientes, em silhares alternados nas duas faces (fotografias)
     ang = angulos(lin)
     for i in np.nonzero(ang > 20)[0]:
@@ -909,8 +949,9 @@ def construir_terreno():
     # triângulo do terreno vai do topo ao pé por fora da face. O maciço tapa o que fica por baixo dele.
     pe_face = A_[k] + BT[k] * (ZC[k] - PE[k])
     # à frente do pé deixa-se o chão subir devagar (40 %), para apagar o resto da face que o MDT espalha
-    lim = np.where(d < A_[k] - 2.55, TP[k] - 0.2, PE[k] - 0.12 + 0.4 * np.maximum(d - pe_face - 0.45, 0))
-    ok = (((tan < 0.5) & (d > A_[k] - 6.0)) | ((tan < 2.0) & (d > A_[k]))) & (d < pe_face + 3.0)
+    # atrás do maciço o terrapleno sobe a 39° até ao relevo medido (parava em penhasco a 6 m, no baluarte N)
+    lim = np.where(d < A_[k] - 2.55, TP[k] - np.where(cat("T")[k] > 2.9, 0.6, 0.2) + 0.8 * np.maximum(A_[k] - 2.5 - d, 0), PE[k] - 0.12 + 0.4 * np.maximum(d - pe_face - 0.45, 0))
+    ok = (((tan < 0.5) & (d > A_[k] - 9.5)) | ((tan < 2.0) & (d > A_[k]))) & (d < pe_face + 3.0)
     # a calçada à frente das portas com corredor (em Almeida não há) fica à cota medida: não se rebaixa
     for d_ in PORTAS.values():
         if d_.get("corredor"):
@@ -1019,6 +1060,12 @@ def construir_terreno():
     # o que a classificação automática deu como saibro e rocha é, na ortofoto, terra dos caminhos e laje rasa: vai para o
     # solo natural, com a cor de lá; saibro só o que as peças pedem
     classes["terra"] = shapely.union_all([classes.pop(k, shapely.Polygon()) for k in ("terra", "saibro", "rocha")])
+    # contornos direitos: as pontas de menos de 1 m são da grelha da classificação, não do sítio
+    for k_ in ("asfalto", "calcada"):
+        g_ = classes[k_].buffer(-0.8).buffer(1.6).buffer(-0.8).simplify(0.35).buffer(1.2).buffer(-2.4).buffer(1.2).simplify(0.08)
+        sobra = classes[k_].difference(g_)
+        classes = {n_: (g_ if n_ == k_ else c_.difference(g_)) for n_, c_ in classes.items()}
+        classes["terra"] = classes["terra"].union(sobra)
     if pb.CHAO:
         classes = chao.aplicar(classes, [(c_, g_, "") for c_, g_ in pb.CHAO], CONTORNO)
     # ilhas pequenas no meio da calçada, do alcatrão ou das lajes são erros da classificação
@@ -1031,6 +1078,25 @@ def construir_terreno():
     soltos = shapely.union_all([p_ for p_ in shapely.get_parts(classes["asfalto"]) if p_.area < 400.0 and math.hypot(*p_.centroid.coords[0]) < 230])
     if not soltos.is_empty:
         classes["asfalto"], classes["calcada"] = classes["asfalto"].difference(soltos), classes["calcada"].union(soltos)
+    # a calçada não trepa os socalcos entre as ruas: a faixa inclinada (mais de 30°, mais de 6 m²) é terra, com um
+    # contorno só, e leva todos os nós da grelha; dantes trocava-se triângulo a triângulo e ficava em dentes de serra
+    from rasterio import features as rf
+    from affine import Affine
+    gy_, gx_ = np.gradient(ndi.gaussian_filter(Z, 1.0), LPASSO)
+    ing_ = ndi.binary_closing(np.hypot(gx_, gy_) > math.tan(math.radians(30)), iterations=2)
+    soc_ = [shapely.geometry.shape(g_) for g_, v_ in rf.shapes(ing_.astype(np.uint8), ing_, transform=Affine(LPASSO, 0, LXS[0] - LPASSO / 2, 0, LPASSO, LYS[0] - LPASSO / 2)) if v_]
+    soc_ = shapely.union_all([g_.buffer(1.3).buffer(-1.1).simplify(0.3).buffer(0.6).buffer(-0.4).simplify(0.08) for g_ in soc_ if g_.area > 6.0])
+    pav_ = shapely.union_all([classes[k_] for k_ in ("calcada", "asfalto", "saibro") if k_ in classes])
+    protege = shapely.union_all(pb.DIREITOS + [shapely.LineString(d["xy"]).buffer(3.6, cap_style="flat") for d in ESC_DADOS])
+    soc_ = shapely.union_all([g_ for g_ in shapely.get_parts(soc_.intersection(pav_.buffer(0.6)).difference(protege)) if g_.geom_type == "Polygon" and g_.area > 5.0])
+    classes = {n_: (c_ if n_ in ("terra", "relva", "erva", "mato") else c_.difference(soc_)) for n_, c_ in classes.items()}
+    nat_ = shapely.union_all([classes[k_] for k_ in ("relva", "erva", "mato") if k_ in classes])
+    classes["terra"] = classes["terra"].union(soc_.difference(nat_))
+    # restos de calçada com menos de 4 m² entre dois socalcos
+    for k_ in ("calcada", "asfalto"):
+        resto_ = shapely.union_all([g_ for g_ in shapely.get_parts(classes[k_]) if g_.area < 4.0])
+        classes[k_], classes["terra"] = classes[k_].difference(resto_), classes["terra"].union(resto_)
+    pb.DENSOS.append(soc_.buffer(1.0))
     densos = [np.array(pb.PONTOS, float).reshape(-1, 2)]
     if pb.DENSOS:
         gd = shapely.union_all(pb.DENSOS)

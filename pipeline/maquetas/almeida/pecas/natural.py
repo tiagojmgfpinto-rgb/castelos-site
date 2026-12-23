@@ -6,7 +6,7 @@ da DGT limpa e recolorida, como em Peniche e Lindoso: nada de ortofoto drapeada.
 2. a cor de cada sítio (mais verde, mais palha, mais terra, mais clara) escolhe um tom de uma paleta curta medida nas
    fotografias do drone (condicoes.json, M07); o contorno dos campos, dos caminhos e dos pés de posto é o da ortofoto;
 3. por cima vai o grão de erva fina de 8 m e, no visor, o relevo de 3 m.
-As faces a mais de 40° são `chao_encosta`: a planta não as pode vestir sem esticar."""
+As faces a mais de 57° são `chao_encosta`: a planta não as pode vestir sem esticar."""
 import inspect
 import math
 from pathlib import Path
@@ -132,7 +132,7 @@ def solo_limpo(naturais, tapar, n):
 
 
 def vestir_solo(obs, classes, n=4096):
-    """Um só material (chao_solo) nas classes naturais e chao_encosta nas faces a mais de 40°."""
+    """Um só material (chao_solo) nas classes naturais e chao_encosta nas faces a mais de 57°."""
     nat = shapely.union_all([classes[k] for k in NATURAIS if k in classes])
     arv = [shapely.Point(x, y).buffer(float(np.clip(r, 1, 6.5)) + 0.7, quad_segs=3) for x, y, _, _, r in K.LID["arvores"]]
     esc = [shapely.LineString(d["xy"] + d["nr"] * (np.asarray(d["a"])[:, None] - 1.0)).buffer(2.8).union(shapely.LineString(d["xy"]).buffer(2.0)) for d in K.ESC_DADOS]
@@ -160,43 +160,6 @@ def vestir_solo(obs, classes, n=4096):
     bm = bmesh.new()
     for o in alvo:
         bm.from_mesh(o.data)
-    # calçada, lajes e saibro não trepam taludes: as faces a mais de 34° dessas classes são terra
-    for k_, o in obs.items():
-        me = o.data
-        fn = np.empty(len(me.polygons) * 3, np.float32)
-        me.polygons.foreach_get("normal", fn)
-        mal = fn.reshape(-1, 3)[:, 2] < math.cos(math.radians(34))
-        # só manchas com mais de 6 m²: um triângulo solto no meio da calçada fica calçada
-        fv = np.empty(len(me.loops), int)
-        me.loops.foreach_get("vertex_index", fv)
-        ar = np.empty(len(me.polygons))
-        me.polygons.foreach_get("area", ar)
-        F_ = fv.reshape(-1, 3)[mal]
-        if len(F_):
-            from scipy.sparse import coo_matrix
-            from scipy.sparse.csgraph import connected_components
-            nv = len(me.vertices)
-            lab = connected_components(coo_matrix((np.ones(2 * len(F_)), (np.r_[F_[:, 0], F_[:, 0]], np.r_[F_[:, 1], F_[:, 2]])), (nv, nv)), directed=False)[1]
-            tot = np.bincount(lab[F_[:, 0]], ar[mal], nv)
-            mal[np.flatnonzero(mal)[tot[lab[F_[:, 0]]] < 6.0]] = False
-        if not mal.any():
-            continue
-        for fica in (True, False):
-            b2 = bmesh.new()
-            b2.from_mesh(me)
-            b2.faces.ensure_lookup_table()
-            bmesh.ops.delete(b2, geom=[b2.faces[i] for i in np.flatnonzero(mal if fica else ~mal)], context="FACES")
-            if fica:
-                resto = b2
-            else:
-                tmp = bpy.data.meshes.new("tmp")
-                b2.to_mesh(tmp)
-                b2.free()
-                bm.from_mesh(tmp)
-                bpy.data.meshes.remove(tmp)
-        resto.to_mesh(me)
-        resto.free()
-        print(f"  {k_}: {int(mal.sum())} faces inclinadas passam a terra")
     me = bpy.data.meshes.new("chao_solo")
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.003)
     bm.to_mesh(me)
@@ -216,7 +179,7 @@ def vestir_solo(obs, classes, n=4096):
     nr = np.empty(nf * 3, np.float32)
     me.polygons.foreach_get("normal", nr)
     nr = nr.reshape(-1, 3)
-    ing = nr[:, 2] < math.cos(math.radians(40))
+    ing = nr[:, 2] < math.cos(math.radians(57))
     me.polygons.foreach_set("material_index", ing.astype(np.int32))
     me.polygons.foreach_set("use_smooth", np.ones(nf, bool))
     pol = np.repeat(np.arange(nf), 3)

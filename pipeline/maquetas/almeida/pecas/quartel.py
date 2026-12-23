@@ -42,8 +42,16 @@ def preparar():
         b.nivelar(Q.poly(q), lambda X, Y, z=z: z(Q.st(X, Y)[0]), 1.2)
     b.nivelar(Q.poly([(0, TM - DA - 1), (10.5, TM - DA - 1), (10.5, TM + DA + 1), (0, TM + DA + 1)]),
               lambda X, Y: np.interp(Q.st(X, Y)[0], [0, 5, 8, 11], [743.38, 743.28, 743.2, 743.1]), 1.5)
-    b.CHAO.append(("calcada", fora.buffer(9, join_style="mitre").intersection(Q.poly([(SO - 3, -40), (40, -40), (40, 8.4), (SO - 3, 8.4)]))))
+    # topo sudoeste: calçada plana ao pé da parede (o relevo medido subia em ondas e tapava a base)
+    b.nivelar(Q.poly([(SO - 3.4, TM - DA - 3), (SO + 0.5, TM - DA - 3), (SO + 0.5, TM + DA + 1.1), (SO - 3.4, TM + DA + 1.1)]), 743.66, 1.5)
+    b.CHAO.append(("calcada", fora.buffer(9, join_style="mitre").intersection(Q.poly([(SO - 3, -40), (40, -40), (40, 9.4), (SO - 3, 9.4)]))))
     b.DENSOS.append(fora.buffer(1.6))
+    # o talude do terrapleno ao longo da rua do Quartel é direito na nuvem (pé a t = 9,4, aresta 1,6 m atrás, 3 m de alto)
+    ss = np.arange(-117, -27.9, 3.0)
+    t0 = np.interp(ss, [-117, -110, -105, -99, -28], [13.3, 11.6, 10.7, 9.5, 9.4])
+    p1 = np.array([Q.p(s, t + 2.2) for s, t in zip(ss, t0)])
+    z1 = np.convolve(np.pad(K.cota(p1[:, 0], p1[:, 1]), 1, mode="edge"), [0.25, 0.5, 0.25], "valid")
+    b.talude(Q, ss, t0, t0 + 1.6, np.minimum(zse(ss) + 0.02, K.cota(*np.array([Q.p(s, t - 0.8) for s, t in zip(ss, t0)]).T) + 0.05), z1)
 
 
 def _fachada(m, f, zchao):

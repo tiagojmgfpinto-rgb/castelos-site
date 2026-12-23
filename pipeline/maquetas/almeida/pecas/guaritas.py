@@ -29,6 +29,12 @@ def cortar():
         esc = 1 / max(abs(float(fr @ (t[1], -t[0]))), 0.5)
         # a aresta do cunhal passa quase pelo eixo da guarita (medido na nuvem): senão a guarita ficava no ar
         e["linha"][k] = (c + fr * (-e["aresta"][k] * esc - 0.2)).tolist()
+        # o topo medido cai no vértice (a nuvem perde a aresta) e levava o cordão atrás: o cordão passa direito, à cota
+        # dos dois panos
+        q1 = np.array(e["linha"], float)
+        l0, l1 = (float(np.hypot(*(q1[k] - q1[j]))) for j in (k - 1, k + 1))
+        d0, d1 = (d if d < 2.5 else 0.0 for d in (e["topo"][j] - e["topo"][k] for j in (k - 1, k + 1)))      # saltos: degraus()
+        e.setdefault("sobe_cordao", []).append((q1[k], l0, l1, float(np.clip((d0 * l1 + d1 * l0) / (l0 + l1), 0.0, 0.45))))      # fica a menos de 0,5 m do da 0.8
         FRENTE.append(fr)
 
 

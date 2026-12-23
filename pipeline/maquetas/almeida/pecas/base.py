@@ -26,6 +26,7 @@ class Contexto:
 
 K = Contexto()
 EDICOES, BURACOS, CHAO, EXATOS, DENSOS, PONTOS = [], [], [], [], [], []
+DIREITOS = []   # pavimentos das peças que ficam como estão, mesmo inclinados (rampas)
 PASSAGENS = []  # eixos (x, y, z do chão) dos túneis, para o verificar_chao.py
 CORTES = []  # polígonos onde as escarpas do tracar.py saem, porque a peça tem o seu próprio pano
 
@@ -437,6 +438,27 @@ def buraco(poly, folga=0.0):
     g = shapely.Polygon(poly) if not hasattr(poly, "geom_type") else poly
     BURACOS.append(g.buffer(-folga) if folga else g)
     return g
+
+
+def talude(loc, ss, t0, t1, z0, z1, classe="relva", alem=1.2):
+    """Talude direito num referencial Loc: pé em t0(s) à cota z0(s), aresta em t1(s) à cota z1(s) (arrays ao longo de ss),
+    com as duas linhas marcadas na malha (sem dentes) e o relevo medido a retomar `alem` metros atrás da aresta."""
+    ss, t0, t1, z0, z1 = (np.asarray(v, float) for v in (ss, t0, t1, z0, z1))
+    faixa = lambda a, c: loc.poly(list(zip(ss, a)) + list(zip(ss, c))[::-1])
+    corpo = faixa(t0, t1)
+
+    def z(x, y):
+        s, t = loc.st(x, y)
+        a, c = np.interp(s, ss, t0), np.interp(s, ss, t1)
+        return np.interp(s, ss, z0) + (np.interp(s, ss, z1) - np.interp(s, ss, z0)) * np.clip((t - a) / (c - a), 0, 1)
+    nivelar(faixa(t0 - 0.5, t1), z, 0.0)
+    nivelar(faixa(t1, t1 + 0.05), z, alem)
+    CHAO.append((classe, faixa(t0, t1 + 0.6)))
+    EXATOS.append((corpo.buffer(0.01), lambda x, y, z_: z(x, y)))
+    for s in np.arange(ss[0], ss[-1], 0.7):
+        a, c = np.interp(s, ss, t0), np.interp(s, ss, t1)
+        PONTOS.extend(tuple(loc.p(s, t)) for t in (a, (a + c) / 2, c))
+    return corpo
 
 
 def degrau(faixa, baixo=None, zb=None, alto=None, za=None):
