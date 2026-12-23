@@ -5,6 +5,7 @@ Corre com o módulo bpy (Blender 5.2) instalado em Python 3.13:
     pip install bpy==5.2.3 numpy scipy shapely pillow
     python pipeline/maquetas/almeida/construir.py            # GLB
     python pipeline/maquetas/almeida/construir.py --vistas   # GLB + capa + vistas de verificação
+    python pipeline/maquetas/almeida/construir.py --rascunho # só saida/almeida-bruto.glb, com texturas a 64 px (30 s)
 
 Dados: dados/fontes.json (recolher.py: OSM via Overture), dados/lidar.npz e dados/orto.jpg (lidar.py:
 MDT, MDS, classes e cor da nuvem de pontos do LiDAR 2024 da DGT), dados/escarpas.json (tracar.py: as
@@ -37,6 +38,16 @@ from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
 from kit.cena import arvore_modelo  # noqa: E402
 from kit import chao, chao_blender  # noqa: E402
 from kit.arquitetura import Quadro as QuadroKit, _vao_desloc, altura_telhado, barra, cupula, faixa_inclinada, guardas_corredor, guarita, oitavado, porta_revelim, porta_tunel, telhado_4aguas, telhado_generico  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # para as peças (pecas/)
+from pecas import base as pb  # noqa: E402
+
+RASCUNHO = "--rascunho" in sys.argv
+if RASCUNHO:  # texturas a 64 px: 260 dos 280 s da construção são a mediana do textura_foto
+    _foto_inteira = textura_foto
+
+    def textura_foto(tid, **k):  # noqa: F811
+        return _foto_inteira(tid, **{**k, "n": 64})
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
@@ -526,6 +537,7 @@ def textura_telha(n=256, metros=2.0):
 PALETA_CHAO = {
     "asfalto": {"cor": (0.40, 0.40, 0.41)},
     "calcada": {"cor": (0.62, 0.60, 0.56)},
+    "lajeado": {"cor": (0.68, 0.65, 0.60)},
     "saibro": {"cor": (0.78, 0.73, 0.62)},
     "terra": {"cor": (0.62, 0.53, 0.40)},
     "relva": {"cor": (0.46, 0.52, 0.30)},
@@ -716,6 +728,7 @@ def escarpa(e, m, mq):
     trás (escondido pelo terrapleno). Os valores medidos (topo, pé, aresta) vêm do tracar.py."""
     lin, topo, pe, a, fim = degraus(np.array(e["linha"], float), np.array(e["topo"]) - ZREF, np.array(e["pe"]) - ZREF,
                                     np.clip(np.array(e["aresta"]), -2.0, 1.0), np.array(e["fim"]))
+    lin, topo, pe, a, fim = canhoneiras.vertices(lin, topo, pe, a, fim)
     lin, topo, pe, a, fim, zbot = vaos(lin, topo, pe, a, fim)
     h = np.maximum(topo - pe, 0.5)
     # talude: o MDT de 50 cm alarga a faixa da escarpa; fica entre 1/10 e 1/4 da altura
@@ -738,6 +751,8 @@ def escarpa(e, m, mq):
     estreito = np.isfinite(dl)
     a = np.where(estreito, np.maximum(a, -(dl / 2 - 0.6)), a)
     T = np.where(estreito, np.clip(a + dl / 2 + 0.3, 1.0, 3.0), 3.0)
+    topo_ = topo  # o alto do parapeito abre-se nas canhoneiras; o cordão e o terreno seguem o topo inteiro
+    topo = canhoneiras.entalhe(lin, a, topo, zc + 0.35)
     if tem_cordao:
         rc = 0.17
         perfil = [
@@ -764,6 +779,7 @@ def escarpa(e, m, mq):
     # nos muros estreitos (calçadas sobre o fosso) o alto é lajeado, não terrapleno com erva
     mats += [1, 1, 0] if float(np.median(T)) < 2.5 else [2, 2, 0]
     varrer(m, lin, perfil, mats)
+    topo = topo_
     # dados densificados para o terreno: afastamento da aresta, talude, topo, pé (por 0,5 m)
     seg = np.linalg.norm(np.diff(lin, axis=0), axis=1)
     s = np.concatenate([[0], np.cumsum(seg)])
@@ -907,17 +923,36 @@ def construir_terreno():
         Xs, Ys, Zs = X[r0_:r1_, c0_:c1_], Y[r0_:r1_, c0_:c1_], Z[r0_:r1_, c0_:c1_]
         dn = dentro(Xs, Ys, bb) & ((Xs - fr[0][0]) * n_[0] + (Ys - fr[0][1]) * n_[1] > -0.5)
         Zs[dn] = np.minimum(Zs[dn], zch + 0.3)
+    # peças da 0.9 (pecas/): cada uma acerta o chão à sua volta
+    for f_ in pb.EDICOES:
+        f_(X, Y, Z)
     ZTER[:] = [Z]
     # O chão já não é a ortoimagem drapeada como textura (método "metro a metro", 25 nov. 2026): cada classe de
     # dados/chao.json (chao.py) é um objeto com o seu material nítido, numa só malha adaptativa (Delaunay com as
     # fronteiras das classes e os buracos das portas como arestas, mais densa onde o relevo muda).
-    dominio = CONTORNO.difference(shapely.union_all([shapely.Polygon(b_).buffer(0) for b_ in BURACOS])) if BURACOS else CONTORNO
+    furos = [shapely.Polygon(b_).buffer(0) for b_ in BURACOS] + pb.BURACOS
+    dominio = CONTORNO.difference(shapely.union_all(furos)) if furos else CONTORNO
     classes = chao.ler(AQUI / "dados" / "chao.json")
+    if pb.CHAO:
+        classes = chao.aplicar(classes, [(c_, g_, "") for c_, g_ in pb.CHAO], CONTORNO)
+    densos = [np.array(pb.PONTOS, float).reshape(-1, 2)]
+    if pb.DENSOS:
+        gd = shapely.union_all(pb.DENSOS)
+        shapely.prepare(gd)
+        md = shapely.contains_xy(gd, X, Y)
+        densos.append(np.column_stack([X[md], Y[md]]))
     # 68 ha: com 15 cm de erro passava de 550 mil triângulos; 25 cm e blocos até 16 m chegam à escala da maqueta
-    pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio, tol=0.25, nivel_max=5)
+    pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio, tol=0.25, nivel_max=5, pontos_extra=np.vstack(densos))
+    # cota exata das peças de chão com aresta viva (canhoneiras, terraços): a grelha de 0,5 m arredondava-as
+    for g_, fz_ in pb.EXATOS:
+        shapely.prepare(g_)
+        for V_, _ in pecas.values():
+            m_ = shapely.intersects_xy(g_, V_[:, 0], V_[:, 1])
+            if m_.any():
+                V_[m_, 2] = fz_(V_[m_, 0], V_[m_, 1], V_[m_, 2])
     obs = chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
     for nome, o2 in obs.items():
-        if nome in ("asfalto", "calcada", "saibro", "terra"):
+        if nome in ("asfalto", "calcada", "lajeado", "saibro", "terra"):
             o2["elemento"] = "caminhos"
     MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0}
                        for k, g in classes.items()}
@@ -2372,6 +2407,13 @@ def igrejas():
         print(f"  {nome}: {len(m.f)} faces")
 
 
+# ================================================================ peças da 0.9 (pecas/)
+
+pb.ligar(globals())
+from pecas import canhoneiras  # noqa: E402
+
+PECAS = [canhoneiras]
+
 # ================================================================ cena
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -2422,6 +2464,15 @@ material("vermelho", (0.50, 0.07, 0.06), 0.6)
 material("ferro", (0.16, 0.17, 0.18), 0.5)
 material("bronze", (0.24, 0.30, 0.25), 0.5)
 material("vidro", (0.20, 0.24, 0.32), 0.25)
+# materiais lisos das peças da 0.9 (a cor e o relevo acertam-se no passo do acabamento)
+material("laje", (0.66, 0.63, 0.58), 0.92)
+material("lajeado_peca", (0.68, 0.65, 0.60), 0.92)
+material("calcada_peca", (0.62, 0.60, 0.56), 0.95)
+material("terra_peca", (0.55, 0.50, 0.38), 0.97)
+material("pedra_solta", (0.63, 0.60, 0.54), 0.95)
+material("buxo", (0.20, 0.27, 0.14), 0.95)
+material("corten", (0.42, 0.24, 0.15), 0.8)
+material("metal", (0.45, 0.46, 0.47), 0.5)
 material("base", (0.33, 0.26, 0.20), 0.95)
 # casario em volumes simples num cinzento neutro claro (como no castillos.site), para a fortaleza sobressair
 material("casa_parede", (0.80, 0.80, 0.79), 0.9)
@@ -2522,6 +2573,8 @@ m.objeto("Guaritas", "guaritas", MAT_PORTA, GRUPOS["Guaritas"], uv=2.0)
 MEDIDAS["guaritas"] = len(GUARITAS)
 
 print("terreno…")
+for p_ in PECAS:
+    p_.preparar()
 construir_terreno()
 
 PROPRIOS = set()  # plantas do OSM que são modeladas à parte (igrejas, capelas)
@@ -2534,6 +2587,10 @@ if "portas" in globals():
 if "igrejas" in globals():
     print("igrejas, torre do relógio, quartel e castelo…")
     igrejas()
+
+print("peças da 0.9…")
+for p_ in PECAS:
+    p_.construir()
 
 print("casario…")
 m = Malha()
@@ -2676,7 +2733,8 @@ for el_, (x_, y_, h_) in {"igreja_matriz": (146.0, -50.4, 22.0), "igreja_miseric
 MEDIDAS["ancoras"]["vila"] = ancora(10, -60, 14.0)
 (AQUI / "saida").mkdir(exist_ok=True)
 MEDIDAS["texturas_foto"] = fontes_fotos()  # créditos das fotos de pedra e telha
-(AQUI / "dados" / "medidas.json").write_text(json.dumps(_arred(MEDIDAS), ensure_ascii=False, indent=1))
+if not RASCUNHO:
+    (AQUI / "dados" / "medidas.json").write_text(json.dumps(_arred(MEDIDAS), ensure_ascii=False, indent=1))
 print(json.dumps(_arred(MEDIDAS), ensure_ascii=False))
 
 # ---------------------------------------------------------------- exportação
@@ -2695,6 +2753,7 @@ if "export_active_vertex_color_when_no_material" in props:
 if "--sem-glb" not in sys.argv:
     bpy.ops.export_scene.gltf(**{k: v for k, v in opcoes.items() if k in props})
     print("GLB:", glb, round(glb.stat().st_size / 1e6, 2), "MB")
+if "--sem-glb" not in sys.argv and not RASCUNHO:
     import subprocess  # noqa: E402
     final = SAIDA / "almeida.glb"
     subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(final)], check=True)

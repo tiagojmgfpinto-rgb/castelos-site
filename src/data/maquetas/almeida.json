@@ -4,6 +4,7 @@
   "variante": "estado-atual",
   "versao": "0.8 provisória",
   "data": "2026-11-25",
+  "sol": [-100, 220, 170],
   "origem": {
     "lat": 40.725642,
     "lon": -6.906288,
