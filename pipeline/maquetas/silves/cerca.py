@@ -89,8 +89,10 @@ def _mansa(z, salto, larg):
     return ((z[:, None, :] + d[None]).min(2) + (z[:, None, :] - d[None]).max(2)) / 2
 
 
-for _k in ("oeste_b", "oeste_c", "norte_a"):
-    D["trocos"][_k]["topo"] = _mansa(D["trocos"][_k]["topo"], 0.30, 0.25).tolist()
+for _k in CONTENCAO:
+    if _k in D["trocos"] and _k not in NOVOS:
+        _s, _l = (0.30, 0.25) if _k in ("oeste_b", "oeste_c", "norte_a") else (0.55, 0.50)
+        D["trocos"][_k]["topo"] = _mansa(D["trocos"][_k]["topo"], _s, _l).tolist()
 # oeste_c: a face seguia em ziguezague; linha suavizada e 1,5 m de espessura certos
 _t = D["trocos"]["oeste_c"]
 _f0 = ndi.gaussian_filter1d(np.array(_t["fora"]), 2.5, axis=0, mode="nearest")
@@ -162,7 +164,7 @@ class Obra:
     def pe(self, pts, fora, folga=1.0):
         """Cota de fundação: 1 m abaixo do chão mais baixo ali à volta."""
         pts, fora = np.asarray(pts, float), np.asarray(fora, float)
-        z = np.min([np.atleast_1d(self.cota(*(pts + fora * k).T)) for k in (0.0, 0.5, 1.1)], axis=0)
+        z = np.min([np.atleast_1d(self.cota(*(pts + fora * k).T)) for k in (0.0, 0.5, 1.1, 1.8, 2.6)], axis=0)
         return ndi.minimum_filter1d(z, 5, mode="nearest") - folga
 
 
@@ -217,6 +219,7 @@ def fita(m, ob, fora, dentro, topo, campo_f, campo_d, amp=0.03, dentes=0.10, tal
         for lado, w, h in cai:
             d = U if lado == 0 else U[-1] - U
             topo -= np.r_[h, 0.0][np.searchsorted(w, d)] * r.uniform(0.92, 1.08, 4)[:, None]
+    topo[1:3] = np.maximum(topo[1:3], np.minimum(topo[0], topo[3]))       # o miolo não faz caleira abaixo das duas arestas
     N = (fora - dentro) / np.linalg.norm(fora - dentro, axis=1)[:, None]
     pes = []
     for linha, zt, sg, campo, sem in ((fora, topo[0], 1, campo_f, 0), (dentro, topo[3], -1, campo_d, 40)):
@@ -618,9 +621,10 @@ def vegetacao(cota, pai, pai_arb, casas=None):
         if nome == "norte_g":
             continue
         F, G, Z, ss = np.array(t["fora"]), np.array(t["dentro"]), np.array(t["topo"]), np.array(t["s"])
-        dens = 0.9 if nome == "poente" else 0.35
+        dens = 1.1 if nome == "poente" else 0.75
+        ra, rb = (3.0 * q for q in ROTAS.get(nome, (0.0, 0.0)))     # nas pontas rotas o topo desce: sem erva em cima
         for s in np.arange(ss[0] + 0.5, ss[-1] - 0.5, 0.4):
-            if r.random() < dens * 0.6 and ruido(np.array([s]), np.array([0.0]), 4.0, 91)[0] > 0.45:      # topo
+            if ss[0] + ra < s < ss[-1] - rb and r.random() < dens * 0.6 and ruido(np.array([s]), np.array([0.0]), 4.0, 91)[0] > 0.45:      # topo
                 f = r.uniform(0.2, 0.8)
                 a, b = (np.array([np.interp(s, ss, Q[:, k]) for k in (0, 1)]) for Q in (F, G))
                 S.append((*(a + (b - a) * f), float(np.interp(s, ss, Z[1 if f < 0.5 else 2])), r.uniform(0.25, 0.6), 0.85))
@@ -629,7 +633,7 @@ def vegetacao(cota, pai, pai_arb, casas=None):
                 p = a + unit(a - b) * r.uniform(0.35, 1.0)
                 if casas is None or not casas.contains(shapely.Point(*p)):
                     S.append((*p, float(cota(*p)), r.uniform(0.25, 0.65), r.uniform(0.2, 0.9)))
-    for nome, n in (("sudoeste", 75), ("norte_2", 14), ("norte_3", 14), ("norte_4", 14), ("norte_5", 12)):
+    for nome, n in (("sudoeste", 75), ("norte_2", 26), ("norte_3", 26), ("norte_4", 20), ("norte_5", 18)):
         t = D["torres"][nome]
         c, f = np.asarray(t["cantos"], float), _topo_grelha(t)
         for _ in range(n):
@@ -663,7 +667,7 @@ def vegetacao(cota, pai, pai_arb, casas=None):
         planta_arb(x, y, r.uniform(3.4, 4.4), 0.85, "conifera", 0.1)
     # baldio: copas da foto do Tiago (lugar e tamanho reprojetados) acertadas com as copas do MDS: grandes, e de tamanhos diferentes
     for x, y, h, raio in ARBUSTOS:
-        planta_arb(x, y, h, raio, enterra=0.18 * h)
+        planta_arb(x, y, h, raio, enterra=0.32 * h)
     x0, y0, x1, y1 = BALDIO.bounds
     for x, y in zip(r.uniform(x0, x1, 220), r.uniform(y0, y1, 220)):
         rr = float(np.clip(r.lognormal(-0.25, 0.4), 0.5, 1.7))
@@ -684,17 +688,18 @@ def vegetacao(cota, pai, pai_arb, casas=None):
 def _tirar_enterradas(me, cota):
     """Primeira passagem, ainda sem terreno: conta o chão mais baixo ali à volta (a grelha desce junto aos muros que seguram um degrau)."""
     viz = [(0, 0)] + [(r * math.cos(k * math.pi / 6), r * math.sin(k * math.pi / 6)) for r in (1.2, 2.4, 3.6) for k in range(12)]
-    return _tirar_ilhas(me, lambda V: V[:, 2] < np.min([cota(V[:, 0] + a, V[:, 1] + b) for a, b in viz], axis=0) - 0.3)
+    return _tirar_ilhas(me, lambda V: V[:, 2] - np.min([cota(V[:, 0] + a, V[:, 1] + b) for a, b in viz], axis=0) + 0.3)
 
 
-def _tirar_ilhas(me, debaixo):
+def _tirar_ilhas(me, altura, fundir=False):
     """Tira as manchas de pedra (ilhas de um só material) que ficam inteiras debaixo do chão: não se veem e pesam no GLB."""
     n = len(me.vertices)
     V = np.empty(n * 3)
     me.vertices.foreach_get("co", V)
     V = V.reshape(-1, 3)
     chave = np.unique(np.round(V, 3), axis=0, return_inverse=True)[1].ravel()
-    fundo = debaixo(V)
+    acima = altura(V)
+    fundo = acima < 0
     pai = {}
 
     def raiz(a):
@@ -703,12 +708,42 @@ def _tirar_ilhas(me, debaixo):
             a = pai[a]
         return a
     faces = [(p.material_index, list(p.vertices)) for p in me.polygons]
-    for k, vs in faces:
-        r = raiz((k, chave[vs[0]]))
-        for v in vs[1:]:
-            pai[raiz((k, chave[v]))] = r
-    a_vista = {raiz((k, chave[v])) for k, vs in faces for v in vs if not fundo[v]}
-    fora = [i for i, (k, vs) in enumerate(faces) if raiz((k, chave[vs[0]])) not in a_vista]
+    dona = {}
+    for i, (k, vs) in enumerate(faces):                         # vizinhas são as que partilham uma aresta só entre as duas (como no tecnico.py)
+        if me.polygons[i].area > 1e-6:
+            for a, b in zip(vs, vs[1:] + vs[:1]):
+                dona.setdefault((k, *sorted((chave[a], chave[b]))), []).append(i)
+    for fs in dona.values():
+        if len(fs) == 2:
+            pai[raiz(fs[0])] = raiz(fs[1])
+    a_vista = {raiz(i) for i, (k, vs) in enumerate(faces) if not fundo[vs].all()}
+    fora = [i for i in range(len(faces)) if raiz(i) not in a_vista]
+    # manchas quase todas enterradas, com um bico de fora: passam para a pedra vizinha, para não abrir buracos
+    ilhas, arestas = {}, {}
+    for i, (_k, vs) in enumerate(faces):
+        if raiz(i) in a_vista:
+            ilhas.setdefault(raiz(i), []).append(i)
+            for a, b in zip(vs, vs[1:] + vs[:1]):
+                arestas.setdefault(tuple(sorted((chave[a], chave[b]))), []).append(i)
+    quase = set()
+    for q, fs in ilhas.items() if fundir else ():
+        vs = np.unique([v for i in fs for v in faces[i][1]])
+        if acima[vs[np.argmax(V[vs, 2])]] < 0.4 or fundo[vs].mean() > 0.85:
+            quase.add(q)
+    for q in quase:
+        viz = {}
+        for i in ilhas[q]:
+            vs = faces[i][1]
+            for a, b in zip(vs, vs[1:] + vs[:1]):
+                for j in arestas[tuple(sorted((chave[a], chave[b])))]:
+                    if raiz(j) != q and faces[j][0] != faces[i][0] and (raiz(j) not in quase or raiz(j) < q):
+                        viz[faces[j][0]] = viz.get(faces[j][0], 0) + (1 if raiz(j) in quase else 100)
+        if viz:
+            novo = max(viz, key=viz.get)
+            for i in ilhas[q]:
+                me.polygons[i].material_index = novo
+        elif fundo[np.unique([v for i in ilhas[q] for v in faces[i][1]])].mean() > 0.6:
+            fora += ilhas[q]                                    # sem pedra à volta: é só o bico
     if fora:
         bm = bmesh.new()
         bm.from_mesh(me)
@@ -748,7 +783,7 @@ def limpar_enterradas(objetos, chao_obs):
     def solo(x, y):
         h = bvh.ray_cast(Vector((float(x), float(y), 300.0)), Vector((0, 0, -1)))[0]
         return h.z if h else -1e9
-    return sum(_tirar_ilhas(o.data, lambda W: W[:, 2] < np.array([solo(*w[:2]) for w in W]) - 0.02) for o in objetos)
+    return sum(_tirar_ilhas(o.data, lambda W: W[:, 2] - np.array([solo(*w[:2]) for w in W]) + 0.02, fundir) for fundir in (True, True, False) for o in objetos)
 
 
 def construir(Malha, cota, fbm, pai, vcor):

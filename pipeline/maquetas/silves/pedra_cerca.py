@@ -25,7 +25,7 @@ MATS = GRAUS + ["cv_topo", "cv_rosa", "cv_tosca", "cv_cunhal", "cv_jardim", "cv_
 
 # albedos (sRGB) acertados na vitrina contra M01 (#8f674a) e M02 (#a38f70)
 COR = {"pedra": (0.535, 0.318, 0.198), "junta": (0.575, 0.43, 0.285), "reboco": (0.93, 0.79, 0.555), "falha": (0.70, 0.50, 0.36), "rosa": (0.68, 0.485, 0.39),
-       "jardim": (0.74, 0.43, 0.27), "jardim_junta": (0.80, 0.62, 0.45), "capa": (0.66, 0.42, 0.32), "topo": (0.62, 0.48, 0.345), "topo_pedra": (0.52, 0.36, 0.26)}
+       "jardim": (0.74, 0.43, 0.27), "jardim_junta": (0.80, 0.62, 0.45), "capa": (0.66, 0.42, 0.32), "topo": (0.60, 0.485, 0.335), "topo_pedra": (0.52, 0.385, 0.27)}
 
 
 def _fiadas(rng, altura, comp):
@@ -152,13 +152,13 @@ def materiais(material, px):
     def cria(nome, t, metros, nrm, forca):
         material(nome, (1, 1, 1), 0.94, imagem(nome, t), normal=nrm, forca=forca, escala=2.0 / metros, vcor=True)
     red = lambda a, k: ndi.zoom(a, 1 / k, order=1, mode="grid-wrap", grid_mode=True)      # noqa: E731
-    g = alvenaria(px(832), [(0.009, 0.6), (0.023, 1.0), (0.044, 1.0)])
+    g = alvenaria(px(832), [(0.009, 0.6), (0.0165, 0.9), (0.042, 1.0)])
     n1 = imagem("cv_gres_n", normais(red(g[0][1], 2), METROS))
     for nome, (t, _r), nn in zip(GRAUS, g, (n1, n1, n1)):
         cria(nome, t, METROS, nn, 0.31)
     t, r = reboco_inteiro(px(896), COR["reboco"])
     cria("cv_reboco", t, METROS_REB, imagem("cv_reboco_n", normais(red(r, 2), METROS_REB)), 0.35)
-    t, r = alvenaria(px(576), [(0.016, 1.0)], semente=361, altura=(0.12, 0.26), comp=(0.16, 0.50), tosco=0.45)[0]
+    t, r = alvenaria(px(576), [(0.012, 0.9)], semente=361, altura=(0.11, 0.20), comp=(0.18, 0.44), tosco=0.22)[0]
     cria("cv_tosca", t, METROS, imagem("cv_tosca_n", normais(red(r, 2), METROS)), 0.42)
     cria("cv_rosa", taipa(px(256), METROS_REB, COR["rosa"], COR["reboco"], semente=351)[0], METROS_REB, None, 0)
     t, r = muro_jardim(px(640), 4.0)
