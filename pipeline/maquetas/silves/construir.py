@@ -2404,7 +2404,7 @@ def construir_envolvente():
     livre = shapely.union_all([TOR_PL.buffer(1.8), _uv((11.5, 12), (17.0, 12), (17.0, 17.5), (11.5, 17.5)), _uv((20, -17), (24.5, -17), (24.5, 0), (20, 0)),
                                _uv((21, 0), (26, 0), (25, 10), (20, 12))])
     # as casas encostadas à cerca nova chegam ao muro
-    antiga = shapely.union_all([ALCACOVA_PL, shapely.Polygon(CASA_GUARDA).buffer(0.3)] + _cerca_l + _cerca_t).buffer(1.0)
+    antiga = shapely.union_all([ALCACOVA_PL, shapely.Polygon(CASA_GUARDA).buffer(0.3)] + _cerca_l + _cerca_t + [SE.OBRA_PL]).buffer(1.0)
     fora = ~shapely.contains_xy(shapely.union_all([antiga, livre, CERCA.PLANTA.buffer(0.1)]), GX, GY)
     fora &= np.hypot(GX - BASE_C[0], GY - BASE_C[1]) < BASE_R - 2
     ed &= fora
@@ -2497,6 +2497,8 @@ def construir_arvores():
     r2 = arvores.plantar(longe, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_vila", semente=6)
     arb = [dict(x=x, y=y, z=chao_final(x, y) - 0.45, h=1.55 + 0.35 * math.sin(7 * x + y), raio=0.72 + 0.16 * math.sin(3 * x - y), tipo="folhosa") for x, y in JAR.ARBUSTOS]
     r3 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Interior"], nome="arvores_arbustos", semente=8, tronco_frac=0.2)
+    arb = [dict(x=x, y=y, z=chao_final(x, y) - 0.45, h=1.5 + 0.3 * math.sin(5 * x + y), raio=0.85 + 0.2 * math.sin(3 * x - y), tipo="folhosa") for x, y in SE.arbustos()]
+    r4 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_praca", semente=9, tronco_frac=0.2)      # sebes da praça a norte da Sé
     arvores._ICO[2] = fino
     V, Fc, C = [], [], []
     for x, y, a in JAR.PALMEIRAS:
@@ -2517,7 +2519,7 @@ def construir_arvores():
     n = len(r1["lista"]) + len(r2["lista"]) + len(JAR.PALMEIRAS) + len(SE.PALMEIRAS)
     MEDIDAS["arvores"] = n
     MEDIDAS["arvores_info"] = {k_: {q: v[q] for q in ("plantadas", "retiradas", "encolhidas", "triangulos") if q in v} for k_, v in
-                               (("recinto", r1), ("vila", r2), ("arbustos", r3))}
+                               (("recinto", r1), ("vila", r2), ("arbustos", r3), ("praca", r4))}
     print("árvores", n, MEDIDAS["arvores_info"])
 
 

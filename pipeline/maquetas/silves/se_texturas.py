@@ -20,7 +20,7 @@ _lin, _passo = TXT._lin, TXT._passo
 
 COR = {   # albedo sRGB, acertado na vitrina contra as medianas das fotografias (condicoes.json, M03–M08)
     "cal": (0.965, 0.965, 0.955), "portal": (0.74, 0.50, 0.32), "portal_junta": (0.52, 0.36, 0.24), "cab": (0.50, 0.33, 0.26), "cab_junta": (0.40, 0.30, 0.24),
-    "cunhal": (0.45, 0.23, 0.17), "cunhal_junta": (0.62, 0.47, 0.36), "vinho": (0.52, 0.33, 0.27), "telha": (0.64, 0.25, 0.15), "telha_velha": (0.50, 0.38, 0.29),
+    "cunhal": (0.45, 0.23, 0.17), "cunhal_junta": (0.62, 0.47, 0.36), "vinho": (0.52, 0.33, 0.27), "telha": (0.61, 0.255, 0.125), "telha_velha": (0.50, 0.38, 0.29),
     "madeira": (0.36, 0.135, 0.07), "calcario": (0.80, 0.72, 0.58), "degrau": (0.74, 0.65, 0.53)}
 
 

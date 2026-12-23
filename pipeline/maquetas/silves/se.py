@@ -10,6 +10,7 @@ import math
 
 import numpy as np
 import shapely
+import shapely.affinity
 from scipy import ndimage as ndi
 from shapely.geometry import box
 
@@ -85,6 +86,7 @@ N_NAS = 23                                                   # escadaria públic
 NAS_V0, NAS_P, NAS_Z, NAS_H = -8.2, 0.395, 40.35, 0.167      # v do degrau de cima, passo, cota e espelho
 NAS_L = shapely.Polygon([(39.75, NAS_V0), (49.9, NAS_V0), (49.9, NAS_V0 - N_NAS * NAS_P), (40.55, NAS_V0 - N_NAS * NAS_P)])
 PALMEIRAS = [(8.5, 29.6, 6.2, 2.7), (8.1, 24.1, 5.6, 2.5), (0.9, 37.0, 8.4, 3.0), (1.3, 30.3, 6.6, 2.7), (-4.7, 27.8, 5.0, 2.2), (1.6, 25.2, 5.8, 2.4)]      # u, v, altura, copa: se16 e ortofoto
+PRACA = [(-8.6, 19.2), (22.5, 19.2), (20.2, 24.5), (19.3, 28.9), (13.2, 28.2), (12.0, 31.0), (9.4, 34.6), (5.8, 37.2), (3.4, 39.2), (-1.5, 39.2), (-4.0, 34.0), (-5.6, 28.5)]
 PILARETES = [(-15.6, 13.3), (-16.3, 11.4), (-16.9, 9.3), (-17.6, 6.6), (-18.5, 3.9), (-19.6, 1.0), (-20.8, -1.9), (-22.0, -4.7), (-22.9, -7.4), (-23.4, -9.9), (-23.0, -12.3), (-21.6, -14.1),
              (-19.9, -14.9), (-18.2, -15.8)]                 # se40
 OBRA_PL = _mundo(PLANTA_L.union(ESC_SOL_L).union(ADRO_L).union(NAS_L.buffer(0.5)))    # tudo o que é obra da Sé, em coordenadas do mundo
@@ -101,14 +103,21 @@ def calcada():
     return _mundo(shapely.union_all([
         shapely.Polygon([(-14, 14), (-18, 14), (-24, 2), (-30, -6), (-29, -12), (-31, -24), (-34, -34), (-23, -34), (-22.5, -20), (-14, -20)]),
         shapely.Polygon([(-24, -7), (22, -7), (22, -26), (4, -26), (4, -22), (-3, -20.5), (-24, -19)]),
-        shapely.Polygon([(20, 15), (36, 15), (38, 5), (39.5, -5), (40, -13), (50, -14), (50, -24), (36, -26), (20, -26)]),
+        shapely.Polygon([(20, 15), (36, 15), (38, 5), (39.5, -4), (50.6, -5), (50.6, -14), (50, -24), (36, -26), (20, -26)]),
+        shapely.Polygon([(16, 19), (24, 19), (36, 15), (34.5, 20), (33, 25), (29, 29), (22, 34), (15, 41), (10, 44), (7.5, 39), (12.6, 32), (13.4, 28), (19.5, 28.8), (20.2, 24.5)]),
         shapely.Polygon([(-16, 9), (-16, 14), (-7, 19.5), (34, 20), (36.4, 14), (36, 9)])]))
 
 
 def praca():
     """Praça a norte: lajeado claro e rosado (se16, se37 e ortofoto)."""
-    return _mundo(shapely.Polygon([(-5.4, 18.9), (-8.5, 20.6), (-5.6, 23.5), (-5.2, 28.0), (-4.0, 28.6), (-4.0, 32.0), (0.0, 34.0), (0.5, 38.5), (3.4, 38.6), (6.0, 37.5), (10.0, 35.0), (12.4, 31.0),
-                                   (13.2, 28.0), (19.5, 29.0), (20.2, 24.5), (22.5, 19.6), (16.0, 19.0)]))
+    return _mundo(shapely.Polygon(PRACA))
+
+
+def arbustos():
+    """Sebes baixas a norte, nascente e poente da praça (se16 e ortofoto)."""
+    q = [(6.6 + 0.85 * i, 37.8 - 0.98 * i) for i in range(7)] + [(-4.5 + 1.35 * i, 40.6 + 0.5 * math.sin(2 * i)) for i in range(8)] + [(-3.6 + 1.35 * i, 42.2 + 0.4 * math.sin(3 * i)) for i in range(6)]
+    q += [(-6.6 - 0.35 * i, 29.4 - 1.35 * i) for i in range(6)] + [(-9.4 + 0.2 * i, 26.5 - 1.5 * i) for i in range(4)]
+    return [xy(u, v) for u, v in q]
 
 
 def palmeiras():
@@ -666,9 +675,9 @@ def torre(m):
         g = shapely.segmentize(shapely.Polygon(cont), 0.22)
         r_ = np.random.default_rng(7 + z)
         g = shapely.Polygon(np.array(g.exterior.coords)[:-1] + r_.normal(0, 0.035, (len(g.exterior.coords) - 1, 2))).buffer(0)
-        f_ = shapely.Polygon(np.array(g.buffer(0.09, quad_segs=1).exterior.coords)[:-1] * 1.0).intersection(box(-3.54, 40, 3.54, 60))
-        placa(m, F, f_, 0.0, 0.012, "se_calcario")
-        placa(m, F, g, 0.012, 0.018, "se_gres_cunhal" if z == 0 else "se_gres_portal")
+        f_ = shapely.affinity.translate(g, 0.10, -0.06).union(g.buffer(0.035, quad_segs=1)).union(shapely.affinity.translate(g, -0.05, 0.08)).intersection(box(-3.54, 40, 3.54, 60))
+        placa(m, F, f_, 0.0, 0.02, "se_calcario")
+        placa(m, F, g, 0.02, 0.045, "se_gres_cunhal" if z == 0 else "se_gres_portal")
     placa(m, fc("S", 3.55), shapely.Polygon([(-3.05, 49.0), (-2.82, 48.9), (-2.78, 50.0), (-2.90, 50.6), (-3.02, 50.4)]), 0.0, 0.012, "se_calcario")
     F = fc("O", 3.72)
     placa(m, F, shapely.Polygon([(2.46, 37.0), (3.62, 37.0), (3.60, 38.3), (3.42, 38.62), (3.30, 38.5), (3.16, 38.95), (3.02, 38.9), (2.92, 39.2), (2.74, 39.12), (2.70, 38.7), (2.56, 38.6), (2.50, 38.2)]), 0.0, 0.010, "se_gres_portal_b")
