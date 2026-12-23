@@ -14,6 +14,7 @@ import json
 import math
 from pathlib import Path
 
+import bmesh
 import numpy as np
 import shapely
 from scipy import ndimage as ndi
@@ -136,7 +137,7 @@ class Obra:
 
 # ---- campos de reboco: o grau em cada ponto (s, z) da face. Limiares em GR: grés | juntas largas | reboco gasto | reboco inteiro
 GR = (-0.5, 0.35, 1.0)
-SEM_REBOCO = dict(graus=(-0.40, 1.05), nomes=PC.GRAUS[:3], fino=0.4, tol=0.12, dz=2)       # panos sem prova de reboco: só a argamassa a alargar
+SEM_REBOCO = dict(graus=(-0.25,), nomes=PC.GRAUS[:2], fino=0.4, tol=0.12, dz=2)       # panos sem prova de reboco: só a argamassa a alargar
 
 
 def limite(lim, larg=0.8, sem=1, man=1.5, manchas=()):
@@ -535,8 +536,8 @@ def terreno(X, Y, Z):
     return Z
 
 
-PALETA = {"baldio": {"px": 512, "px_normal": 512, "cor": (0.56, 0.43, 0.32), "metros": 7.0, "textura": "terra"},
-          "canteiro_cerca": {"px": 512, "px_normal": 512, "cor": (0.36, 0.40, 0.18), "metros": 6.0, "textura": "mato"}}
+PALETA = {"baldio": {"px": 384, "px_normal": 256, "cor": (0.56, 0.43, 0.32), "metros": 7.0, "textura": "terra"},
+          "canteiro_cerca": {"px": 256, "px_normal": 256, "cor": (0.36, 0.40, 0.18), "metros": 6.0, "textura": "mato"}}
 
 
 def vegetacao(cota, pai, pai_arb, casas=None):
@@ -584,8 +585,8 @@ def vegetacao(cota, pai, pai_arb, casas=None):
             arb.append(dict(x=x, y=y, z=float(cota(x, y)) - enterra, h=h, raio=raio, tipo=tipo))
     # canteiro: maciço de arbustos junto ao muro e pela encosta acima, e os ciprestes novos em fila no alto
     x0, y0, x1, y1 = CANTEIRO.bounds
-    for x in np.arange(x0, x1, 1.35):
-        for y in np.arange(y0, y1, 1.35):
+    for x in np.arange(x0, x1, 1.5):
+        for y in np.arange(y0, y1, 1.5):
             q = shapely.Point(x + r.uniform(-0.4, 0.4), y + r.uniform(-0.4, 0.4))
             if CANTEIRO.buffer(-0.9).contains(q):
                 planta_arb(q.x, q.y, r.uniform(1.8, 2.5), r.uniform(0.9, 1.2), enterra=0.85)
@@ -612,6 +613,39 @@ def vegetacao(cota, pai, pai_arb, casas=None):
     return {"tufos": len(S), "triangulos_erva": tri, "arbustos": inf["plantadas"], "triangulos_arbustos": inf["triangulos"]}
 
 
+def _tirar_enterradas(me, cota):
+    """Tira as manchas de pedra (ilhas de um só material) que ficam inteiras debaixo do chão: não se veem e pesam no GLB."""
+    n = len(me.vertices)
+    V = np.empty(n * 3)
+    me.vertices.foreach_get("co", V)
+    V = V.reshape(-1, 3)
+    chave = np.unique(np.round(V, 3), axis=0, return_inverse=True)[1].ravel()
+    # conta o chão mais baixo ali à volta: o terreno() rebaixa a grelha junto aos muros que seguram um degrau
+    viz = [(0, 0)] + [(r * math.cos(k * math.pi / 6), r * math.sin(k * math.pi / 6)) for r in (1.2, 2.4, 3.6) for k in range(12)]
+    fundo = V[:, 2] < np.min([cota(V[:, 0] + a, V[:, 1] + b) for a, b in viz], axis=0) - 0.3
+    pai = {}
+
+    def raiz(a):
+        while pai.setdefault(a, a) != a:
+            pai[a] = pai[pai[a]]
+            a = pai[a]
+        return a
+    faces = [(p.material_index, list(p.vertices)) for p in me.polygons]
+    for k, vs in faces:
+        r = raiz((k, chave[vs[0]]))
+        for v in vs[1:]:
+            pai[raiz((k, chave[v]))] = r
+    a_vista = {raiz((k, chave[v])) for k, vs in faces for v in vs if not fundo[v]}
+    fora = [i for i, (k, vs) in enumerate(faces) if raiz((k, chave[vs[0]])) not in a_vista]
+    if fora:
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.faces[i] for i in fora], context="FACES")
+        bm.to_mesh(me)
+        bm.free()
+
+
 def construir(Malha, cota, fbm, pai, vcor):
     ob = Obra(cota, fbm)
     info = {}
@@ -621,6 +655,7 @@ def construir(Malha, cota, fbm, pai, vcor):
         m = Malha(MATS)
         out = [p(m, ob) for p in partes]
         o = m.objeto(nome, "cerca", pai, uv=2.0, vcor=vcor, recalc=False)
+        _tirar_enterradas(o.data, cota)
         o.data.shade_smooth()                                  # relevo macio, com as arestas vivas
         o.data.set_sharp_from_angle(angle=math.radians(32))
         return out
@@ -628,7 +663,7 @@ def construir(Malha, cota, fbm, pai, vcor):
     def contencao(m, ob):
         for i, nome in enumerate(CONTENCAO):
             t = D["trocos"][nome]
-            fita(m, ob, t["fora"], t["dentro"], t["topo"], solto(200 + 3 * i, 0.15 if nome == "leste_c" else -0.35), solto(300 + 3 * i), amp=0.04, dentes=0.09, semente=80 + i, passo=3.6, estilo=dict(SEM_REBOCO, fino=0.5, tol=0.16, dz=3),
+            fita(m, ob, t["fora"], t["dentro"], t["topo"], solto(200 + 3 * i, 0.15 if nome == "leste_c" else -0.35), solto(300 + 3 * i), amp=0.04, dentes=0.09, semente=80 + i, passo=3.6, estilo=dict(SEM_REBOCO, fino=0.6, tol=0.18, dz=3),
                  rota=ROTAS.get(nome, (0.0, 0.0)))
     objeto("cerca_poente", poente)
     objeto("torre_sudoeste", torre_so)

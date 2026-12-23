@@ -152,13 +152,13 @@ def materiais(material, px):
     def cria(nome, t, metros, nrm, forca):
         material(nome, (1, 1, 1), 0.94, imagem(nome, t), normal=nrm, forca=forca, escala=2.0 / metros, vcor=True)
     red = lambda a, k: ndi.zoom(a, 1 / k, order=1, mode="grid-wrap", grid_mode=True)      # noqa: E731
-    g = alvenaria(px(1024), [(0.009, 0.6), (0.023, 1.0), (0.044, 1.0)])
+    g = alvenaria(px(832), [(0.009, 0.6), (0.023, 1.0), (0.044, 1.0)])
     n1 = imagem("cv_gres_n", normais(red(g[0][1], 2), METROS))
     for nome, (t, _r), nn in zip(GRAUS, g, (n1, n1, n1)):
         cria(nome, t, METROS, nn, 0.45)
-    t, r = reboco_inteiro(px(1024), COR["reboco"])
+    t, r = reboco_inteiro(px(896), COR["reboco"])
     cria("cv_reboco", t, METROS_REB, imagem("cv_reboco_n", normais(red(r, 2), METROS_REB)), 0.35)
-    t, r = alvenaria(px(640), [(0.016, 1.0)], semente=361, altura=(0.12, 0.26), comp=(0.16, 0.50), tosco=0.45)[0]
+    t, r = alvenaria(px(576), [(0.016, 1.0)], semente=361, altura=(0.12, 0.26), comp=(0.16, 0.50), tosco=0.45)[0]
     cria("cv_tosca", t, METROS, imagem("cv_tosca_n", normais(red(r, 2), METROS)), 0.6)
     cria("cv_rosa", taipa(px(256), METROS_REB, COR["rosa"], COR["reboco"], semente=351)[0], METROS_REB, None, 0)
     t, r = muro_jardim(px(640), 4.0)
