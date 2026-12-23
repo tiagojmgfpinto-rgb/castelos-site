@@ -535,6 +535,26 @@
   "poente": {
    "comprimento_m": 45.6,
    "topo_mediana": 36.19
+  },
+  "leste_b": {
+   "comprimento_m": 49.0,
+   "topo_mediana": 22.67
+  },
+  "leste_d": {
+   "comprimento_m": 30.8,
+   "topo_mediana": 20.94
+  },
+  "leste_c": {
+   "comprimento_m": 30.6,
+   "topo_mediana": 25.65
+  },
+  "porta_poente": {
+   "comprimento_m": 40.8,
+   "topo_mediana": 23.37
+  },
+  "norte_bc": {
+   "comprimento_m": 4.2,
+   "topo_mediana": 56.85
   }
  },
  "torres_cerca": {
@@ -563,6 +583,10 @@
   "sul_1": {
    "topo": 30.0,
    "terraco": 28.8
+  },
+  "torre_leste": {
+   "topo": 27.05,
+   "terraco": 26.6
   },
   "norte_1": {
    "topo": 56.9,
@@ -593,25 +617,25 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 96584
+   "faces": 95895
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 180096,
+ "terreno_triangulos": 182077,
  "edificios_vila": 551,
  "arvores": 452,
  "arvores_info": {
   "recinto": {
-   "plantadas": 57,
+   "plantadas": 59,
    "retiradas": 2,
    "encolhidas": 12,
-   "triangulos": 22482
+   "triangulos": 23430
   },
   "vila": {
-   "plantadas": 381,
+   "plantadas": 379,
    "retiradas": 1,
    "encolhidas": 12,
-   "triangulos": 76104
+   "triangulos": 75726
   },
   "arbustos": {
    "plantadas": 34,
@@ -625,6 +649,12 @@
    "encolhidas": 12,
    "triangulos": 5394
   }
+ },
+ "cerca_vegetacao": {
+  "tufos": 1460,
+  "triangulos_erva": 8805,
+  "arbustos": 133,
+  "triangulos_arbustos": 15960
  },
  "alcacova": {
   "area_m2": 10810,
