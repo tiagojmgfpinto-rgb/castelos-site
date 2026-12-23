@@ -138,7 +138,7 @@ FOSSO_POENTE = shapely.Polygon([(50, 47), (71, 41), (68, 62), (69.5, 76), (52, 7
 SOCALCO = shapely.Polygon([(9.6, 60.2), (29.8, 47.2), (27.4, 41.0), (-4, 60.5), (-4, 66)])   # terraço plano a norte do bloco alto
 PATIOS = [(shapely.Polygon([(-36, 5.5), (-28, 11.8), (-21.35, 21.7), (-9, 14), (0.4, 15.8), (12.4, 36.8), (-7.4, 50), (-13, 41)]).buffer(0.8), 15.35),
           (shapely.Polygon([(-32.4, 4.5), (-4.5, -13.7), (-9, -10.8), (-3.6, -4.6), (0, -7), (-27.6, 11.5), (-36, 4.5)]).buffer(1.4), 14.7),
-          (shapely.Polygon(T.MUSEU).buffer(0.05), 9.5),
+          (shapely.Polygon(T.MUSEU).buffer(-0.2), 9.5),
           # por baixo da ala curva e do corpo que a liga aos pavilhões, até à face do muro branco
           (shapely.Polygon([p[:2] for p in [w for w in T.MUROS_DENTRO if w["nome"] == "Muro_ala"][0]["pts"][4:14]] + [(-31.5, 14.0), (-40.2, -2.6)]
                            + [p for p in T.ALA[::-1] if -73 < p[0] < -41]).buffer(-0.1), 13.6),
@@ -296,7 +296,7 @@ def compor():
 
 
 REVELIM = shapely.Polygon([p[:2] for p in T.REVELIM_FORA] + T.REVELIM_DENTRO[1:-1]).buffer(0)
-PLATAFORMA = REVELIM.difference(shapely.Polygon(T.MUSEU).buffer(0.05)).difference(shapely.Polygon([(104, 77), (86.6, 77), (88.7, 92.3), (91.6, 94.6), (96, 92)]))
+PLATAFORMA = REVELIM.difference(shapely.Polygon(T.MUSEU).buffer(-0.2)).difference(shapely.Polygon([(104, 77), (86.6, 77), (88.7, 92.3), (91.6, 94.6), (96, 92)])).difference(shapely.LineString([(96, 97.9), (86.5, 92.4)]).buffer(2.3))     # a passagem da porta do museu fica livre
 
 
 def rev_fora(X, Y):
@@ -546,7 +546,7 @@ def construir_chao(buracos=()):
     Z, densos = solo.relevo_rocha(LXS, LYS, Z, lajes, exagero=1.5, rugosidade=0.22, orla=0.7, semente=5)
     ZT[:] = [Z]
     densos = densos[amostra(D_MAR, densos[:, 0], densos[:, 1]) > 6.0]
-    JUNTO.append(densos[np.random.default_rng(6).random(len(densos)) < 0.5])       # metade dos nós chega para o relevo das lajes
+    JUNTO.append(densos[np.random.default_rng(6).random(len(densos)) < 0.4])       # 40 % dos nós chegam para o relevo das lajes
     # o chão acaba numa linha corrida, 2 m para lá da beira da arriba, e daí para fora a rocha é a do volume
     ingreme, longe = costa_ingreme(Z)
     corte = recorte_arriba(ingreme, longe)
@@ -560,6 +560,12 @@ def construir_chao(buracos=()):
         V, Fc = pecas[nome]
         if not len(Fc):
             continue
+        if nome != "agua":      # o kit enche o recorte da arriba com a classe mais próxima: aí a rocha é a do volume, sem folhas de chão por cima
+            c2 = V[Fc].mean(1)
+            Fc = Fc[~(shapely.contains_xy(corte, c2[:, 0], c2[:, 1]) & (amostra(D_MAR, c2[:, 0], c2[:, 1]) < 18.0))]
+            pecas[nome] = (V, Fc)
+            if not len(Fc):
+                continue
         a_, b_, c_ = V[Fc[:, 0]], V[Fc[:, 1]], V[Fc[:, 2]]
         nrm = np.cross(b_ - a_, c_ - a_)
         nz = nrm[:, 2] / np.maximum(np.linalg.norm(nrm, axis=1), 1e-12)

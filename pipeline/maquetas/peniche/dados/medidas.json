@@ -7,43 +7,43 @@
  "chao": {
   "agua": {
    "area_m2": 45155.8,
-   "triangulos": 10707
+   "triangulos": 10708
   },
   "asfalto": {
    "area_m2": 5413.7,
-   "triangulos": 2410
+   "triangulos": 2337
   },
   "calcada": {
-   "area_m2": 2858.4,
-   "triangulos": 4946
+   "area_m2": 2858.2,
+   "triangulos": 4475
   },
   "lajeado": {
    "area_m2": 10535.9,
-   "triangulos": 16974
+   "triangulos": 15344
   },
   "saibro": {
-   "area_m2": 23561.7,
-   "triangulos": 25139
+   "area_m2": 23558.3,
+   "triangulos": 24834
   },
   "rocha": {
    "area_m2": 6748.1,
-   "triangulos": 102444
+   "triangulos": 96488
   },
   "relva": {
    "area_m2": 342.8,
    "triangulos": 337
   },
   "erva": {
-   "area_m2": 17816.0,
-   "triangulos": 115436
+   "area_m2": 17818.5,
+   "triangulos": 112588
   },
   "mato": {
    "area_m2": 932.7,
-   "triangulos": 830
+   "triangulos": 848
   }
  },
  "terreno": {
-  "triangulos": 279223,
+  "triangulos": 267959,
   "area_ha": 11.3,
   "base_centro": [
    -22.0,
@@ -227,12 +227,12 @@
   "palmeiras": 2
  },
  "tufos": {
-  "tufos": 3196,
-  "arbustos": 535,
-  "pedras": 249,
-  "merloes": 135,
+  "tufos": 3685,
+  "arbustos": 738,
+  "pedras": 271,
+  "merloes": 123,
   "arbustos_se": 24,
-  "pedras_se": 12
+  "pedras_se": 19
  },
  "ancoras": {
   "fortim": [

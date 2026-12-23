@@ -243,7 +243,7 @@ def tufos():
     g = np.random.default_rng(77)
     V, F, C, pedras = [], [], [], []
     n = {"tufos": 0, "arbustos": 0, "pedras": 0}
-    for zona, dens in ((ZONA_SE, 6.0), (poente, 0.36)):
+    for zona, dens in ((ZONA_SE, 10.0), (poente, 0.36)):
         z_ = (zona if zona is ZONA_SE else zona.intersection(nat)).intersection(CONTORNO.buffer(-2)).difference(perto if zona is ZONA_SE else fora)
         x0, y0, x1, y1 = z_.bounds
         k = int((x1 - x0) * (y1 - y0) * dens)
@@ -303,12 +303,12 @@ def tufos():
     postos = []
     for _ in range(3000):
         x, y = g.uniform(-2, 60), g.uniform(-62, 18)
-        if (n["arbustos_se"] >= 24 and n["pedras_se"] >= 26) or not shapely.contains_xy(zona, x, y) or any(math.hypot(x - a, y - b) < 1.6 for a, b in postos):
+        if (n["arbustos_se"] >= 34 and n["pedras_se"] >= 26) or not shapely.contains_xy(zona, x, y) or any(math.hypot(x - a, y - b) < 1.3 for a, b in postos):
             continue
         z, nz = poisa(x, y)
         if z < NIVEL + 6 or nz < 0.7:
             continue
-        if n["arbustos_se"] < 24:
+        if n["arbustos_se"] < 34 and (g.random() < 0.6 or n["pedras_se"] >= 26):
             h = g.uniform(0.5, 1.2)
             moita(x, y, z, h * g.uniform(0.7, 1.0), h, np.array(ac.hexa(g.choice(["#7d6a3c", "#8a7443", "#5f6335", "#6b5b36"]))), 9)
             n["arbustos_se"] += 1

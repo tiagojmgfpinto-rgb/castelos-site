@@ -262,6 +262,10 @@ def blocos_da_face(xs, ys, zs, liso, grad, alt, bo, lo, dentro):
     return V, F, np.vstack(tons)
 
 
+# faixa de terra e erva seca entre o parapeito SE e a beira da arriba (V12, c62)
+CRISTA_SE = shapely.Polygon([(8.9, -58.6), (14.6, -44.8), (12.4, -40.9), (13.1, -39.0), (61.8, 17.2), (64.5, 14.5), (17.5, -40.5), (15.0, -52.0), (12.0, -60.0)])
+
+
 def cor_rocha(P, N, fundo=None, tom=None, baixo=0.0):
     """Tom por vértice (multiplica a textura): cinzento-castanho nas faces, claro e lavado nos topos, ocre logo acima da água e
     escuro e molhado junto dela; escuro nas fendas, nas lapas e por baixo das saliências."""
@@ -273,6 +277,8 @@ def cor_rocha(P, N, fundo=None, tom=None, baixo=0.0):
     c = c * (0.72 + 0.52 * np.clip((fbm(P[:, 0] / 11 + 3, P[:, 1] / 11 + P[:, 2] / 40, 1.0, 23) - 0.3) / 0.4, 0, 1))[:, None]
     cima = np.clip((N[:, 2] - 0.45) / 0.35, 0, 1)[:, None] * np.clip((z - 2.0) / 3.0, 0.2, 1)[:, None]
     c = c * (1 - cima) + (np.array([1.0, 0.95, 0.86]) * (0.80 + 0.28 * r2)[:, None]) * cima
+    terra = np.clip((N[:, 2] - 0.55) / 0.25, 0, 1) * np.clip((z - 5.0) / 1.5, 0, 1) * np.clip((r2 - 0.25) / 0.2, 0, 1) * np.clip(1 - shapely.distance(CRISTA_SE, shapely.points(P[:, 0], P[:, 1])) / 1.8, 0, 1)
+    c = c * (1 - 0.8 * terra[:, None]) + np.array([0.74, 0.64, 0.42]) * (0.75 + 0.5 * r1)[:, None] * 0.8 * terra[:, None]
     ferro = np.clip((r1 * 0.5 + r2 * 0.5 - 0.58) / 0.08, 0, 1)[:, None] * 0.18
     c = c * (1 - ferro) + c * np.array([1.05, 0.82, 0.58]) * ferro                     # escorridos de ferro
     oc = np.clip(1 - np.abs(z - 2.0 - 1.6 * (r1 - 0.5)) / 1.1, 0, 1)[:, None] * 0.38
