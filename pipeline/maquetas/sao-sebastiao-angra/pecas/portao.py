@@ -75,6 +75,8 @@ def construir(m):
     for d0, d1 in ((fora - .3, 1.5), (1.5, FIM + .1)):
         a, b = CP + EIXO_P * d0, CP + EIXO_P * d1
         f.face([(*(a - w * 1.3), piso(d0)), (*(b - w * 1.3), piso(d1)), (*(b + w * 1.3), piso(d1)), (*(a + w * 1.3), piso(d0))], "calcada_ponte", (0, 0, 1))
+    a = CP + EIXO_P * (fora - .3)          # testa do piso, para não se ver por baixo dele
+    f.face([(*(a - w * 1.3), Z0), (*(a + w * 1.3), Z0), (*(a + w * 1.3), Z0 - .2), (*(a - w * 1.3), Z0 - .2)], "calcada_ponte", (*-EIXO_P, 0))
     # folhas verdes abertas contra as paredes
     p = m("Portao_folhas", "Portao", el)
     for lado in (-1, 1):
@@ -132,7 +134,10 @@ def ponte(m):
     ch = m("Ponte_tabuleiro", "Portao", el)
     esq_, dir0 = [np.array((2.55, 42.3)), np.array((-1.06, 31.9))], [np.array((6.3, 41.55)), np.array((2.55, 31.1))]
     # tabuleiro: entra até à cara do portão
-    tab = Polygon([esq_[0], dir0[0], dir0[1] + (-.1, -.35), esq_[1] + (-.1, -.35)])
+    tab = Polygon([esq_[0], dir0[0], dir0[1] + (-.3, -.95), esq_[1] + (-.3, -.95)])     # vai até à testa do piso da passagem
+    fora = CP - EIXO_P * (P.k * (P.cord[0] - Z0) + .32)
+    lado = esq(EIXO_P) * 5
+    tab = tab.intersection(Polygon([fora - lado, fora + lado, fora + lado - EIXO_P * 15, fora - lado - EIXO_P * 15]))
     ch.tampa(tab, plano((*esq_[0], 27.62), (*esq_[1], 27.53), (*dir0[1], 27.53)), "calcada_ponte")
     o.tampa(tab.buffer(-.05), 27.2, "cantaria", cima=False)
     zg = lambda x, y: 28.35  # noqa: E731

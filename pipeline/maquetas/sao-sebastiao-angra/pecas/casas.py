@@ -195,12 +195,12 @@ def casa_governador(m):
     fN = lambda t: st(cruz(S0 + w * t, S0 + w * t + u, PT, P1))[0]  # noqa: E731
     sp, tp = st(PT)
     za = lambda t: zc - (zc - zv) * (t - t1) / (tv - t1)  # noqa: E731    água do pátio
-    nos = {"S": Q(0, 0, ze), "C1": Q(s1, t1, zc), "V0": Q(pe(tv), tv, zv), "W": Q(*st(W), ze), "C2": Q(s2, t2, zc - .08),
+    nos = {"S": Q(0, 0, ze), "C1": Q(s1, t1, zc), "M": Q(pe(tv), tv, ze), "V0": Q(pe(tv) + 3.0 * (zv - ze) / (zc - ze), tv, zv), "W": Q(*st(W), ze), "C2": Q(s2, t2, zc - .08),
            "E": Q(*st(E0), ze), "Ec": Q(fE(t1), t1, zc), "N2": Q(*st(P2), za(st(P2)[1])), "P": Q(sp, tp, za(tp)),
            "Vf": Q(fN(tv), tv, zv), "D2": Q(fN(t2) - 3.0, t2, zc - .08), "N1": Q(*st(P1), ze)}
     n = lambda *k: [nos[i] for i in k]  # noqa: E731
-    telhado(t, [n("S", "V0", "C1"), n("S", "C1", "Ec", "E"), n("V0", "Vf", "P", "N2", "Ec", "C1"),
-                n("V0", "W", "C2"), n("W", "N1", "D2", "C2"), n("N1", "Vf", "D2"), n("Vf", "V0", "C2", "D2")], .12)
+    telhado(t, [n("S", "M", "V0", "C1"), n("S", "C1", "Ec", "E"), n("V0", "Vf", "P", "N2", "Ec", "C1"),
+                n("M", "W", "C2", "V0"), n("W", "N1", "D2", "C2"), n("N1", "Vf", "D2"), n("Vf", "V0", "C2", "D2")], .12)
     # cumeeiras e rincões
     c = m("Casa_governador_cumeeiras", "Casas", el, True)
     for a, b in (("C1", "Ec"), ("C2", "D2"), ("S", "C1"), ("V0", "C1"), ("V0", "C2"), ("W", "C2"), ("N1", "D2"), ("Vf", "D2")):
