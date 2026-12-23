@@ -120,7 +120,7 @@ def ponte(m):
     o = m("Ponte", "Portao", el)
     cap = m("Ponte_capeamento", "Portao", el)
     ch = m("Chao_ponte", "Portao", el)
-    esq_, dir0 = [np.array((3.25, 43.0)), np.array((0.05, 32.0))], [np.array((5.95, 41.6)), np.array((2.95, 31.2))]
+    esq_, dir0 = [np.array((2.55, 42.3)), np.array((-1.06, 31.9))], [np.array((6.3, 41.55)), np.array((2.55, 31.1))]
     # tabuleiro: entra até à cara do portão
     tab = Polygon([esq_[0], dir0[0], dir0[1] + (-.1, -.35), esq_[1] + (-.1, -.35)])
     ch.tampa(tab, plano((*esq_[0], 27.62), (*esq_[1], 27.53), (*dir0[1], 27.53)), "calcada_ponte")
@@ -151,9 +151,9 @@ def ponte(m):
         # guarda de pedra com capa
         s = 1 if fora < 0 else -1
         lin = [a, b + unit(b - a) * .25]
-        g = faixa(lin, 0, .42 * s)
+        g = faixa(lin, 0, .58 * s)
         o.prisma(g, 27.4, 28.22, "cantaria")
-        cap.prisma(faixa(lin, -.05 * s, .47 * s), 28.22, 28.36, "capeamento", fundo=True)
+        cap.prisma(faixa(lin, -.05 * s, .63 * s), 28.22, 28.36, "capeamento", fundo=True)
     # encontro do lado de fora
     e = Polygon([esq_[0], dir0[0], dir0[0] + (.4, 1.3), esq_[0] + (.35, 1.2)])
     ch.tampa(e, 27.62, "calcada_ponte")

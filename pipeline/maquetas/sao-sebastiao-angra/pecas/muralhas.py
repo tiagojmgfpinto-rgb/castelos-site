@@ -158,9 +158,11 @@ def construir(m):
             v = Polygon([p.A + p.u * s + p.n * o for s, o in ((s0, -p.esp - .3), (s1, -p.esp - .3), (s1 + .35, .3), (s0 - .35, .3))])
             soleira = corpo.intersection(v)
             corpo, coroa = corpo.difference(v), coroa.difference(v)
-            para[p.el].prisma(soleira, zb, sol, "alvenaria_int", mat_topo="capeamento")
+            para[p.el].prisma(soleira, zb, sol, "alvenaria" if p.el == "frente_terra" else "alvenaria_mar", mat_topo="capeamento")
         para[p.el].prisma(corpo, zb, mais(zt, -.2), "alvenaria" if p.el == "frente_terra" else "alvenaria_mar", topo=False)
         cap[p.el].prisma(coroa, mais(zt, -.2), zt, "capeamento", fundo=True)
+
+    merloes(para["muralha_mar"], cap["muralha_mar"])
 
     # --- cunhais em silhares alternados nos vértices salientes
     for i, p in enumerate(PAN[:-1]):
@@ -206,3 +208,29 @@ def silhar(c, p, q, z0, z1, w, o=.03):
     c.face([a[0], a[1], a[2], a[3]], "cunhal", (0, 0, -1))
     c.face([a[0], a[3], a[4], a[5]], "cunhal", (0, 0, -1))
     return m
+
+
+# blocos da muralha do mar a sul, em metros desde M1 (medidos na nuvem), entre eles as 6 canhoneiras
+MERLOES = [(1.55, 8.6), (9.75, 13.4), (14.5, 18.35), (19.55, 23.35), (24.75, 28.65), (30.05, 33.95), (35.5, 37.75)]
+
+
+def merloes(o, cap):
+    """Sete merlões largos em trapézio (a canhoneira tem 0,8 m por dentro e abre em funil para o mar), sobre um
+    embasamento com berma exterior a 25 m; topo inclinado de 27,5 para 27,0."""
+    p = POR["mar_sul"]
+    q = lambda s, t: p.A + p.u * s + p.n * t  # noqa: E731
+    dentro = lambda s: -3.05 - .55 * s / p.L  # noqa: E731
+    fora = lambda s: -.5 - .4 * s / p.L  # noqa: E731
+    base = Polygon([q(0, 0), q(p.L, 0), q(p.L, dentro(p.L)), q(0, dentro(0))])
+    zb = rampa(p.A, p.B, p.cord[0], p.cord[1])
+    o.prisma(base, 22.0, mais(zb, .05), "alvenaria_mar", mat_topo="capeamento")
+    sol = Polygon([q(.3, fora(0)), q(p.L, fora(p.L)), q(p.L, dentro(p.L)), q(.3, dentro(0))])
+    o.prisma(sol, 24.5, 26.1, "alvenaria_mar", mat_topo="capeamento")
+    zt = plano((*q(0, -3.0), 27.5), (*q(30, -3.45), 27.4), (*q(0, -.5), 27.05))
+    for i, (a, b) in enumerate(MERLOES):
+        fa, fb = (0 if i == 0 else .45), (0 if i == 6 else .45)
+        g = Polygon([q(a - fa * .4, dentro(a)), q(b + fb * .4, dentro(b)), q(b - fb, fora(b)), q(a + fa, fora(a))])
+        o.prisma(g, 26.0, mais(zt, -.16), "alvenaria_mar", topo=False)
+        cap.prisma(g.buffer(.04, join_style="mitre"), mais(zt, -.16), zt, "capeamento", fundo=True)
+    # remate com a muralha baixa: topo do primeiro bloco até ao parapeito das lajes
+    cap.prisma(Polygon([q(-.1, -.4), q(1.6, -.5), q(1.6, -3.0), q(-.1, -1.2)]), 24.5, 26.35, "capeamento")

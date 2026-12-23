@@ -67,8 +67,8 @@ def telhado(o, faces, esp=.14):
 
 
 def casa_guarda(m):
-    o = m("Casa_guarda", "Casas", "portao_armas")
-    t = m("Casa_guarda_telhado", "Casas", "portao_armas")
+    o = m("Casa_guarda", "Casas", "casa_guarda")
+    t = m("Casa_guarda_telhado", "Casas", "casa_guarda")
     A, B = np.array([-10.25, 20.75]), np.array([2.2, 16.35])
     NE, NO = np.array([5.2, 23.6]), np.array([-7.3, 27.95])
     L = float(np.linalg.norm(B - A))
@@ -92,11 +92,14 @@ def casa_guarda(m):
     a, b = A - u * .25 + n * .38, B + n * .38 + u * .12
     f = [(*a, pl(*a)), (*b, pl(*b)), (*NE, zN), (*(NO - u * .2), zN)]
     telhado(t, [f], .16)
+    # caleira entre o telhado e o murete do adarve
+    g = Polygon([NO + (-.9, .2), NE + (.55, .2), (5.6, 26.0), (5.3, 25.4), (-7.5, 29.6)]).buffer(0)
+    t.prisma(g, 31.0, 33.2, "ocre", mat_topo="cobertura")
 
 
 def ala_amarela(m):
-    o = m("Ala_amarela", "Casas", "recinto")
-    c = m("Ala_amarela_cobertura", "Casas", "recinto")
+    o = m("Ala_amarela", "Casas", "casa_guarda")
+    c = m("Ala_amarela_cobertura", "Casas", "casa_guarda")
     A, B, NE, N1, NO = (np.array(p) for p in ((2.2, 16.35), (16.6, 11.4), (19.6, 19.3), (17.4, 22.25), (5.65, 26.2)))
     vaos = []
     for s0, s1 in ((1.5, 2.95), (4.1, 5.6), (9.8, 11.24), (12.4, 13.8)):
