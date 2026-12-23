@@ -12,7 +12,7 @@ from .geo import MATS, METROS, PENDENTE, RODAR, bpy
 
 LISOS = {
     "vidro_claro": ("#8fb2bf", 0.12), "caixilho": ("#efece4", 0.6), "caixilho_metal": ("#6a6e70", 0.5), "porta_verde": ("#0f5a44", 0.55),
-    "metal": ("#6a6e70", 0.45), "corten": ("#6e4636", 0.85), "pilar": ("#5a5350", 0.6), "interior": ("#5b5348", 0.95), "pedra_armas": ("#a39b8a", 0.92),
+    "metal": ("#6a6e70", 0.45), "corten": ("#6e4636", 0.85), "pala_cinza": ("#75726c", 0.8), "caixilho_alu": ("#8d9294", 0.4), "vidro_guarda": ("#a9c6cc", 0.08), "pilar": ("#5a5350", 0.6), "interior": ("#5b5348", 0.95), "pedra_armas": ("#a39b8a", 0.92),
     "agua_piscina": ("#1b7f8f", 0.08), "revest_piscina": ("#4f9fa8", 0.6), "tinta": ("#e8e8e4", 0.8), "faixa_pousada": ("#b9bfc6", 0.6),
     "base": ("#4a4640", 0.9), "envolvente": ("#b4b4b1", 0.95), "envolvente_topo": ("#9d9d9a", 0.95), "tronco": ("#5b4a3a", 1.0),
     "mobiliario": ("#66788a", 0.7), "mobiliario_claro": ("#e6e6e2", 0.7), "bronze": ("#7a6a44", 0.45), "letra": ("#ffffff", 0.7),
@@ -20,17 +20,34 @@ LISOS = {
     "cana": ("#8f9a54", 1.0), "cana_seca": ("#b79f63", 1.0), "plantas": ("#557328", 1.0), "aloe": ("#7f9560", 1.0),
 }
 
-# nome: (função que dá (cor, altura), metros que a imagem cobre, rugosidade, força da normal, fator de cor ou None)
-PANO = "#aca491"
+# opacidade dos materiais transparentes sem imagem
+OPACO = {"vidro_guarda": .38}
+# nome: (função que dá (cor, altura), metros que a imagem cobre (lado, ou largura e altura), rugosidade, força da normal, cor ou None)
+# Com cor, a imagem é partilhada (primeiro elemento de PARTILHA) e o material multiplica-a para chegar a esse tom.
+PANO, REBOCO, CUNHAL, MP = "#aca491", "#b9b6ab", "#94866f", (20.0, 10.0)
+PARTILHA = {k: ("pano", PANO) for k in ("alvenaria", "alvenaria_int", "alvenaria_mar", "bateria")}
+PARTILHA.update({k: ("reboco", REBOCO) for k in ("reboco_gola", "alvenaria_sineira", "alvenaria_rampa")})
+PARTILHA.update({k: ("cunhal", CUNHAL) for k in ("cunhal", "cunhal_escuro", "cunhal_torrado")})
+PARTILHA.update({k: ("capeamento", "#7e7666") for k in ("capeamento", "capeamento_rampa")})
+_cunhal = lambda: tx.foto("lichen_rock", CUNHAL, metros=4.0, contraste=.8, saturacao=.4)  # noqa: E731
+_reboco = lambda: tx.pano(REBOCO, n=1024, sem=45, reboco=2.3, limpo=.4)  # noqa: E731
+_cape = lambda: tx.foto("lichen_rock", "#7e7666", n=1024, metros=5.0, metros_foto=1.7, contraste=.42, saturacao=.4, mosaico=1.4, semente=9)  # noqa: E731
 IMAGENS = {
-    "alvenaria": (lambda: tx.pano(PANO), 12.0, .95, .9, "#8d846e"),
-    "alvenaria_int": (lambda: tx.pano(PANO), 12.0, .95, .9, "#857c6c"),
-    "alvenaria_mar": (lambda: tx.pano(PANO), 12.0, .95, .9, "#80776a"),
-    "bateria": (lambda: tx.pano(PANO), 12.0, .95, .9, "#80745e"),
-    "bloco_negro": (lambda: tx.foto("rock_face", "#50493d", metros=2.4, contraste=.9), 2.4, .95, .8, None),
-    "cunhal": (lambda: tx.foto("lichen_rock", "#8f8069", metros=4.0, contraste=.8, saturacao=.4), 4.0, .92, .7, None),
+    "alvenaria": (lambda: tx.pano(PANO), MP, .95, .8, "#8d846e"),
+    "alvenaria_int": (lambda: tx.pano(PANO), MP, .95, .8, "#857c6c"),
+    "alvenaria_mar": (lambda: tx.pano(PANO), MP, .95, .8, "#80776a"),
+    "alvenaria_sineira": (_reboco, MP, .95, .45, "#6b6151"),
+    "alvenaria_rampa": (_reboco, MP, .95, .45, "#685f50"),
+    "reboco_gola": (_reboco, MP, .95, .4, REBOCO),
+    "escorrido": (lambda: tx.escorrido(), (8.0, 2.6), 1.0, 0, None),
+    "bateria": (lambda: tx.pano(PANO), MP, .95, .8, "#80745e"),
+    "bloco_negro": (lambda: tx.foto("rock_face", "#524b3f", metros=2.4, contraste=1.2, liquen=.22, liquen_cor=(.62, .59, .52)), 2.4, .95, .8, None),
+    "cunhal": (_cunhal, 4.0, .92, .7, "#8f8069"),
+    "cunhal_escuro": (_cunhal, 4.0, .92, .7, "#7e735f"),
+    "cunhal_torrado": (_cunhal, 4.0, .92, .7, "#857459"),
     "cordao": (lambda: tx.foto("lichen_rock", "#968c7c", metros=4.0, contraste=.65, saturacao=.2, semente=4), 4.0, .92, .8, None),
-    "capeamento": (lambda: tx.foto("lichen_rock", "#7e7666", n=1024, metros=5.0, metros_foto=1.7, contraste=.55, saturacao=.4, mosaico=1.4, semente=9), 5.0, .92, .8, None),
+    "capeamento": (_cape, 5.0, .92, .8, "#7e7666"),
+    "capeamento_rampa": (_cape, 5.0, .92, .8, "#756d5e"),
     "cantaria": (lambda: tx.foto("rock_01", "#a29988", metros=3.0, contraste=.7, saturacao=.3), 3.0, .92, .7, None),
     "guarita": (lambda: tx.foto("stone_brick_wall_001", "#93897a", metros=5.0, contraste=.8, saturacao=.4, liquen=.12), 5.0, .92, .8, None),
     "murete": (lambda: tx.foto("plastered_stone_wall", "#8b8477", metros=5.0, contraste=.9), 5.0, .95, .7, None),
@@ -43,6 +60,8 @@ IMAGENS = {
     "cobertura": (lambda: tx.ladrilho("#585858", n=512, metros=6.0, comp=.6, larg=.6, junta=.015, tom=.07, matiz=.01, manchas=.22, cor_junta="#4b4b4a", aparelho=0), 6.0, .95, .5, None),
     "vidro": (lambda: (np.tile(np.linspace(1, .72, 64)[:, None, None] * tx.hexa("#55636a"), (1, 64, 1)), np.zeros((64, 64))), 3.0, .12, 0, None),
     "vidro_escuro": (lambda: (np.tile(np.linspace(1, .75, 64)[:, None, None] * tx.hexa("#3a4145"), (1, 64, 1)), np.zeros((64, 64))), 1.5, .15, 0, None),
+    "vidro_res": (lambda: tx.ceu_no_vidro(.30), 4.0, .10, 0, None),
+    "vidro_ceu": (lambda: tx.ceu_no_vidro(.95), 4.0, .10, 0, None),
     "vidro_cortina": (lambda: tx.cortina(), 2.0, .2, 0, None),
     "madeira": (lambda: tx.foto("dark_wooden_planks", "#6e4a32", n=256, metros=2.0, contraste=.7), 2.0, .85, .5, None),
     "abobada_ocre": (lambda: tx.foto("worn_plaster_wall", "#d9a066", n=256, metros=4.0, contraste=.25, saturacao=.1), 4.0, .93, .25, None),
@@ -100,6 +119,17 @@ def _base(nome, rug):
     return m.node_tree, b
 
 
+def _transparente(nome, c):
+    """Imagem com canal alfa (o `imagem` do kit só faz opacas)."""
+    h, w, _ = c.shape
+    img = bpy.data.images.new(nome, w, h, alpha=True)
+    img.alpha_mode = "STRAIGHT"
+    img.pixels.foreach_set(c.astype(np.float32).ravel())
+    img.file_format = "PNG"
+    img.pack()
+    return img
+
+
 def _imagem(nt, img, dados=False):
     t = nt.nodes.new("ShaderNodeTexImage")
     t.image = img
@@ -112,10 +142,12 @@ def criar():
     for nome, (cor, rug) in LISOS.items():
         _, b = _base(nome, rug)
         b.inputs["Base Color"].default_value = (*linear(cor), 1)
+        if nome in OPACO:
+            b.inputs["Alpha"].default_value = OPACO[nome]
     feitas = {}
     for nome, (f, metros, rug, forca, fator) in IMAGENS.items():
         METROS[nome] = metros
-        chave = "pano" if fator else nome
+        chave, base = PARTILHA.get(nome, (nome, None))
         if chave not in feitas:
             c, a = f()
             c, a = c[::-1], a[::-1]           # o Blender guarda as linhas de baixo para cima
@@ -125,7 +157,7 @@ def criar():
                     a = a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2).mean((1, 3))
                 a = (a - a.min()) / max(np.ptp(a), 1e-6)
                 n = imagem(chave + "_n", normais(a, 5.0))
-            feitas[chave] = (imagem(chave, c), n)
+            feitas[chave] = ((imagem if c.shape[2] == 3 else _transparente)(chave, c), n)
         ic, ir = feitas[chave]
         nt, b = _base(nome, rug)
         t = _imagem(nt, ic)
@@ -134,10 +166,12 @@ def criar():
             mx.data_type, mx.blend_type = "RGBA", "MULTIPLY"
             mx.inputs["Factor"].default_value = 1.0
             nt.links.new(t.outputs["Color"], mx.inputs[6])
-            mx.inputs[7].default_value = (*[min(1, x / y) for x, y in zip(linear(fator), linear(PANO))], 1)
+            mx.inputs[7].default_value = (*[min(1, x / y) for x, y in zip(linear(fator), linear(base))], 1)
             nt.links.new(mx.outputs[2], b.inputs["Base Color"])
         else:
             nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
+        if nome == "escorrido":
+            nt.links.new(t.outputs["Alpha"], b.inputs["Alpha"])
         if ir:
             nm = nt.nodes.new("ShaderNodeNormalMap")
             nm.inputs["Strength"].default_value = forca

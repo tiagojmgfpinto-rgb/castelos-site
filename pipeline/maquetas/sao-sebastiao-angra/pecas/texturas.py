@@ -61,35 +61,120 @@ def foto(tid, cor, n=512, metros=4.0, **k):
     return media(t, hexa(cor)), a
 
 
-@_guardar
-def pano(cor, n=2048, metros=12.0, liquen=.46, sem=5):
-    """Pano de alvenaria argamassada das fotos 43, 46 e 47: fundo castanho-azeitona escuro, crosta de líquen e cal creme em pintas e
-    recortes de 5 a 40 cm, zonas mais limpas e mais sujas, escorrências a pique. Sem manchas grandes de bordo liso."""
-    t, a = foto("plastered_stone_wall", cor, n, metros, metros_foto=2.4, contraste=.95, saturacao=.6, variacao=.10, mosaico=2.0, mosaico_borda=.4, semente=sem)
-    r, ra = foto("rustic_stone_wall", cor, n, metros, metros_foto=2.4, contraste=.8, saturacao=.5, variacao=0, mosaico=2.0, mosaico_borda=.4, semente=sem + 3)
+def pfr(h, w, cy, cx, sem, oit=4):
+    """Ruído fractal periódico numa imagem h x w, com cy x cx células na oitava maior; média 0 e desvio 1."""
+    s = np.zeros((h, w))
+    for o in range(oit):
+        g = np.random.default_rng(sem + o).random((cy * 2 ** o, cx * 2 ** o))
+        s += .5 ** o * ndi.zoom(g, (h / g.shape[0], w / g.shape[1]), order=3 if g.shape[0] < h // 12 else 1, mode="grid-wrap", grid_mode=True)
+    return (s - s.mean()) / s.std()
 
-    def nr(v):
-        return (v - v.mean()) / v.std()
-    mix = np.clip(nr(pf(n, 9, sem + 20, 6)) * 1.5 + .5, 0, 1)[..., None]
-    t = t * (1 - mix) + r * mix
-    a = a * (1 - mix[..., 0]) + ra * mix[..., 0]
-    grao = nr(a - ndi.gaussian_filter(a, n / metros * .12, mode="wrap"))
-    L = t ** 2.2
-    lum = L.mean(-1, keepdims=True) / L.mean()
-    fio = nr(ndi.gaussian_filter1d(pf(n, 40, sem + 31, 4), n / metros * .5, axis=0, mode="wrap"))
-    zona = nr(pf(n, 4, sem + 41, 3))
-    fino, medio = nr(pf(n, 150, sem + 11, 3)), nr(pf(n, 44, sem + 12, 4))
-    esc = hexa("#6d6250") ** 2.2 * lum ** 1.1 * (1 + .16 * nr(pf(n, 30, sem + 61, 4)) + .10 * fio)[..., None]
-    # castanho-azeitona e negro nas zonas húmidas
-    neg = np.clip(.5 * nr(pf(n, 18, sem + 71, 5)) - .3 * zona - .25 + .25 * fio, 0, 1)[..., None]
-    esc = esc * (1 - neg * np.array([.45, .47, .55]))
-    cl = hexa("#c0b79f") ** 2.2 * (.75 + .25 * lum) * (1 + .10 * medio)[..., None]
-    m = .30 * nr(pf(n, 420, sem + 13, 2)) + .62 * fino + .48 * medio + .22 * zona + .34 * grao + .24 * fio
-    ml = np.clip((m - np.quantile(m, 1 - liquen)) / 1.25 + .45, 0, 1)[..., None] ** 1.2 * .68
-    L = np.clip(esc, 0, 1) * (1 - ml) + cl * ml
-    y = nr(pf(n, 70, sem + 51, 3))
-    L = L * (1 - np.clip((y - 2.1) / .5, 0, 1)[..., None] * .45 * np.array([0, .25, .75]))
-    return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), a
+
+def _pedras(h, w, alto, comp, sem, pa=.27, pc=.36):
+    """Alvenaria irregular: em cada pixel, a pedra mais próxima (id) e a distância (m) à junta. Fiadas tortas, pedras de tamanhos desiguais."""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(sem)
+    lin, col = round(alto / pa), round(comp / pc)
+    i, j = np.mgrid[0:lin, 0:col]
+    x = ((j + .5 * (i % 2) + r.uniform(-.36, .36, i.shape)) * comp / col).ravel()
+    y = ((i + .5 + r.uniform(-.30, .30, i.shape)) * alto / lin).ravel()
+    fica = r.random(len(x)) > .16                 # onde falta uma, as vizinhas são maiores
+    x, y = x[fica], y[fica]
+    n0, e = len(x), pa / pc
+    X = np.concatenate([x + a * comp for a in (-1, 0, 1) for _ in range(3)])
+    Y = np.concatenate([y + b * alto for _ in range(3) for b in (-1, 0, 1)])
+    t = cKDTree(np.column_stack([X * e, Y]))
+    gx, gy = np.meshgrid((np.arange(w) + .5) / w * comp, (np.arange(h) + .5) / h * alto)
+    k = comp / w
+    gx += (.045 * pfr(h, w, int(alto * 2.2), int(comp * 2.2), sem + 1, 3) + .010 * pfr(h, w, int(alto * 14), int(comp * 14), sem + 2, 2))
+    gy += (.030 * pfr(h, w, int(alto * 2.2), int(comp * 2.2), sem + 5, 3) + .010 * pfr(h, w, int(alto * 14), int(comp * 14), sem + 6, 2))
+    d, q = t.query(np.column_stack([gx.ravel() * e, gy.ravel()]), k=2, workers=-1)
+    P = t.data[q]
+    ent = np.linalg.norm(P[:, 0] - P[:, 1], axis=1)
+    dist = (d[:, 1] ** 2 - d[:, 0] ** 2) / (2 * ent)          # distância à mediatriz: a junta
+    return (q[:, 0] % n0).reshape(h, w), dist.reshape(h, w), n0
+
+
+@_guardar
+def pano(cor, n=2048, alto=10.0, sem=5, reboco=0.0, limpo=0.0):
+    """Pano das fotos 43, 44, 46 e 47 (2 n x n px = 20 x 10 m): alvenaria de basalto castanho-azeitona, com a argamassa clara a
+    cobrir mais ou menos as pedras conforme a zona, líquen em pintas de 2 a 20 cm e escorrências a pique."""
+    h, w, comp = n, 2 * n, 2 * alto
+    px = alto / h
+    ru = lambda met, s, oit=3, asp=1.0: pfr(h, w, max(1, round(alto / met * 1 / asp)), max(1, round(comp / met)), sem + s, oit)  # noqa: E731
+    ident, d, n0 = _pedras(h, w, alto, comp, sem)
+    r = np.random.default_rng(sem + 9)
+    f, fa = foto("rock_face", cor, n, alto, metros_foto=2.5, contraste=1.0, saturacao=.3, variacao=0, mosaico=2.5, mosaico_borda=.5, semente=sem)
+    p, pa_ = foto("plastered_stone_wall", cor, n, alto, metros_foto=2.5, contraste=1.0, saturacao=.3, variacao=0, mosaico=2.5, mosaico_borda=.5, semente=sem + 3)
+
+    def grao(t):
+        L = (t ** 2.2).mean(-1)
+        L = np.concatenate([L, np.roll(L, n // 2, 0)], 1)         # as duas metades não ficam iguais
+        return L / ndi.gaussian_filter(L, .25 / px, mode="wrap")
+    gf, gp = np.clip(grao(f), .35, 2.0), np.clip(grao(p), .5, 1.6)
+    zona, medio, fino, pinta, po = ru(6.7, 11, 2), ru(1.5, 21, 4), ru(.30, 31, 3), ru(.11, 41, 3), ru(.035, 51, 2)
+    fio = pfr(h, w, 5, round(comp / .16), sem + 61, 2)                 # escorrências compridas
+    fio2 = pfr(h, w, 12, round(comp / .05), sem + 71, 2)
+    # pedra: cada uma com o seu tom
+    tons = np.array([hexa(c) ** 2.2 for c in ("#6f6654", "#5f5747", "#7a705d", "#585042", "#746a56", "#6a614f")])
+    C = tons[r.integers(len(tons), size=n0)] * np.exp(r.normal(0, .13, n0))[:, None]
+    L = C[ident] * (gf ** 1.25 * (1 + .13 * fino + .10 * po + .07 * pinta))[..., None]
+    # argamassa e reboco velho: fina nas juntas, larga até tapar as pedras nas zonas menos gastas
+    larg = .016 + .034 * np.clip(.55 + .55 * zona + .75 * medio + .35 * fio + .4 * fino + reboco, 0, None)
+    cheia = np.clip((larg - .020) / .035, 0, 1)                         # 0: junta comida e suja; 1: argamassa a cobrir
+    larg = larg * np.exp(r.normal(0, .45, n0))[ident]
+    m = np.clip((larg - d + .010 * pinta + .008 * po) / .026 + .5, 0, 1)
+    arg = (hexa("#847a68") ** 2.2 * (1 - cheia[..., None]) + hexa("#a09681") ** 2.2 * cheia[..., None]) * (gp * (1 + .07 * medio + .06 * fino + .05 * po))[..., None]
+    L = L * (1 - m[..., None]) + arg * m[..., None]
+    # crosta escura (musgo seco) nas zonas húmidas
+    neg = np.clip(.30 * medio - .25 * zona + .35 * fio + .30 * fino - .30 - limpo, 0, 1)
+    L = L * (1 - neg[..., None] * np.array([.42, .44, .55]))
+    # líquen: pintas com bordo quebrado, mais juntas onde há argamassa
+    li = pinta + .55 * po + .45 * medio + .35 * fino + .25 * zona + .5 * m
+    a = np.clip((li - 1.7) / .7, 0, 1) * .45
+    a = np.maximum(a, np.clip((po + .9 * pinta + .5 * fino + .25 * medio - 1.05) / .6, 0, 1) * .34)     # salpicado fino por todo o pano
+    cl = hexa("#bdb5a2") ** 2.2 * (1 + .08 * po + .05 * fino)[..., None]
+    L = L * (1 - a[..., None]) + cl * a[..., None]
+    # pintas miúdas e nítidas, em colónias
+    s = np.clip((ru(.055, 81, 2) + .45 * medio + .35 * fino - 1.55) / .28, 0, 1) * .62
+    L = L * (1 - s[..., None]) + cl * s[..., None]
+    am = np.clip((ru(.09, 91, 3) + .5 * ru(1.1, 95, 2) - 2.0) / .5, 0, 1)[..., None] * .5       # líquen ferrugem
+    L = L * (1 - am * np.array([.0, .28, .75]))
+    # escorrências: riscas estreitas mais escuras e algumas claras (cal lavada)
+    L = L * (1 - .20 * np.clip(fio + .4 * fio2 - .5, 0, 1.6) / 1.6 * 1.4 + .07 * np.clip(-fio - .8, 0, 1))[..., None]
+    alt = .5 * np.clip(d / .05, 0, 1) * (1 - m) + .30 * m + .10 * (gf - 1) * (1 - m) + .05 * a + .02 * po
+    return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), ndi.gaussian_filter(alt, .8, mode="wrap")
+
+
+@_guardar
+def escorrido(n=1024, larg=8.0, alto=2.6, sem=17):
+    """Sujidade que escorre do cordão e do capeamento: transparente, com riscas a pique que começam no alto e se perdem para baixo."""
+    h, w = n // 2, n
+    y = (np.arange(h)[:, None] + .5) / h * alto
+    a, b, c = (pfr(8, w, 1, round(larg / m), sem + i, 3).mean(0) for i, m in enumerate((.9, .22, .07)))
+    a, b, c = ((v - v.mean()) / v.std() for v in (a, b, c))
+    comp = np.clip(1.05 + .55 * a + .40 * b, .15, alto - .15)[None]
+    f = np.clip(.42 + .30 * b + .22 * c + .20 * a, 0, 1)[None]
+    t = f * np.clip(1 - y / comp, 0, 1) ** .8 + .45 * np.exp(-y / .10)
+    t = t * (1 + .22 * pfr(h, w, round(alto / .12), round(larg / .12), sem + 9, 3))
+    al = np.clip(t * .62, 0, .62) * np.clip((alto - y) / .3, 0, 1)
+    cor = np.broadcast_to(hexa("#2f2a21"), (h, w, 3))
+    return np.dstack([cor, al]), np.zeros((h, w))
+
+
+@_guardar
+def ceu_no_vidro(claro, n=512, sem=3):
+    """Vidro grande do rés-do-chão (foto 28), 4 x 4 m: sala escura com vultos, céu e nuvens refletidos por cima do horizonte."""
+    y = 1 - (np.arange(n)[:, None] + .5) / n          # 0 na soleira, 1 na verga
+    nuv = pfr(n, n, 6, 3, sem, 5)
+    sala = hexa("#34474d") * (1 + .10 * pfr(4, n, 1, 5, sem + 5, 3).mean(0))[None, :, None] * (.80 + .35 * y)[..., None]
+    ceu = hexa("#5a8797") * (1 - y[..., None]) + hexa("#41697b") * y[..., None]
+    ceu = np.broadcast_to(ceu, (n, n, 3)) + np.clip(nuv - .5 + 2.2 * np.exp(-((y - .38) / .10) ** 2), 0, 1.6)[..., None] * np.array([.17, .15, .13])
+    ceu = np.where((y < .27)[..., None], hexa("#2c5870") * (1 + .05 * nuv)[..., None], ceu)       # o mar
+    ceu = np.where((y < .16)[..., None], hexa("#2b3f47"), ceu)
+    k = claro
+    t = sala * (1 - k) + ceu * k
+    return np.clip(t, 0, 1), np.zeros((n, n))
 
 
 @_guardar

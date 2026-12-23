@@ -31,17 +31,33 @@ def volume(o, g, z0, zc, zp, esp=.32, mat="branco", cob="cobertura", so=None, fu
         o.tampa(p.difference(furos) if furos else p, zc, cob)
 
 
-def envidracado(o, A, B, z0, z1, n, vidro="vidro", mont=.05, topo=True):
-    """Pano de vidro com n módulos e montantes metálicos."""
+def envidracado(o, A, B, z0, z1, n, vidro="vidro", mont=.05, topo=True, caix="caixilho_metal", reflexo=None):
+    """Pano de vidro com n módulos e montantes metálicos. `reflexo`: metro da imagem em que começa o pano (vidros com reflexo desenhado)."""
     A, B = v2(A), v2(B)
     L = float(np.linalg.norm(B - A))
-    o.chapa(A, B, ret(0, L, z0, z1), vidro)
+    if reflexo is None:
+        o.chapa(A, B, ret(0, L, z0, z1), vidro)
+    else:                                       # a imagem (4 m) assenta na soleira e acaba na verga
+        o.face([(*A, z0), (*B, z0), (*B, z1), (*A, z1)], vidro, (*dir_(unit(B - A)), 0), [(reflexo, .02), (reflexo + L, .02), (reflexo + L, 3.98), (reflexo, 3.98)])
     for i in range(n + 1):
         s = L * i / n
-        o.caixa_s(A, B, max(s - mont / 2, 0), min(s + mont / 2, L), z0, z1, -.02, .05, "caixilho_metal")
-    o.caixa_s(A, B, 0, L, z0, z0 + .06, -.02, .05, "caixilho_metal")
+        o.caixa_s(A, B, max(s - mont / 2, 0), min(s + mont / 2, L), z0, z1, -.02, .05, caix)
+    o.caixa_s(A, B, 0, L, z0, z0 + .06, -.02, .05, caix)
     if topo:
-        o.caixa_s(A, B, 0, L, z1 - .06, z1, -.02, .05, "caixilho_metal")
+        o.caixa_s(A, B, 0, L, z1 - .06, z1, -.02, .05, caix)
+
+
+def guarda(o, a, b, z0, alt=1.0):
+    """Guarda de vidro claro com montantes de 1,2 em 1,2 m e corrimão metálico."""
+    a, b = v2(a), v2(b)
+    L = float(np.linalg.norm(b - a))
+    u = unit(b - a)
+    o.chapa(a, b, ret(.03, L - .03, z0 + .08, z0 + alt - .06), "vidro_guarda", esp=.012, tras=True)
+    o.tubo([(*a, z0 + alt), (*b, z0 + alt)], .028, "metal", 6)
+    n = max(1, math.ceil(L / 1.2))
+    for i in range(n + 1):
+        q = a + u * min(max(L * i / n, .03), L - .03)
+        o.tubo([(*q, z0 - .05), (*q, z0 + alt)], .02, "metal", 6)
 
 
 def ala_branca(m):
@@ -133,7 +149,15 @@ def bloco_norte(m):
     o.prisma(faixa([(-31.2, 28.8), (-31.4, 23.2), (-26.95, 23.05)], 0, .3), 32.7, 33.05, "branco")
     # corpo alto recuado
     alto = Polygon([(-26.8, 26.35), (-14.7, 24.7), (-13.15, 24.0), (-14.45, 19.5), (-16.45, 19.65), (-18.6, 19.95), (-19.1, 19.3), (-27.3, 20.45)])
-    volume(o, alto, 29.8, 33.35, 33.55)
+    # porta da terceira varanda: vão recuado de 1,15 x 2,2 m na frente sul do corpo alto (foto 28)
+    vu = unit((-16.45 + 18.6, 19.65 - 19.95))
+    va = np.array([-16.5, 19.657]) - vu * 1.25
+    vao = Polygon([va, va + vu * 1.15, va + vu * 1.15 + esq(vu) * .6, va + esq(vu) * .6])
+    fundo = va + esq(vu) * .58
+    volume(o, alto.difference(vao.buffer(.001, join_style="mitre")), 29.8, 33.35, 33.55)
+    o.prisma(vao, 32.45, 33.55, "branco", fundo=True)
+    d.tampa(vao.buffer(.05), 30.19, "ardosia")
+    envidracado(v, fundo, fundo + vu * 1.15, 30.22, 32.45, 2, "vidro_cortina", caix="caixilho")
     o.lados(alto, 25, 29.9, "branco")
     # laje branca sobre a entrada, junto à casa da guarda
     o.prisma(Polygon([(-13.05, 25.9), (-9.1, 24.6), (-10.1, 21.4), (-13.7, 22.55)]), 25.5, plano((-13, 25.9, 32.65), (-9.1, 24.6, 32.65), (-10.1, 21.4, 32.1)), "branco")
@@ -158,49 +182,54 @@ def bloco_norte(m):
     fora = [(-27.85, 15.28), (-23.40, 14.13), (-18.10, 15.88), (-13.75, 15.23), (-12.85, 17.48), (-12.05, 19.58), (-11.20, 21.23)]
     ter = Polygon([*fora, (-13.6, 22.5), (-14.5, 19.55), (-16.5, 19.75), (-18.6, 20.0), (-19.1, 19.4), (-27.25, 20.5), (-27.40, 18.6)])
     d.tampa(ter, 30.2, "ardosia")
-    o.tampa(ter, 29.55, "branco", cima=False)
+    # guarda branca baixa (V12): deixa ver as portas das varandas, que estão 4 m mais atrás
+    o.tampa(ter, 29.86, "branco", cima=False)
     muro = faixa(fora, 0, .3)
-    o.lados(muro, 29.5, 30.85, "branco")
-    o.tampa(muro, 30.85, "branco")
-    o.tampa(muro, 29.5, "branco", cima=False)
+    o.lados(muro, 29.82, 30.47, "branco")
+    o.tampa(muro, 30.47, "branco")
+    o.tampa(muro, 29.82, "branco", cima=False)
     # envidraçado do rés-do-chão, 60 cm recuado da consola, em curva aberta
     vid = curva([(-27.70, 15.98), (-25.00, 15.03), (-23.10, 14.78), (-20.50, 15.48), (-17.90, 16.48), (-15.70, 16.28), (-14.20, 16.08)], 11)
     for i, (a, b) in enumerate(zip(vid[:-1], vid[1:])):
-        envidracado(v, a, b, 26.85, 29.55, 1, mont=.06)
+        ceu = i in (2, 4, 5)                # panos que na foto refletem o céu e o mar
+        envidracado(v, a, b, 26.85, 29.33, 1, "vidro_ceu" if ceu else "vidro_res", mont=.08, caix="caixilho_alu", reflexo=1.7 * i)
+    o.prisma(faixa(vid, -.12, .3), 29.33, 29.9, "branco", fundo=True)            # viga por cima do vidro
     # do lado nascente o vidro continua até ao pilar branco largo, que sobe do terraço à guarda (foto da V12)
     a, b = np.array([-14.2, 16.08]), np.array([-11.7, 21.55])
     L = float(np.linalg.norm(b - a))
     u = unit(b - a)
-    envidracado(v, a, a + u * (L - 1.5), 26.85, 29.55, 3, mont=.06)
-    o.prisma(faixa([a + u * (L - 1.5), b + u * .1], -.42, .3), 26.0, 29.55, "branco")
-    # pala do terraço (chapa castanha, por baixo da guarda)
+    envidracado(v, a, a + u * (L - 1.5), 26.85, 29.33, 3, "vidro_ceu", mont=.08, caix="caixilho_alu", reflexo=.6)
+    o.prisma(faixa([a, a + u * (L - 1.5)], -.12, .3), 29.33, 29.9, "branco", fundo=True)
+    o.prisma(faixa([a + u * (L - 1.5), b + u * .1], -.42, .3), 26.0, 29.9, "branco")
+    # pala do terraço: chapa fina cinzenta, a cair para fora, sobre consolas
     pala = Polygon([(-27.40, 14.83), (-23.40, 13.73), (-18.00, 15.48), (-17.20, 14.63), (-22.50, 12.43), (-27.00, 13.38)])
-    o.prisma(pala, 29.5, 29.62, "corten", fundo=True)
+    zp = plano((-27.4, 14.83, 29.78), (-18.0, 15.48, 29.78), (-22.5, 12.43, 29.62))
+    o.prisma(pala, mais(zp, -.05), zp, "pala_cinza", fundo=True)
     for a in ((-26.80, 13.68), (-24.40, 13.08), (-22.10, 12.88), (-19.50, 13.88), (-17.70, 14.58)):
-        o.tubo([(*a, 29.45), (a[0] - .15, a[1] + 1.3, 29.45)], .05, "metal", 6)
+        q = (a[0] - .1, a[1] + 1.35)
+        o.tubo([(*a, zp(*a) - .09), (*q, zp(*q) - .09)], .04, "metal", 6)
 
     # andar recuado: aletas, três varandas, frente branca, janela grande de canto
     fr = [np.array(p) for p in ((-27.3, 20.43), (-19.1, 19.28))]
     s0, s1 = fr
     ap = lambda x: s0[1] + (x - s0[0]) / (s1[0] - s0[0]) * (s1[1] - s0[1])  # noqa: E731
     for x0, x1 in ((-26.95, -22.45), (-22.1, -19.25)):
-        envidracado(v, (x0, ap(x0) - .03), (x1, ap(x1) - .03), 30.25, 32.45, 3)
+        envidracado(v, (x0, ap(x0) - .03), (x1, ap(x1) - .03), 30.25, 32.45, 3, "vidro_cortina", mont=.07, caix="caixilho")
     o.prisma(Polygon([(-27.57, 20.80), (-27.02, 20.75), (-26.92, 18.40), (-25.37, 18.00), (-25.32, 17.55), (-27.42, 17.90)]), 30.2, 32.95, "branco")
-    o.prisma(Polygon([(-22.47, 20.35), (-22.17, 20.35), (-21.92, 16.65), (-22.32, 16.60)]), 30.2, 32.95, "branco")
-    o.prisma(Polygon([(-19.17, 20.05), (-18.82, 20.05), (-18.87, 17.35), (-16.82, 17.40), (-16.77, 16.80), (-19.27, 16.60)]), 30.2, 33.35, "branco")
-    # lâminas castanhas sobre as varandas
-    o.prisma(Polygon([(-27.12, 20.75), (-19.17, 20.00), (-19.17, 18.65), (-26.97, 19.45)]), 32.5, 32.62, "corten", fundo=True)
-    o.prisma(Polygon([(-18.82, 19.95), (-16.57, 19.60), (-16.77, 17.45), (-18.82, 17.45)]), 32.5, 32.62, "corten", fundo=True)
-    for a, b in (((-26.92, 17.50), (-25.32, 17.15)), ((-25.32, 17.15), (-22.32, 16.70)), ((-21.92, 16.70), (-19.22, 16.70))):
-        L = float(np.linalg.norm(np.subtract(b, a)))
-        v.chapa(a, b, ret(0, L, 30.3, 31.2), "vidro_claro", esp=.03, tras=True)
-        v.tubo([(*a, 31.22), (*b, 31.22)], .025, "metal", 6)
+    o.prisma(Polygon([(-22.47, 20.35), (-22.12, 20.35), (-21.72, 16.65), (-22.32, 16.60)]), 30.2, 32.95, "branco")
+    # pano cego entre a segunda e a terceira varanda: 1,8 m de frente (foto 28)
+    o.prisma(Polygon([(-18.75, 20.05), (-18.42, 20.05), (-18.40, 17.35), (-16.95, 17.40), (-16.92, 16.80), (-18.72, 16.62)]), 30.2, 33.35, "branco")
+    # lâminas finas de betão cinzento sobre as varandas
+    o.prisma(Polygon([(-27.12, 20.75), (-18.70, 19.95), (-18.70, 18.2), (-26.97, 19.0)]), 32.5, 32.6, "pala_cinza", fundo=True)
+    o.prisma(Polygon([(-18.42, 19.95), (-16.45, 19.66), (-16.6, 17.45), (-18.42, 17.45)]), 32.5, 32.6, "pala_cinza", fundo=True)
+    for a, b in (((-25.32, 17.25), (-22.32, 16.75)), ((-21.72, 16.75), (-18.72, 16.75)), ((-16.93, 17.42), (-16.47, 19.6))):
+        guarda(v, a, b, 30.22)
     # janela de canto do corpo alto (faces S e E)
     c = np.array([-14.45, 19.5])
     e = np.array([-13.15, 24.0])
     k = np.array([-16.4, 19.65])
-    envidracado(v, k + (0, -.05), c + (.05, -.05), 30.5, 32.85, 2)
-    envidracado(v, c + (.05, -.05), c + (.05, -.05) + unit(e - c) * 2.2, 30.5, 32.85, 2)
+    envidracado(v, k + (0, -.05), c + (.05, -.05), 30.5, 32.85, 2, "vidro_res", caix="caixilho_alu", reflexo=2.2)
+    envidracado(v, c + (.05, -.05), c + (.05, -.05) + unit(e - c) * 2.2, 30.5, 32.85, 2, "vidro_res", caix="caixilho_alu", reflexo=.2)
 
     # terraço de ardósia ao nível do recinto, sobre a garagem
     at = Polygon([(-32.3, 15.0), (-32.2, 7.75), (-26.0, 7.0), (-26.0, 6.3), (-21.4, 5.95), *MURO_N, (-8.6, 19.9), (-10.3, 20.7), (-11.0, 21.9), (-13.6, 22.7), (-26.9, 20.4), (-27.3, 14.2)]).buffer(0)

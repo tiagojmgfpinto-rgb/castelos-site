@@ -1,6 +1,6 @@
 """Guaritas cilíndricas dos baluartes NO e NE e sineira do baluarte SO."""
 from .geo import *  # noqa: F403
-from .planta import V
+from .planta import GUARITAS, V
 
 
 def _cilindro(o, c, r, z0, z1, mat, vaos, k=36, dentro=False, a0=0.0):
@@ -26,10 +26,10 @@ def _cilindro(o, c, r, z0, z1, mat, vaos, k=36, dentro=False, a0=0.0):
 def guarita(m, nome, c, r, base, piso, zc, topo, porta, frestas, bico=False):
     """`zc`: cota da cornija; `r`: raio do fuste; `base`: alto do parapeito; `piso`: soleira da porta; `porta` e `frestas`: direções (graus, 0 = este)."""
     o = m(nome, "Guaritas", "guaritas", True)
-    ri, k = r - .34, 36
+    ri, k = r - .30, 36
     d = 2 * math.pi / k
     p = math.radians(porta)
-    vaos = [(p, 2, piso, zc - .22)] + [(p + round((math.radians(f) - p) / d) * d, 0, zc - .75, zc - .32) for f in frestas]
+    vaos = [(p, 2, piso, zc - .14)] + [(p + round((math.radians(f) - p) / d) * d, 0, zc - .75, zc - .32) for f in frestas]
     _cilindro(o, c, r, piso - .35, zc, "guarita", vaos, k, a0=p)
     _cilindro(o, c, ri, piso - .05, zc, "interior", vaos, k, dentro=True, a0=p)
     for ang, meia, za, zb in vaos:                  # ombreiras, soleira e verga
@@ -70,7 +70,7 @@ def sineira(m):
     o_ = [arco(3.0, 3.75, 33.05, 34.6, 12), arco(4.15, 4.9, 33.05, 34.6, 12)]              # O: dois arcos, contados de N para S
     for i, vaos in enumerate((s_, e_, n_, o_)):
         A, B = P[i], P[(i + 1) % 4]
-        o.chapa(A, B, ret(0, ls[i], z0, zt), "alvenaria", vaos=vaos, mat_jamba="cantaria")
+        o.chapa(A, B, ret(0, ls[i], z0, zt), "alvenaria_sineira", vaos=vaos, mat_jamba="cantaria")
         for v in vaos:                               # aro dos vãos, ombreiras fundas
             _jamba(o, A, B, v, esp)
         u = unit(B - A)
@@ -78,7 +78,7 @@ def sineira(m):
         a2, b2 = A - n * esp + u * esp * .9, B - n * esp - u * esp * .9
         off = float((a2 - A) @ u)
         vi = [shapely.affinity.translate(v, -off) for v in vaos]
-        o.chapa(b2, a2, ret(0, float(np.linalg.norm(b2 - a2)), zp, zt), "alvenaria_int",
+        o.chapa(b2, a2, ret(0, float(np.linalg.norm(b2 - a2)), zp, zt), "alvenaria_sineira",
                 vaos=[shapely.affinity.scale(shapely.affinity.translate(v, 0), -1, 1, origin=(float(np.linalg.norm(b2 - a2)) / 2, 0)) for v in vi])
     dentro_ = Polygon([P[i] for i in range(4)]).buffer(-esp, join_style="mitre")
     o.tampa(dentro_.buffer(.1), zp, "lajeado")
@@ -87,7 +87,7 @@ def sineira(m):
     # chaminé (tubo) no canto SO e cata-vento
     d = m("Sineira_chamine", "Sineira", "sineira", True)
     ch = P[0] + unit(P[1] - P[0]) * 1.1 + esq(unit(P[1] - P[0])) * .3
-    d.revolucao(ch, [(.15, zt), (.15, 36.2), (.11, 36.2), (.11, 35.6)], "alvenaria_int", 16)
+    d.revolucao(ch, [(.15, zt), (.15, 36.2), (.11, 36.2), (.11, 35.6)], "alvenaria_sineira", 16)
     v = P[0] + (P[2] - P[0]) * .55
     v = np.array([-55.0, -17.62])
     d.tubo([(*v, zt), (*v, 36.15)], .025, "metal", 6)
@@ -121,6 +121,8 @@ def _jamba(o, A, B, v, esp):
 
 
 def construir(m):
-    guarita(m, "Guarita_NO", (-38.82, 60.22), 1.15, 35.85, 35.3, 37.33, 38.75, -62, (118, 60, 178))
-    guarita(m, "Guarita_NE", (59.48, 30.65), 1.12, 34.95, 34.3, 35.85, 37.05, 190, (10, 70, 310), bico=True)
+    c, r, piso, porta = GUARITAS["NO"]
+    guarita(m, "Guarita_NO", c, r, 35.85, piso, 37.33, 38.75, porta, (118, 60, 178))
+    c, r, piso, porta = GUARITAS["NE"]
+    guarita(m, "Guarita_NE", c, r, 34.95, piso, 35.85, 37.05, porta, (10, 70, 310), bico=True)
     sineira(m)

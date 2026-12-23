@@ -60,7 +60,7 @@ def main():
     bpy.ops.export_scene.gltf(filepath=str(bruto), export_format="GLB", export_yup=True, export_extras=True, export_apply=True)
     if not RASCUNHO:
         SITE.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(bruto), str(SITE), "--quantize-texcoord", "15", "--quantize-normal", "8"], check=True)
+        subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(bruto), str(SITE), "--quantize-position", "16", "--quantization-volume", "scene", "--quantize-texcoord", "15", "--quantize-normal", "8"], check=True)
         subprocess.run([sys.executable, str(RAIZ / "pipeline" / "kit" / "webp.py"), str(SITE)], check=True)
     print(f"feito em {time.time() - T0:.0f} s: {bruto if RASCUNHO else SITE}")
 

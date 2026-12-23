@@ -140,27 +140,41 @@ def canteiros(m):
 
 
 def ervas(m):
-    """Ervas e fetos nas juntas da cortina norte e dos baluartes (fotos 43 e 47)."""
+    """Fetos e ervas nas juntas da cortina norte e dos baluartes (fotos 43, 46 e 47): tufos fechados que caem pelo muro abaixo; os do
+    cordão, mais secos, crescem para cima."""
     from .muralhas import POR
     o = m("Muralha_ervas", "Muralhas", "frente_terra")       # é revestimento do muro, não árvore
     r = np.random.default_rng(31)
-    for nome, n in (("cortina_n", 46), ("flanco_no_n", 8), ("face_no_o", 9), ("cortina_o", 12), ("flanco_ne", 6), ("face_no_n", 8), ("mar_norte", 10)):
+    for nome, n in (("cortina_n", 74), ("flanco_no_n", 9), ("face_no_o", 10), ("cortina_o", 16), ("flanco_ne", 8), ("face_no_n", 9), ("mar_norte", 12)):
         p = POR[nome]
-        for _ in range(n):
+        nn = np.array([*p.n, 0])
+        for i in range(n):
             s = r.uniform(1.5, p.L - 1.5)
+            if nome == "cortina_n" and i % 2:
+                s = np.clip(r.normal(19.5, 4.5), 1.5, p.L - 1.5)      # mais juntas à volta do portão
             junto = r.random() < .3
-            z = p.zc(s) + .16 if junto else p.zc(s) - r.uniform(.6, 6.0)
+            z = p.zc(s) + .15 if junto else p.zc(s) - .5 - 5.6 * r.random() ** .8
+            if not junto and r.random() < .2:
+                z = p.zc(s) + r.uniform(.5, 1.6)
             q = p.fora(s, z)
-            if z < terreno.z(*(q[:2] + p.n * .3)) + .5 or (nome == "cortina_n" and abs(s - 18.55) < 1.9 and z < 31.2) or (nome == "cortina_n" and 15.9 < s < 23.3 and z < 31.7):
-                continue
-            t = r.uniform(.13, .3)
-            mat = ("folha", "plantas", "folha_escura")[_ % 3]      # um material por tufo: as lâminas nascem juntas
-            for _k in range(7):
-                a = r.uniform(-1.4, 1.4)
-                d = np.array([*(p.u * math.sin(a) + p.n * math.cos(a) * .8), r.uniform(-.5, .7)])
-                w = np.array([*p.u, 0]) * t * .28
-                b = np.array(q) - np.array([*p.n, 0]) * (.02 - .012 * _k)
-                o.face([b - w, b + w, b + d * t * 1.5], mat, (*p.n, .5))
+            if z < terreno.z(*(q[:2] + p.n * .3)) + .5 or (nome == "cortina_n" and (abs(s - 18.55) < 1.95 and z < 31.2 or 16.0 < s < 23.0 and z < 31.5 and abs(s - 18.55) < 4.6 and not (junto or s < 14.6))):
+                if not (nome == "cortina_n" and z > 28.6 and (12.0 < s < 14.0 or 15.0 < s < 16.0 or s > 20.9) and z < 31.5):
+                    continue
+            t = r.uniform(.13, .34)
+            mats = ("cana_seca", "plantas", "cana_seca") if junto and i % 3 else (("folha", "plantas"), ("folha_escura", "folha"), ("plantas", "cana"))[i % 3]
+            for k in range(int(34 + 80 * t)):
+                a = r.uniform(-1.5, 1.5)
+                el = r.uniform(.15, 1.1) if junto else r.uniform(-1.15, .75)
+                d = np.array([*p.u, 0]) * math.sin(a) * math.cos(el) + nn * (.25 + .6 * math.cos(a) * math.cos(el)) + np.array([0, 0, math.sin(el) * .9])
+                b0 = np.array(q) - nn * .02 + (np.array([*p.u, 0]) * r.normal(0, .42) + np.array([0, 0, r.normal(0, .27)])) * t
+                L = t * r.uniform(.4, .8)
+                meio = b0 + d * L * .6
+                fim = b0 + d * L + np.array([0, 0, -.28 * L if not junto else 0])
+                lat = np.cross(d, nn + (0, 0, .4))
+                lat = lat / max(np.linalg.norm(lat), 1e-6) * L * (.045 if junto else .13)
+                mat = mats[k % len(mats)]
+                o.face([b0, meio - lat, meio + lat], mat, nn + (0, 0, .5))
+                o.face([meio - lat, fim, meio + lat], mat, nn + (0, 0, .5))
 
 
 def construir(m):

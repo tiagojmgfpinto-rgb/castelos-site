@@ -83,3 +83,14 @@ def comprimento(nome):
 POCO = [(20.35, 28.6), (24.7, 27.25), (25.35, 26.75), (25.35, 26.0), (24.0, 21.5), (23.5, 20.6), (22.7, 20.35), (22.0, 20.7), (19.3, 23.1), (19.1, 23.9)]
 # Escadinha semicircular que desce da plataforma NE para a porta em arco da gola
 ESCADINHA = [(32.35, 19.35), (33.4, 19.55), (34.15, 19.25), (34.5, 18.75), (34.35, 17.6), (33.55, 17.75), (32.35, 18.2)]
+
+
+# Guaritas: centro, raio do fuste, soleira e direção da porta (graus, 0 = este), na bissetriz do canto do parapeito
+GUARITAS = {"NO": ((-38.82, 60.22), 1.15, 35.27, -64), "NE": ((59.48, 30.65), 1.12, 34.12, 204)}
+
+
+def corte_guarita(k):
+    """O que o parapeito deixa livre em cada guarita: o fuste e o corredor da porta. Os muros rematam nas ombreiras (fotos 51 e 52)."""
+    c, r, _, porta = GUARITAS[k]
+    u = np.array([math.cos(math.radians(porta)), math.sin(math.radians(porta))])
+    return circulo(c, r - .08, 36).union(Polygon([np.array(c) + u * a + esq(u) * b for a, b in ((0, -.37), (2.6, -.37), (2.6, .37), (0, .37))]))

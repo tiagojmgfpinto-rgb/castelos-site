@@ -350,7 +350,8 @@ class Malha:
                 faces.append(g)
                 mats.append(m)
                 e = METROS.get(m, 1.0)
-                uvs += [(uv[i][0] / e, uv[i][1] / e) for i in k]
+                eu, ev = e if isinstance(e, tuple) else (e, e)
+                uvs += [(uv[i][0] / eu, uv[i][1] / ev) for i in k]
         nomes = sorted(set(mats))
         me = bpy.data.meshes.new(self.nome)
         me.from_pydata([tuple(p) for p in uniq], [], faces)

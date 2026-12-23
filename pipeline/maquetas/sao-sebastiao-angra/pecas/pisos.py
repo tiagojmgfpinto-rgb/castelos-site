@@ -93,7 +93,7 @@ def construir(m):
     def murete(g, z0, z1, larg_cap=.05, mat="alvenaria_int", esp=.16):
         g = pol(g)
         s.prisma(g, z0, mais(z1, -esp), mat, topo=False)
-        cap.prisma(g.buffer(larg_cap, join_style="mitre"), mais(z1, -esp), z1, "capeamento", fundo=True)
+        cap.prisma(g.buffer(larg_cap, join_style="mitre"), mais(z1, -esp), z1, "capeamento_rampa" if mat == "alvenaria_rampa" else "capeamento", fundo=True)
 
     # lancil do baluarte NO, 25 cm acima do adarve
     s.prisma(faixa([L2 + unit(L1 - L2) * .9, L1 - unit(L1 - L2) * .3], -.25, .25), 33.5, 34.32, "capeamento")
@@ -116,13 +116,13 @@ def construir(m):
     G0, G1 = np.array([32.2, 14.9]), V["V08"]
     gl = float(np.linalg.norm(G1 - G0))
     notch = [ret(gl - b, gl - a, 34.15, 36) for a, b in ((4, 4.6), (8.4, 9.3), (12.8, 13.7))]
-    s.chapa(G0, G1, ret(0, gl, 28, 34.77), "alvenaria", esp=1.0, vaos=notch, tras=True)
+    s.chapa(G0, G1, ret(0, gl, 28, 34.77), "reboco_gola", esp=1.0, vaos=notch, tras=True)
     gu, gn = unit(G1 - G0), dir_(unit(G1 - G0))
     fim = 0.0
     for a, b in sorted((gl - y, gl - x) for x, y in ((4, 4.6), (8.4, 9.3), (12.8, 13.7))) + [(gl + .05, 0)]:
         cap.prisma(Polygon([G0 + gu * k + gn * o for k, o in ((fim, .05), (a, .05), (a, -1.05), (fim, -1.05))]), 34.75, 34.95, "capeamento", fundo=True)
         fim = b
-    murete(faixa([V["V07b"], V["V08"]], 0.02, -1.0), 28, 34.95, mat="alvenaria")
+    murete(faixa([V["V07b"], V["V08"]], 0.02, -1.0), 28, 34.95, mat="reboco_gola")
     # porta em arco da gola, no canto junto à Casa (foto 40)
     s.chapa(G0, G1, arco(3.6, 5.2, 28.0, 31.1, 12), "cantaria", off=.1, esp=.1, vaos=[arco(3.85, 4.95, 28.0, 30.85, 12)])
     s.chapa(G0, G1, arco(3.8, 5.0, 28.0, 30.9, 12), "madeira", off=.015)
@@ -143,10 +143,10 @@ def construir(m):
 
     # rampa da sineira, com as cotas da nuvem: banqueta em degrau encostada ao parapeito, murete direito e degrau na base
     zs = rampa(r(.7, 0), r(27.7, 0), 30.95, 25.68)
-    s.prisma(Polygon([r(.2, -.8), r(.2, .27), r(27.3, .27), r(27.3, -.8)]), 24.4, zs, "alvenaria_int", mat_topo="capeamento")
-    s.prisma(Polygon([r(27.3, -.95), r(27.3, .27), r(27.75, .27), r(27.75, -.95)]), 24.4, 25.42, "alvenaria_int", mat_topo="capeamento")
-    murete(Polygon([r(.4, 2.5), r(.4, 3.42), r(24.1, 3.42), r(24.1, 2.5)]), 24.4, rampa(r(2.2, 0), r(23.2, 0), 30.92, 25.78), .02, mat="alvenaria_int")
-    murete(Polygon([(-48.3, -20.1), (-41.6, -18.9), (-41.6, -20.0), (-48.1, -21.1)]), 24.4, 31.45, mat="alvenaria_int")
+    s.prisma(Polygon([r(.2, -.8), r(.2, .27), r(27.3, .27), r(27.3, -.8)]), 24.4, zs, "alvenaria_rampa", mat_topo="capeamento_rampa")
+    s.prisma(Polygon([r(27.3, -.95), r(27.3, .27), r(27.75, .27), r(27.75, -.95)]), 24.4, 25.42, "alvenaria_rampa", mat_topo="capeamento_rampa")
+    murete(Polygon([r(.4, 2.5), r(.4, 3.42), r(24.1, 3.42), r(24.1, 2.5)]), 24.4, rampa(r(2.2, 0), r(23.2, 0), 30.92, 25.78), .02, mat="alvenaria_rampa")
+    murete(Polygon([(-48.3, -20.1), (-41.6, -18.9), (-41.6, -20.0), (-48.1, -21.1)]), 24.4, 31.45, mat="alvenaria_rampa")
 
     # terraço relvado exterior do baluarte NE
     t = m("Chao_terraco_ne", "Muralhas", "muralha_mar")
