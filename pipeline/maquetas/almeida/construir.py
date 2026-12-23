@@ -804,10 +804,6 @@ def escarpa(e, m, mq):
                 comp = 0.95 if (j + face_) % 2 == 0 else 0.5
                 cc = c + (-tt if face_ == 0 else tt) * comp / 2 + nn * 0.02
                 mq.caixa(cc, tt, comp, 0.08, z0 + 0.02, z0 + 0.48, 0)
-        # guaritas nos ângulos salientes dos baluartes e dos revelins (fotografias)
-        if alto and ang[i] > 38 and seg[i - 1] > 6 and seg[i] > 6 and h[i] > 4.5 \
-                and all(np.linalg.norm(g[0] - lin[i]) > 6 for g in GUARITAS):
-            GUARITAS.append((lin[i] + bis * (a[i] + 0.35) * esc_, bis, float(zc[i]), float(topo[i])))
     return lin
 
 
@@ -2159,21 +2155,8 @@ def torre_relogio(m):
     return np.array([c + (-3.3, -3.3), c + (3.3, -3.3), c + (3.3, 3.3), c + (-3.3, 3.3)])
 
 
-def castelo(m):
-    """Restos do castelo medieval no meio da praça (OSM, ortoimagem e relevo do MDT): as bases de três torres
-    redondas nos cantos norte, este e oeste, que o relevo mostra como anéis de pedra a 2–3 m acima do fosso
-    seco; o canto sul não tem torre visível. Diâmetros (8–11 m) e alturas tirados do MDT."""
-    for c, r, zb, zt in (((-105.0, 27.0), 5.4, 756.4, 759.7), ((-66.0, -5.0), 4.6, 756.6, 759.8),
-                         ((-124.0, -28.0), 4.6, 756.2, 759.2)):
-        m.cilindro(c, r, zb - 0.8 - ZREF, zt - 0.4 - ZREF, ALVI, k=20)
-        m.cilindro(c, r - 0.25, zt - 0.4 - ZREF, zt - ZREF, ALVI, k=20, topo=False)
-        m.cilindro(c, r - 1.9, zt - ZREF - 1.4, zt - ZREF - 0.6, ALVI, k=16)  # miolo arrasado, mais baixo
-    return np.array([(-130, -34), (-60, -34), (-60, 33), (-130, 33)]) * 0  # sem EVITAR
-
-
 IGREJAS = [("Igreja_Matriz", "igreja_matriz", igreja_matriz), ("Igreja_Misericordia", "igreja_misericordia", igreja_misericordia),
-           ("Torre_do_Relogio", "torre_relogio", torre_relogio),
-           ("Castelo", "castelo", castelo)]
+           ("Torre_do_Relogio", "torre_relogio", torre_relogio)]
 # vistas de conferência dos monumentos (nome, azimute da câmara, elevação, distância, alvo, cota do alvo), do lado
 # de onde foram tiradas as fotografias de referência
 VISTAS_PERTO = [("m_matriz", 300, 14, 42, (150.0, -45.0), 747.0), ("m_misericordia", 45, 10, 30, (79.5, -128.6), 748.5),
@@ -2206,9 +2189,9 @@ def igrejas():
 # ================================================================ peças da 0.9 (pecas/)
 
 pb.ligar(globals())
-from pecas import canhoneiras, casamatas, santo_antonio, sao_francisco, quartel  # noqa: E402
+from pecas import canhoneiras, casamatas, santo_antonio, sao_francisco, quartel, castelo, guaritas  # noqa: E402
 
-PECAS = [canhoneiras, casamatas, sao_francisco, santo_antonio, quartel]
+PECAS = [canhoneiras, casamatas, sao_francisco, santo_antonio, quartel, castelo, guaritas]
 
 # ================================================================ cena
 
@@ -2365,14 +2348,6 @@ alturas = np.concatenate([d["h"] for d in ESC_DADOS])
 MEDIDAS["escarpas"] = {"panos": len(ESC), "comprimento": float(sum(e["comprimento"] for e in ESC)),
                        "altura_p50": float(np.median(alturas)), "altura_p90": float(np.percentile(alturas, 90)),
                        "altura_max": float(alturas.max())}
-
-print("guaritas…", len(GUARITAS))
-m = Malha()
-for c, bis, zc, topo in GUARITAS:
-    # guarita redonda sobre mísula no ângulo, com o piso à altura do adarve (fotografia de um ângulo de baluarte)
-    guarita_redonda(m, c, topo - 1.15, bis, r=0.72, h=2.0)
-m.objeto("Guaritas", "guaritas", MAT_PORTA, GRUPOS["Guaritas"], uv=2.0)
-MEDIDAS["guaritas"] = len(GUARITAS)
 
 print("terreno…")
 for p_ in PECAS:

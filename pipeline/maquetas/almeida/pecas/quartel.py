@@ -16,7 +16,7 @@ Q = b.Loc((100.6, -147.3), (0.55623, -0.83103))
 TM = -6.38                       # eixo do edifício
 SO, SN, SG = -105.5, -2.2, 0.42  # topo sudoeste, parede nordeste do andar, face da guarda do lado nordeste
 DP, DA, DG = 6.28, 8.08, 8.28    # meia largura: paredes do andar, face da arcaria, face da guarda
-ZT, ZGU, ZI, ZB = 748.27, 749.15, 745.9, 751.65   # terraço, topo da guarda, imposta, base da cornija
+ZT, ZGU, ZI, ZB = 748.27, 749.15, 745.9, 751.85   # terraço, topo da guarda, imposta, base da cornija
 NAR, PAS = 21, 4.78
 SARC = [-2.45 - PAS * (k + 0.5) for k in range(NAR)]
 R, FL = 1.86, 1.76               # meia largura e flecha dos arcos
@@ -42,7 +42,7 @@ def preparar():
         b.nivelar(Q.poly(q), lambda X, Y, z=z: z(Q.st(X, Y)[0]), 1.2)
     b.nivelar(Q.poly([(0, TM - DA - 1), (10.5, TM - DA - 1), (10.5, TM + DA + 1), (0, TM + DA + 1)]),
               lambda X, Y: np.interp(Q.st(X, Y)[0], [0, 5, 8, 11], [743.38, 743.28, 743.2, 743.1]), 1.5)
-    b.CHAO.append(("calcada", fora.buffer(9, join_style="mitre").intersection(Q.poly([(SO - 3, -40), (40, -40), (40, 40), (SO - 3, 40)]))))
+    b.CHAO.append(("calcada", fora.buffer(9, join_style="mitre").intersection(Q.poly([(SO - 3, -40), (40, -40), (40, 8.4), (SO - 3, 8.4)]))))
     b.DENSOS.append(fora.buffer(1.6))
 
 
@@ -117,6 +117,8 @@ def construir():
     b.varrer_perfil(m, [(R, 0.0), (R, 2.6)] + [(R * math.cos(v), 2.6 + FL * math.sin(v)) for v in np.linspace(0, math.pi, 15)[1:-1]] + [(-R, 2.6), (-R, 0.0)],
                     [(*Q.p(sm, TM - DP), ZI - 2.6), (*Q.p(sm, TM + DP), ZI - 2.6)], CAL)
     b.tampo(m, Q.poly([(sm - R, TM - DP), (sm + R, TM - DP), (sm + R, TM + DP), (sm - R, TM + DP)]), 744.18, LAJ)
+    for s0, s1 in ((SO + 0.5, sm - R - 0.3), (sm + R + 0.3, SN - 0.5)):   # miolo opaco: sem luz a atravessar os vãos
+        b.solido(m, Q.poly([(s0, TM - DP + 0.6), (s1, TM - DP + 0.6), (s1, TM + DP - 0.6), (s0, TM + DP - 0.6)]), 743.0, 752.8, SOM)
     # topo sudoeste
     fs = b.Face(m, Q.p(SO, TM), -Q.u)
     fs.parede(shapely.union(shapely.box(-DA, 742.6, DA, ZT), shapely.box(-DP, ZT - 0.1, DP, ZB + 0.05)), (), CAL)
@@ -155,7 +157,7 @@ def construir():
     # cornija de granito e telhado
     cx = shapely.box(SO, TM - DP, SN, TM + DP)
     ring = lambda e: Q.poly(shapely.get_coordinates(cx.buffer(e, join_style="mitre"))[:-1])
-    for z0, z1, e in ((ZB, ZB + 0.42, 0.09), (ZB + 0.42, ZB + 0.72, 0.2), (ZB + 0.72, ZB + 1.05, 0.38)):
+    for z0, z1, e in ((ZB, ZB + 0.3, 0.09), (ZB + 0.3, ZB + 0.55, 0.2), (ZB + 0.55, ZB + 0.86, 0.38)):
         b.solido(m, ring(e).difference(ring(-0.3)), z0, z1, CAN, fundo=True)
     ez, eb = 752.92, 0.55
     n = [(cx.bounds[0] - eb, cx.bounds[2] + eb, DP + eb, ez), (cx.bounds[0] - eb + 3.45, cx.bounds[2] + eb - 3.45, DP + eb - 3.45, 753.83)]

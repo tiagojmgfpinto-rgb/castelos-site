@@ -1,0 +1,42 @@
+"""Guaritas dos ângulos salientes (G14): as nove que a nuvem de pontos prova (todas com o cimo da cúpula medido); saem
+as quinze que a 0.8 punha por regra em ângulos onde não há nenhuma. Forma por F34 a F40: mísula em anéis, fuste
+cilíndrico com porta para o terrapleno e frestas, cornija saliente e cúpula sem remate.
+
+Nestes nove ângulos o traçado das escarpas recuava a ponta até 4 m, porque a aresta medida se perdia no vértice: a
+aresta volta ao vértice, que é onde a nuvem a mostra e onde a guarita assenta."""
+import numpy as np
+
+from . import base as b
+from .base import K, CAN
+
+# centro e cimo da cúpula, na cena (x este, y norte, z)
+LISTA = [(-161.7, 279.6, 753.2), (29.9, 332.8, 756.3), (177.8, 273.3, 750.0), (205.4, 190.2, 746.3), (255.7, -53.7, 748.4),
+         (338.8, 12.1, 744.2), (93.0, 261.4, 755.8), (259.4, 83.1, 746.6), (186.9, -274.9, 748.2)]
+RAIO, FUSTE = 0.85, 2.55
+FRENTE = []
+
+
+def cortar():
+    FRENTE.clear()
+    for x, y, _ in LISTA:
+        c = np.array((x, y))
+        e, k = min(((e, k) for e in K.ESC for k in range(1, len(e["linha"]) - 1)), key=lambda ek: np.hypot(*(np.array(ek[0]["linha"][ek[1]]) - c)))
+        q = np.array(e["linha"], float)
+        e["aresta"][k] = max(e["aresta"][k], -0.7)
+        e["fim"][k] = min(e["fim"][k], e["aresta"][k] + 1.5)
+        FRENTE.append(b.un(b.un(q[k] - q[k - 1]) + b.un(q[k] - q[k + 1])))
+
+
+def preparar():
+    pass
+
+
+def construir():
+    m = K.Malha()
+    for (x, y, z), f in zip(LISTA, FRENTE):
+        z0 = z - FUSTE - 0.26 - RAIO
+        b.guarita(m, (x, y), z0, f, r=RAIO, h=FUSTE, bola=False)
+        K.GUARITAS.append((np.array((x, y)), f, z0, z0 + 1.1))
+    b.objeto(m, "Guaritas", "guaritas", "Guaritas", uv=2.0)
+    K.MEDIDAS["guaritas"] = len(LISTA)
+    print("  Guaritas:", len(LISTA))
