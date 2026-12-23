@@ -25,7 +25,7 @@ from pedra_cerca import ruido
 AQUI = Path(__file__).resolve().parent
 D = json.loads((AQUI / "dados" / "cerca.json").read_text())
 MATS = PC.MATS + ["calcada"]
-CONTENCAO = ("norte_a", "norte_b", "norte_c", "norte_d", "norte_e", "norte_f", "oeste_b", "oeste_c", "sul_a", "sul_b", "leste", "leste_b", "leste_c", "porta_poente")
+CONTENCAO = ("norte_a", "norte_b", "norte_c", "norte_d", "norte_e", "norte_f", "oeste_b", "oeste_c", "sul_a", "sul_b", "leste", "leste_b", "leste_c", "leste_d", "porta_poente", "norte_bc")
 
 # referencial do pano poente (o mesmo do medir_cerca.py)
 O_P = np.array([-258.5, -235.0])
@@ -45,11 +45,13 @@ def ccw(q):
 # ---- troços que faltavam: face de fora com a cota da crista (nuvem DGT de 25 cm; c093), espessura e semente
 NOVOS = {
     # da torre_leste para sul, muro de grés entre a ladeira e a rua
-    "leste_b": ([(7.1, -173.3, 25.9), (6.9, -180.5, 25.4), (7.2, -187.0, 23.6), (7.0, -191.0, 23.0), (5.0, -194.5, 22.6), (4.3, -200.0, 22.5), (2.0, -205.0, 21.3), (-0.8, -210.5, 20.1), (-2.2, -213.0, 19.5)], 0.9),
+    "leste_b": ([(7.1, -173.3, 25.9), (6.9, -180.5, 25.4), (7.2, -187.0, 23.6), (7.0, -191.0, 23.0), (5.0, -194.5, 22.6), (4.3, -200.0, 22.5), (1.8, -205.0, 21.6), (-2.1, -210.0, 20.6), (-4.0, -214.5, 19.6), (-6.0, -219.0, 18.4)], 1.1),
+    # muro de grés entre a rampa da torre_leste e a rua de baixo, até encostar ao leste_b
+    "leste_d": ([(19.6, -163.0, 21.4), (18.5, -167.0, 21.4), (17.3, -170.0, 21.2), (16.0, -173.0, 21.1), (14.0, -178.0, 20.7), (12.9, -180.5, 20.6), (9.8, -187.5, 20.6), (7.45, -191.2, 21.2)], 1.0),
     # muro do quintal, da casa até à ponta nascente da sul_a
-    "leste_c": ([(1.2, -195.3, 26.3), (-0.8, -198.0, 26.2), (-4.3, -202.5, 25.9), (-8.0, -206.3, 25.7), (-11.5, -209.6, 25.4), (-15.5, -213.0, 25.3), (-20.6, -216.4, 25.4)], 0.9),
+    "leste_c": ([(1.2, -195.3, 26.3), (-0.8, -198.0, 26.2), (-4.3, -202.5, 25.9), (-8.0, -206.3, 25.7), (-11.5, -209.6, 25.4), (-15.5, -213.0, 25.3), (-20.6, -216.4, 25.4)], 1.1),
     # do troço da Porta da Cidade para poente: 6,4 m de degrau entre o largo e a rua
-    "porta_poente": ([(-165.9, -243.95, 21.9), (-172.0, -245.6, 22.6), (-178.9, -248.1, 23.35), (-188.8, -251.6, 23.35), (-204.7, -256.6, 23.35)], 0.9),
+    "porta_poente": ([(-165.9, -243.95, 21.9), (-172.0, -245.6, 22.6), (-178.9, -248.1, 23.35), (-188.8, -251.6, 23.35), (-204.7, -256.6, 23.35)], 1.1),
 }
 
 
@@ -68,6 +70,12 @@ def _troco_novo(pts, esp, r):
 
 for _i, (_k, (_p, _e)) in enumerate(NOVOS.items()):
     D["trocos"][_k] = _troco_novo(_p, _e, np.random.default_rng(700 + _i))
+# por trás da norte_4 a crista não se interrompe (nuvem: 56,9 m): ligação entre a norte_b e a norte_c
+_b, _c = D["trocos"]["norte_b"], D["trocos"]["norte_c"]
+_x = np.linspace(-0.12, 1.12, 8)[:, None]
+_fa, _de = (np.array(_b[k][-1]) * (1 - _x) + np.array(_c[k][0]) * _x for k in ("fora", "dentro"))
+_n = _fa - _de
+D["trocos"]["norte_bc"] = {"s": (_x[:, 0] * 3.4).tolist(), "fora": (_fa - _n * 0.03).tolist(), "dentro": (_de + _n * 0.03).tolist(), "topo": np.full((4, 8), 56.85).tolist()}
 # torre redonda nos cantos, com o terreiro lajeado em cima (c093, nuvem: terreiro a 26,6 m, guarda a 27,0, pé a 20,3)
 TORRE_LESTE = np.array(shapely.union(shapely.box(6.0, -173.6, 9.5, -165.5), shapely.box(6.0, -173.6, 12.25, -165.5).buffer(-1.7).buffer(1.7, quad_segs=5)).exterior.coords)[:-1]
 
@@ -444,7 +452,7 @@ def norte_merloado(m, ob):
 
 
 # pontas de cada troço de contenção que não encostam a nada (m de pano desfeito): a nuvem corta-as ali
-ROTAS = {"norte_a": (0.8, 0.0), "oeste_b": (0.9, 0.5), "oeste_c": (0.5, 0.9), "sul_a": (0.0, 0.0), "sul_b": (0.0, 1.4), "leste": (0.0, 1.6), "leste_b": (0.0, 1.2), "leste_c": (0.3, 0.0),
+ROTAS = {"norte_a": (0.8, 0.7), "norte_b": (0.5, 0.0), "leste_d": (0.6, 0.0), "oeste_b": (0.9, 0.5), "oeste_c": (0.5, 0.9), "sul_a": (0.0, 0.0), "sul_b": (0.0, 1.4), "leste": (0.0, 1.6), "leste_b": (0.0, 1.2), "leste_c": (0.3, 0.0),
          "porta_poente": (0.0, 0.0)}
 
 
@@ -469,7 +477,7 @@ def _erva(ob, sitios, nome, pai, semente=5):
     r = np.random.default_rng(semente)
     V, F, C = [], [], []
     for x, y, z, h, seco in sitios:
-        for _ in range(int(r.integers(7, 12))):
+        for _ in range(int(r.integers(6, 10))):
             a, inc = r.uniform(0, 2 * math.pi), r.uniform(0.15, 0.75)
             d, p = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
             o = np.array([x, y]) + r.normal(0, 0.10, 2)
@@ -502,8 +510,29 @@ CANTEIRO = shapely.Polygon([(-242.3, -257.0), (-240.35, -257.0), (-237.0, -256.1
 
 def chao():
     """Classes de chão junto à cerca, por ordem: (nome, polígono)."""
-    pe = shapely.union_all([shapely.LineString(np.asarray(D["trocos"][k]["fora"])).buffer(1.6) for k in ("norte_a", "norte_b", "norte_c", "norte_d", "norte_e", "norte_f")])
-    return [("canteiro_cerca", CANTEIRO.difference(PLANTA.buffer(-0.3))), ("baldio", shapely.union_all([BALDIO, pe]).difference(PLANTA.buffer(-0.3)))]
+    return [("canteiro_cerca", CANTEIRO.difference(PLANTA.buffer(-0.3))), ("baldio", BALDIO.difference(PLANTA.buffer(-0.3)))]
+
+
+def terreno(X, Y, Z):
+    """O chão de fora acaba no pé do muro: nos muros que seguram um degrau, a grelha não sobe para a face (o LiDAR de 0,5 m arredonda a aresta)."""
+    Z = Z.copy()
+    x0, y0, p = X[0, 0], Y[0, 0], X[0, 1] - X[0, 0]
+    for nome in (*NOVOS, "oeste_c"):
+        t = D["trocos"][nome]
+        F, G = np.array(t["fora"]), np.array(t["dentro"])
+        n = (F - G) / np.linalg.norm(F - G, axis=1)[:, None]
+        q = F + n * 2.4
+        ref = ndi.median_filter(ndi.map_coordinates(Z, [(q[:, 1] - y0) / p, (q[:, 0] - x0) / p], order=1), 7, mode="nearest")
+        k = (np.abs(X - F[:, 0].mean()) < np.ptp(F[:, 0]) / 2 + 3) & (np.abs(Y - F[:, 1].mean()) < np.ptp(F[:, 1]) / 2 + 3)
+        A = np.stack([X[k], Y[k]], 1)
+        i = np.argmin(((A[:, None] - F[None]) ** 2).sum(2), 1)
+        d = ((A - F[i]) * n[i]).sum(1)
+        lado = np.abs((A - F[i]) @ np.array([1, 0]) * n[i][:, 1] - (A - F[i]) @ np.array([0, 1]) * n[i][:, 0]) < 0.6
+        z = Z[k]
+        m = lado & (d > -0.72 * np.linalg.norm(F - G, axis=1)[i]) & (d < 2.4)
+        z[m] = np.minimum(z[m], ref[i][m] + 0.35)
+        Z[k] = z
+    return Z
 
 
 PALETA = {"baldio": {"px": 512, "px_normal": 512, "cor": (0.56, 0.43, 0.32), "metros": 7.0, "textura": "terra"},
@@ -539,7 +568,7 @@ def vegetacao(cota, pai, pai_arb, casas=None):
     for _ in range(14):                                                                                   # oeste_1 e o resto a NE
         p = OESTE_1[0] + 5.95 * (_e * r.uniform(0.15, 0.85) + _f * r.uniform(0.5, 0.85))
         S.append((*p, 43.8, r.uniform(0.4, 0.9), 0.5))
-    for poli, n, h, seco in ((BALDIO, 260, (0.25, 0.8), (0.4, 1.0)), (CANTEIRO, 170, (0.3, 0.6), (0.0, 0.25))):
+    for poli, n, h, seco in ((BALDIO, 260, (0.25, 0.8), (0.4, 1.0)), (CANTEIRO, 45, (0.3, 0.6), (0.0, 0.25))):
         x0, y0, x1, y1 = poli.bounds
         livre = poli.difference(PLANTA.buffer(0.2) if casas is None else PLANTA.buffer(0.2).union(casas))
         for x, y in zip(r.uniform(x0, x1, n * 2), r.uniform(y0, y1, n * 2)):
@@ -567,10 +596,19 @@ def vegetacao(cota, pai, pai_arb, casas=None):
                           (-261.5, -244.0, 1.7, 0.9), (-278.5, -214.0, 3.4, 1.5), (-276.0, -211.0, 3.6, 1.3), (-280.5, -219.0, 2.2, 1.2), (-273.5, -232.5, 2.0, 1.1), (-284.0, -221.0, 2.4, 1.3),
                           (-259.5, -240.0, 1.5, 0.8), (-271.5, -214.5, 2.4, 1.1), (-268.0, -221.5, 1.6, 0.8), (-258.0, -248.0, 1.4, 0.7), (-287.0, -226.0, 2.2, 1.2)):
         planta_arb(x, y, h, raio)
+    x0, y0, x1, y1 = BALDIO.bounds
+    for x, y in zip(r.uniform(x0, x1, 150), r.uniform(y0, y1, 150)):
+        if BALDIO.buffer(-1.0).contains(shapely.Point(x, y)) and all(math.hypot(a["x"] - x, a["y"] - y) > 2.6 for a in arb):
+            planta_arb(x, y, r.uniform(1.1, 1.8), r.uniform(0.6, 1.0))
     fino = arvores._ICO[2] if 2 in arvores._ICO else arvores._ico(2)
     arvores._ICO[2] = arvores._ico(1)
     inf = arvores.plantar(arb, obra=None, pai=pai_arb, nome="arbustos_cerca", semente=19, tronco_frac=0.14)
     arvores._ICO[2] = fino
+    import bpy
+    tr = inf["objetos"].get("tronco")                          # copas até ao chão: os troncos ficavam enterrados
+    if tr:
+        inf["triangulos"] -= len(tr.data.polygons)
+        bpy.data.objects.remove(tr)
     return {"tufos": len(S), "triangulos_erva": tri, "arbustos": inf["plantadas"], "triangulos_arbustos": inf["triangulos"]}
 
 
@@ -590,7 +628,7 @@ def construir(Malha, cota, fbm, pai, vcor):
     def contencao(m, ob):
         for i, nome in enumerate(CONTENCAO):
             t = D["trocos"][nome]
-            fita(m, ob, t["fora"], t["dentro"], t["topo"], solto(200 + 3 * i, 0.15 if nome == "leste_c" else -0.35), solto(300 + 3 * i), amp=0.04, dentes=0.09, semente=80 + i, passo=2.4,
+            fita(m, ob, t["fora"], t["dentro"], t["topo"], solto(200 + 3 * i, 0.15 if nome == "leste_c" else -0.35), solto(300 + 3 * i), amp=0.04, dentes=0.09, semente=80 + i, passo=2.8, estilo=dict(SEM_REBOCO, fino=0.4, tol=0.11),
                  rota=ROTAS.get(nome, (0.0, 0.0)))
     objeto("cerca_poente", poente)
     objeto("torre_sudoeste", torre_so)

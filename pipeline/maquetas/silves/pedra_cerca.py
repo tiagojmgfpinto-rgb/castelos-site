@@ -166,7 +166,7 @@ def materiais(material, px):
     cria("cv_jardim", t, 4.0, imagem("cv_jardim_n", normais(red(r, 2), 4.0)), 0.5)
     material("cv_capa", COR["capa"], 0.92)
     # cunhais: silhares maiores e um pouco mais escuros do que o pano, sem fazerem moldura
-    t, r = cunhal(px(512), tuple(c * 0.86 for c in COR["pedra"]), tuple(c * 0.84 for c in COR["junta"]), semente=381)
+    t, r = cunhal(px(512), tuple(c * 0.92 for c in COR["pedra"]), tuple(c * 0.90 for c in COR["junta"]), semente=381)
     cria("cv_cunhal", t, METROS_CUNHAL, imagem("cv_cunhal_n", normais(red(r, 2), METROS_CUNHAL)), 0.5)
     # topo gasto: massa de taipa com pedra solta e terra
     t, _r = alvenaria(px(512), [(0.085, 1.0)], semente=371, altura=(0.16, 0.34), comp=(0.2, 0.5), tosco=0.9)[0]

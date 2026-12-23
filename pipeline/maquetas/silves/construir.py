@@ -2229,7 +2229,7 @@ def _grelha_terreno():
     # (o largo, a poente e a sul, fica c. 3 m abaixo da rua da vila: o salto dá-se debaixo da cerca e do torreão)
     Ze = _tapar(Ze, tor)
     # debaixo da cerca nova cada lado fica com o chão do seu lado: o muro não vira rampa
-    Ze = _tapar(Ze, shapely.contains_xy(CERCA.PLANTA.buffer(0.3), X, Y))
+    Ze = CERCA.terreno(X, Y, _tapar(Ze, shapely.contains_xy(CERCA.PLANTA.buffer(0.3), X, Y)))
     return X, Y, Ze, Zi, dentro
 
 
