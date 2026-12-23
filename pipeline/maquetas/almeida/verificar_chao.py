@@ -77,6 +77,18 @@ def main():
             f = lab == i + 1
             print(f"  {rot} {ar[i] * PASSO ** 2:7.2f} m2  x {X[f].min():.2f}..{X[f].max():.2f}  y {Y[f].min():.2f}..{Y[f].max():.2f}  {nomes[H[f][0]]}")
     mau = 0
+    # o fundo escuro da passagem de dentro de São Francisco só tem face para o fosso (material sem costas: o visor não a
+    # desenha a quem vem da rua) e fica a mais de 15 m da boca (G08): tira-se antes de medir se o túnel está livre
+    if "Sombra_passagem" in nomes:
+        s_ = C == nomes.index("Sombra_passagem")
+        c_ = m.triangles_center[s_].mean(0)
+        boca = min((np.array(p) for c in json.loads((AQUI / "saida" / "passagens.json").read_text()) for p in (c[0], c[-1])),
+                   key=lambda p: -float((p - c_)[:2] @ m.face_normals[s_][0][:2]) if np.hypot(*(p - c_)[:2]) < 25 else 99)
+        dist = float(np.hypot(*(boca - c_)[:2]))
+        print(f"  fundo escuro (face única) a {dist:.1f} m da boca do lado do fosso")
+        mau += dist < 15
+        m = trimesh.Trimesh(m.vertices, m.faces[~s_], process=False)
+        C = C[~s_]
     for c in json.loads((AQUI / "saida" / "passagens.json").read_text()):
         c = np.array(c) + [0, 0, 1.2]
         for u, v in zip(c, c[1:]):

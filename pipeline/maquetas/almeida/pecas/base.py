@@ -33,8 +33,8 @@ CORTES = []  # polígonos onde as escarpas do tracar.py saem, porque a peça tem
 # materiais das peças, por índice (a mesma lista em todos os objetos; os que não se usam não entram no GLB)
 MAT = ["cantaria", "alvenaria", "sombra", "madeira_verde", "madeira", "cal", "ferro", "vidro", "laje", "telha_quartel",
        "relva", "cantaria_lisa", "corten", "metal", "lajeado_peca", "calcada_peca", "terra_peca", "buxo", "pedra_solta", "madeira_cinza",
-       "aduela", "capa_pedra", "cordao", "guarda_ponte", "tunel_pedra", "tunel_chao", "azulejo", "azul", "tosca", "guarita_pedra", "frontispicio", "armas_fundo", "armas_meio"]
-CAN, ALV, SOM, MV, MAD, CAL, FER, VID, LAJ, TEL, REL, LIS, COR, MET, LJD, CLC, TER, BUX, SOL, MDC, ADU, CAP, COD, GUA, TUN, TCH, AZU, AZL, TOS, GTA, FRO, ARF, ARM = range(len(MAT))
+       "aduela", "capa_pedra", "cordao", "guarda_ponte", "tunel_pedra", "tunel_chao", "azulejo", "azul", "tosca", "guarita_pedra", "frontispicio", "armas_fundo", "armas_meio", "reboco_quartel", "ferro_grade", "escuro_passagem"]
+CAN, ALV, SOM, MV, MAD, CAL, FER, VID, LAJ, TEL, REL, LIS, COR, MET, LJD, CLC, TER, BUX, SOL, MDC, ADU, CAP, COD, GUA, TUN, TCH, AZU, AZL, TOS, GTA, FRO, ARF, ARM, RBQ, GRD, ESP = range(len(MAT))
 BOCAS = []  # bocas (x, y, z) das passagens: a sombra dos túneis cresce com a distância a elas
 
 
@@ -258,8 +258,9 @@ class Face:
         for k in range(1, n):
             s = s0 + (s1 - s0) * k / n
             self.extrudir(shapely.box(s - esp / 2, z0, s + esp / 2, z1), d - esp, d, mat)
-        for f in (0.3, 0.7):
-            z = z0 + (z1 - z0) * f
+        nh = max(2, int(round((z1 - z0) / (1.6 * passo))))
+        for k in range(1, nh):
+            z = z0 + (z1 - z0) * k / nh
             self.extrudir(shapely.box(s0, z - esp / 2, s1, z + esp / 2), d - esp, d + 0.01, mat)
 
     def janela(self, s, z0, w, h, mold=0.18, prof=0.35, fundo=SOM, grade=False, sal=0.06):
@@ -564,13 +565,14 @@ def ponte(m, esq, dir_, ztab, zbase, guarda=0.85, esp=0.5, chao=CLC, faixa=0.9, 
     for q in (esq, dir_):
         q = K.densificar(q, 3.0)
         z = np.array([float(ztab(*p)) for p in q])
-        murete(m, q, esp, z - 0.15, z + guarda, GUA, arredondado=True)
+        murete(m, q, esp, z - 0.15, z + guarda, GUA, capa=CAP, arredondado=True)
     if faixa:
         f = np.linspace(0.0, 1.0, 25)
         ao = lambda ln: np.array([shapely.LineString(ln).interpolate(t, normalized=True).coords[0] for t in f])
         c = (ao(esq) + ao(dir_)) / 2
         if len(segue):          # a faixa continua na calçada, para lá do fim da ponte
-            c = np.vstack([c[:-1], np.asarray(segue, float)])
+            seg_ = np.asarray(segue, float)      # direita da boca da porta até à saída da ponte
+            c = np.vstack([c[0] + (seg_[0] - c[0]) * np.linspace(0, 1, 25)[:-1, None], seg_])
         dentro_ = lambda x, y: g.distance(shapely.Point(x, y)) < 0.05 or zsegue is None
         faixa_lajes(m, c, lambda x, y: float(ztab(x, y)) if dentro_(x, y) else float(zsegue(x, y)), faixa)
     return g

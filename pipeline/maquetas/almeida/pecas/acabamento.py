@@ -327,7 +327,7 @@ def imagens(nome):
 ACABADOS = {
     # muralhas (M01)
     "alvenaria": ("muralha", "#aca695", 0.95, "pano"), "alvenaria_liquen": ("muralha_l", "#aca695", 0.95, "pano"),
-    "cordao": ("bloco_l", "#a3957a", 0.95, "manchas"), "cordao_liquen": ("bloco_l", "#9d8a58", 0.95, "manchas"), "capa_pedra": ("bloco_l", "#a39b88", 0.95, "manchas"), "capa_muralha": ("bloco_l", "#a69d88", 0.95, "manchas"),
+    "cordao": ("bloco_l", "#a3957a", 0.95, "manchas"), "cordao_liquen": ("bloco_l", "#a48434", 0.95, "manchas"), "capa_pedra": ("bloco_l", "#a39b88", 0.95, "manchas"), "capa_muralha": ("bloco_l", "#a69d88", 0.95, "manchas"),
     "cunhal": ("pedra", "#b0a996", 0.93, "manchas"), "guarita_pedra": ("cantaria_l", "#a79f8c", 0.93, "manchas"),
     # portas (M02)
     "frontispicio": ("cantaria", "#b0a48e", 0.92, "manchas"), "frontispicio_liquen": ("cantaria_l", "#b0a48e", 0.92, "manchas"),
@@ -335,7 +335,7 @@ ACABADOS = {
     "armas_meio": ("pedra", "#857b67", 0.95, "manchas"), "armas_fundo": ("pedra", "#5f5747", 0.95, "manchas"),
     "tunel_pedra": ("cantaria", "#a39a88", 0.95, "tunel"), "tunel_chao": ("calcada", "#a09c97", 0.95, "tunel"),
     # pontes, muros toscos, castelo
-    "guarda_ponte": ("bloco_l", "#9d9789", 0.95, "manchas"), "tosca": ("tosca", "#a59c89", 0.97, "manchas"), "pedra_solta": ("tosca", "#9d9482", 0.97, "manchas"),
+    "guarda_ponte": ("muralha_l", "#9d9789", 0.95, "manchas"), "tosca": ("tosca", "#a59c89", 0.97, "manchas"), "pedra_solta": ("tosca", "#9d9482", 0.97, "manchas"),
     # coberturas e pisos (M05, M06)
     "laje": ("lajes", "#b1aca1", 0.95, "manchas"), "lajeado_peca": ("lajes", "#b0aa9d", 0.95, "manchas"), "calcada_peca": ("calcada", "#b4b0ab", 0.95, "manchas"),
     "chao_calcada": ("calcada", "#b4b0ab", 0.95, "manchas"), "chao_lajeado": ("lajes", "#b0aa9d", 0.95, "manchas"), "chao_asfalto": ("asfalto", "#77777a", 0.95, "manchas"),
@@ -366,6 +366,11 @@ def tom(regra, P, N):
         t = t * (1 + sombra * np.array([0.24, 0.26, 0.31]))       # faces a norte: mais cinzentas, mas não mais escuras
         pe = np.clip(1 - (P[:, 2] - K.cota_t(P[:, 0], P[:, 1]) - 0.2) / (1.2 + 1.6 * media), 0, 1) * (np.abs(N[:, 2]) < 0.6)
         t = t * (1 - pe[:, None] * np.array([0.30, 0.24, 0.36]))
+        # à volta da porta de dentro de Santo António o líquen amarelo-ocre toma o pé e o alto dos panos (F09)
+        perto = np.clip(1.5 - np.hypot(P[:, 0] + 177.2, P[:, 1] + 44.0) / 14, 0, 1)
+        alto = np.clip((754.2 - P[:, 2]) / 1.0, 0.12, 1)      # quase todo por baixo do cordão
+        lq = perto * alto * np.clip((fbm(q[0] / 1.7, q[1] / 2.4, 1.0, 44) - 0.53) / 0.06, 0, 1)
+        t = t * (1 - lq[:, None] * np.array([0.02, 0.14, 0.50]))
     return t
 
 

@@ -32,6 +32,13 @@ PX = 4.0          # píxeis por metro da ortofoto
 # fotografias aéreas (G-009, G-015, G-207): a ortofoto tem uma dominante azulada e não serve de cor
 PAL = [(0.0, "#646a4e"), (0.30, "#707055"), (0.55, "#7b735a"), (0.78, "#7e715b"), (1.0, "#8b7a63")]
 CLARO = "#ada087"
+# campos lavrados a nascente, a nordeste e a sudoeste (contorno lido na ortofoto, em píxeis de 1500 = 960 m; o bordo fino é o
+# da própria cor da ortofoto) e a direção dos regos, em graus a contar do norte da ortofoto
+LAVRADOS = [([(1180, 378), (1300, 362), (1412, 390), (1436, 500), (1444, 722), (1345, 735), (1250, 665), (1230, 590), (1262, 480), (1225, 420)], 4),
+            ([(1118, 92), (1200, 108), (1276, 190), (1284, 222), (1202, 354), (1128, 362), (1108, 200)], 8),
+            ([(338, 1250), (400, 1188), (500, 1195), (552, 1300), (552, 1420), (520, 1395)], -48),
+            ([(50, 915), (210, 985), (372, 1045), (345, 1185), (300, 1165), (190, 1075)], -60)]
+LAVRADO = "#6d5a48"
 TINTAS = []       # (polígono, cor, peso): zonas em que uma peça sabe a cor do chão melhor do que a ortofoto
 
 
@@ -115,6 +122,26 @@ def solo_limpo(naturais, tapar, n):
         k = (ndi.gaussian_filter(_raster(g_, m, x0, y0, L).astype(np.float32), 3.0) * w_)[..., None]
         lum_ = (base @ ac.LUM / max((ac.lin(ac.hexa(c_)) @ ac.LUM), 1e-4))[..., None]
         base = base * (1 - k) + ac.lin(ac.hexa(c_)) * np.clip(lum_, 0.7, 1.3) ** 0.5 * k
+    # lavrados: castanho escuro e quente, onde a ortofoto não é verde, com regos de 1,6 m e as passadas da máquina
+    pxm = lambda q: b.tm((q[0] * 0.64 - 480, 480 - q[1] * 0.64))      # noqa: E731
+    lav = np.zeros((m, m), np.float32)
+    regos = np.zeros((n, n), np.float32)
+    for q_, ang in LAVRADOS:
+        g_ = shapely.Polygon([pxm(c) for c in q_])
+        k = ndi.gaussian_filter(_raster(g_.buffer(-1.5), m, x0, y0, L).astype(np.float32), 1.6) * np.clip((ndi.gaussian_filter(x, 2.0) - 0.40) / 0.35, 0, 1) * 0.9
+        lav = np.maximum(lav, k)
+        d = np.array(pxm((100 * math.sin(math.radians(ang)), -100 * math.cos(math.radians(ang))))) - np.array(pxm((0, 0)))
+        d = d / np.linalg.norm(d)
+        i0, i1 = (np.clip([(1 - (g_.bounds[3] - y0) / L) * n, (1 - (g_.bounds[1] - y0) / L) * n], 0, n)).astype(int)
+        j0, j1 = (np.clip([(g_.bounds[0] - x0) / L * n, (g_.bounds[2] - x0) / L * n], 0, n)).astype(int)
+        gx2, gy2 = np.meshgrid(x0 + (np.arange(j0, j1) + 0.5) / n * L, y0 + (1 - (np.arange(i0, i1) + 0.5) / n) * L)
+        s_ = -gx2 * d[1] + gy2 * d[0]
+        torto = 0.5 * np.sin((gx2 * d[0] + gy2 * d[1]) / 23.0) + 0.3 * np.sin((gx2 * d[0] + gy2 * d[1]) / 9.0)
+        r_ = 0.30 * np.sin((s_ + torto) * 2 * math.pi / 1.6) + 0.14 * np.sin((s_ + torto) * 2 * math.pi / 9.6) + 0.10 * np.sin((s_ + torto) * 2 * math.pi / 3.2 + 1)
+        dentro = _raster(g_, n, x0, y0, L)[i0:i1, j0:j1]
+        regos[i0:i1, j0:j1] = np.where(dentro, r_, regos[i0:i1, j0:j1])
+    lum_ = (base @ ac.LUM / (base @ ac.LUM)[lav > 0.5].mean())[..., None] if (lav > 0.5).any() else 1.0
+    base = base * (1 - lav[..., None]) + ac.lin(ac.hexa(LAVRADO)) * np.clip(lum_, 0.7, 1.35) ** 0.8 * lav[..., None]
     big = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((n, n), Image.BICUBIC))  # noqa: E731
     base = np.stack([big(base[..., k]) for k in range(3)], -1)
     det = big(det)
@@ -127,7 +154,14 @@ def solo_limpo(naturais, tapar, n):
     e /= e.reshape(-1, 3).mean(0)
     i = (np.arange(n) / (n / L * 8.0) * 1024).astype(int) % 1024
     gr = ndi.gaussian_filter(e, (0.9, 0.9, 0))[np.ix_(i, i)]
-    base = base * (0.72 + 0.28 * np.clip(gr, 0.35, 2.0)) * np.clip(det, 0.75, 1.35)[..., None] ** 0.8
+    base = base * (0.60 + 0.40 * np.clip(gr, 0.35, 2.0)) * np.clip(det, 0.75, 1.35)[..., None] ** 0.8
+    # grão ao píxel (c. 0,2 m): relva curta e palha, para o chão não se ler esborratado de perto
+    rg = np.random.default_rng(77)
+    g1 = ndi.gaussian_filter(rg.normal(0, 1, (n, n)).astype(np.float32), (0.7, 0.45), mode="wrap")
+    g1 /= g1.std()
+    palha = np.clip((g1 - 0.9) / 0.8, 0, 1)[..., None]
+    base = base * np.clip(1 + 0.13 * g1, 0.6, 1.5)[..., None] * (1 + palha * np.array([0.22, 0.15, 0.02]))
+    base = base * (1 + regos * np.clip(big(lav), 0, 1))[..., None]
     return np.clip(base, 0, 1) ** (1 / 2.2), np.zeros((8, 8))
 
 
@@ -138,7 +172,7 @@ def vestir_solo(obs, classes, n=4096):
     esc = [shapely.LineString(d["xy"] + d["nr"] * (np.asarray(d["a"])[:, None] - 1.0)).buffer(2.8).union(shapely.LineString(d["xy"]).buffer(2.0)) for d in K.ESC_DADOS]
     casas = [shapely.Polygon(K.geom(f)).buffer(2.0) for f in K.F["edificios"] if f["geometria"]["type"] == "Polygon"]
     tapar = shapely.union_all(arv + esc + casas + [g.buffer(1.0) for g in b.BURACOS])
-    chave = ["solo", n, inspect.getsource(solo_limpo), PAL, CLARO, [(round(g.area, 1), c, w) for g, c, w in TINTAS], round(nat.area, 1), round(tapar.area, 1), ORTO.stat().st_size]
+    chave = ["solo", n, inspect.getsource(solo_limpo), PAL, CLARO, [(round(g.area, 1), c, w) for g, c, w in TINTAS], round(nat.area, 1), round(tapar.area, 1), ORTO.stat().st_size, LAVRADOS, LAVRADO]
     t, _ = ac.guardar(chave, lambda: solo_limpo(nat, tapar, n))
     x0, y0, L = quadro()
     mt = material("chao_solo", (1, 1, 1), 0.97, imagem("chao_solo", t[::-1]), vcor=True)
@@ -146,7 +180,7 @@ def vestir_solo(obs, classes, n=4096):
     uvn, tn, nm = nt.nodes.new("ShaderNodeUVMap"), nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeNormalMap")
     uvn.uv_map = nm.uv_map = "Pormenor"
     _, rel = solo.textura_erva_fina(1024, 3.0, 19)
-    tn.image = imagem("chao_solo_n", normais(ac._reduz(np.asarray(rel, float), 2 * ac.ESC), 1.6))
+    tn.image = imagem("chao_solo_n", normais(ac._reduz(np.asarray(rel, float), 2 * ac.ESC), 3.0))
     tn.image.colorspace_settings.name = "Non-Color"
     nt.links.new(uvn.outputs["UV"], tn.inputs["Vector"])
     nt.links.new(tn.outputs["Color"], nm.inputs["Color"])

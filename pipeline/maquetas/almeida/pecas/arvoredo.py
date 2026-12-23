@@ -20,7 +20,7 @@ from .base import K
 MANSOS = [(131.0, -237.5, 9.0, 5.3), (143.0, -234.0, 10.0, 6.0)]      # x, y, altura, raio (nuvem e sombra na ortofoto)
 CRUZ = shapely.Polygon([(100, -265), (190, -285), (200, -188), (150, -195), (105, -250)])
 JARDIM = shapely.box(84, -172, 140, -96)
-CEDRO = (110.0, -137.2, 11.4, 5.9)     # o cedro da ponta do Quartel (F27): posição, altura e copa da nuvem
+CEDRO = (112.1, -139.3, 11.4, 3.9)     # o cedro da ponta do Quartel (F27, F28): altura da nuvem, copa estreita e afastada da escadaria
 CORES = {"mansos": (0.28, 0.34, 0.16), "cruz": (0.37, 0.28, 0.19), "persistentes": (0.27, 0.32, 0.18), "caducas": (0.42, 0.36, 0.25), "ciprestes": (0.21, 0.27, 0.16), "cedro": (0.24, 0.30, 0.20)}
 
 
@@ -33,6 +33,88 @@ def _verdes(xy):
         p = o[max(l_ - 4, 0):l_ + 5, max(c - 4, 0):c + 5].reshape(-1, 3)
         out.append(float((p[:, 1] - p[:, 0]).mean()) if len(p) else 0.0)
     return np.array(out)
+
+
+def _uv_caixa(ob, metros):
+    """UV por projeção na direção dominante de cada face: a UV esférica do kit estica a folhagem em riscas nos polos das
+    copas largas (pinheiros mansos vistos de cima, V03)."""
+    me = ob.data
+    nl, nf = len(me.loops), len(me.polygons)
+    co, vi, nr = np.empty(len(me.vertices) * 3), np.empty(nl, int), np.empty(nf * 3)
+    me.vertices.foreach_get("co", co), me.loops.foreach_get("vertex_index", vi), me.polygons.foreach_get("normal", nr)
+    p, n = co.reshape(-1, 3)[vi], np.repeat(nr.reshape(-1, 3), 3, 0)
+    e = np.abs(n).argmax(1)
+    uv = np.where((e == 2)[:, None], p[:, [0, 1]], np.where((e == 0)[:, None], p[:, [1, 2]], p[:, [0, 2]])) / metros
+    me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
+
+
+def _tufinhos(ob, nome, lista):
+    """Pinheiros mansos e cedro: centenas de tufos pequenos à flor da copa, para o contorno sair recortado (G-015, F28)."""
+    if nome not in ("mansos", "cedro"):
+        return
+    import bpy
+    me = ob.data
+    co, nr = np.empty(len(me.vertices) * 3), np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co), me.vertex_normals.foreach_get("vector", nr)
+    co, nr = co.reshape(-1, 3), nr.reshape(-1, 3)
+    rng = np.random.default_rng(615)
+    if nome == "mansos":      # pontos também a meio das arestas, para os tufos não ficarem só nos vértices
+        ar = np.empty(len(me.edges) * 2, int)
+        me.edges.foreach_get("vertices", ar)
+        ar = ar.reshape(-1, 2)
+        co, nr = np.vstack([co, co[ar].mean(1)]), np.vstack([nr, nr[ar].mean(1)])
+    ac = ka._Acum()
+    esp = 0.40 if nome == "mansos" else 0.42
+    # a copa do kit fica de miolo, mais escura; no cedro sobe um quarto da altura e encolhe, com os ramos em bandejas
+    cores = np.empty(len(me.vertices) * 4, np.float32)
+    ca = me.color_attributes["Col"]
+    ca.data.foreach_get("color", cores)
+    cores.reshape(-1, 4)[:, :3] *= 0.55
+    ca.data.foreach_set("color", cores)
+    if nome == "cedro":
+        a = lista[0]
+        zb, zt = co[:, 2].min(), co[:, 2].max()
+        co[:, 2] = zb + 0.24 * (zt - zb) + (co[:, 2] - zb) * 0.76
+        co[:, :2] = np.array([a["x"], a["y"]]) + (co[:, :2] - np.array([a["x"], a["y"]])) * 0.80
+        me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    for a in lista:
+        d = np.hypot(co[:, 0] - a["x"], co[:, 1] - a["y"]) < a["raio"] * 1.6
+        q, w = co[d], nr[d]
+        livre = np.ones(len(q), bool)
+        base = q[:, 2].min()
+        topo = q[:, 2].max()
+        # amostra das faces: pontos médios ao acaso entre vértices vizinhos
+        idx = rng.permutation(len(q))
+        feitos = []
+        for i in idx:
+            c = q[i]
+            if w[i][2] < -0.35 or any(np.sum((c - f) ** 2) < (esp * 1.25) ** 2 for f in feitos):
+                continue
+            feitos.append(c)
+            r = esp * rng.uniform(0.75, 1.25)
+            t = 0.95 + 0.35 * (c[2] - base) / max(topo - base, 0.1) + rng.normal(0, 0.07)
+            rs = (r, r, r * 1.3) if nome == "mansos" else (r * 2.1, r * 2.1, r * 0.55)
+            v0, f0 = ka._ico(1)      # tufo de agulhas: pontas desiguais, não uma bola
+            pico = rng.uniform(0.55, 1.40, len(v0)) if nome == "mansos" else rng.uniform(0.65, 1.25, len(v0))
+            v = c - np.array([0, 0, 0.1]) + w[i] * 0.12 + v0 * np.array(rs) * pico[:, None]
+            cor = np.ones((len(v), 3)) * (t * (0.42 + 0.30 * (v0[:, 2] + 1) / 2 + 0.38 * np.clip(pico - 0.55, 0, 1)))[:, None]
+            ac.junta(v, f0.copy(), cor, None, 0)
+    if not ac.V:
+        return
+    V, F, C = np.vstack(ac.V), np.vstack(ac.F), np.vstack(ac.C)
+    m2 = bpy.data.meshes.new("tufinhos")
+    m2.from_pydata(V.tolist(), [], F.tolist())
+    m2.uv_layers.new(name=me.uv_layers[0].name)
+    at = m2.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    at.data.foreach_set("color", np.column_stack([np.clip(C, 0, 1), np.ones(len(C))]).astype(np.float32).ravel())
+    m2.shade_smooth()
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(me), bm.from_mesh(m2)
+    bm.to_mesh(me)
+    bm.free()
+    bpy.data.meshes.remove(m2)
+    print(f"  {nome}: {len(F)} triângulos em tufos pequenos")
 
 
 def construir(cota_malha, tapado):
@@ -82,6 +164,9 @@ def construir(cota_malha, tapado):
         res = ka.plantar(lista, obra=obra, pai=K.GRUPOS["Vegetacao"], nome=f"arvores_{nome}", semente=31 + i, cores={tipo: CORES[nome]},
                          tronco_frac={"mansos": 0.42}.get(nome, 0.30))
         copa = res["objetos"].get("copa")
+        if copa:
+            _tufinhos(copa, nome, res["lista"])
+            _uv_caixa(copa, 1.5 if nome in ("mansos", "cedro") else 1.7)
         if copa:   # só o material que se usa, com nome próprio
             me = copa.data
             m = ka.material_folhagem(folha, nome=f"arvore_copa_{nome}", cor=CORES[nome])

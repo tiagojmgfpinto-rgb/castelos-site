@@ -10,7 +10,7 @@ import numpy as np
 import shapely
 
 from . import base as b
-from .base import K, CAN, ALV, SOM, MV, CAL, LAJ, TEL, VID
+from .base import K, CAN, ALV, SOM, MV, RBQ as CAL, LAJ, TEL, VID
 
 Q = b.Loc((100.6, -147.3), (0.55623, -0.83103))
 TM = -6.38                       # eixo do edifício

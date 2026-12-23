@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 
 from . import base as b
-from .base import K, CAN, ALV, SOM, FER, VID, LAJ, REL, COR, CLC, ADU, CAP, COD, GUA, FRO, TCH, TUN, AZU, AZL
+from .base import K, CAN, ALV, SOM, FER, VID, LAJ, REL, COR, CLC, ADU, CAP, COD, GUA, FRO, TCH, TUN, AZU, AZL, GRD
 
 Pg = shapely.Polygon
 
@@ -25,7 +25,7 @@ RE, OE = 1.5, 2.0                                 # arco para a vila
 NG = np.array([-0.988, -0.154])                   # normal da porta de dentro
 GP = np.array([-177.2, -44.0])
 TUNEL = 3.6                                       # troço direito feito com o frontispício
-PATIO_O = [(-13.6, 9.95), (-8.9, 9.95), (-8.25, 25.4)]     # muro de suporte a poente do pátio
+PATIO_O = [(-13.6, 9.95), (-9.6, 9.95), (-8.4, 25.4)]     # muro de suporte a poente do pátio
 JARDIM = [(-136.0, -72.8), (-130.4, -66.7), (-128.6, -69.0), (-127.7, -71.7), (-127.6, -74.5), (-128.3, -77.2), (-130.6, -80.0)]
 PEL = (-130.6, -76.0)
 
@@ -90,11 +90,11 @@ def preparar():
     b.CHAO.append(("lajeado", esp.union(cor)))
     b.CHAO.append(("relva", A.poly([(5.7, -26), (S1, -22), (S1, T0 + 1), (5.7, T0 + 1)])))
     b.buraco(cor.buffer(-0.05))
-    pat = A.poly([(SA, TC - 0.2), (SB, TC - 0.2), (SB, 12.5), (4.4, 26), (-8.25, 26), (-9.0, TL), (SA, TL)])
+    pat = A.poly([(SA, TC - 0.2), (SB, TC - 0.2), (SB, 12.5), (4.4, 26), (-8.25, 26), (-9.6, 10.0), (-9.6, TL), (SA, TL)])
     b.nivelar(pat, zpatio, 0.35)
-    lado = A.poly([(S0 - 5, TL), (-9.2, 10.2), (-8.55, 25.4), (-8.3, 30), (-14, 30), (S0 - 5, 12)])
+    lado = A.poly([(S0 - 5, TL), (-9.9, 10.2), (-8.7, 25.4), (-8.3, 30), (-14, 30), (S0 - 5, 12)])
     b.nivelar(lado, 756.25, 0.35, so_subir=True)
-    b.nivelar(A.poly([(-13.6, TL), (-9, TL), (-9, 9.9), (-13.6, 9.9)]), 752.9, 0.1, so_baixar=True)
+    b.nivelar(A.poly([(-13.6, TL), (-8.6, TL), (-8.6, 9.9), (-13.6, 9.9)]), 752.9, 0.1, so_baixar=True)
     b.nivelar(A.poly([(S0 - 2.5, -9), (S0, -9), (S0, TL), (S0 - 2.5, TL)]), lambda X, Y: np.interp(A.st(X, Y)[1], [-9, 0, 8.7], [757.35, 756.95, 756.2]), 1.2)
     # à direita: a rua junto à parede e o canteiro com o pelourinho
     b.nivelar(A.poly([(S1, -8), (S1 + 2, -8), (S1 + 2, TRR + 0.5), (S1, TRR + 0.5)]), lambda X, Y: np.interp(A.st(X, Y)[1], [-12, -3, 0, 5, 9, 12], [757.7, 757.15, 757.0, 756.65, 756.05, 755.8]), 0.8)
@@ -177,9 +177,9 @@ def vila():
     jan = shapely.box(e - 0.5, 757.15, e + 0.5, 758.4)
     topo = [(0, 759.82), (e, 760.3), (L, 759.65)]
     vao = b.arco(e, base, RE, OE + 0.55)
-    f.parede(Pg([(0, base), (L, base)] + topo[::-1]).difference(vao), [dict(g=jan, prof=0.4, fundo=SOM)], CAN)
+    f.parede(Pg([(0, base), (L, base)] + topo[::-1]).difference(vao), [dict(g=jan, prof=0.5, fundo=SOM)], CAN)
     f.moldura(jan, 0.2, 0.0, 0.05)
-    f.grade(jan, -0.1)
+    f.grade(jan, -0.22, 0.15, 0.04, GRD)
     f.aduelas(e, 752.45, RE, OE, 0.5, 0.05, n=13)
     for a, c in zip(shapely.get_coordinates(vao), shapely.get_coordinates(vao)[1:]):
         m.face([f.p(*a, -0.9), f.p(*c, -0.9), f.p(*c, 0.0), f.p(*a, 0.0)], TUN)
@@ -187,10 +187,10 @@ def vila():
     def pano(p, q, zt, vs=(), base=base, esp=0.9):
         fa, L = b.Face.entre(m, A.p(*p), A.p(*q))
         t = [(s * L, z) for s, z in zt]
-        fa.parede(Pg([(0, base), (L, base)] + t[::-1]), [dict(g=g, prof=0.4, fundo=SOM) for g in vs], CAN)
+        fa.parede(Pg([(0, base), (L, base)] + t[::-1]), [dict(g=g, prof=0.5, fundo=SOM) for g in vs], CAN)
         for g in vs:
             fa.moldura(g, 0.2, 0.0, 0.04)
-            fa.grade(g, -0.1)
+            fa.grade(g, -0.22, 0.15, 0.04, GRD)
         return fa, L, t
     jv = lambda s, z, w, h: shapely.box(s - w / 2, z, s + w / 2, z + h)
     fa, L, _ = pano((SA, TL), (SA, TC), [(0, 759.82), (1, 759.82)], [jv(TL - 4.0, 753.35, 0.85, 1.3)])
@@ -238,7 +238,7 @@ def vila():
         c = A.pts([(-0.45, tt), (0.45, tt), (0.45, tt + 1.36), (-0.45, tt + 1.36)])
         b.solido(m, Pg(c), 752.0, lambda x, y: float(zpatio(x, y)) + 0.03, b.LIS)
     # escada entre o muro e a ala esquerda, e o muro de suporte
-    b.degraus(m, A.p(-9.0, 9.3), A.p(-13.6, 9.3), 1.15, 13, 753.15, 756.2, 752.4)
+    b.degraus(m, A.p(-8.5, 9.3), A.p(-13.4, 9.3), 1.15, 14, 753.12, 756.2, 752.4)
     b.murete(m, [A.p(*q) for q in PATIO_O], 0.55, 752.4, [756.75, 756.6, 756.45], ALV, capa=CAP)
     # chaminé grande da casa da guarda
     c = (-155.3, -48.05)
@@ -305,7 +305,7 @@ def revelim():
         m.face([fv.p(*a, -1.05), fv.p(*c, -1.05), fv.p(*c, 0.0), fv.p(*a, 0.0)], TUN)
     for g in jan:
         fv.moldura(g, 0.2, 0.0, 0.05)
-        fv.grade(g, -0.1)
+        fv.grade(g, -0.22, 0.15, 0.04, GRD)
     fv.aduelas(o - 0.2, 745.8, 1.3, 2.45, 0.42, 0.05, n=13)
     m.face([fv.p(s, z, d) for s, z, d in ((0, 752.5, 0), (o, 754.4, 0), (o, 754.4, -1.05), (0, 752.5, -1.05))], CAN)
     m.face([fv.p(s, z, d) for s, z, d in ((o, 754.4, 0), (L, 752.7, 0), (L, 752.7, -1.05), (o, 754.4, -1.05))], CAN)

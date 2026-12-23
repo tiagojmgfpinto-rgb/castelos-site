@@ -28,26 +28,60 @@ class Peca:
         self.d = b.un(c["d"])
         self.w = np.array([-self.d[1], self.d[0]])
         self.zp, self.zt = c["plataforma"], c["parapeito"]
-        self.k = 1.1 if self.tipo == "terra" else 7.0   # talude dos lados do corte
+        self.k = 1.4 if self.tipo == "terra" else 7.0   # talude dos lados do corte (54° na terra)
+        # fundo a 0,3 m da plataforma, com os merlões 1,2 a 1,4 m acima dele (F43, G-207)
+        self.zf = max(float(np.clip(self.zp + 0.30, self.zt - 1.40, self.zt - 1.20)), self.zp + 0.08)
+        self.alt = max(self.zt - self.zf, 0.5)
         self.baluarte = c["baluarte"]
+        self._um = None
 
     def p(self, u, w):
         return self.o + self.d * u + self.w * w
+
+    def ate(self):
+        """Distância da boca ao bordo de dentro do maciço da escarpa: o corte acaba aí, sem degrau contra a faixa de relva."""
+        if self._um is None:
+            self._um, self._alvo = 7.2, self.zt - 0.35
+            eixo = shapely.LineString([self.p(0.5, 0), self.p(14, 0)])
+            for e in K.ESC:
+                ln = np.asarray(e["linha"], float)
+                q = shapely.get_parts(eixo.intersection(shapely.LineString(ln)))
+                for g in q:
+                    if g.geom_type != "Point":
+                        continue
+                    c = np.array(g.coords[0])
+                    i = int(np.argmin([shapely.LineString(ln[k:k + 2]).distance(g) for k in range(len(ln) - 1)]))
+                    t = b.un(ln[i + 1] - ln[i])
+                    um = float((c - self.o) @ self.d) - 3.3 / max(abs(float(t @ self.w)), 0.5)
+                    if um < self._um:
+                        f = float(np.linalg.norm(c - ln[i]) / max(np.linalg.norm(ln[i + 1] - ln[i]), 1e-6))
+                        self._um, self._alvo = um, float(e["topo"][i] * (1 - f) + e["topo"][i + 1] * f) - 0.08
+            self._um = max(self._um, 3.6)
+        return self._um
 
     def fundo(self, u):
         """Fundo do corte. Nos de terra desce até meio do parapeito e volta a subir quase até ao alto da escarpa: em
         G-207 a aresta de fora corre lisa, sem ameias, e os cortes leem-se como bolsas no parapeito relvado."""
         u = np.asarray(u, float)
         if self.tipo == "terra":
-            return self.zp + 0.80 + np.clip((u - 3.5) / 2.0, 0, 1.5) * max(self.zt - 0.3 - self.zp - 0.80, 0)
-        return self.zp + 0.82 - 0.035 * u
+            return self.zf + 0.06 * np.clip(u, 0, 4.2) + np.clip((u - self.ate() + 2.6) / 2.6, 0, 1.4) * max(self._alvo - self.zf - 0.25, 0)
+        return self.zf + 0.02 * np.clip(u, 0, 3) + np.clip((u - 2.5) / 2.5, 0, 1) * max(self.zp + 0.70 - self.zf - 0.06, 0)
+
+    def lado(self, d):
+        """Altura do lado do corte à distância d da aresta do fundo: talude a direito e crista arredondada na terra."""
+        d = np.maximum(d, 0)
+        if self.tipo != "terra":
+            return self.k * d
+        d1, r = 0.62 * self.alt / self.k, 0.62 * self.alt
+        e = np.maximum(d - d1, 0)
+        return np.where(d < d1, self.k * d, r + r * (1 - np.exp(-e * self.k / r)) + 0.12 * e)
 
     def limite(self, x, y, folga=0.0):
         """Cota máxima do chão por causa do corte (inf fora dele)."""
         rx, ry = np.asarray(x) - self.o[0], np.asarray(y) - self.o[1]
         u = rx * self.d[0] + ry * self.d[1]
         w = np.abs(rx * self.w[0] + ry * self.w[1])
-        z = self.fundo(u) + self.k * np.maximum(w - _abre(self.tipo, np.maximum(u, 0)), 0)
+        z = self.fundo(u) + self.lado(w - _abre(self.tipo, np.maximum(u, 0)))
         return np.where((u > -0.45) & (u < COMPR), z, np.inf)
 
     def plataforma(self):
@@ -123,7 +157,7 @@ def preparar():
         for u in np.arange(-0.2, COMPR + 0.1, 0.7):
             h = _abre(p.tipo, max(u, 0))
             alt = p.zt - float(p.fundo(u))
-            for w in (0.0, h + 0.5 * alt / p.k + 0.1, h + alt / p.k + 0.3, h + alt / p.k + 1.0):
+            for w in (0.0, h + 0.45 * alt / p.k, h + 0.8 * alt / p.k, h + 1.2 * alt / p.k, h + 1.7 * alt / p.k + 0.2):
                 b.PONTOS += [tuple(p.p(u, w)), tuple(p.p(u, -w))]
     for q in DADOS["barbetas"]:
         plats.append(shapely.Point(q["x"], q["y"]).buffer(3.2, quad_segs=2))
@@ -156,7 +190,8 @@ def construir():
         while s_ < 1.5:
             w_ = rng.uniform(0.45, 0.85)
             e_ = min(s_ + w_, 1.6)
-            topo_ = zt - rng.uniform(0.10, 0.38) - 0.10 * abs(s_ + w_ / 2)
+            lado_ = float(p.lado(max(abs((s_ + e_) / 2) - _abre(p.tipo, 0) - 0.1, 0)))      # sobe com os merlões, dos dois lados do corte
+            topo_ = zt - rng.uniform(0.02, 0.12) + min(lado_, 0.30)
             if topo_ < float(K.cota_t(*f.p((s_ + e_) / 2, 0, 0.35)[:2])) + 0.08:
                 s_ = e_
                 continue

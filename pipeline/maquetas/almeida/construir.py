@@ -852,7 +852,7 @@ def escarpa(e, m, mq):
         f_ = np.linspace(0, 1, nr_ + 1)[1:]
         return [(o0 + (o1 - o0) * k, z0 + (z1 - z0) * k) for k in f_], [pedra(lim[1] if j == nr_ - 1 else lim[0], j, z0 + (z1 - z0) * f_[j]) for j in range(nr_)]
     if tem_cordao:
-        rc = 0.17 + 0.09 * wg      # na porta de Santo António o cordão tem c. 0,5 m (F09)
+        rc = 0.17 + 0.11 * wg      # na porta de Santo António o cordão tem c. 0,5 m (F09)
         zc_, zc = zc, np.where(np.isfinite(zbot), np.maximum(zc, zbot + rc + 0.06), zc)      # não cruza o vão do arco (V08)
         p0_ = (a + bt * (zc - rc - zf), zf)
         q_, m_ = face_(*p0_, a, zc - rc, (0.62, 0.53))
@@ -860,6 +860,8 @@ def escarpa(e, m, mq):
             (a + rc * 0.7, zc - rc * 0.7), (a + rc, zc), (a + rc * 0.7, zc + rc * 0.7),  # cordão (meia-cana)
             (a, zc + rc),
         ]
+        if float(wg.max()) > 0.3:      # e à volta da porta o pano tem líquen do pé ao alto (F09)
+            m_ = [(lambda i, g_=g_: 3 if wg[i] > 0.3 else g_(i)) for g_ in m_]
         cor_ = lambda i: 5 if wg[i] > 0.3 else 1      # líquen amarelado do cordão ao pé de Santo António (F09)
         mats = m_ + [cor_] * 4
         if alto:
@@ -2295,7 +2297,15 @@ material("cantaria", (1, 1, 1), 0.88, imagem("cantaria", TEX_CANT), normal=NRM_C
 material("cantaria_lisa", (0.70, 0.68, 0.63), 0.88)
 material("relva", (0.47, 0.52, 0.30), 0.97, imagem("grao_relva", textura_grao() * np.array([0.47, 0.52, 0.30])))
 material("sombra", (0.08, 0.075, 0.07), 1.0)
-material("cal", (1.0, 0.995, 0.975), 0.85)      # reboco caiado: M03 medido na vitrina
+material("cal", (1.0, 0.995, 0.975), 0.85)      # reboco caiado
+# o reboco do Quartel lê-se branco também no topo à sombra (F28, M03 medido na vitrina): um pouco de luz própria
+material("reboco_quartel", (1.0, 0.995, 0.97), 0.85)
+_bq = MATS["reboco_quartel"].node_tree.nodes["Principled BSDF"].inputs
+_bq["Emission Color"].default_value, _bq["Emission Strength"].default_value = (0.36, 0.34, 0.31, 1), 1.0
+material("ferro_grade", (0.40, 0.33, 0.28), 0.7)      # grades de ferro com ferrugem (F19)
+# fundo escuro da passagem de dentro de São Francisco: só tem face para o fosso (do lado da rua não se vê)
+material("escuro_passagem", (0.02, 0.02, 0.02), 1.0)
+MATS["escuro_passagem"].use_backface_culling = True
 material("ocre", (0.90, 0.82, 0.60), 0.85)  # reboco creme-amarelado desbotado (Torre do Relógio, fotografia)
 material("rosa", (0.88, 0.76, 0.70), 0.85)
 # granito acinzentado-rosado das pilastras e cornijas da Torre do Relógio (fotografias de Hovallef e D. Perez)

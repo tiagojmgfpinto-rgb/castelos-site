@@ -77,8 +77,9 @@ CAMINHO = [(147.0, -206.0), (149.8, -213.0), (151.8, -219.0), (153.4, -230.0), (
 
 
 # a faixa de lajes segue da ponte até ao corpo da porta de fora (G-015, F03)
-SEGUE = [(-0.25, 36.0), (-0.2, 40.0), (0.41, 45.38), (-1.37, 51.45), (-6.32, 61.4)]
-SEGUE_XY = [D.p(*q) for q in SEGUE] + [np.array(q) for q in ((153.3, -237.0), (152.2, -244.0), (151.35, -247.7))]
+# direita ao longo da ponte; à saída dobra devagar para sul (eixo lido em F03 pela câmara de V07)
+SEGUE_XY = [np.array(q) for q in ((142.4, -202.4), (143.9, -204.6), (145.6, -207.1), (147.0, -209.6), (148.2, -212.2), (149.3, -215.2), (150.4, -218.8), (151.5, -223.4), (152.4, -228.8), (152.9, -234.5),
+                                  (152.7, -240.0), (152.0, -244.6), (151.35, -247.7))]
 
 
 def zjunta(x, y):
@@ -110,11 +111,13 @@ def preparar():
     b.nivelar(D.poly([(-2.0, 34.0), (1.6, 28.0), (2.2, 36.5), (6, 37.3), (6.5, 44), (-3, 44), (-2.0, 39.5)]), zjunta, 0.3)
     b.EXATOS.append((junta, lambda x, y, z: zjunta(x, y) + 0.004))
     b.DENSOS.append(junta.buffer(1.0))
+    b.DIREITOS.append(junta.buffer(3.5))      # a calçada segue inteira para a ponte
     b.DENSOS.append(shapely.LineString(SEGUE_XY).buffer(1.1))
     rua = D.poly([(-15, RUA(-15) - 0.3), (25, RUA(25) - 0.3), (25, RUA(25) - 5), (-15, RUA(-15) - 5)])
     b.nivelar(rua, lambda X, Y: np.interp(D.st(X, Y)[0], [-16, -8, 0, 14], [743.55, 743.35, 743.2, 743.1]), 0.4)
     b.nivelar(D.poly([(13.6, RUA(13.6) + 0.8), (22, RUA(22) + 0.8), (22, -14), (13.6, -14)]), 747.0, 0.6)
     b.DENSOS.append(rua.buffer(1.5))
+    b.DIREITOS.append(rua.buffer(1.5))
     b.CHAO.append(("calcada", rua))
     er = shapely.union_all([Pg(ER_PAT), Pg(ER_A + ER_B[::-1]), Pg(ER_CHAO), Pg(ER_ESC())])
     b.nivelar(shapely.LineString(ER_MURO).buffer(-1.0, single_sided=True, join_style="mitre").difference(er), 746.72, 1.0)
@@ -237,6 +240,14 @@ def dentro():
     # passagem, folhas da porta e boca para a rua
     _passeio(m, D, f, 1.45, 2.35, SD + 0.03, ZTR, -2.2, RUA(0) - 0.05)
     b.folhas(f, 1.45, z(0.05), 2.9, -2.35)
+    # em F03 o vão é preto: a luz da rua ao fundo não chega à fotografia. Uma face sem costas, a mais de 15 m da boca,
+    # escurece a saída a quem olha do fosso; de quem vem da rua não tapa nada
+    ms = K.Malha()
+    fs = b.Face(ms, D.p(0, -18.2), ND)
+    ms.fixas[0] = (*fs.n, 0)
+    zs = SD + 0.03 + (ZTR - SD - 0.03) * 16.0 / (-2.2 - RUA(0) + 0.05)
+    ms.face([fs.p(s, zz) for s, zz in list(shapely.get_coordinates(b.arco(0, zs - 0.05, 1.46, 2.41)))[:-1]], b.ESP)
+    b.objeto(ms, "Sombra_passagem", "portas_sao_francisco", "Portas", uv=2.5)
     b.tampo(m, D.poly([(-1.4, 0.9), (1.4, 0.9), (1.4, -2.3), (-1.4, -2.3)]), SD + 0.02, TCH)
     # cobertura de laje em duas águas muito baixas
     lim = Pg([(-12.6, -2.2), (10.6, -1.0), (10.6, RUA(10.6)), (-12.6, RUA(-12.6))])
