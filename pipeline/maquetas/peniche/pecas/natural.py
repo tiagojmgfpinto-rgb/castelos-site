@@ -209,17 +209,17 @@ ZONA_SE = shapely.Polygon([(-2, -62), (6, -58), (30, -26), (52, 2), (64, 14), (6
 FAIXA_SE = shapely.Polygon([(-2, -62), (9, -64), (36, -32), (58, -6), (69, 9), (60, 20), (40, -4), (18, -34), (2, -50)])
 
 
-def _tufo(x, y, z, r, h, g, cor, folhas=(6, 10)):
+def _tufo(x, y, z, r, h, g, cor, folhas=(4, 8)):
     V, F, C = [], [], []
+    e = g.choice([0.85, 1.0, 1.12])          # um tom por tufo: muitos tons diferentes pesam no Draco
     for _ in range(int(g.integers(*folhas))):
         a, d = g.uniform(0, 6.283), r * math.sqrt(g.random()) * 0.55
         p = np.array([x + d * math.cos(a), y + d * math.sin(a), z - 0.04])
-        t = np.array([math.cos(a + 1.57), math.sin(a + 1.57), 0]) * r * g.uniform(0.045, 0.09)
+        t = np.array([math.cos(a + 1.57), math.sin(a + 1.57), 0]) * r * g.uniform(0.05, 0.10)
         ponta = p + np.array([math.cos(a) * r * g.uniform(0.35, 1.0), math.sin(a) * r * g.uniform(0.35, 1.0), h * g.uniform(0.6, 1.1)])
         b = len(V)
         V += [p - t, p + t, ponta]
         F += [(b + 1, b, b + 2)]
-        e = g.uniform(0.8, 1.15)
         C += [cor * 0.7 * e, cor * 0.7 * e, np.clip(cor * 1.15 * e, 0, 1)]
     return V, F, C
 
@@ -247,7 +247,7 @@ def tufos():
     g = np.random.default_rng(77)
     V, F, C, pedras = [], [], [], []
     n = {"tufos": 0, "arbustos": 0, "pedras": 0}
-    for zona, dens in ((FAIXA_SE, 19.0), (poente, 2.4)):
+    for zona, dens in ((FAIXA_SE, 34.0), (poente, 5.0)):
         z_ = (zona if zona is FAIXA_SE else zona.intersection(nat)).intersection(CONTORNO.buffer(-2)).difference(perto if zona is FAIXA_SE else fora)
         x0, y0, x1, y1 = z_.bounds
         k = int((x1 - x0) * (y1 - y0) * dens)
@@ -255,7 +255,9 @@ def tufos():
         P = P[shapely.contains_xy(z_, P[:, 0], P[:, 1])]
         # em manchas: cheias no meio, ralas para fora
         mancha = fbm(P[:, 0] / 2.6, P[:, 1] / 2.6, 1.0, 15)
-        P = P[g.random(len(P)) < np.clip((mancha - (0.28 if zona is FAIXA_SE else 0.50)) / 0.22, 0, 1)]
+        if zona is poente:         # nas mesmas manchas de erva que a cor da laje tem (acabamento.vestir)
+            mancha = fbm(P[:, 0] / 3.2, P[:, 1] / 1.9, 1.0, 91)
+        P = P[g.random(len(P)) < np.clip((mancha - 0.28) / 0.22 if zona is FAIXA_SE else (mancha - 0.50) / 0.08, 0.02, 1)]
         for x, y in P:
             z, nz = poisa(x, y)
             if z < NIVEL + 3 or nz < (0.55 if zona is FAIXA_SE else 0.74):
@@ -264,7 +266,7 @@ def tufos():
             if q < (0.89 if zona is FAIXA_SE else 0.93):
                 v, f, c = _tufo(x, y, z, g.uniform(0.09, 0.26), 0.05 + 0.23 * g.random() ** 2, g, np.array(ac.hexa(g.choice(["#a08648", "#8f7840", "#75703a", "#5d6532"]))))
                 n["tufos"] += 1
-            elif q < (0.985 if zona is FAIXA_SE else 0.988):          # arbusto seco rasteiro: muitos ramos curtos
+            elif q < (0.992 if zona is FAIXA_SE else 0.994):          # arbusto seco rasteiro: muitos ramos curtos
                 v, f, c = [], [], []
                 cor = np.array(ac.hexa(g.choice(["#56592f", "#4c5529", "#6b5f38"])))
                 for _ in range(4):

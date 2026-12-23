@@ -60,10 +60,10 @@
     "Não foi usada planta cotada. O traçado dos panos, dos pavilhões e do Fortim foi marcado à mão sobre o LiDAR de 2024 e a ortofoto de 2025 e conferido em doze fotografias com a câmara reconstituída (erro esperado de 0,5 a 1 m em planta e de 0,3 m na vertical). Nas faces a pique o LiDAR quase não tem pontos: o talude e a espessura dos panos são estimados.",
     "Merlões, canhoneiras, janelas e portas foram contados nas fotografias. As fachadas norte e nascente dos pavilhões só se veem em fotografias aéreas e têm menos pormenor; os parapeitos sem fotografia de perto seguem os dentes que o LiDAR mostra.",
     "A ponte e o corpo baixo da capela estão em amarelo, como nas fotografias do autor do projeto; nas fotografias de julho de 2026 aparecem caiados de branco-creme. As manchas, os escorridos e as falhas do reboco são desenhados e não reproduzem as reais uma a uma.",
-    "O Fortim Redondo tem o raio, o terrapleno e o pátio medidos no LiDAR; o portal, a sineira e os nove blocos irregulares do parapeito seguem as fotografias e o MDS, com medidas aproximadas. As dependências por baixo do terrapleno não foram modeladas.",
+    "O Fortim Redondo tem o raio, o terrapleno e o pátio medidos no LiDAR; o portal, a sineira e os oito blocos irregulares do parapeito seguem as fotografias e o MDS, com medidas aproximadas. As dependências por baixo do terrapleno não foram modeladas.",
     "Os vãos dos arcos da ponte e o frontispício da porta foram medidos em fotografia, com a porta como escala. As armas e a cartela estão simplificadas. O fosso está representado com a maré cheia, como nas fotografias.",
     "O túnel da água tem as duas bocas onde o LiDAR e as fotografias as mostram; o traçado por dentro (uma reta entre as bocas) e a altura da abóbada são estimativas.",
-    "A arriba parte do relevo do LiDAR, que tem 50 cm por célula e não vê saliências nem grutas: os blocos, as fendas e as lapas são gerados sobre esse relevo ao jeito das fotografias, e não são os reais um a um. O mesmo vale para a maior parte dos rochedos, dos tufos de erva, dos arbustos e das pedras soltas.",
+    "A arriba parte do relevo do LiDAR, que tem 50 cm por célula e não vê saliências nem grutas: as fendas, as bancadas e os blocos são gerados sobre esse relevo ao jeito das fotografias, e não são os reais um a um. As sete grutas estão nos sítios em que as fotografias as mostram, com dimensões aproximadas. O mesmo vale para a maior parte dos rochedos, dos tufos de erva, dos arbustos e das pedras soltas.",
     "O mar é um plano a 0,4 m de altitude, sem marés; a ondulação é só textura; os baixios claros estão onde a ortofoto de 2025 os mostra. A espuma junto à costa é indicativa.",
     "O solo natural é erva seca de verão. Na ortofoto de 2025 há tendas e carrosséis de uma feira no Campo da República, que não foram representados. Os canteiros com lancil junto ao Fortim estão em erva seca de verão; no inverno são relvado.",
     "O casario da vila e a envolvente são volumes simples em cinzento, com a altura do MDS. As árvores estão nas posições medidas, com forma esquemática; o fosso não tem os arbustos que hoje crescem junto à ponte."
@@ -241,7 +241,7 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Terreno do LiDAR com o chão por classes nítidas (calçada irregular, saibro, erva seca, laje calcária, asfalto). As arribas de calcário têm blocos, fendas e grutas, claras em cima e escuras junto à água, com erva seca na crista.",
+      "descricao": "Terreno do LiDAR com o chão por classes nítidas (calçada irregular, saibro, erva seca, laje calcária, asfalto). As arribas de calcário são paredes fendidas quase a prumo, com grutas à cota da água, claras em cima e escuras em baixo, com erva seca na crista.",
       "medidas": "11,3 ha numa base redonda de 190 m de raio.",
       "fontes": [
         "lidar",
