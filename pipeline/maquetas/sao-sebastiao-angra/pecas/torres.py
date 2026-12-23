@@ -90,13 +90,17 @@ def sineira(m):
     d.revolucao(ch, [(.15, zt), (.15, 36.2), (.11, 36.2), (.11, 35.6)], "alvenaria_sineira", 16)
     v = P[0] + (P[2] - P[0]) * .55
     v = np.array([-55.0, -17.62])
-    d.tubo([(*v, zt), (*v, 36.15)], .025, "metal", 6)
-    d.tubo([(v[0] - .32, v[1], 35.95), (v[0] + .32, v[1], 35.95)], .02, "metal", 6)
-    d.tubo([(v[0], v[1] - .32, 35.95), (v[0], v[1] + .32, 35.95)], .02, "metal", 6)
-    d.chapa(v - (.3, 0), v + (.3, 0), Polygon([(0, 36.1), (.6, 36.1), (.45, 36.3), (.2, 36.24)]), "metal", esp=.02, tras=True)
+    # cata-vento: haste, anel dos pontos cardeais a meio e seta horizontal com o galo (sem travessa alta, para não se ler uma cruz)
+    d.tubo([(*v, zt), (*v, 36.02)], .02, "metal", 6)
+    d.tubo([(v[0] + .11 * math.cos(t), v[1] + .11 * math.sin(t), 35.62) for t in np.linspace(0, 2 * math.pi, 13)[:-1]], .012, "metal", 5, fechado=True)
+    e = unit((.8, .6))
+    d.tubo([(*(v - e * .3), 36.03), (*(v + e * .3), 36.03)], .014, "metal", 6)
+    for g_ in (Polygon([(.50, 35.96), (.64, 36.03), (.50, 36.10)]), Polygon([(0, 35.95), (.12, 36.0), (.12, 36.06), (0, 36.11)]),
+               Polygon([(.20, 36.04), (.38, 36.04), (.46, 36.17), (.49, 36.27), (.42, 36.29), (.38, 36.2), (.28, 36.17), (.17, 36.28), (.13, 36.2)])):
+        d.chapa(v - e * .3, v + e * .3, g_, "metal", off=.01, esp=.02, tras=True)
     # remate do parapeito entre a rampa e a torre
     q = m("Muralha_parapeito_gola_so", "Muralhas", "frente_terra")
-    g = Polygon([V["V16"], (-53.95, -22.05), (-53.95, -21.0), (-52.2, -20.7)])
+    g = Polygon([V["V16"], (-54.2, -22.08), (-54.2, -21.05), (-52.2, -20.7)])
     q.prisma(g, 29.4, 32.2, "alvenaria", topo=False)
     q.prisma(g.buffer(.04, join_style="mitre"), 32.2, 32.38, "capeamento", fundo=True)
 

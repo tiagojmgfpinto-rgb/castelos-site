@@ -30,8 +30,8 @@ def bloco(o, c, r, rng, mat):
     a = rng.uniform(0, math.pi)
     R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
     p = np.array([(i, j, k) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], float)
-    q = rng.normal(size=(9, 3))
-    p = np.vstack([p * rng.uniform(.38, .82, p.shape), q / np.linalg.norm(q, axis=1)[:, None] * rng.uniform(.8, 1.1, (9, 1))])
+    q = rng.normal(size=(15, 3))
+    p = np.vstack([p * rng.uniform(.30, .72, p.shape), q / np.linalg.norm(q, axis=1)[:, None] * rng.uniform(.70, 1.12, (15, 1))])
     p = (p * r) @ R.T
     t = rng.normal(0, .16, 2)              # assenta torto
     p[:, 2] += p[:, 0] * t[0] + p[:, 1] * t[1]
@@ -57,9 +57,10 @@ def construir(m):
     livre = np.ones_like(ok)
     fino, largo = f - ndi.gaussian_filter(z, 7), f - ndi.gaussian_filter(z, 14)
     acaso = rng.random(z.shape)                 # enche o que falta: a costa é toda blocos, não uma rampa com blocos em cima
-    soma = {"rochedo": m("Rochedos_costa", "Terreno"), "rocha": m("Rochedos_costa_2", "Terreno")}
+    soma = {k: m(f"Rochedos_costa{i}", "Terreno") for i, k in (("", "rochedo"), ("_2", "rochedo_medio"), ("_3", "rochedo_claro"))}
+    tons = np.array(list(soma))
     n = 0
-    for res, raio, lim in ((largo, 1.75, .45), (fino, 1.05, .12), (fino, .62, -.05), (acaso, .95, -9), (acaso, .6, .35)):      # primeiro os grandes, depois os que cabem entre eles
+    for res, raio, lim in ((largo, 1.85, -.05), (largo, 1.35, .05), (fino, 1.05, .12), (fino, .62, -.05), (acaso, .95, -9), (acaso, .6, .35)):      # primeiro os grandes, depois os que cabem entre eles
         k = int(raio * 1.25 / Q) * 2 + 1
         pico = (ndi.maximum_filter(np.where(ok & livre, res, -9), k) == res) & ok & livre & (res > lim)
         for i, j in zip(*np.nonzero(pico)):
@@ -67,7 +68,8 @@ def construir(m):
             e = np.array([r * rng.uniform(.8, 1.25), r * rng.uniform(.65, 1.0), r * rng.uniform(.6, .85)])
             topo = min(z[i, j], terreno.z(X[i, j], Y[i, j]) + 1.15 * e[2])       # nenhum bloco fica no ar ao pé do muro
             c = (X[i, j], Y[i, j], topo - e[2] * rng.uniform(.55, .75))
-            bloco(soma["rochedo" if rng.random() < .7 else "rocha"], c, e, rng, "rochedo" if rng.random() < .7 else "rocha")
+            tom = str(rng.choice(tons, p=(.45, .35, .20)))
+            bloco(soma[tom], c, e, rng, tom)
             q = int(r * .8 / Q)
             livre[max(0, i - q):i + q + 1, max(0, j - q):j + q + 1] = False
             n += 1

@@ -36,19 +36,19 @@ def tufo(o, x, y, z, alt, raio, n, mats, rng, larg=.12, erecto=.4):
 
 
 def araucaria(m):
-    """Araucária-de-norfolk única (5,7; 8,2): tronco à vista, 14 andares de ramos planos que sobem na ponta (fotos 08 e 37)."""
+    """Araucária-de-norfolk única (5,7; 8,2): tronco à vista, 19 andares curtos e fechados, de ramos que sobem na ponta (fotos 08, 17 e 37)."""
     tr = m("Arvores_araucaria_tronco", "Vegetacao", None, True)
     co = m("Arvores_araucaria_copa", "Vegetacao", None)
     rng = np.random.default_rng(3)
     c, z0, zt = np.array([5.7, 8.2]), 26.2, 43.1
     H = zt - z0
-    tr.revolucao(c, [(.34, z0), (.27, z0 + 1.2), (.2, z0 + H * .5), (.09, z0 + H * .85), (.02, zt)], "tronco", 10)
-    N = 15
+    tr.revolucao(c, [(.30, z0), (.22, z0 + 1.2), (.15, z0 + H * .5), (.09, z0 + H * .85), (.02, zt)], "tronco", 10)
+    N = 19
     for k in range(N):
         t = k / (N - 1)
         z = z0 + 1.0 + (H - 2.2) * (1 - (1 - t) ** 1.12)
-        R = 3.75 * (1 - t) ** 1.0 * (.72 if k == 0 else 1) + .32
-        nr = 7 if k < 10 else 5
+        R = 2.75 * (1 - t) ** .95 * (.8 if k == 0 else 1) + .34
+        nr = 8 if k < 12 else 6
         a0 = rng.uniform(0, 6.3)
         for i in range(nr):
             a = a0 + 2 * math.pi * i / nr + rng.uniform(-.13, .13)
@@ -59,9 +59,9 @@ def araucaria(m):
             def eixo(s):         # o ramo sai horizontal, cede um pouco e levanta na ponta
                 return np.array([*(c + u * s * L), z + L * (-.10 * s + .30 * s ** 2.2)])
             co.tubo([eixo(s) for s in (0, .35, .7, 1)], .035 + .03 * (1 - t), "araucaria", 4)
-            q = max(4, int(L * 4.2))
+            q = max(5, int(L * 5.6))
             for j in range(q):
-                s = .16 + .84 * (j + .5) / q
+                s = .05 + .95 * (j + .5) / q
                 p = eixo(s)
                 b = (.30 + .62 * (1 - t)) * math.sin(math.pi * min(1, .28 + .8 * (1 - s))) + .1
                 for lado in (-1, 1):
@@ -107,6 +107,13 @@ def canas(m):
     for _ in range(26):
         x, y = r.uniform(-50.6, -47.0), r.uniform(-62.2, -60.4)
         tufo(o, x, y, terreno.z(x, y), r.uniform(2.0, 3.0), .6, 6, ("cana_seca", "cana_seca", "cana"), r, .055, .2)
+    # mato no fundo entre a rampa e o muro transversal (foto 50)
+    mato, dentro_ = m("Vegetacao_mato_bateria", "Vegetacao", None), Polygon([(-52.0, -62.6), (-46.3, -61.8), (-47.2, -50), (-50, -44), (-56.5, -44), (-53.8, -55)])
+    dentro_ = dentro_.difference(LIVRE.buffer(-1.0))
+    for _ in range(900):
+        x, y = r.uniform(-57, -46), r.uniform(-62.6, -44)
+        if dentro_.contains(Point(x, y)):
+            tufo(mato, x, y, terreno.z(x, y), r.uniform(.3, .8), r.uniform(.35, .6), 13, (("folha", "plantas"), ("folha_escura", "folha"), ("plantas", "cana"))[_ % 3], r, .09, .5)
     print(f"  {k} tufos de canas")
 
 
@@ -139,35 +146,43 @@ def canteiros(m):
             tufo(o, x, y, terreno.z(x, y), h, ra, n, mats, r, .16, .55)
 
 
+# posição (s, cota) e tamanho dos tufos que se veem na foto 47, à volta do Portão de Armas
+ERVAS_PORTAO = [(18.89, 33.95, 0.34), (14.31, 33.74, 0.36), (15.45, 31.62, 0.32), (14.87, 32.46, 0.22), (16.51, 30.93, 0.24), (20.35, 30.79, 0.26), (16.09, 28.3, 0.28), (15.17, 28.68, 0.28), (19.97, 28.94, 0.3), (18.88, 31.97, 0.24), (14.51, 34.51, 0.16), (12.98, 32.71, 0.34), (19.7, 33.3, 0.24), (17.43, 33.21, 0.24), (16.48, 33.37, 0.24),
+                (20.25, 33.18, 0.12), (21.04, 28.37, 0.24), (13.38, 29.47, 0.26), (15.93, 28.09, 0.2), (18.89, 33.33, 0.18), (16.82, 33.2, 0.2), (15.69, 33.19, 0.16), (14.21, 33.2, 0.18), (13.46, 33.21, 0.16), (17.94, 32.06, 0.14), (20.18, 31.8, 0.12), (17.61, 31.64, 0.12), (13.62, 32.62, 0.14), (15.5, 30.78, 0.14)]
+
+
 def ervas(m):
     """Fetos e ervas nas juntas da cortina norte e dos baluartes (fotos 43, 46 e 47): tufos fechados que caem pelo muro abaixo; os do
     cordão, mais secos, crescem para cima."""
     from .muralhas import POR
     o = m("Muralha_ervas", "Muralhas", "frente_terra")       # é revestimento do muro, não árvore
     r = np.random.default_rng(31)
-    for nome, n in (("cortina_n", 74), ("flanco_no_n", 9), ("face_no_o", 10), ("cortina_o", 16), ("flanco_ne", 8), ("face_no_n", 9), ("mar_norte", 12)):
+    for nome, n in (("cortina_n", 60 + len(ERVAS_PORTAO)), ("flanco_no_n", 9), ("face_no_o", 10), ("cortina_o", 16), ("flanco_ne", 8), ("face_no_n", 9), ("mar_norte", 12)):
         p = POR[nome]
         nn = np.array([*p.n, 0])
         for i in range(n):
             s = r.uniform(1.5, p.L - 1.5)
-            if nome == "cortina_n" and i % 2:
-                s = np.clip(r.normal(19.5, 4.5), 1.5, p.L - 1.5)      # mais juntas à volta do portão
             junto = r.random() < .3
             z = p.zc(s) + .15 if junto else p.zc(s) - .5 - 5.6 * r.random() ** .8
             if not junto and r.random() < .2:
                 z = p.zc(s) + r.uniform(.5, 1.6)
-            q = p.fora(s, z)
-            if z < terreno.z(*(q[:2] + p.n * .3)) + .5 or (nome == "cortina_n" and (abs(s - 18.55) < 1.95 and z < 31.2 or 16.0 < s < 23.0 and z < 31.5 and abs(s - 18.55) < 4.6 and not (junto or s < 14.6))):
-                if not (nome == "cortina_n" and z > 28.6 and (12.0 < s < 14.0 or 15.0 < s < 16.0 or s > 20.9) and z < 31.5):
-                    continue
-            t = r.uniform(.13, .34)
+            t = r.uniform(.13, .30)
+            certo = nome == "cortina_n" and i < len(ERVAS_PORTAO)
+            if certo:
+                s, z, t = ERVAS_PORTAO[i]
+                junto = abs(z - p.zc(s)) < .3
+            q = p.fora(s, z, .16 if certo and abs(s - 18.6) < .7 and z > 33.3 else 0)
+            if not certo and nome == "cortina_n" and 13.0 < s < 25.5:
+                continue
+            if z < terreno.z(*(q[:2] + p.n * .3)) + .5:
+                continue
             mats = ("cana_seca", "plantas", "cana_seca") if junto and i % 3 else (("folha", "plantas"), ("folha_escura", "folha"), ("plantas", "cana"))[i % 3]
-            for k in range(int(34 + 80 * t)):
+            for k in range(int(50 + 150 * t)):
                 a = r.uniform(-1.5, 1.5)
                 el = r.uniform(.15, 1.1) if junto else r.uniform(-1.15, .75)
                 d = np.array([*p.u, 0]) * math.sin(a) * math.cos(el) + nn * (.25 + .6 * math.cos(a) * math.cos(el)) + np.array([0, 0, math.sin(el) * .9])
                 b0 = np.array(q) - nn * .02 + (np.array([*p.u, 0]) * r.normal(0, .42) + np.array([0, 0, r.normal(0, .27)])) * t
-                L = t * r.uniform(.4, .8)
+                L = t * r.uniform(.3, .62)
                 meio = b0 + d * L * .6
                 fim = b0 + d * L + np.array([0, 0, -.28 * L if not junto else 0])
                 lat = np.cross(d, nn + (0, 0, .4))

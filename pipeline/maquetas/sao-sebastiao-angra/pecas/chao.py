@@ -76,9 +76,10 @@ def cor_mar(n=1024):
     baixio = np.clip(1.15 - d / (8 + 3 * a), 0, 1) ** 1.2
     c = hexa("#0c3350") * (1 + .07 * a + .05 * b)[..., None]
     c = c * (1 - baixio[..., None]) + hexa("#2c6460") * (1 + .10 * b + .06 * f)[..., None] * baixio[..., None]
-    # espuma: linha irregular junto à rocha e véus soltos nos primeiros metros
-    e = np.clip((.7 + 1.2 * b + .9 * f - d) / .8, 0, 1) * .85
-    e = np.maximum(e, np.clip((f + .5 * b - .55 - d / 4) / .4, 0, 1) * (d < 9) * .6)[..., None]
+    # espuma: faixa fina e corrida junto à rocha e uma renda ténue logo a seguir
+    e = np.clip((.95 + .45 * b + .25 * f - d) / .55, 0, 1) * .85
+    renda = np.clip(1 - np.abs(f + .3 * b) / .28, 0, 1) * np.clip(1 - d / 5, 0, 1) * .5
+    e = np.maximum(e, renda)[..., None]
     return np.clip(c * (1 - e) + hexa("#e9eeec") * e, 0, 1)
 
 

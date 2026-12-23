@@ -12,7 +12,7 @@ from .geo import MATS, METROS, PENDENTE, RODAR, bpy
 
 LISOS = {
     "vidro_claro": ("#8fb2bf", 0.12), "caixilho": ("#efece4", 0.6), "caixilho_metal": ("#6a6e70", 0.5), "porta_verde": ("#0f5a44", 0.55),
-    "metal": ("#6a6e70", 0.45), "corten": ("#6e4636", 0.85), "pala_cinza": ("#75726c", 0.8), "caixilho_alu": ("#8d9294", 0.4), "vidro_guarda": ("#a9c6cc", 0.08), "pilar": ("#5a5350", 0.6), "interior": ("#5b5348", 0.95), "pedra_armas": ("#a39b8a", 0.92),
+    "metal": ("#6a6e70", 0.45), "corten": ("#6e4636", 0.85), "pala_cinza": ("#5f5d59", 0.8), "caixilho_verde": ("#22352a", 0.5), "placa_bronze": ("#36584e", 0.5), "vao_escuro": ("#1d1a17", 0.95), "caixilho_alu": ("#8d9294", 0.4), "vidro_guarda": ("#a9c6cc", 0.08), "pilar": ("#5a5350", 0.6), "interior": ("#5b5348", 0.95), 
     "agua_piscina": ("#1b7f8f", 0.08), "revest_piscina": ("#4f9fa8", 0.6), "tinta": ("#e8e8e4", 0.8), "faixa_pousada": ("#b9bfc6", 0.6),
     "base": ("#4a4640", 0.9), "envolvente": ("#b4b4b1", 0.95), "envolvente_topo": ("#9d9d9a", 0.95), "tronco": ("#5b4a3a", 1.0),
     "mobiliario": ("#66788a", 0.7), "mobiliario_claro": ("#e6e6e2", 0.7), "bronze": ("#7a6a44", 0.45), "letra": ("#ffffff", 0.7),
@@ -26,12 +26,14 @@ OPACO = {"vidro_guarda": .38}
 # Com cor, a imagem é partilhada (primeiro elemento de PARTILHA) e o material multiplica-a para chegar a esse tom.
 PANO, REBOCO, CUNHAL, MP = "#aca491", "#b9b6ab", "#94866f", (20.0, 10.0)
 PARTILHA = {k: ("pano", PANO) for k in ("alvenaria", "alvenaria_int", "alvenaria_mar", "bateria")}
-PARTILHA.update({k: ("reboco", REBOCO) for k in ("reboco_gola", "alvenaria_sineira", "alvenaria_rampa")})
+PARTILHA.update({k: ("rochedo", "#4a5052") for k in ("rochedo", "rochedo_medio", "rochedo_claro")})
+PARTILHA.update({k: ("reboco", REBOCO) for k in ("reboco_gola", "alvenaria_sineira", "alvenaria_rampa", "bateria_int")})
 PARTILHA.update({k: ("cunhal", CUNHAL) for k in ("cunhal", "cunhal_escuro", "cunhal_torrado")})
 PARTILHA.update({k: ("capeamento", "#7e7666") for k in ("capeamento", "capeamento_rampa")})
 _cunhal = lambda: tx.foto("lichen_rock", CUNHAL, metros=4.0, contraste=.8, saturacao=.4)  # noqa: E731
-_reboco = lambda: tx.pano(REBOCO, n=1024, sem=45, reboco=2.3, limpo=.4)  # noqa: E731
-_cape = lambda: tx.foto("lichen_rock", "#7e7666", n=1024, metros=5.0, metros_foto=1.7, contraste=.42, saturacao=.4, mosaico=1.4, semente=9)  # noqa: E731
+_reboco = lambda: tx.pano(REBOCO, n=1024, sem=45, reboco=3.4, limpo=.4)  # noqa: E731
+_rochedo = lambda: tx.foto("rock_face", "#4a5052", metros=4.7, contraste=1.0, saturacao=.2, variacao=.2)  # noqa: E731
+_cape = lambda: tx.foto("lichen_rock", "#7e7666", n=1024, metros=5.0, metros_foto=1.7, contraste=.42, saturacao=.12, mosaico=1.4, semente=9, liquen=.16, liquen_cor=(.66, .62, .48))  # noqa: E731
 IMAGENS = {
     "alvenaria": (lambda: tx.pano(PANO), MP, .95, .8, "#8d846e"),
     "alvenaria_int": (lambda: tx.pano(PANO), MP, .95, .8, "#857c6c"),
@@ -39,6 +41,11 @@ IMAGENS = {
     "alvenaria_sineira": (_reboco, MP, .95, .45, "#6b6151"),
     "alvenaria_rampa": (_reboco, MP, .95, .45, "#685f50"),
     "reboco_gola": (_reboco, MP, .95, .4, REBOCO),
+    "bateria_int": (_reboco, MP, .95, .35, "#625949"),
+    "cantaria_escura": (lambda: tx.foto("rock_01", "#4a453e", metros=3.0, contraste=.8, saturacao=.3), 3.0, .95, .7, None),
+    "pedra_armas": (lambda: tx.foto("lichen_rock", "#aaa292", n=512, metros=2.0, metros_foto=1.0, contraste=.7, saturacao=.25, liquen=.18, semente=6), 2.0, .92, .5, None),
+    "fundo_armas": (lambda: tx.foto("lichen_rock", "#6d6456", n=512, metros=2.0, metros_foto=1.0, contraste=.8, saturacao=.4, semente=14), 2.0, .94, .5, None),
+    "abobada_sombra": (lambda: tx.foto("worn_plaster_wall", "#5c4632", n=256, metros=4.0, contraste=.25, saturacao=.1), 4.0, .95, .25, None),
     "escorrido": (lambda: tx.escorrido(), (8.0, 2.6), 1.0, 0, None),
     "bateria": (lambda: tx.pano(PANO), MP, .95, .8, "#80745e"),
     "bloco_negro": (lambda: tx.foto("rock_face", "#524b3f", metros=2.4, contraste=1.2, liquen=.22, liquen_cor=(.62, .59, .52)), 2.4, .95, .8, None),
@@ -51,7 +58,7 @@ IMAGENS = {
     "cantaria": (lambda: tx.foto("rock_01", "#a29988", metros=3.0, contraste=.7, saturacao=.3), 3.0, .92, .7, None),
     "guarita": (lambda: tx.foto("stone_brick_wall_001", "#93897a", metros=5.0, contraste=.8, saturacao=.4, liquen=.12), 5.0, .92, .8, None),
     "murete": (lambda: tx.foto("plastered_stone_wall", "#8b8477", metros=5.0, contraste=.9), 5.0, .95, .7, None),
-    "ocre": (lambda: tx.foto("white_stucco", "#f4bf58", metros=6.0, contraste=.14, saturacao=.05, variacao=.05), 6.0, .93, .06, None),
+    "ocre": (lambda: tx.foto("white_stucco", "#ffca4c", metros=6.0, contraste=.14, saturacao=.05, variacao=.05), 6.0, .93, .06, None),
     "branco": (lambda: tx.foto("white_stucco", "#fcfaf4", metros=6.0, contraste=.12, saturacao=.05, variacao=.03), 6.0, .92, .06, None),
     "moldura": (lambda: tx.foto("white_stucco", "#fbf9f3", n=256, metros=3.0, contraste=.2, saturacao=.05, variacao=.02), 3.0, .88, .15, None),
     "soco": (lambda: tx.foto("worn_plaster_wall", "#2c2a2a", n=256, metros=4.0, contraste=.4, saturacao=.1), 4.0, .9, .2, None),
@@ -59,7 +66,7 @@ IMAGENS = {
     "telha_beirado": (lambda: tx.foto("clay_roof_tiles", "#93522f", n=256, metros=4.0, contraste=.5), 4.0, .88, .3, None),
     "cobertura": (lambda: tx.ladrilho("#585858", n=512, metros=6.0, comp=.6, larg=.6, junta=.015, tom=.07, matiz=.01, manchas=.22, cor_junta="#4b4b4a", aparelho=0), 6.0, .95, .5, None),
     "vidro": (lambda: (np.tile(np.linspace(1, .72, 64)[:, None, None] * tx.hexa("#55636a"), (1, 64, 1)), np.zeros((64, 64))), 3.0, .12, 0, None),
-    "vidro_escuro": (lambda: (np.tile(np.linspace(1, .75, 64)[:, None, None] * tx.hexa("#3a4145"), (1, 64, 1)), np.zeros((64, 64))), 1.5, .15, 0, None),
+    "vidro_escuro": (lambda: (np.tile(np.linspace(1, .75, 64)[:, None, None] * tx.hexa("#20272a"), (1, 64, 1)), np.zeros((64, 64))), 1.5, .15, 0, None),
     "vidro_res": (lambda: tx.ceu_no_vidro(.30), 4.0, .10, 0, None),
     "vidro_ceu": (lambda: tx.ceu_no_vidro(.95), 4.0, .10, 0, None),
     "vidro_cortina": (lambda: tx.cortina(), 2.0, .2, 0, None),
@@ -78,15 +85,16 @@ IMAGENS = {
     "escada_vermelha": (lambda: tx.foto("worn_plaster_wall", "#b3202c", n=256, metros=4.0, contraste=.35, saturacao=.1), 4.0, .85, .2, None),
     "piso_trincheira": (lambda: tx.chao("terra_fina", "#6b5a50", n=512, metros=6.0), 6.0, .97, .6, None),
     "calcada_ponte": (lambda: tx.ladrilho("#77716a", metros=4.0, comp=.1, larg=.1, junta=.012, tom=.13, matiz=.02, manchas=.3, cor_junta="#5b5650", aleatorio=.4), 4.0, .95, .5, None),
-    "laje_bateria": (lambda: tx.ladrilho("#77694f", metros=8.0, comp=1.0, larg=.8, junta=.02, tom=.05, matiz=.015, manchas=.7, cor_junta="#5c5644", aleatorio=.4, erva=.35,
-                                         misturar=(("#6d5b4a", .2), ("#7f745c", .2))), 8.0, .95, .6, None),
+    "laje_bateria": (lambda: tx.musgo("#5c4d3f", "#5a6322"), 8.0, .97, .5, None),
     # terreno
     "erva": (lambda: tx.chao("erva_fina", "#535c14", metros=8.0, contraste=.8), 8.0, 1.0, .5, None),
     "plantacao": (lambda: tx.chao("relva_fina", "#46580c", metros=8.0, semente=12), 8.0, 1.0, .4, None),
     "canas": (lambda: tx.chao("mato_fino", "#5c6426", metros=8.0), 8.0, 1.0, .6, None),
     "terra": (lambda: tx.chao("terra_fina", "#7d6a50", n=512, metros=6.0), 6.0, 1.0, .6, None),
     "rocha": (lambda: tx.foto("rock_face", "#25292b", metros=7.0, mosaico=2.0, contraste=1.2, saturacao=.2), 7.0, .95, 1.0, None),
-    "rochedo": (lambda: tx.foto("rock_face", "#262b2d", metros=4.7, contraste=1.0, saturacao=.2, variacao=.2), 4.7, .9, .9, None),
+    "rochedo": (_rochedo, 4.7, .9, .9, "#212628"),
+    "rochedo_medio": (_rochedo, 4.7, .9, .9, "#2e3436"),
+    "rochedo_claro": (_rochedo, 4.7, .88, .9, "#444b4d"),
     "asfalto": (lambda: tx.chao("asfalto_fino", "#5a5b5f", metros=6.0), 6.0, .95, .5, None),
     "passeio": (lambda: tx.chao("calcada_fiadas", "#8d8a84", n=512, metros=3.0, semente=5), 3.0, .95, .6, None),
     "calcada": (lambda: tx.chao("calcada_fiadas", "#77736d", n=1024, metros=4.0, semente=8), 4.0, .95, .7, None),

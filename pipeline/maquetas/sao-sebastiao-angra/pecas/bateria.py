@@ -71,7 +71,9 @@ def construir(m):
     blocos = {q: pol(b) for q, b in BLOCOS.items()}
     uni = shapely.union_all(list(blocos.values()))
     for b in blocos.values():
-        p.lados(b, 12.0, topo, "bateria")
+        dentro_ = lambda q, n: MIOLO.distance(Point(q[0] + n[0] * .08, q[1] + n[1] * .08)) < .02  # noqa: E731   faces de dentro: reboco liso e escuro
+        p.lados(b, 12.0, topo, "bateria_int", so=dentro_)
+        p.lados(b, 12.0, topo, "bateria", so=lambda q, n: not dentro_(q, n))
         p.tampa(b, topo, "capeamento")
     # canhoneiras: o espaço entre blocos seguidos
     for x, y in (("W1", "W2"), ("W2", "S1"), ("S1", "S2"), ("S2", "E1"), ("E1", "E0")):
@@ -82,9 +84,9 @@ def construir(m):
     p.prisma(Polygon([(-20.65, -62.2), (-19.75, -62.2), (-19.65, -71.85), (-20.65, -71.85)]), 12, 15.4, "bateria", mat_topo="capeamento")
     p.prisma(Polygon([(-52.3, -63.5), (-51.0, -63.5), (-50.9, -80.1), (-52.35, -80.05)]), 12, 15.2, "bateria", mat_topo="capeamento")
     # muro transversal a norte (foto 50; no LiDAR está em y = -63) e os dois cotos da passagem para o terrapleno
-    p.prisma(faixa([(-52.2, -63.9), (-45.6, -63.0)], -.35, .35), 11, 15.35, "bateria", mat_topo="capeamento")
-    p.prisma(faixa([(-48.75, -81.9), (-46.4, -82.25)], -.3, .3), 12, 15.0, "bateria", mat_topo="capeamento")
-    p.prisma(faixa([(-44.7, -80.6), (-41.8, -79.9)], -.3, .3), 12, 15.0, "bateria", mat_topo="capeamento")
+    p.prisma(faixa([(-52.2, -63.9), (-45.6, -63.0)], -.35, .35), 11, 15.35, "bateria_int", mat_topo="capeamento")
+    p.prisma(faixa([(-48.75, -81.9), (-46.4, -82.25)], -.3, .3), 12, 15.0, "bateria_int", mat_topo="capeamento")
+    p.prisma(faixa([(-44.7, -80.6), (-41.8, -79.9)], -.3, .3), 12, 15.0, "bateria_int", mat_topo="capeamento")
     # chão: terrapleno nascente, terraço poente, plataforma da ponta e zona rebaixada
     oeste = Polygon([(-51.2, -63.76), (-51.2, -80.1), (-50.3, -80.2), (-48.7, -82.0), (-46.4, -82.3), (-44.6, -80.6), (-41.4, -79.9), (-42.0, -76.3), (-44.5, -62.85)])
     ch.prisma(oeste, 11.5, 13.9, "bateria", mat_topo="laje_bateria")

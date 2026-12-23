@@ -57,31 +57,33 @@ def construir(m):
     # garganta exterior (até às folhas) e passagem abobadada mais larga
     g = m("Portao_passagem", "Portao", el, True)
     fora = -(P.k * (P.cord[0] - Z0) + .05)
-    g.manga(CP, EIXO_P, _perfil(MEIO, 26.0, FECHO), fora, 1.0, "cantaria")
+    g.manga(CP, EIXO_P, _perfil(MEIO, 26.0, FECHO), fora, 1.0, "cantaria_escura")
     # espelho entre a garganta e a abóbada (vira para dentro)
     q = CP + EIXO_P * 1.3
     w = esq(EIXO_P)
-    g.chapa(q - w * 1.4, q + w * 1.4, arco(.18, 2.62, 26.0, 30.32, 20), "abobada_ocre", vaos=[arco(.35, 2.45, 25, 30.1, 20)])
+    g.chapa(q - w * 1.4, q + w * 1.4, arco(.10, 2.70, 26.0, 30.40, 20), "abobada_sombra", vaos=[arco(.35, 2.45, 25, 30.1, 20)])
     q0 = CP + EIXO_P * 1.0
-    g.chapa(q0 + w * 1.4, q0 - w * 1.4, arco(.18, 2.62, 26.0, 30.45, 20), "cantaria", vaos=[arco(.35, 2.45, 25, 30.1, 20)])
-    g.manga(CP, EIXO_P, _perfil(1.05, 26.0, 30.1), 1.0, 1.3, "cantaria")
-    g.manga(CP, EIXO_P, _perfil(1.22, 26.0, 30.32), 1.3, FIM - .21, "abobada_ocre")
+    g.chapa(q0 + w * 1.4, q0 - w * 1.4, arco(.10, 2.70, 26.0, 30.50, 20), "cantaria_escura", vaos=[arco(.35, 2.45, 25, 30.1, 20)])
+    g.manga(CP, EIXO_P, _perfil(1.05, 26.0, 30.1), 1.0, 1.3, "cantaria_escura")
+    # à face lê-se a contraluz (foto 47): o ocre só aparece da casa da guarda para dentro
+    g.manga(CP, EIXO_P, _perfil(1.30, 26.0, 30.40), 1.3, 6.6, "abobada_sombra")
+    g.manga(CP, EIXO_P, _perfil(1.30, 26.0, 30.40), 7.2, FIM - .21, "abobada_ocre")
     # arco intermédio, no paramento de dentro da muralha
     q1, q2 = CP + EIXO_P * 6.6, CP + EIXO_P * 7.2
     for k, s_ in ((q1, 1), (q2, -1)):
-        g.chapa(k + w * 1.4 * s_, k - w * 1.4 * s_, arco(.16, 2.64, 26.0, 30.36, 20), "abobada_ocre", vaos=[arco(.33, 2.47, 25, 30.02, 20)])
-    g.manga(CP, EIXO_P, _perfil(1.07, 26.0, 30.02), 6.6, 7.2, "abobada_ocre")
+        g.chapa(k + w * 1.4 * s_, k - w * 1.4 * s_, arco(.08, 2.72, 26.0, 30.44, 20), "abobada_sombra" if s_ > 0 else "abobada_ocre", vaos=[arco(.23, 2.57, 25, 30.12, 20)])
+    g.manga(CP, EIXO_P, _perfil(1.17, 26.0, 30.12), 6.6, 7.2, "abobada_sombra")
     # piso contínuo: calçada da ponte até ao lajeado
     f = m("Chao_passagem", "Portao", el)
     for d0, d1 in ((fora - .3, 1.5), (1.5, FIM + .1)):
         a, b = CP + EIXO_P * d0, CP + EIXO_P * d1
-        f.face([(*(a - w * 1.3), piso(d0)), (*(b - w * 1.3), piso(d1)), (*(b + w * 1.3), piso(d1)), (*(a + w * 1.3), piso(d0))], "calcada_ponte", (0, 0, 1))
+        f.face([(*(a - w * 1.34), piso(d0)), (*(b - w * 1.34), piso(d1)), (*(b + w * 1.34), piso(d1)), (*(a + w * 1.34), piso(d0))], "calcada_ponte", (0, 0, 1))
     a = CP + EIXO_P * (fora - .3)          # testa do piso, para não se ver por baixo dele
-    f.face([(*(a - w * 1.3), Z0), (*(a + w * 1.3), Z0), (*(a + w * 1.3), Z0 - .2), (*(a - w * 1.3), Z0 - .2)], "calcada_ponte", (*-EIXO_P, 0))
-    # folhas verdes abertas contra as paredes
+    f.face([(*(a - w * 1.34), Z0), (*(a + w * 1.34), Z0), (*(a + w * 1.34), Z0 - .2), (*(a - w * 1.34), Z0 - .2)], "calcada_ponte", (*-EIXO_P, 0))
+    # folhas verdes abertas, um pouco soltas da parede: veem-se de fora dos dois lados do vão
     p = m("Portao_folhas", "Portao", el)
     for lado in (-1, 1):
-        a, b = CP + EIXO_P * 1.36 + w * lado * 1.12, CP + EIXO_P * 2.42 + w * lado * 1.15
+        a, b = CP + EIXO_P * 1.36 + w * lado * 1.12, CP + EIXO_P * 2.42 + w * lado * 1.02
         p.prisma(faixa([a, b], -.035, .035), Z0 - .15, 29.55, "porta_verde", fundo=True)
         for h in (27.9, 28.7, 29.3):
             p.prisma(faixa([a - w * lado * .05, b - w * lado * .05], -.02, .02), h, h + .12, "porta_verde", fundo=True)
@@ -97,22 +99,28 @@ def armas(m, A, B, s0):
     c = s0 + .06                         # na foto 47 o eixo da edícula fica 6 cm a poente do fecho do arco
     L = .68                              # meia largura
     e0, e1 = c - L, c + L
-    pedra, claro = "cantaria", "pedra_armas"
+    pedra, claro, escuro = "pedra_armas", "pedra_armas", "fundo_armas"
+    uu = unit(v2(B) - v2(A))
+    nn = dir_(uu)
+
+    def p3(x, z, f):
+        k = v2(A) + uu * (c + x) + nn * f
+        return np.array([k[0], k[1], Z(z)])
     K = (35.72 - 33.24) / (35.84 - 33.24)                                             # o topo medido é 35,72
     Z = lambda z: 33.24 + (z - 33.24) * K
     cx = lambda a, b, z0, z1, f, mat=pedra, d0=-.1: o.caixa_s(A, B, c + a, c + b, Z(z0), Z(z1), d0, f, mat)
 
     def chapa(g, mat, off, esp):
         o.chapa(A, B, scale(g, 1, K, origin=(c, 33.24)), mat, off=off, esp=esp)
-    cx(-L, L, 33.24, 35.6, .04)                                                       # fundo
+    cx(-L, L, 33.24, 35.6, .04, escuro)                                                       # fundo
     for l in (-1, 1):                                                                 # pilastras: base, fuste, capitel
         a, b = sorted((l * (L - .02), l * (L - .22)))
-        cx(a, b, 33.24, 35.42, .13)
+        cx(a, b, 33.24, 35.42, .20)
         for z0, z1, d in ((33.24, 33.36, .05), (33.36, 33.42, .025), (35.24, 35.28, .02), (35.34, 35.39, .025), (35.39, 35.44, .05)):
-            cx(a - d, b + d, z0, z1, .13 + d)
-    cx(-L + .02, L - .02, 35.44, 35.56, .11)                                          # arquitrave e friso
-    cx(-L + .02, L - .02, 35.56, 35.74, .14)
-    cx(-L - .07, L + .07, 35.74, 35.84, .27, d0=-1.0)                                 # cornija fina, a toda a grossura
+            cx(a - d, b + d, z0, z1, .20 + d)
+    cx(-L + .02, L - .02, 35.44, 35.56, .17)                                          # arquitrave e friso
+    cx(-L + .02, L - .02, 35.56, 35.74, .20)
+    cx(-L - .07, L + .07, 35.74, 35.84, .32, d0=-1.0)                                 # cornija fina, a toda a grossura
     # placa da inscrição, com as linhas de letras gravadas, e frontão raso por cima
     cx(-.44, .44, 33.27, 33.98, .06, claro)
     for k in range(6):                                                                # palavras de comprimento desigual
@@ -128,22 +136,26 @@ def armas(m, A, B, s0):
         return Polygon([(c + x + r, z1), (c + x - r, z1)] + [(c + x - r * math.cos(t), z0 + r - r * math.sin(t)) for t in np.linspace(0, math.pi, 13)])
     for l in (-1, 1):                                                                 # almofadas triangulares
         chapa(Polygon([(c + l * .45, 34.3), (c + l * .45, 34.98), (c + l * .37, 34.64)]).buffer(0), pedra, off=.07, esp=.05)
-    chapa(escudo(.66, 34.24, 35.0), pedra, off=.12, esp=.1)
-    chapa(escudo(.4, 34.4, 34.9), claro, off=.15, esp=.05)
+    chapa(escudo(.66, 34.24, 35.0), pedra, off=.17, esp=.14)
+    chapa(escudo(.43, 34.38, 34.9), escuro, off=.172, esp=.01)
+    chapa(escudo(.39, 34.4, 34.88), claro, off=.20, esp=.05)
     for x, z in ((-.255, 34.93), (0, 34.95), (.255, 34.93), (-.265, 34.68), (.265, 34.68), (-.17, 34.4), (.17, 34.4)):   # castelos
-        cx(x - .05, x + .05, z - .045, z + .03, .17, claro)
-        cx(x - .062, x + .062, z + .03, z + .055, .18, claro)
-        cx(x - .015, x + .015, z - .04, z + .005, .174, "interior")
+        cx(x - .05, x + .05, z - .045, z + .03, .22, claro)
+        cx(x - .062, x + .062, z + .03, z + .055, .235, claro)
+        cx(x - .015, x + .015, z - .04, z + .005, .224, "interior")
     for x, z in ((0, 34.7), (-.125, 34.7), (.125, 34.7), (0, 34.825), (0, 34.565)):   # escudetes em cruz
-        chapa(escudo(.105, z - .06, z + .05, x), pedra, off=.175, esp=.03)
+        chapa(escudo(.115, z - .064, z + .054, x), escuro, off=.203, esp=.01)
+        chapa(escudo(.09, z - .052, z + .044, x), pedra, off=.225, esp=.03)
     # coroa: aro largo que avança sobre o escudo, corpo bojudo, florões e cruz
-    for a, z0, z1, f in ((.33, 35.0, 35.05, .27), (.36, 35.05, 35.12, .3), (.385, 35.12, 35.2, .28), (.33, 35.2, 35.26, .22), (.2, 35.26, 35.31, .17)):
+    for a, z0, z1, f in ((.33, 35.0, 35.05, .30), (.36, 35.05, 35.12, .33), (.375, 35.12, 35.17, .30)):
         chapa(Polygon([(c - a, z0 + .02), (c - a + .05, z0), (c + a - .05, z0), (c + a, z0 + .02), (c + a - .03, z1), (c - a + .03, z1)]),
-                claro if f == .3 else pedra, off=f, esp=f + .02)
-    for x in (-.28, -.14, 0, .14, .28):
-        cx(x - .03, x + .03, 35.13, 35.25 - abs(x) * .1, .31, claro)
-    cx(-.045, .045, 35.31, 35.36, .15, claro)
-    cx(-.018, .018, 35.36, 35.43, .13, claro)
+                claro if f == .33 else pedra, off=f, esp=f + .02)
+    chapa(Polygon([(c - .33, 35.17), (c + .33, 35.17), (c + .24, 35.33), (c + .08, 35.40), (c - .08, 35.40), (c - .24, 35.33)]), escuro, off=.10, esp=.08)
+    for x in (-.33, -.17, 0, .17, .33):                                               # cinco hastes que se juntam na bola
+        o.tubo([p3(x, 35.16, .29), p3(x * 1.04, 35.25, .31), p3(x * .72, 35.34, .27), p3(x * .15, 35.385, .2)], .024, claro, 6)
+        cx(x - .035, x + .035, 35.15, 35.215, .335, claro)
+    q = p3(0, 35.41, .2)
+    o.revolucao(q[:2], [(.045 * math.cos(t), q[2] + .045 * math.sin(t)) for t in np.linspace(-math.pi / 2, math.pi / 2, 7)], claro, 10)
 
 
 def faixa_pousada(m, A, B, s0):
@@ -158,7 +170,7 @@ def faixa_pousada(m, A, B, s0):
     _texto(o, A, B, "Pousada de S. Sebastiao", c, 30.45, 28.2)
     o.chapa(A, B, ret(s0 + 1.68, s0 + 2.1, 28.7, 29.15), "branco", off=.07, esp=.05, incl=incl)
     o.chapa(A, B, Polygon([(s0 + 1.8, 28.86), (s0 + 1.98, 28.86), (s0 + 2.0, 29.05), (s0 + 1.95, 28.98), (s0 + 1.89, 29.05), (s0 + 1.83, 28.98), (s0 + 1.78, 29.05)]), "soco", off=.085, esp=.012, incl=incl)
-    o.chapa(A, B, ret(s0 + 2.28, s0 + 2.98, 28.68, 29.16), "porta_verde", off=.07, esp=.05, incl=incl)
+    o.chapa(A, B, ret(s0 + 2.28, s0 + 2.98, 28.68, 29.16), "placa_bronze", off=.07, esp=.05, incl=incl)
     o.chapa(A, B, ret(s0 + 2.34, s0 + 2.92, 28.74, 29.10), "bronze", off=.092, esp=.022, incl=incl, vaos=[ret(s0 + 2.37, s0 + 2.89, 28.77, 29.07)])
     o.chapa(A, B, ret(s0 - 2.28, s0 - 1.75, 28.88, 29.2), "moldura", off=.07, esp=.05, incl=incl)
 

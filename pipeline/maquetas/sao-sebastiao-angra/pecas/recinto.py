@@ -98,9 +98,9 @@ def construir(m, el="recinto"):
 
     lan = m("Chao_lancis", "Recinto", el)
 
-    def lancil(linha, larg=.55, alt=.09):
+    def lancil(linha, larg=.55, alt=.09, mat="lancil"):
         q = faixa([np.array(p) + ACERTO for p in linha], -larg / 2, larg / 2)
-        lan.prisma(q, lambda x, y: z(x, y) - .3, lambda x, y: z(x, y) + alt, "lancil")
+        lan.prisma(q, lambda x, y: z(x, y) - .3, lambda x, y: z(x, y) + alt, mat)
     lancil([(-6.25, 9.7), (-6.3, 6.4), (-6.92, -12.3)])
     lancil([(-3.05, 6.3), (-3.5, -12.2)])
     lancil([(-11.2, -21.45), (-11.8, -49.5)])
@@ -109,9 +109,11 @@ def construir(m, el="recinto"):
                [(-3.35, -16.4), (-3.35, -18.8)]):
         lancil(ln, .28, .08)
     # lancil curvo do pé da rampa da sineira, do muro direito à borda do relvado (V06)
-    lancil([(-43.9, -43.9), (-43.35, -44.0), (-42.9, -44.35), (-42.55, -45.0), (-42.35, -46.4)], .3, .1)
+    lancil([(-43.9, -43.9), (-43.35, -44.0), (-42.9, -44.35), (-42.55, -45.0), (-42.35, -46.4)], .3, .12, "capeamento_rampa")
+    # o mesmo lancil escuro segue pela borda do relvado, com um degrau baixo (foto 16)
+    lancil([(-42.35, -46.4), (-42.0, -47.6), (-39.9, -58.0)], .3, .12, "capeamento_rampa")
     # remate estreito dos relvados junto aos caminhos largos
-    for ln in ([(-2.7, 6.2), (20.75, -10.4)], [(20.75, -10.4), (-8.2, -46.15)], [(-11.6, -49.45), (-32.2, -66.5), (-39.9, -58.0), (-42.0, -47.6), (-42.35, -46.4)],
+    for ln in ([(-2.7, 6.2), (20.75, -10.4)], [(20.75, -10.4), (-8.2, -46.15)], [(-11.6, -49.45), (-32.2, -66.5), (-39.9, -58.0)],
                [(20.2, -7.4), (24.4, -10.4), (35.1, 3.3), (30.5, 6.5)]):
         lancil(ln, .14, .05)
 

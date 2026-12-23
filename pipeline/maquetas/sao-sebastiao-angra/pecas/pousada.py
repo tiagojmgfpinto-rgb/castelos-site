@@ -139,7 +139,7 @@ def ala_branca(m):
 def bloco_norte(m):
     o = m("Bloco_norte", "Pousada", EL)
     v = m("Bloco_norte_vidros", "Pousada", EL)
-    d = m("Terracos_pousada", "Pousada", EL)
+    d = m("Terracos_pousada", "Pousada", EL, True)
     # Tudo medido na nuvem de 2024 (a aérea desvia estas coberturas até 1 m).
     # faixa de cobertura entre o adarve poente e a ala, e cobertura norte
     o.prisma(Polygon([lat_ox(.9, 4.1), lat_ox(12.25, 4.1), (-35.25, 8.1), (-40.2, -19.95), (-41.75, -20.0), (-41.7, -19.0)]), 25, 31.18, "branco", mat_topo="cobertura")
@@ -203,7 +203,7 @@ def bloco_norte(m):
     o.prisma(faixa([a + u * (L - 1.5), b + u * .1], -.42, .3), 26.0, 29.9, "branco")
     # pala do terraço: chapa fina cinzenta, a cair para fora, sobre consolas
     pala = Polygon([(-27.40, 14.83), (-23.40, 13.73), (-18.00, 15.48), (-17.20, 14.63), (-22.50, 12.43), (-27.00, 13.38)])
-    zp = plano((-27.4, 14.83, 29.78), (-18.0, 15.48, 29.78), (-22.5, 12.43, 29.62))
+    zp = plano((-27.4, 14.83, 29.78), (-18.0, 15.48, 29.78), (-22.5, 12.43, 29.5))
     o.prisma(pala, mais(zp, -.05), zp, "pala_cinza", fundo=True)
     for a in ((-26.80, 13.68), (-24.40, 13.08), (-22.10, 12.88), (-19.50, 13.88), (-17.70, 14.58)):
         q = (a[0] - .1, a[1] + 1.35)
@@ -237,7 +237,7 @@ def bloco_norte(m):
     d.tampa(at.difference(ter.buffer(-1.2)), 26.8, "ardosia")
     d.lados(at, 23.5, 26.8, "branco")
     # guarda curva e muro exterior da rampa
-    g = m("Muro_rampa", "Pousada", EL)
+    g = m("Muro_rampa", "Pousada", EL, True)
     g.prisma(faixa(MURO_N[:21], -.33, .33), 23.2, 27.2, "branco")
     g.prisma(faixa(MURO_N[:21], -.45, .45), 27.2, 27.4, "branco", fundo=True)      # capa saliente, com linha de sombra
     g.prisma(Polygon([(-9.05, 14.1), (-8.0, 13.7), (-7.35, 17.6), (-7.5, 18.2), (-8.35, 17.9)]), 26.0, 27.2, "branco")

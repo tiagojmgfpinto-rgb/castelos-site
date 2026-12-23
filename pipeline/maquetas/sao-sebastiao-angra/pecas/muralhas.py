@@ -83,7 +83,7 @@ def construir(m):
     p = POR["poente_s"]
     g = ret(2.0, 3.25, 13.85, 16.0)
     FUROS["poente_s"] = [g]
-    nicho(portas, p, g, 2.4, "cantaria", "cantaria")
+    nicho(portas, p, g, .45, "cantaria_escura", "vao_escuro")
     for a, b, z0, z1 in ((1.72, 2.0, 13.8, 16.0), (3.25, 3.53, 13.8, 16.0), (1.6, 3.65, 16.0, 16.4)):
         portas.chapa(p.B, p.A, ret(p.L - b, p.L - a, z0, z1), "cantaria", off=.06, esp=.2, incl=lambda z, p=p: p.k * max(p.cord[0] - z, 0))
     p = POR["ressalto_e"]

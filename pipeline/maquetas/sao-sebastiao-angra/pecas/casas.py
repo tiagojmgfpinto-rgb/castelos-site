@@ -5,7 +5,7 @@ from .pisos import corte_n
 VERGA = .22            # recuo das janelas
 
 
-def vao(o, A, B, s0, s1, z0, z1, tipo="janela", mold=.18, forma=None, contorno=None, prof=VERGA, grelha=None, vidro="vidro_escuro"):
+def vao(o, A, B, s0, s1, z0, z1, tipo="janela", mold=.18, forma=None, contorno=None, prof=VERGA, grelha=None, vidro="vidro_escuro", caix="caixilho_verde"):
     """Enche um vão já recortado na parede: ombreiras são da parede; aqui vão a moldura saliente, o vidro recuado e o
     caixilho. Devolve o recorte a tirar da parede."""
     g = forma or ret(s0, s1, z0, z1)
@@ -16,7 +16,7 @@ def vao(o, A, B, s0, s1, z0, z1, tipo="janela", mold=.18, forma=None, contorno=N
     if grelha:
         nx, nz = grelha
         e = .022
-        o.chapa(A, B, g, "caixilho", off=-prof + .05, vaos=[
+        o.chapa(A, B, g, caix, off=-prof + .05, vaos=[
             g.buffer(-.06, join_style="mitre").intersection(ret(s0 + (s1 - s0) * i / nx + e / 2, s0 + (s1 - s0) * (i + 1) / nx - e / 2,
                                                                z0 + (z1 - z0) * j / nz + e / 2, z0 + (z1 - z0) * (j + 1) / nz - e / 2))
             for i in range(nx) for j in range(nz)])
@@ -78,11 +78,11 @@ def casa_guarda(m):
     NE, NO = corte_n(24.4, 4.62), corte_n(11.0, 4.5)      # encosta ao murete do adarve
     L = float(np.linalg.norm(B - A))
     zb = 31.72
-    vaos = [vao(o, A, B, 1.80, 2.76, 27.55, 29.0, grelha=(2, 3)),
-            vao(o, A, B, 8.40, 9.24, 30.0, 31.25, mold=.14, grelha=(2, 3)),
-            vao(o, A, B, 8.40, 9.24, 27.68, 29.0, mold=.14, grelha=(2, 3))]
-    ar = arco(5.18, 7.62, 25.9, 30.32, 20)
-    o.chapa(A, B, arco(4.90, 7.90, 26.0, 30.62, 20), "moldura", off=.05, esp=.05, vaos=[ar])
+    vaos = [vao(o, A, B, 1.80, 2.76, 27.55, 29.0, grelha=(2, 3), caix="caixilho"),
+            vao(o, A, B, 8.40, 9.24, 30.0, 31.25, mold=.14, grelha=(2, 3), caix="caixilho"),
+            vao(o, A, B, 8.40, 9.24, 27.68, 29.0, mold=.14, grelha=(2, 3), caix="caixilho")]
+    ar = arco(5.10, 7.70, 25.9, 30.40, 20)
+    o.chapa(A, B, arco(4.84, 7.96, 26.0, 30.68, 20), "moldura", off=.05, esp=.05, vaos=[ar])
     parede(o, A, B, 26.0, (zb, zb), "ocre", vaos + [ar], soco=27.2)
     zN = 33.8
     pl = plano((*NO, zN), (*NE, zN), (*A, zb))
@@ -109,7 +109,7 @@ def ala_amarela(m):
             vaos.append(vao(o, A, B, s0 + .22, s1 - .22, z0 + .24, z1 - .24, mold=.22, grelha=(4, 5)))
     circ = Point(7.67, 31.87).buffer(.32, quad_segs=8)
     vaos.append(vao(o, A, B, 7.35, 7.99, 31.55, 32.19, forma=circ, contorno=Point(7.67, 31.87).buffer(.6, quad_segs=10), vidro="interior"))
-    vaos.append(vao(o, A, B, 6.98, 8.45, 26.1, 29.0, tipo="porta", mold=.24, grelha=(2, 4), vidro="vidro"))
+    vaos.append(vao(o, A, B, 6.98, 8.45, 26.1, 29.0, tipo="porta", mold=.24, grelha=(2, 4)))
     parede(o, A, B, 26.0, 35.05, "ocre", vaos, soco=27.17)
     for P, Q in ((B, NE), (NE, N1), (N1, NO), (NO, A)):
         o.chapa(P, Q, ret(0, float(np.linalg.norm(Q - P)), 26.0, 35.05), "ocre")

@@ -167,7 +167,7 @@ def ceu_no_vidro(claro, n=512, sem=3):
     """Vidro grande do rés-do-chão (foto 28), 4 x 4 m: sala escura com vultos, céu e nuvens refletidos por cima do horizonte."""
     y = 1 - (np.arange(n)[:, None] + .5) / n          # 0 na soleira, 1 na verga
     nuv = pfr(n, n, 6, 3, sem, 5)
-    sala = hexa("#34474d") * (1 + .10 * pfr(4, n, 1, 5, sem + 5, 3).mean(0))[None, :, None] * (.80 + .35 * y)[..., None]
+    sala = hexa("#30383a") * (1 + .10 * pfr(4, n, 1, 5, sem + 5, 3).mean(0))[None, :, None] * (.80 + .35 * y)[..., None]
     ceu = hexa("#5a8797") * (1 - y[..., None]) + hexa("#41697b") * y[..., None]
     ceu = np.broadcast_to(ceu, (n, n, 3)) + np.clip(nuv - .5 + 2.2 * np.exp(-((y - .38) / .10) ** 2), 0, 1.6)[..., None] * np.array([.17, .15, .13])
     ceu = np.where((y < .27)[..., None], hexa("#2c5870") * (1 + .05 * nuv)[..., None], ceu)       # o mar
@@ -175,6 +175,18 @@ def ceu_no_vidro(claro, n=512, sem=3):
     k = claro
     t = sala * (1 - k) + ceu * k
     return np.clip(t, 0, 1), np.zeros((n, n))
+
+
+@_guardar
+def musgo(cor, verde, n=1024, metros=8.0, cobre=.34, sem=23):
+    """Terrapleno da bateria (foto 50): lajes escuras gastas, quase sem junta à vista, com musgo em manchas de bordo esfarelado."""
+    t, a = foto("rock_01", cor, n, metros, metros_foto=2.6, contraste=.7, saturacao=.3, variacao=.25, mosaico=2.6, mosaico_borda=.4, semente=sem)
+    j, ja = ladrilho("#808080", n, metros, comp=1.0, larg=.8, junta=.015, tom=.03, matiz=.0, manchas=0, cor_junta="#6a6a6a", aleatorio=.4, sem=sem)
+    L = t ** 2.2 * (j / .5) ** 1.4
+    v = pfr(n, n, 5, 5, sem + 1, 6) + .35 * pfr(n, n, 60, 60, sem + 2, 3)
+    m = np.clip((v - np.quantile(v, 1 - cobre)) / 1.1, 0, 1)[..., None] ** .7 * .85
+    L = L * (1 - m) + hexa(verde) ** 2.2 * (1 + .18 * pfr(n, n, 120, 120, sem + 3, 2))[..., None] * m
+    return np.clip(L, 0, 1) ** (1 / 2.2), a * .7 + ja * .3
 
 
 @_guardar
