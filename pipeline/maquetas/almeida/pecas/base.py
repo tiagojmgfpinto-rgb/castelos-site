@@ -26,6 +26,7 @@ class Contexto:
 
 K = Contexto()
 EDICOES, BURACOS, CHAO, EXATOS, DENSOS, PONTOS = [], [], [], [], [], []
+CORTES = []  # polígonos onde as escarpas do tracar.py saem, porque a peça tem o seu próprio pano
 
 # materiais das peças, por índice (a mesma lista em todos os objetos; os que não se usam não entram no GLB)
 MAT = ["cantaria", "alvenaria", "sombra", "madeira_verde", "madeira", "cal", "ferro", "vidro", "laje", "telha_quartel",
@@ -35,6 +36,21 @@ CAN, ALV, SOM, MV, MAD, CAL, FER, VID, LAJ, TEL, REL, LIS, COR, MET, LJD, CLC, T
 
 def ligar(g):
     K.__dict__["g"] = g
+
+
+# A ortofoto e a nuvem LO-*.laz estão na quadrícula PT-TM06; a cena (e o lidar.npz) está orientada ao norte verdadeiro.
+# Em Almeida a convergência dos meridianos é de 0,816°: a 250 m da origem são 3,6 m. Medido por ajuste do solo da nuvem
+# ao MDT da cena (mediana 5 cm).
+_C, _S = math.cos(math.radians(0.8164)), math.sin(math.radians(0.8164))
+
+
+def tm(p):
+    """Ponto(s) (x, y) ou polígono medidos na ortofoto ou na nuvem -> cena."""
+    if hasattr(p, "geom_type"):
+        return shapely.transform(p, tm)
+    p = np.asarray(p, float)
+    x, y = p[..., 0], p[..., 1]
+    return np.stack([x * _C + y * _S + 0.117, -x * _S + y * _C + 0.22], -1)
 
 
 def v2(p):
@@ -375,3 +391,96 @@ def evitar(poly):
     g = shapely.Polygon(poly) if not hasattr(poly, "geom_type") else poly
     for p in shapely.get_parts(g):
         K.EVITAR.append(np.array(p.exterior.coords)[:-1])
+
+
+class Loc:
+    """Referencial de uma peça: origem o, n para fora, s para a direita de quem olha de fora, t ao longo de n."""
+
+    def __init__(self, o, n):
+        self.o, self.n = v2(o), un(n)
+        self.u = np.array([-self.n[1], self.n[0]])
+
+    def p(self, s, t):
+        return self.o + self.u * s + self.n * t
+
+    def pts(self, q):
+        return np.array([self.p(*c) for c in q])
+
+    def poly(self, q):
+        return shapely.Polygon(self.pts(q))
+
+    def st(self, x, y):
+        r = np.stack([np.asarray(x) - self.o[0], np.asarray(y) - self.o[1]], -1)
+        return r @ self.u, r @ self.n
+
+
+def cortar_escarpas(esc):
+    """Tira das escarpas os troços dentro dos polígonos CORTES; os valores por vértice interpolam-se nas pontas."""
+    if not CORTES:
+        return esc
+    fora, ch = shapely.union_all(CORTES), ("topo", "pe", "aresta", "fim")
+    sai = []
+    for e in esc:
+        ln = shapely.LineString(e["linha"])
+        if not ln.intersects(fora):
+            sai.append(e)
+            continue
+        q = np.array(e["linha"], float)
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+        for k, g in enumerate(shapely.get_parts(ln.difference(fora))):
+            if g.length < 1.0:
+                continue
+            c = np.array(g.coords)
+            sc = np.array([ln.project(shapely.Point(p)) for p in c])
+            sai.append({**e, "id": f"{e['id']}{'abcdef'[k]}", "linha": c.tolist(), "comprimento": g.length, **{h: np.interp(sc, s, np.array(e[h], float)).tolist() for h in ch}})
+    return sai
+
+
+def ponte(m, esq, dir_, ztab, zbase, guarda=0.85, esp=0.5, chao=CLC, faixa=0.9, folga=0.0):
+    """Ponte ou calçada maciça: esq e dir_ são os eixos das duas guardas (listas de (x, y)), ztab(x, y) a cota do
+    tabuleiro. Muros a prumo até zbase, sem arcos; guardas de granito de topo arredondado; faixa central de lajes."""
+    esq, dir_ = np.asarray(esq, float), np.asarray(dir_, float)
+    A, B = K.desvio(esq, esp / 2 + 0.03), K.desvio(dir_, -esp / 2 - 0.03)
+    g = shapely.Polygon(np.vstack([A, B[::-1]]))
+    g = shapely.polygons(shapely.get_coordinates(shapely.segmentize(g.exterior, 3.0)))
+    lados(m, g, zbase, ztab, ALV)
+    tampo(m, g, ztab, chao)
+    for q in (esq, dir_):
+        q = K.densificar(q, 3.0)
+        z = np.array([float(ztab(*p)) for p in q])
+        murete(m, q, esp, z - 0.15, z + guarda, CAN, arredondado=True)
+    if faixa:
+        k = 24
+        f = np.linspace(0.0, 1.0, k + 1)
+        ao = lambda ln: np.array([shapely.LineString(ln).interpolate(t, normalized=True).coords[0] for t in f])
+        c = (ao(esq) + ao(dir_)) / 2
+        for i in range(k):
+            t = un(c[i + 1] - c[i])
+            w = np.array([-t[1], t[0]]) * faixa / 2
+            q = [c[i] - w + t * 0.015, c[i + 1] - w - t * 0.015, c[i + 1] + w - t * 0.015, c[i] + w + t * 0.015]
+            m.prisma(q, [float(ztab(*p)) - 0.05 for p in q], [float(ztab(*p)) + 0.025 for p in q], LAJ)
+    return g
+
+
+def interp_t(loc, ts, zs):
+    """Cota que varia só ao longo de t num referencial Loc."""
+    return lambda x, y: np.interp(loc.st(x, y)[1], ts, zs)
+
+
+def armas(f, s, z, h, d, mat=CAN):
+    """Armas reais em relevo sobre a face f: cartela, escudo com os sete castelos em ressalto e coroa. h = altura total."""
+    e = lambda pts, d0, d1: f.extrudir(shapely.Polygon([(s + x * h, z + y * h) for x, y in pts]), d0, d1, mat)
+    a = np.linspace(0, 2 * math.pi, 25)[:-1]
+    e([(0.40 * math.cos(t) * (1 + 0.10 * math.cos(6 * t)), 0.38 + 0.38 * math.sin(t) * (1 + 0.06 * math.cos(6 * t))) for t in a], d - 0.05, d + 0.16)
+    base = [(-0.22, 0.60), (-0.22, 0.32)] + [(-0.22 * math.cos(t), 0.32 - 0.20 * math.sin(t)) for t in np.linspace(0, math.pi, 9)[1:-1]] + [(0.22, 0.32), (0.22, 0.60)]
+    e(base[::-1], d + 0.16, d + 0.27)
+    e([(-0.11, 0.26), (0.11, 0.26), (0.11, 0.50), (-0.11, 0.50)], d + 0.27, d + 0.33)
+    e([(-0.24, 0.72), (0.24, 0.72), (0.30, 0.92), (0.15, 0.86), (0.0, 1.0), (-0.15, 0.86), (-0.30, 0.92)], d - 0.05, d + 0.27)
+
+
+def folhas(f, r, z0, h, d, mat=MAD):
+    """Duas folhas de porta chapeadas, abertas para dentro e encostadas às paredes da passagem."""
+    for sg in (-1, 1):
+        f.bloco(sg * (r - 0.02), sg * (r - 0.12), z0 + 0.03, z0 + h, d - r + 0.05, d, mat)
+        for k in range(1, 6):
+            f.bloco(sg * (r - 0.12), sg * (r - 0.14), z0 + k * h / 6 - 0.04, z0 + k * h / 6 + 0.04, d - r + 0.08, d - 0.03, FER)

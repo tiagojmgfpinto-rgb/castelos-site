@@ -1,7 +1,8 @@
 """Casamatas de São João de Deus (G03, L07): recinto enterrado no terrapleno do baluarte nordeste, com cinco campos de
 coberturas de granito em águas (as filas de telhões e as cumeeiras leem-se de cima), o pátio afundado com vãos, os
 respiros redondos, a galeria de laje, o terraço de madeira triangular, a fachada sobre a rua e o jardim de buxo.
-Medidas da nuvem de pontos (dados/casamatas.json) e da ortofoto; formas de G-207, F55 e F56."""
+Medidas da nuvem de pontos (dados/casamatas.json) e da ortofoto, na quadrícula TM06 (b.tm passa-as para a cena);
+formas de G-207, F55 e F56."""
 import json
 import math
 from pathlib import Path
@@ -28,9 +29,9 @@ RESPIROS = [(231.4, 161.3), (237.4, 160.2), (244.3, 159.2), (250.6, 157.5), (257
             (247.3, 127.7), (245.0, 122.0), (242.0, 116.3), (215.6, 115.4)]
 # fachada sobre a rua (F56): da esquina norte à esquina sul, com o chão da entrada a 737,1
 FACH = [(186.2, 127.2), (198.4, 111.6)]
-ENTRADA = Pg([(188.0, 107.0), (186.4, 113.0), (183.6, 119.0), (181.6, 124.5), (183.4, 127.8), (186.0, 127.6), (190.6, 121.8), (192.6, 119.0), (190.4, 112.0), (190.0, 107.0)])
-JARDIM = Pg([(176.5, 129.0), (183.0, 129.5), (186.4, 128.6), (192.8, 131.8), (193.4, 134.0), (188.6, 137.6), (183.0, 139.2), (174.5, 139.6)])
-RAMPA = Pg([(174.5, 140.6), (183.0, 140.2), (188.8, 138.6), (193.6, 135.2), (195.0, 137.0), (191.4, 142.6), (175.0, 144.6)])
+ENTRADA_TM = Pg([(188.0, 107.0), (186.4, 113.0), (183.6, 119.0), (181.6, 124.5), (183.4, 127.8), (186.0, 127.6), (190.6, 121.8), (192.6, 119.0), (190.4, 112.0), (190.0, 107.0)])
+JARDIM_TM = Pg([(176.5, 129.0), (183.0, 129.5), (186.4, 128.6), (192.8, 131.8), (193.4, 134.0), (188.6, 137.6), (183.0, 139.2), (174.5, 139.6)])
+RAMPA_TM = Pg([(174.5, 140.6), (183.0, 140.2), (188.8, 138.6), (193.6, 135.2), (195.0, 137.0), (191.4, 142.6), (175.0, 144.6)])
 
 SEM_ESCARPA = {"e021", "e036", "e055"}  # as paredes do recinto, do pátio e da fachada, agora modeladas à parte
 
@@ -41,16 +42,18 @@ def plano(a):
 
 
 def preparar():
+    ENTRADA, JARDIM, RAMPA = (b.tm(g) for g in (ENTRADA_TM, JARDIM_TM, RAMPA_TM))
     fach = Pg([FACH[0], (189.4, 129.4), OESTE[1], OESTE[0], SO, (200.2, 112.8), FACH[1]])
-    todo = RECINTO.union(fach).buffer(0.4, join_style="mitre")
+    todo = b.tm(RECINTO.union(fach).buffer(0.4, join_style="mitre"))
     b.buraco(todo.buffer(-0.15))
-    fora = todo.buffer(9).difference(Pg([(170, 100), (197.5, 100), (199.0, 112.6), (194.6, 131.6), (199, 140), (196, 150), (170, 150)]))
+    fora = todo.buffer(9).difference(b.tm(Pg([(170, 100), (197.5, 100), (199.0, 112.6), (194.6, 131.6), (199, 140), (196, 150), (170, 150)])))
     # o MDT desce em rampa para dentro do recinto: à volta fica plano à cota medida
     b.nivelar(todo.buffer(6.0).intersection(fora), CHAO_EXT, 2.0)
-    b.nivelar(Pg([(190.6, 119.0), (197.8, 112.2), (199.5, 105.5), (190.2, 107.0)]), b.plano3((191, 116, 737.3), (196, 110, 740.9), (192, 108, 739.5)), 0.6)
+    b.nivelar(b.tm(Pg([(190.6, 119.0), (197.8, 112.2), (199.5, 105.5), (190.2, 107.0)])),
+              b.plano3(*[(*b.tm(q[:2]), q[2]) for q in ((191, 116, 737.3), (196, 110, 740.9), (192, 108, 739.5))]), 0.6)
     b.nivelar(ENTRADA, 737.15, 0.6)
     b.nivelar(JARDIM, lambda X, Y: 740.7 + 0 * X, 0.5)
-    b.nivelar(RAMPA, lambda X, Y: np.clip(742.1 + (X - 176) * 0.125, 742.0, 744.4), 0.8)
+    b.nivelar(RAMPA, lambda X, Y: np.clip(742.1 + (X - 178) * 0.125, 742.0, 744.4), 0.8)
     b.DENSOS.append(todo.buffer(4).union(ENTRADA.buffer(1.5)).union(JARDIM.buffer(1.5)).union(RAMPA.buffer(1)))
     b.CHAO.append(("calcada", ENTRADA))
     b.CHAO.append(("relva", todo.buffer(6).difference(todo).difference(ENTRADA.buffer(1)).difference(RAMPA)))
@@ -192,7 +195,7 @@ def construir():
     b.murete(m, [(180.4, 128.4), (176.2, 128.6), (174.2, 140.0)], 0.4, 739.4, 741.1, ALV, capa=CAN)
     b.murete(m, [(180.4, 128.4), (183.4, 128.6), (186.4, 127.6)], 0.4, 736.6, 741.1, ALV, capa=CAN)
     # buxo em canteiros recortados (G-207: letras e volutas), aqui em linhas e círculos baixos
-    jd = JARDIM.buffer(-0.9)
+    jd = JARDIM_TM.buffer(-0.9)
     rng = np.random.default_rng(1733)
     for c, r in (((180.6, 134.0), 2.1), ((185.6, 134.2), 1.9), ((189.4, 133.4), 1.2)):
         anel = shapely.Point(c).buffer(r, quad_segs=5)
@@ -209,11 +212,14 @@ def construir():
     # vedação de postes no terrapleno, a norte da rampa (G-207)
     linha = np.array([(196.4, 139.0), (201.8, 148.6), (207.6, 156.8), (213.0, 167.8)])
     for p in K.densificar(linha, 2.6):
-        z = float(K.cota_t(*p))
+        z = float(K.cota_t(*b.tm(p)))
         b.cilindro(m, p, 0.05, z - 0.2, z + 0.95, MAD, k=5)
+    q = np.array(m.v)   # tudo o que está acima foi medido na quadrícula da nuvem e da ortofoto
+    q[:, :2] = b.tm(q[:, :2])
+    m.v = [tuple(p) for p in q]
     b.objeto(m, "Casamatas", "casamatas", "Muralhas", uv=2.5)
-    b.evitar(RECINTO.buffer(4))
+    b.evitar(b.tm(RECINTO.buffer(4)))
     b.evitar(Pg([(194, 103), (213, 103), (213, 112), (194, 112)]))  # um volume do casario que não existe na ortofoto
-    b.evitar(JARDIM.union(ENTRADA).union(RAMPA).buffer(0.5))
+    b.evitar(b.tm(JARDIM_TM.union(ENTRADA_TM).union(RAMPA_TM).buffer(0.5)))
     K.MEDIDAS["casamatas"] = {"faces": len(m.f), "aguas": len(aguas), "area_m2": round(RECINTO.area)}
     print("  casamatas:", len(m.f), "faces")

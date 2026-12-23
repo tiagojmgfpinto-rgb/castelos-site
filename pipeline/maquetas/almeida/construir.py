@@ -1239,94 +1239,6 @@ def pilastra(Q, s0, s1, z0, z1, d0, d1, capitel=True, almofadas=False):
         Q.bloco(s0 - 0.06, s1 + 0.06, z1, z1 + 0.22, d0, d1 + 0.07, C_)
 
 
-def porta_sao_francisco_dentro(Q, sole):
-    """Portas de São Francisco (da Cruz), porta de dentro, na cortina (fotografia da N332): frontispício de
-    cantaria com dois pares de pilastras toscanas, arco de volta perfeita com aduelas, as armas reais por cima do
-    arco, entablamento e frontão curvo (segmento) a toda a largura; a guarita redonda ao meio, no alto. O cordão
-    da muralha passa à altura da nascença do arco. Ponte de alvenaria à frente (classe 26 do LiDAR)."""
-    v = PORTAS["sf_dentro"]["vao"]
-    r, omb = v["r"], v["omb"]
-    tunel(Q, r, sole, omb, v["tunel"], v.get("sobe", 0.0))
-    topo = Q.topo
-    H = topo - sole
-    W = 3.9
-    ze = sole + max(6.2, 0.68 * H)
-    dt = -Q.bt * (ze + 2 - sole) - 0.6  # o fundo do frontispício entra no pano em talude
-    Q.bt, bt0 = 0.0, Q.bt
-    pano_com_arco(Q, -W + 0.9, W - 0.9, sole, ze, r, omb, dt, 0.22)
-    arco_cantaria(Q, r, sole, omb, aduela=0.55, d0=0.2, d1=0.32)
-    for sg in (-1, 1):  # dois pares de pilastras
-        for a0, a1 in ((r + 0.75, r + 1.35), (W - 0.6, W)):
-            s0, s1 = sorted((sg * a0, sg * a1))
-            Q.bloco(s0, s1, sole, ze - 0.22, dt, 0.3, C_)
-            Q.almofadas(s0, s1, sole + 0.6, ze - 0.5, 0.3, 0.46, C_, fiada=0.5)  # colunas de tambores almofadados (foto)
-            Q.bloco(s0 - 0.06, s1 + 0.06, ze - 0.5, ze - 0.22, 0.3, 0.5, C_)  # capitel
-            Q.bloco(s0 - 0.06, s1 + 0.06, sole, sole + 0.6, 0.3, 0.5, C_)  # plinto
-        a_, b_ = sorted((sg * (r + 1.35), sg * (W - 0.6)))
-        Q.bloco(a_, b_, sole, ze, dt, 0.26, C_)
-    Q.escudo(0.0, sole + omb + r + 0.75, 1.0, 1.15, 0.22, 0.38, C_)
-    Q.bloco(-W - 0.1, W + 0.1, ze, ze + 0.4, dt, 0.5, C_)   # arquitrave e friso
-    Q.bloco(-W - 0.25, W + 0.25, ze + 0.4, ze + 0.62, dt, 0.68, C_)  # cornija
-    # frontão curvo (segmento de arco) sobre a cornija, com o tímpano
-    R = 5.6
-    zcen = ze + 0.62 - math.sqrt(R * R - W * W)
-    a0 = math.acos((W + 0.2) / R)
-    Q.arco_sz(0.0, R - 0.35, R, zcen, dt, 0.6, C_, a0=a0, a1=math.pi - a0, k=12)
-    tp = [((R - 0.35) * math.cos(t), zcen + (R - 0.35) * math.sin(t)) for t in np.linspace(a0, math.pi - a0, 13)]
-    Q.placa(tp, dt, 0.3, C_)
-    zt = zcen + R
-    zg = guarita_redonda(Q.m, Q.p(0.0, 0.0, -0.6)[:2], zt - 0.15, -Q.n * -1, r=0.72, h=1.9, misula=False)
-    for sg in (-1, 1):  # pináculos em bola nos extremos do frontão
-        Q.bloco(sg * W - 0.25, sg * W + 0.25, ze + 0.62, ze + 1.2, -0.2, 0.4, C_)
-        Q.esfera(sg * W, ze + 1.5, 0.1, 0.28, C_)
-    Q.bt = bt0
-    return zg - sole
-
-
-def porta_sao_francisco_fora(Q, sole):
-    """Portas de São Francisco, porta de fora, no revelim (fotografias da Estrada das Portas de São Francisco):
-    frontaria de cantaria baixa com o arco ao meio e pilastras, entablamento, e por cima as armas reais coroadas
-    entre dois pináculos em bola, com a guarita redonda ao meio; à frente, a calçada entre muretes de granito com
-    dois obeliscos piramidais nos extremos."""
-    v = PORTAS["sf_fora"]["vao"]
-    r, omb = v["r"], v["omb"]
-    tunel(Q, r, sole, omb, v["tunel"], v.get("sobe", 0.0))
-    W = 2.9
-    ze = sole + 4.9
-    dt = -Q.bt * (ze + 3 - sole) - 0.6
-    Q.bt, bt0 = 0.0, Q.bt
-    pano_com_arco(Q, -W, W, sole, ze, r, omb, dt, 0.18)
-    arco_cantaria(Q, r, sole, omb, aduela=0.5, d0=0.16, d1=0.28)
-    for sg in (-1, 1):
-        s0, s1 = sorted((sg * (r + 0.55), sg * (r + 1.15)))
-        pilastra(Q, s0, s1, sole, ze - 0.22, dt, 0.36)
-    Q.bloco(-W - 0.1, W + 0.1, ze, ze + 0.35, dt, 0.42, C_)
-    Q.bloco(-W - 0.2, W + 0.2, ze + 0.35, ze + 0.55, dt, 0.55, C_)
-    # ático com as armas reais e pináculos
-    za = ze + 0.55
-    Q.bloco(-1.3, 1.3, za, za + 1.9, dt, 0.25, C_)
-    Q.escudo(0.0, za + 0.25, 1.0, 1.1, 0.25, 0.4, C_)
-    for sg in (-1, 1):
-        Q.bloco(sg * 2.2 - 0.3, sg * 2.2 + 0.3, za, za + 0.75, -0.2, 0.35, C_)
-        Q.bloco(sg * 2.2 - 0.18, sg * 2.2 + 0.18, za + 0.75, za + 0.95, -0.08, 0.23, C_)
-        Q.esfera(sg * 2.2, za + 1.28, 0.08, 0.33, C_)
-    zg = guarita_redonda(Q.m, Q.p(0.0, 0.0, -0.75)[:2], za + 1.9, Q.n, r=0.68, h=1.8, misula=False)
-    # calçada entre muretes, com obeliscos piramidais nos extremos de fora
-    Lc = v.get("calcada", 0.0)
-    if Lc > 0:
-        for sg in (-1, 1):
-            a_, b_ = sorted((sg * 2.6, sg * 3.15))
-            Q.bloco(a_, b_, sole - 0.6, sole + 0.95, 0.4, Lc, C_)
-            Q.bloco(a_ - 0.04, b_ + 0.04, sole + 0.95, sole + 1.08, 0.4, Lc, C_)
-            sm = (a_ + b_) / 2
-            Q.bloco(sm - 0.5, sm + 0.5, sole - 0.2, sole + 1.6, Lc - 1.0, Lc, C_)
-            c_ = Q.p(sm, 0, Lc - 0.5)[:2]
-            piramide(Q.m, c_, Q.t, 0.7, sole + 1.6, sole + 4.0, C_, lado1=0.12)
-        Q.bloco(-2.6, 2.6, sole - 0.3, sole + 0.01, 0.3, Lc, C_)  # lajeado
-    Q.bt = bt0
-    return zg - sole
-
-
 def porta_santo_antonio_dentro(Q, sole):
     """Portas de Santo António, porta de dentro, na cortina, vista de fora (da ponte de sete arcos): frontispício de
     cantaria com pilastras almofadadas, arco de volta perfeita com aduelas, as armas reais num painel por cima do arco
@@ -1436,18 +1348,19 @@ PORTAS = {
     "sa_fora": dict(ponto=(-326.6, -19.7), normal=(-0.6536, 0.7568), estilo=porta_santo_antonio_fora, elemento="portas_santo_antonio",
                     fixo=True, sem_escarpa=True, soleira=745.4, ponte="ponte_santo_antonio_revelim", casa="304b8aa6", chamine=(6.5, 5.0), cobertura=0.13, largura=3.2,
                     vao=dict(r=1.5, omb=2.6, tunel=22.0, sobe=0.4, saida=True)),
-    "sf_dentro": dict(ponto=(123.8, -175.8), normal=(0.57, -0.8217), estilo=porta_sao_francisco_dentro, elemento="portas_sao_francisco",
-                      fixo=True, sem_escarpa=True, soleira=742.29, ponte="ponte_sao_francisco", casa="b2fed706", cobertura=0.27, largura=3.4,
-                      vao=dict(r=1.6, omb=2.8, tunel=25.0, sobe=0.9, saida=True)),
-    "sf_fora": dict(ponto=(151.8, -263.7), normal=(-0.27, -0.963), estilo=porta_sao_francisco_fora, elemento="portas_sao_francisco",
-                    fixo=True, soleira=741.4, casa="e754914d", largura=3.0,
-                    vao=dict(r=1.45, omb=2.55, tunel=16.5, sobe=-0.1, saida=True, calcada=13.0)),
+    # São Francisco: as duas portas são peças próprias (pecas/sao_francisco.py); aqui fica só o que o terreno precisa
+    "sf_dentro": dict(ponto=(123.6, -175.95), normal=(0.57, -0.8217), peca=True, elemento="portas_sao_francisco",
+                      fixo=True, sem_escarpa=True, soleira=742.42, largura=3.4, topo=751.3, frontaria=10.8,
+                      vao=dict(r=1.3, omb=2.37, tunel=23.6, sobe=0.8, saida=True)),
+    "sf_fora": dict(ponto=(146.76, -263.93), normal=(-0.27, -0.963), peca=True, elemento="portas_sao_francisco",
+                    fixo=True, sem_escarpa=True, soleira=741.0, largura=3.0, topo=747.7, frontaria=8.9,
+                    vao=dict(r=1.32, omb=2.3, tunel=16.9, sobe=0.47, saida=True)),
     # Porta Nova: a estrada (OSM "Porta Nova") passa por baixo do terrapleno, de 738,6 por fora a 740,2 por dentro (MDT)
     "porta_nova": dict(ponto=(169.4, 171.6), normal=(0.47, 0.883), estilo=porta_nova, elemento="porta_nova",
                        fixo=True, largura=4.6, soleira=738.6, vao=dict(r=2.3, omb=4.0, tunel=13.8, sobe=1.4, reto=True, saida=True)),
 }
 PONTOS_PORTA = {}
-PROPRIOS_PORTAS = {d["casa"] for d in PORTAS.values() if "casa" in d} | {"28e37bfa"}  # 28e37bfa: terraço sobre o túnel de Santo António
+PROPRIOS_PORTAS = {d["casa"] for d in PORTAS.values() if "casa" in d} | {"28e37bfa", "b2fed706", "e754914d"}  # 28e37bfa: terraço sobre o túnel de Santo António
 
 
 def passagens():
@@ -1476,6 +1389,8 @@ def gravar_pontes(m):
     fundo do fosso. O número de arcos é uma estimativa (vãos de c. 6 a 7 m)."""
     PJ = json.loads((AQUI / "dados" / "pontes.json").read_text())
     for nome, p in PJ.items():
+        if nome == "ponte_sao_francisco":   # pecas/sao_francisco.py
+            continue
         c = np.array(p["centro"], float)
         ax = unit(np.array(p["eixo"], float))
         L, W, zt = p["comprimento"], max(p["largura"], 4.0), p["tabuleiro"] - ZREF
@@ -1662,6 +1577,11 @@ def portas():
     for pid, d_ in PORTAS.items():
         p0, n0 = np.array(d_["ponto"], float), unit(np.array(d_["normal"], float))
         sole = d_["soleira"] - ZREF
+        if d_.get("peca"):   # modelada em pecas/: aqui só o ponto da placa, o que afasta casas e as medidas
+            PONTOS_PORTA[pid] = (p0, n0, sole)
+            MEDIDAS[pid] = {"soleira": d_["soleira"], "topo_muralha": d_["topo"], "altura_frontaria": d_["frontaria"], "vao": d_["vao"],
+                            "face": [round(float(p0[0]), 2), round(float(p0[1]), 2)]}
+            continue
         m = Malha()
         if d_.get("sem_escarpa"):
             F0, n = p0, n0
@@ -2410,9 +2330,9 @@ def igrejas():
 # ================================================================ peças da 0.9 (pecas/)
 
 pb.ligar(globals())
-from pecas import canhoneiras, casamatas  # noqa: E402
+from pecas import canhoneiras, casamatas, sao_francisco  # noqa: E402
 
-PECAS = [canhoneiras, casamatas]
+PECAS = [canhoneiras, casamatas, sao_francisco]
 
 # ================================================================ cena
 
@@ -2557,6 +2477,10 @@ def aparar_passagens(e):
 
 
 ESC = [e for e in ESC if e["id"] not in casamatas.SEM_ESCARPA]
+for p_ in PECAS:
+    if hasattr(p_, "cortar"):
+        p_.cortar()
+ESC = pb.cortar_escarpas(ESC)
 for e in ESC:
     LINHAS_ESC.append(escarpa(aparar_passagens(e), m, mq))
 m.objeto("Escarpas", "escarpas", ["alvenaria", "cantaria", "relva"], GRUPOS["Muralhas"], uv=4.0)
