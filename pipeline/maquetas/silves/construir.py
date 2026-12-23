@@ -2324,6 +2324,7 @@ def construir_terreno():
     junta("calcada", TOR_PL.buffer(38).intersection(disco))                    # largo e ruas à volta da Porta da Cidade, de parede a parede
     for n in ("asfalto", "calcada", "carreiro"):                              # ruas e caminhos traçados (chao_tracar.py); o resto é solo natural
         junta(n, ext[n])
+    junta("calcada", SE.calcada())                                            # adro e ruas à volta da Sé
     junta("erva", disco)
     RUAS_PL[:] = [shapely.union_all([cl[n] for n in ("asfalto", "calcada", "carreiro")]).buffer(0.5)]
     dom = disco.difference(buracos_terreno())
@@ -2335,6 +2336,7 @@ def construir_terreno():
     gx = gx + 0.75 * (np.arange(len(gx)) % 2)[:, None]
     te = shapely.contains_xy(cl["terra"], gx, gy)
     extra = np.vstack([extra, np.stack([gx[te], gy[te]], 1)])
+    extra = np.vstack([extra, SE.nos_terreno()])
     cl = chao.preencher(chao.resolver(cl, dentro=dom), dom, omissao="erva")
     pecas = chao.malhas_adaptativas(cl, TXS, TYS, Z, dom, tol=0.20, nivel_max=4, segmento=1.5, pontos_extra=extra)
     if "agua" in pecas:

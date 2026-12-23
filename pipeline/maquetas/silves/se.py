@@ -89,6 +89,24 @@ def buraco():
     return _mundo(PLANTA_L.buffer(-0.3))
 
 
+def calcada():
+    """Largo a poente, rua sul, largo da cabeceira e rua norte: calçada de parede a parede (ortofoto)."""
+    return _mundo(shapely.union_all([
+        shapely.Polygon([(-14, 14), (-18, 14), (-24, 2), (-30, -6), (-29, -12), (-31, -24), (-34, -34), (-23, -34), (-22.5, -20), (-14, -20)]),
+        shapely.Polygon([(-24, -7), (22, -7), (22, -26), (4, -26), (4, -22), (-3, -20.5), (-24, -19)]),
+        shapely.Polygon([(20, 15), (36, 15), (38, 5), (39.5, -5), (40, -13), (50, -14), (50, -24), (36, -26), (20, -26)]),
+        shapely.Polygon([(-16, 9), (-16, 14), (-7, 19.5), (34, 20), (36.4, 14), (36, 9)])]))
+
+
+def nos_terreno(passo=0.5):
+    """Nós a mais na malha do chão junto às escadarias, onde ele muda depressa."""
+    g = _mundo(shapely.union_all([ADRO_L.buffer(1.2), ESC_SOL_L.buffer(1.2)]).difference(PLANTA_L))
+    x0, y0, x1, y1 = g.bounds
+    X, Y = np.meshgrid(np.arange(x0, x1, passo), np.arange(y0, y1, passo))
+    l_ = shapely.contains_xy(g, X, Y)
+    return np.stack([X[l_], Y[l_]], 1)
+
+
 def terreno(X, Y, Z):
     """O chão desce por baixo das escadarias (o LiDAR dá os próprios degraus); à volta fica o medido."""
     for g, z in ((ADRO_L.buffer(-0.3), None), (ESC_SOL_L.buffer(-0.3), 37.2)):
