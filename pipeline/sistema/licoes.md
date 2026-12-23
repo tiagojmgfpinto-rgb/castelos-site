@@ -73,3 +73,11 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - As vistas de controlo com a vegetação oculta não mostram o jardim: pedir vistas extra com tudo visível.
 - `tecnico.py` amostrava pontos ao acaso e o mesmo GLB ora passava ora não: o contacto entre peças mede-se agora por distância exata.
 - O limite de 5 h cortou o modelador e o revisor; os commits a cada passo e a `revisao.json` já gravada evitaram repetir trabalho.
+
+### Peniche 1.0 (22–23 dez. 2026, nota 10,0)
+
+- Buracos no chão ao pé dos muros (47, c. 133 m²) passaram no `tecnico.py` e só o revisor os viu: lançar raios verticais numa grelha fina sobre o GLB antes de entregar (`pipeline/maquetas/peniche/verificar_chao.py` serve de modelo).
+- Arriba: um volume contínuo com fendas e bancadas. Os blocos soltos encostados leem-se como caixotes e obrigaram a refazer.
+- Obras recentes mudam cores (a ponte e a capela passaram de amarelo a branco em 2026): comparar as datas das fotografias na investigação e perguntar logo ao Tiago qual o estado a mostrar.
+- Fiadas de juntas claras numa textura de muralha repetem-se em faixas ao longe: ver os panos compridos de longe antes da revisão.
+- Caixas de amostra outra vez em faces viradas a norte, à sombra na luz do visor: conferi-las antes de congelar (já vinha do Lindoso).
