@@ -1,86 +1,79 @@
 # Maqueta 3D do Forte de São Sebastião, Angra do Heroísmo (estado atual)
 
-Forte abaluartado (1572, reconstruído em 1698) no extremo nascente da baía de Angra, ilha Terceira. Maqueta à escala 1:1
-com o forte, a bateria baixa, a costa e o mar numa base redonda (centro x 0, y −22, raio 112 m).
+Versão 1.0 (23 dez. 2026), feita de raiz com o sistema de `pipeline/sistema/`; nada vem das versões 0.x. Fechou na **volta 3**: a volta 2 fez a lista da revisão 1 (pedra, guaritas, terceira varanda, buracos, portão, costa e bateria), e três arranjos finais: chão recolhido para dentro dos merlões do sul, pala do bloco norte e pedra dos panos.
+
+Gerada por código, à escala 1:1. Origem num ponto do recinto (38,651886 N, 27,211995 W; PTRA08 / UTM 26N 481553,4; 4278168,5), x para este, y para norte; no visor, −z é o norte. As cotas são altitudes. Base redonda com centro em (0; −20) e raio de 114 m; mar a 0,63 m.
 
 ## Como reconstruir
 
-```bash
-# 1. LiDAR dos Açores 2024 -> dados/lidar.npz, dados/superficie.npz, dados/orto.jpg
-python3 pipeline/maquetas/sao-sebastiao-angra/lidar.py 2024_TER_ANG_24-4-2-5_CCL_RGBI.laz …_01_MDE.tif
-# 2. magistral do forte e da bateria baixa -> dados/planta.json
-python3 pipeline/maquetas/sao-sebastiao-angra/tracar.py
-# 3. maqueta (bpy) -> public/maquetas/sao-sebastiao-angra/sao-sebastiao-angra.glb (Draco + WebP), capa.jpg,
-#    dados/medidas.json; vistas/ com --vistas; --diag imprime os perfis medidos
-python3 pipeline/maquetas/sao-sebastiao-angra/construir.py --vistas
+```sh
+# 1. (só para refazer as medições) LiDAR de 2024 da ilha Terceira -> dados/lidar.npz, superficie.npz e orto.jpg
+python pipeline/maquetas/sao-sebastiao-angra/lidar.py NUVEM.laz MDE.tif
+# 2. rascunho em bruto, c. 5 s -> saida/rascunho.glb  (--so torres,portao para algumas peças)
+python pipeline/maquetas/sao-sebastiao-angra/construir.py --rascunho
+# 3. maqueta do site, c. 20 s -> public/maquetas/sao-sebastiao-angra/sao-sebastiao-angra.glb (Draco e WebP)
+python pipeline/maquetas/sao-sebastiao-angra/construir.py
+# 4. no GLB publicado, descodificado: chão sem buracos (raios verticais a cada 25 cm) e dentro dos muros, portão livre e portas das guaritas
+python pipeline/maquetas/sao-sebastiao-angra/verificar_chao.py
+# 5. construção, comprovações, vitrina e láminas da volta
+python pipeline/sistema/volta.py sao-sebastiao-angra --volta 3
 ```
 
-O JSON do visor (`src/data/maquetas/sao-sebastiao-angra.json`) é escrito à mão.
+Os ficheiros de `dados/` estão no repositório; `saida/` não.
 
-## Origem e referencial
+## Os módulos (`pecas/`)
 
-- Origem no recinto: lat 38,651886, lon −27,211995 (PTRA08 / UTM 26N, E 481 553,4, N 4 278 168,5).
-- x para este, y para norte, z altitude. Convergência de meridianos 0,13°, ignorada.
-- Mar a 0,63 m: mediana do MDT nas células sem pontos (classe 0) junto à costa.
-- A cor dos pontos (RGB) serve de ortoimagem; está desviada uns 0,5 m da geometria em algumas fiadas.
+| Módulo | O que faz |
+|---|---|
+| `planta.py` | O traçado: vértices da magistral, taludes, cotas do cordão e do parapeito, canhoneiras |
+| `geo.py` | Malhas, prismas, faces com vãos recuados, telhados, exportação |
+| `materiais.py`, `texturas.py` | Um material por elemento, com a cor medida na vitrina; imagens da Poly Haven recoloridas e desenhos periódicos, guardados em `saida/cache` (a primeira construção leva c. 5 min) |
+| `muralhas.py` | Escarpas, cordão, parapeitos com capeamento, merlões e cunhais |
+| `pisos.py` | Plataformas, adarves, rampas e escadas do forte |
+| `torres.py` | As duas guaritas e a sineira |
+| `portao.py` | Portão de Armas, armas reais, passagem abobadada e ponte |
+| `casas.py` | Casa do Governador, casa da guarda e ala do óculo |
+| `pousada.py` | Ala branca, bloco norte, terraços e rampa da garagem |
+| `recinto.py` | Caminhos, lancis, praceta e pilar, escada vermelha, trincheira, piscina e tanque |
+| `bateria.py` | Bateria baixa |
+| `terreno.py`, `chao.py` | Relevo exterior, chão por classes, mar e base |
+| `costa.py` | Blocos de basalto angulosos nas saliências da nuvem a 25 cm |
+| `vegetacao.py` | Araucária em andares, árvores, canas, plantação em linhas, canteiros e ervas dos muros |
+| `pormenores.py` | Mastro, sinos, fonte, apliques, mobiliário e lugares de estacionamento |
+| `envolvente.py` | Cais, muros e edifícios vizinhos, em cinzento |
 
-## Método
+## Como se fez
 
-- **Magistral** (`tracar.py`): em cada lado aproximado procura-se, perfil a perfil, a queda mais exterior do MDS
-  (mais de 2 m em 2 m, perto do topo) e ajusta-se uma reta robusta. Erro mediano 0,10 m no forte e 0,13 m na bateria.
-- **Muralhas** (`construir.py`, classe `Linha`): estação a cada 0,25 m ao longo da magistral, com vetor de esquadria
-  em cada vértice. Em cada estação mede-se no MDS: pé da escarpa (fora), cordão, topo do parapeito, espessura do
-  parapeito, cota do adarve e vãos das canhoneiras. Escarpa em talude de 0,18, cordão de cantaria, parapeito com
-  merlões e canhoneiras às cotas medidas.
-- **Dentro**: o chão, os terraplenos, as rampas e os volumes dos edifícios são o MDS de 25 cm (mediana 3×3), com o
-  material de cada célula escolhido pela zona (Casa do Governador, Pousada, corpo da guarda), pelo declive e pela cor.
-- **Guaritas**: detetadas nos vértices salientes (ângulo < 125°) onde o MDS sobe 2,4–6 m acima do adarve numa mancha
-  de 6–140 células; modeladas com corpo redondo, mísula, frestas, porta, cúpula e bola. A do saliente sudoeste é
-  maior (mancha de c. 4 × 4 m a 35 m): é a sineira da fotografia de Diego Delso, feita à parte (`espadana()`).
-- **Portão de Armas**: arco de 3 m com moldura e fecho, painel das armas reais com frontão, ponte de dois arcos sobre o
-  fosso (cotas do MDS, comprimento limitado a 10,5 m) e arco interior.
-- **Edifícios (0.2)**: a Pousada e a casa da guarda saem do MDS de 25 cm (mediana 5×5): células mais de 1,8 m
-  acima do MDT, partidas em patamares de 0,6 m, cada patamar um polígono (rasterio `shapes`, simplificado a 0,3 m)
-  extrudido do solo à cota mediana, com janelas a passo de 2,6 m nas faces livres. A superfície fica com o MDT por baixo.
-- **Casa do Governador (0.2)**: referencial u (azimute 37°) / v a partir de (18,6; −6,9). Corpo A u 0–23,6, v 0–6,1;
-  corpo B u 0–13, v 6,1–11,85; telhados de quatro águas, beirado 32,1 m, cume 33,45 m; pátio u 13–17 (chão a 26,8 m)
-  com muro e portão em arco; ala baixa C u 17–23,4, v 6,1–12,4, telhado de uma água a 29,7–30,35 m. Vãos da fachada
-  noroeste de B pela fotografia «7181537601» de Vítor Oliveira: três janelas no andar com aventais recortados, duas
-  portas por baixo das das pontas; topo sudoeste com três janelas por piso.
-- **Ala norte da Pousada (0.2)**: bloco de cobertura plana a 34,7 m entre a casa da guarda e a Casa (planta PN em
-  `construir.py`). É o prédio amarelo do óculo da fotografia «F s seb angra 2» (2009), que a 0.1 tomava pela Casa do
-  Governador: fachada sul de 13,4 m com dois pares de janelas por piso, óculo ao centro e porta por baixo dele.
-- **Casa da guarda (0.2)**: planta GU pela ortofoto (telhado de telha de c. 14 × 7 m), uma água de 31,65 a 33,75 m;
-  o arco interior do Portão de Armas fica na fachada amarela, onde o eixo da passagem a corta (`frente_guarda()`).
-- **Chão (0.2, revisto)**: classes da ortofoto sem manchas de menos de 3 m²; a terra batida dos caminhos e dos
-  terraplenos tem a cor medida (c. 0,46/0,42/0,37 sRGB ao sol) e cada vértice leva o tom da ortofoto sem as sombras.
-- **Basalto (0.2)**: patine por vértice com manchas largas, escorrências que descem do parapeito com comprimentos
-  variados, pé húmido com musgo e líquen claro (fotografias de Diego Delso e de C. Cruz).
-- **Picos do recinto (0.2)**: a araucária e os chapéus de sol que ficaram no MDS saem com uma abertura de 2,25 m onde
-  o resultado é o chão do recinto (abaixo de 28,5 m).
-- **Sineira (0.3)**: bloco maciço do MDS de 5,5 × 5 m no ângulo SO, cobertura plana a 35,1 m (c. 2,3 m acima do
-  parapeito), faces de fora no prumo do baluarte, vãos em arco no alto (dois a poente e a sul, um a norte e a nascente),
-  cata-vento e chaminé (fotografia de Diego Delso, 2020). A 0.2 tinha-a como terraço ameado com uma sineira pequena.
-- **Guaritas (0.3)**: assentes no vértice do saliente, 0,35 m para fora pela bissetriz, no alto do parapeito vizinho;
-  o parapeito baixa ao piso dentro do corpo e os merlões a menos de 3,2 m não passam do parapeito de 3–7 m.
-- **Estrada e telhados (0.3)**: a relva exige saturação (o asfalto cinzento-esverdeado deixou de passar por relva);
-  asfalto e coberturas planas com a cor da ortofoto em linear; capeamento branco nas platibandas; telha mais castanha.
-- **Chão (0.2)**: classes pela cor dos pontos (relva por verde relativo, também na sombra; tijoleira; calçada; saibro),
-  mediana de 5×5 células; no recinto (abaixo de 28 m) o saibro passa a bagacina vermelha.
+- **Obras por construção.** Cada muro, piso e telhado é um volume de arestas retas sobre vértices medidos. O LiDAR deu cotas e serviu para conferir; nunca é a malha de uma obra.
+- **A nuvem manda na planta.** A aérea quase zenital está desviada para nordeste em relação à nuvem: c. 0,55 m em x e 0,45 m em y ao nível do recinto, e até 1 m nas coberturas altas. O que foi traçado na aérea (caminhos, piscina, escadas) foi acertado por essa diferença. Quem voltar a medir na aérea tem de fazer o mesmo.
+- **Muralhas.** Talude de 7 a 18 % medido em perfis e constante em cada pano, cordão redondo, parapeito vertical com capeamento. Dois panos quase no mesmo alinhamento têm de ter o mesmo talude, senão abre-se uma fenda no vértice.
+- **Pisos.** Planos ajustados por mínimos quadrados aos pontos do solo de cada plataforma. As superfícies vizinhas sobrepõem-se alguns centímetros, para não haver frestas.
+- **Cores.** O albedo escrito em `materiais.py` é mais escuro e saturado do que o alvo, porque a luz do visor (AgX) aclara e desbota. Mede-se sempre na vitrina, nas caixas do `condicoes.json`.
+- **Imagens.** A UV vai em metros (`geo.uv_metros`): nas paredes corre com a horizontal e a cota; no pano e no parapeito, com a distância corrida desde o primeiro pano (`Pano.s0`), para não haver costuras. As linhas da imagem invertem-se antes de entrar no Blender.
+- **Pedra.** `texturas.pano` desenha 20 × 10 m a 5 mm por píxel: pedras irregulares de c. 0,35 × 0,25 m, argamassa que as cobre mais ou menos conforme a zona, líquen em pintas de 2 a 10 cm e escorrências a pique. O contraste a 1–2 m tem de ficar baixo: é ele que, a 60 m, faz ler o pano como camuflado. A mesma imagem serve vários materiais (`PARTILHA`), cada um com o seu tom.
+- **Zonas da pedra.** Na frente de terra, o pano e o parapeito vão aos quadrados de 1 m com cor por vértice (`muralhas.zona`), que multiplica a imagem: claro a meia altura, escuro no parapeito, no pé e junto ao portão, sem repetição. As linhas de nível são comuns aos panos vizinhos, para não abrir frestas. A cal quase branca está na imagem (`cal`).
+- **Pedras negras.** Pedras angulosas e achatadas, metidas no pano (`muralhas.blocos_negros`), mais juntas do lado da cortina na face poente do NO, deslocadas e com falhas ao acaso; em grelha leem-se logo como padrão.
+- **Compressão.** O Draco quantiza cada malha à parte e abre frestas entre peças do chão. `construir.py` usa 16 bits com `--quantization-volume scene`; não tirar.
+- **Adarve do mar.** Roxo, como na aérea 01 (a mais recente e a única a pique). A foto 40, mais antiga e oblíqua, mostra-o como lajeado claro.
+- **Terreno.** Só fora do forte: MDT suavizado e recortado pelo pé das muralhas, dividido em classes (relva, terra, estrada, passeio, rocha, água).
 
-## Medido e estimado
+## Medidas principais (LiDAR 2024)
 
-Medido no LiDAR 2024: planta, alturas das muralhas, do adarve e do parapeito, guaritas (posição e topo), soleira do
-portão (27,5 m), fundo do fosso (25,2 m), chão do recinto (26,6 m), beirados da Casa do Governador (32,2 m) e da
-Pousada (30,2–32,8 m), nível do mar, árvores.
+| Elemento | Medida |
+|---|---|
+| Portão | arco exterior de 2,28 m com fecho a 30,36 m; aro interior de 2,1 m com fecho a 30,1 m; abóbada de 2,6 m, escura até 7,2 m e ocre depois; soleira a 27,5 m; passagem de c. 13 m; eixo 18,54 m a nascente de V03 (a nuvem falha entre 17,36 e 19,73) |
+| Ponte | tabuleiro a 27,53–27,60 m; guardas paralelas à normal da cortina, a 2,5 m uma da outra, com o alto a 28,18 m |
+| Frente norte | cordão a 33,1 m; parapeito a 35,5–36,4 m |
+| Guaritas | corpo de 2,3 m e cornija de 2,55 m; topos a 38,7 e 37,0 m; soleiras a 35,27 (NO) e 34,12 m (NE), porta livre em 0,65 × 1,5 m |
+| Sineira | 4,8 × 5,4 m; topo a 35,1 m; aberta em cima (o LiDAR dá 32,1 m lá dentro) |
+| Casa do Governador | beirado a 31,98 m; cumes a 33,52 e 33,44 m; calha comum a 32,2 m |
+| Ala branca | 36,5 m; 9 vãos por piso a 3,95 m; platibanda a 31,8 m |
+| Recinto | 26,6 m a norte, 25,2 m a sul; pilar até 35,15 m |
+| Bateria baixa | terraplenos a 12,9 e 13,9 m; muro transversal em y ≈ −63 |
 
-Estimado pelas fotografias do Commons e pelo Street View: número e ritmo das janelas, forma das guaritas, porta em
-arco da Casa do Governador, desenho do Portão de Armas e das armas reais, arcos da ponte. Não modelado: a passagem
-abobadada por baixo do terrapleno, o interior da Pousada, mobiliário e iluminação.
+## Limites
 
-## Fotografias de referência
-
-Commons: «Fuerte de San Sebastián … 2020-07-25, DD 20» (Diego Delso, CC BY-SA 4.0), «F s seb p pipas 5» e «6» e
-«F s seb angra 2» (Carlos Luis M C da Cruz, domínio público), «Monte Brasil desde a Fortaleza de São Sebastião»
-(Concierge.2C, CC BY-SA 3.0), «Forte de São Sebastião from the dam Angra» (Ymblanter, CC BY-SA 4.0) e «Pousada do Forte … (7181537601)» (Vítor Oliveira, CC BY-SA 2.0), «Vista geral do
-forte e da marina» (Senhormario, CC BY-SA 4.0).
+- Precisão típica de 0,1 a 0,3 m em cota e 0,3 a 0,5 m em planta.
+- A muralha virada ao mar e a fachada sudeste da Casa do Governador só se veem de longe nas fotografias: o número e o lugar dos vãos têm uma margem de um.
+- Dois degraus pequenos da mesma muralha, em (9; −36,5) e (20,5; −22,5), estão simplificados; os blocos da costa têm forma gerada.
+- Os interiores não estão modelados, salvo a passagem do portão.
