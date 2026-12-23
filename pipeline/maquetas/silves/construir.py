@@ -46,6 +46,7 @@ from kit import arvores, chao, polyhaven, solo  # noqa: E402
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 from comum import CENTRO_BASE, RAIO_BASE  # noqa: E402
+import cerca as CERCA  # noqa: E402
 import jardim as JAR  # noqa: E402
 import pedra as PED  # noqa: E402
 import recinto as REC  # noqa: E402
@@ -352,6 +353,7 @@ _pedra("muro_topo", TXT.gres(px(1024), 8.0, COR["topo"], COR["topo_junta"], foto
 # base ocre da albarrã sueste e pilar da albarrã da cerca (fa151, fa136); torres da cerca em taipa à vista (081–083)
 _pedra("reboco", TXT.taipa(px(1024), 6.0, COR["taipa"], COR["taipa_falha"]), 6.0, px(512), forca=0.5)
 _pedra("taipa", TXT.taipa(px(1024), 6.0, COR["taipa_vila"], COR["taipa_falha"], semente=75), 6.0, px(512), forca=0.5)
+material("reboco_rosa", (0.72, 0.47, 0.38), 0.95)     # pé rebocado da torre de canto SO da cerca (foto do Tiago)
 _pedra("cantaria_lisa", TXT.pedra_lisa(px(512), COR["aduelas"]), 1.5, px(512), forca=0.6)   # aduelas e ombreiras de grés aparelhado
 material("reboco_amarelo", (0.86, 0.72, 0.42), 0.9)   # murete da escada da Porta da Cidade (foto 087)
 material("terraco", (0.62, 0.36, 0.27), 0.9)          # terraços das torres (tijoleira vermelha nas fotos aéreas)
@@ -1684,6 +1686,8 @@ def cerca():
     m = Malha(["cerca", "muro_topo", "calcada", "reboco_branco"])
     info = {}
     for nome, v in MUR["cerca"].items():
+        if nome != "cerca_porta":       # os outros troços estão no cerca.py
+            continue
         e = v["estacoes"]
         c = np.array([x["c"] for x in e])
         n = np.array([x["n"] for x in e])
@@ -1730,40 +1734,25 @@ def cerca():
         info[nome] = {"comprimento_m": round(float(np.sum(np.linalg.norm(np.diff(c, axis=0), axis=1))), 1),
                       "topo_mediana": round(float(np.median(tp)), 2),
                       "altura_fora_mediana": round(float(np.median(tp - cf)), 2)}
-    m.objeto("cerca_vila", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro)
-    # torres da cerca: prismas da planta do OSM até ao topo do LiDAR, terraço com parapeito (as mais altas que o
-    # muro) — sem merlões, que as fotografias das torres da vila não mostram
-    mt = Malha(["cerca", "muro_topo", "terraco", "cantaria_lisa", "muro", "taipa"])
-    tinfo = {}
-    for nome, t in MUR["cerca_torres"].items():
-        if nome == "porta_cidade":
-            continue
-        if nome == "norte_1":
-            # torre albarrã da cerca (fa136 e Commons 030, tiradas do adarve da alcáçova a olhar para poente): pilar esguio
-            # rebocado a ocre, de topo liso, ligado à cerca por um arco alto com três merlões por cima (LiDAR: pilar a 56,9 m
-            # entre y 58,7 e 64,2; vão entre y 54,5 e 58)
-            ch = float(cota(-104.0, 56.2))
-            pilar_albarra = [(-106.6, 58.7), (-101.6, 58.7), (-101.6, 64.2), (-106.6, 64.2)]
-            pz = min(float(cota(*p)) for p in pilar_albarra) - 1.5
-            ma = Malha(["muro", "muro_topo", "cantaria_lisa", "terraco", "reboco", "cerca"])
-            caixa(ma, pilar_albarra, pz, 56.9, "reboco", "muro_topo")
-            braco_arco(ma, (-104.0, 53.0), (-104.0, 58.8), 2.8, ch - 1.5, 56.3, 3.2, 3.0, ch, 53.6, "cerca", merl=(3, 1.1), s_m=(0.5, 5.6))
-            ma.objeto("albarra_cerca_norte", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro, recalc=False)
-            tinfo[nome] = {"topo": 56.9, "altura": round(56.9 - ch, 2), "arco": [3.0, 55.1]}
-            continue
-        q = ccw([np.array(p) for p in t["cantos"]])
-        topo = t["topo"]
-        # embasamento de grés até c. 40 % da altura e taipa por cima (fotos 081–083)
-        zm = t["chao"] + 0.4 * (topo - t["chao"])
-        corpo(mt, q, zm, "cerca")
-        corpo(mt, q, topo, "taipa", z_pe=zm)
-        mt.face([(*p, topo) for p in q], "muro_topo")
-        tinfo[nome] = {"topo": round(topo, 2), "altura": round(topo - t["chao"], 2)}
+    m.objeto("cerca_porta", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro)
+    # os outros panos e torres da cerca, medidos na nuvem
+    i2, tinfo, MEDIDAS["cerca_merloes"] = CERCA.construir(Malha, cota, fbm, GRUPOS["Muralha_vila"], patine_muro)
+    info.update(i2)
+    # torre albarrã da cerca (fa136 e Commons 030, tiradas do adarve da alcáçova a olhar para poente): pilar esguio
+    # rebocado a ocre, de topo liso, ligado à cerca por um arco alto com três merlões por cima (LiDAR: pilar a 56,9 m
+    # entre y 58,7 e 64,2; vão entre y 54,5 e 58)
+    ch = float(cota(-104.0, 56.2))
+    pilar_albarra = [(-106.6, 58.7), (-101.6, 58.7), (-101.6, 64.2), (-106.6, 64.2)]
+    pz = min(float(cota(*p)) for p in pilar_albarra) - 1.5
+    ma = Malha(["muro", "muro_topo", "cantaria_lisa", "terraco", "reboco", "cerca"])
+    caixa(ma, pilar_albarra, pz, 56.9, "reboco", "muro_topo")
+    braco_arco(ma, (-104.0, 53.0), (-104.0, 58.8), 2.8, ch - 1.5, 56.3, 3.2, 3.0, ch, 53.6, "cerca", merl=(3, 1.1), s_m=(0.5, 5.6))
+    ma.objeto("albarra_cerca_norte", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro, recalc=False)
+    tinfo["norte_1"] = {"topo": 56.9, "altura": round(56.9 - ch, 2), "arco": [3.0, 55.1]}
     mp = Malha(["cerca", "muro_topo", "terraco", "cantaria_lisa", "vidro", "branco", "madeira", "ferro", "telha", "reboco_amarelo",
                 "reboco_branco", "pedestal", "capa_murete", "degrau", "calcada", "penumbra", "piso_sombra", "cunhal_porta", "cantaria_clara", "vidro_janela", "aro_verde", "piso_hall"])
     porta_cidade(mp)
     mp.objeto("porta_cidade", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro, recalc=False)
-    mt.objeto("torres_vila", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro)
     MEDIDAS["cerca"] = info
     MEDIDAS["torres_cerca"] = tinfo
 
@@ -2041,10 +2030,10 @@ def _contorno_alcacova():
 
 
 ALCACOVA_PL = _contorno_alcacova()
-_cerca_l = [shapely.LineString([x["c"] for x in v["estacoes"]]).buffer(ESP_CERCA / 2 + 0.3, cap_style="flat")
-            for v in MUR["cerca"].values()]
-_cerca_t = [shapely.Polygon(t["poligono"]).buffer(0.3) for t in MUR["cerca_torres"].values()]
-CERCA_PL = shapely.union_all(_cerca_l + _cerca_t)
+# (da cerca antiga só ficam o troço da Porta da Cidade e a norte_1; o resto é a planta do cerca.py)
+_cerca_l = [shapely.LineString([x["c"] for x in MUR["cerca"]["cerca_porta"]["estacoes"]]).buffer(ESP_CERCA / 2 + 0.3, cap_style="flat")]
+_cerca_t = [shapely.Polygon(MUR["cerca_torres"][k]["poligono"]).buffer(0.3) for k in ("norte_1", "porta_cidade")]
+CERCA_PL = shapely.union_all(_cerca_l + _cerca_t + [CERCA.PLANTA])
 OBRA_PL = shapely.union_all([ALCACOVA_PL, CERCA_PL] + [shapely.Polygon(CASA_GUARDA).buffer(0.3)])
 # para as árvores: dentro da alcáçova há árvores (jardim e recinto), por isso só se afastam dos muros, das torres,
 # da casa da guarda, da cisterna e da cerca
@@ -2236,6 +2225,8 @@ def _grelha_terreno():
     tor = shapely.contains_xy(TOR_PL.buffer(0.6), X, Y)
     # (o largo, a poente e a sul, fica c. 3 m abaixo da rua da vila: o salto dá-se debaixo da cerca e do torreão)
     Ze = _tapar(Ze, tor)
+    # debaixo da cerca nova cada lado fica com o chão do seu lado: o muro não vira rampa
+    Ze = _tapar(Ze, shapely.contains_xy(CERCA.PLANTA.buffer(0.3), X, Y))
     return X, Y, Ze, Zi, dentro
 
 
@@ -2404,7 +2395,9 @@ def construir_envolvente():
     # à volta da Porta da Cidade ficam livres a escada, os arcos e a viela a nascente
     livre = shapely.union_all([TOR_PL.buffer(1.8), _uv((11.5, 12), (17.0, 12), (17.0, 17.5), (11.5, 17.5)), _uv((20, -17), (24.5, -17), (24.5, 0), (20, 0)),
                                _uv((21, 0), (26, 0), (25, 10), (20, 12))])
-    fora = ~shapely.contains_xy(OBRA_PL.buffer(1.0).union(livre), GX, GY)
+    # as casas encostadas à cerca nova chegam ao muro
+    antiga = shapely.union_all([ALCACOVA_PL, shapely.Polygon(CASA_GUARDA).buffer(0.3)] + _cerca_l + _cerca_t).buffer(1.0)
+    fora = ~shapely.contains_xy(shapely.union_all([antiga, livre, CERCA.PLANTA.buffer(0.1)]), GX, GY)
     fora &= np.hypot(GX - BASE_C[0], GY - BASE_C[1]) < BASE_R - 2
     ed &= fora
     banda = np.where(ed, np.round(ndi.median_filter(MDS, 5) / 2.5), 0).astype(np.int32)
