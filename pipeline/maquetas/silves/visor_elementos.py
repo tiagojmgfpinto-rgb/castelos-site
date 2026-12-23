@@ -1,8 +1,10 @@
 """Acrescenta ao JSON do visor (src/data/maquetas/silves.json) a lista de elementos, com as medidas e as âncoras
-que o construir.py gravou em dados/medidas.json. Os textos são escritos à mão aqui; corre depois do construir.py:
-    python pipeline/maquetas/silves/visor_elementos.py
+que o construir.py gravou em dados/medidas.json. Corre depois do construir.py:
+    python pipeline/maquetas/silves/visor_elementos.py            # só medidas e âncoras; os textos do JSON ficam
+    python pipeline/maquetas/silves/visor_elementos.py --textos   # repõe também os textos daqui (os do JSON foram revistos no PR 172)
 """
 import json
+import sys
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
@@ -26,6 +28,7 @@ CG = M["casa_guarda"]
 CI = M["cisterna"]
 BR = M["bracos_albarras"]
 ESC = M["escavacoes"]
+SE = M["se"]
 CHA = M["casa_cha"]
 EL = [
     dict(id="menagem", nome="Torre de menagem", grupo="Torre", estado="estado-atual", confianca="alta",
@@ -70,18 +73,29 @@ EL = [
          medidas=f"Perímetro de c. {M['alcacova']['perimetro_m']} m e área de c. {n(M['alcacova']['area_m2'] / 10000, 2)} ha; panos de 2,4 a 3,0 m de espessura; {M['merloes_alcacova']} merlões (LiDAR e fotografias).",
          fontes=["lidar", "commons", "wiki"], resumo="Caminho de ronda de c. 388 m", ancora=[-50.0, 62.0, 20.0]),
     dict(id="cerca", nome="Muralha da vila", grupo="Muralha_vila", estado="estado-atual", confianca="média",
-         descricao="Os troços da cerca da vila que sobrevivem, de taipa forrada de grés, entre as casas, com as torres que restam (embasamento de grés e taipa à vista por cima). A norte, um pilar esguio rebocado a ocre liga-se à cerca por um arco alto.",
-         medidas="Seis troços com c. " + n(sum(v["comprimento_m"] for v in M["cerca"].values()) / 1000, 2) + " km no total e 13 torres; 2,8 m de espessura (Wikipédia); altura do LiDAR.",
+         descricao="Os troços da cerca da vila que sobrevivem, de taipa forrada de grés, entre as casas e a encosta, com as torres que restam. A poente, a torre de canto junto à rua tem o pé rosado, uma faixa de grés em fiadas e, na metade de cima, taipa e reboco ocre; segue-se um pano de crista gasta, uma falha e uma torre de grés com merlões. A norte, um pilar esguio rebocado a ocre liga-se à cerca por um arco alto.",
+         medidas="C. " + n(round(sum(v["comprimento_m"] for k, v in M["cerca"].items() if k not in ("leste_b", "leste_c", "leste_d", "leste_e")), -1), 0) + " m de muralha e dez torres, mais os muros de suporte ao longo das ruas a nascente; torre de canto a sudoeste a c. 37 m de altitude, c. 14 m acima da rua (LiDAR 2024).",
          fontes=["lidar", "osm", "wiki", "commons"], resumo="Cerca urbana de taipa e grés", ancora=A["cerca_norte"]),
     dict(id="porta_cidade", nome="Porta da Cidade", grupo="Muralha_vila", estado="estado-atual", confianca="média",
          descricao="Torreão maciço de grés vermelho, sem merlões, em dois corpos: o de sul, mais alto, fecha em platibanda lisa; o de norte, mais baixo, tem telhado de quatro águas à vista. Duas janelas de sacada de moldura clara e caixilho branco; a de norte abre para uma varanda corrida. Entra-se do largo por um arco alto e estreito, com um segundo arco por dentro e teto de madeira, e sai-se para a vila por um arco baixo e largo. Sobe-se ao terraço e à porta do corpo norte por uma escada de pedra escura entre dois muretes em rampa.",
          medidas=f"Planta de c. 20 × 12 m; platibanda do corpo sul a {n(PC['platibanda_sul'])} m, c. {n(PC['platibanda_sul'] - PC['chao_largo'], 0)} m acima do largo; beirado do corpo norte a {n(PC['beirado_norte'])} m; arco do largo com {n(PC['arco_poente'][0], 2)} m de vão e fecho a {n(PC['arco_poente'][1])} m; {PC['degraus']} degraus até ao terraço, a {n(PC['terraco_norte'])} m (LiDAR e fotografias).",
          fontes=["lidar", "osm", "commons"], resumo="Torreão da Porta de Loulé, século XIV", ancora=A["porta_cidade"], desde=1300,
          desdeTexto="século XIV"),
+    dict(id="se", nome="Sé de Silves", grupo="Se", estado="estado-atual", confianca="média",
+         descricao="Antiga catedral, junto à alcáçova. A cabeceira e o transepto, de grés vermelho, são a parte medieval mais antiga, com capela-mor poligonal e merlões. A fachada caiada tem ao centro um corpo de grés com o portal de arcos quebrados. A torre sineira e o remate da fachada são das obras feitas depois do terramoto de 1755; a Porta do Sol, a sul, é do século XVIII.",
+         medidas=f"C. {n(SE['comprimento'], 0)} m de comprimento e {n(SE['transepto'], 0)} m de largura no transepto; cumeeira das naves a {n(SE['cumeeira_nave'])} m e topo da cúpula da torre a {n(SE['cupula'])} m de altitude (LiDAR e fotografias).",
+         fontes=["lidar", "orto", "commons", "wiki"], resumo="Antiga catedral gótica, em grés e cal", ancora=A["se"], desde=1268,
+         desdeTexto="séculos XIII–XVIII"),
 ]
 d = json.loads(JS.read_text())
+if "--textos" not in sys.argv:
+    velhos = {e["id"]: e for e in d["elementos"]}
+    d["elementos"] = [{**velhos.get(e["id"], e), "medidas": e["medidas"], "ancora": e["ancora"]} for e in EL]
+    JS.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n")
+    print(len(EL), "elementos (textos do JSON mantidos)")
+    sys.exit()
 d["elementos"] = EL
-d["versao"], d["data"], d["detalheChao"] = "0.3", "2026-12-22", {"escalas": [1.8, 6.5], "forca": 1.2}
+d["versao"], d["data"], d["detalheChao"] = "0.4", "2026-12-23", {"escalas": [1.8, 6.5], "forca": 1.2}
 F = d["fontes"]
 F["orto"] = {"titulo": "DGT, Ortofotomapa 2025, 25 cm (CC BY 4.0). Solo natural da maqueta (limpo de sombras, telhados e árvores), ruas, caminhos da encosta, casa de chá, jardim e esplanadas do recinto.",
              "url": "https://cdd.dgterritorio.gov.pt"}
@@ -95,7 +109,8 @@ d["limitacoes"] = [
     "A pedra é fotográfica mas não é a de cada parede: os silhares dos cunhais, as manchas de argamassa e as escorrências seguem o padrão das fotografias, não a pedra a pedra.",
     "O corredor da porta da alcáçova por dentro, que vira a norte e sobe em rampa até ao recinto, está desenhado por hipótese a partir de uma única fotografia. Na Porta da Cidade, a sala entre os três arcos também é hipótese.",
     "Os braços das duas albarrãs têm o arco por baixo, como nas fotografias, mas a largura do braço (3,0–3,2 m) e a altura do arco são estimadas.",
-    "A cerca da vila tem só os troços que o OpenStreetMap regista e o LiDAR confirma; onde as casas estão encostadas a altura pode ser a dos telhados. A espessura é a da Wikipédia (2,8 m).",
+    "A cerca da vila vem da nuvem do LiDAR, troço a troço, conferida com fotografias só a poente e na encosta norte. As torres do norte, uma das do poente e a do sul não têm fotografia de perto: a forma é a da nuvem e o acabamento é por analogia. O troço junto à quinta torre do norte é incerto. Nada foi conferido no Street View.",
+    "A Sé está modelada só por fora. A fachada sul das naves não tem fotografia de frente e ficou lisa, só com o volume do LiDAR; a fachada norte está em parte tapada por árvores nas fotografias.",
     "Faltam a Cisterna dos Cães e a Porta da Traição. As árvores fora do recinto vêm do LiDAR, sem a espécie; as do jardim estão no sítio da ortofoto, com a forma aproximada. A vila está em volumes cinzentos tirados do LiDAR, sem telhados.",
 ]
 d["epocas"] = [

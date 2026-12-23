@@ -55,7 +55,7 @@ interface Placa {
  * Grupos que não contam para o enquadramento: o terreno, o casario e o que fica à volta do monumento.
  * A câmara abre centrada no resto (muralhas, torres, portas, paço…), à distância que o faz caber no visor.
  */
-const FORA_DO_ENQUADRAMENTO = /^(Terreno|Vegetacao|Envolvente|Vila|Caminhos|Afloramentos|Rochedos|Edificios|Espigueiros|Santuario|Muralha_vila)_grupo$/;
+const FORA_DO_ENQUADRAMENTO = /^(Terreno|Vegetacao|Envolvente|Vila|Caminhos|Afloramentos|Rochedos|Edificios|Espigueiros|Santuario|Muralha_vila|Se)_grupo$/;
 /** Margens do enquadramento no ecrã (coordenadas -1…1): por cima fica mais folga, para as placas. */
 const MARGEM = { x: 0.86, baixo: -0.84, cima: 0.66 };
 const ALTURA_MINIMA = 3; // a câmara nunca desce a menos de 3 m do chão

@@ -17,7 +17,7 @@ classificacao:
   sipa: "IPA.00001288"
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-12-22T19:50:00Z"
+adicionado: "2026-12-23T21:30:00Z"
 prioritario: true
 
 subtitulo: "Alcáçova islâmica de taipa e grés vermelho sobre a cidade"
@@ -45,6 +45,8 @@ oQueVer:
     texto: "A entrada principal é uma porta dupla com átrio, protegida por duas torres. A torre à esquerda da porta, quadrangular, é tida pelo município como a mais antiga, com origem no século X."
   - nome: "A Porta da Cidade e a cerca"
     texto: "Da cerca urbana, que tinha 17 torres (10 delas albarrãs) e três portas, sobrevivem troços e a Porta de Loulé, ou de Almedina. O torreão que se vê é posterior à conquista cristã."
+  - nome: "Sé de Silves"
+    texto: "Antiga catedral gótica, ao lado do castelo: cabeceira e transepto de grés vermelho, portal de arcos quebrados numa fachada caiada e torre sineira refeita depois de 1755. Está modelada por fora na maqueta."
   - nome: "Porta da Traição"
     texto: "Entrada secundária no lado norte da alcáçova."
 cronologia:
@@ -156,8 +158,12 @@ maquetas:
         url: "https://www.openstreetmap.org/copyright"
       - titulo: "Wikimedia Commons — fotografias do castelo, das muralhas e das portas de Silves, com GPS"
         url: "https://commons.wikimedia.org/wiki/Category:Castelo_de_Silves"
+      - titulo: "Vitor Oliveira, Wikimedia Commons — Sé de Silves, fachada principal (CC BY-SA 2.0)"
+        url: "https://commons.wikimedia.org/wiki/File:S%C3%A9_de_Silves_-_Portugal_%2852181835802%29.jpg"
       - titulo: "Wikipédia — Castelo de Silves"
         url: "https://pt.wikipedia.org/wiki/Castelo_de_Silves"
+      - titulo: "Wikipédia — Sé de Silves"
+        url: "https://pt.wikipedia.org/wiki/S%C3%A9_de_Silves"
 imagens:
   - ficheiro: "imagens/silves/aerea.jpg"
     legenda: "A alcáçova vista do ar, de sudoeste: a torre da porta com a bandeira, a casa da guarda e, dentro, o jardim e as escavações do palácio."
