@@ -16,7 +16,7 @@ classificacao:
   categoria: "Imóvel de Interesse Público (Decreto n.º 47.508, de 24-01-1967); Património Mundial da UNESCO (Centro Histórico de Angra, 1983)"
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-11-19T03:00:00Z"
+adicionado: "2026-12-23T23:00:00Z"
 prioritario: true
 
 subtitulo: "Forte abaluartado à entrada da baía de Angra, na ilha Terceira"
@@ -34,11 +34,11 @@ oQueVer:
   - nome: "Portão de Armas"
     texto: "Na frente de terra, a norte. Chega-se por uma ponte de pedra sobre o fosso; o arco tem por cima as armas reais."
   - nome: "Guaritas"
-    texto: "Guaritas de pedra redondas nos ângulos dos baluartes. A de noroeste enquadra o Monte Brasil e a baía."
+    texto: "Guaritas de pedra redondas nos ângulos dos baluartes. São duas, a noroeste e a nordeste; a de noroeste enquadra o Monte Brasil e a baía."
   - nome: "Sineira"
-    texto: "No ângulo do baluarte de sudoeste, sobre o mar, um bloco quadrado que sobe acima do parapeito, com vãos altos em arco e um cata-vento."
+    texto: "No ângulo do baluarte de sudoeste, sobre o mar, uma torre baixa, quase quadrada, que sobe acima do parapeito, com vãos em arco, sinos e um cata-vento. Chega-se lá por uma rampa entre muros."
   - nome: "Casa do Governador"
-    texto: "Casa ocre de dois pisos no meio do recinto, com telhados de telha, cunhais brancos, soco negro e aventais recortados por baixo das janelas do andar; ao lado, um pátio com portão em arco."
+    texto: "Casa ocre de dois pisos do lado nascente do recinto, com dois telhados de quatro águas, cunhais brancos, soco negro e aventais recortados por baixo das janelas do andar."
   - nome: "Muralha do mar e bateria baixa"
     texto: "A sul, as muralhas sobem da rocha basáltica da costa; mais abaixo, rente à água, fica a bateria baixa, a Bateria da Heroicidade."
 cronologia:
@@ -70,10 +70,10 @@ medidas:
   - conceito: "Muralhas (LiDAR 2024)"
     valor: "Parapeito entre 27 e 36 m de altitude; do lado do mar assenta na rocha a 9–12 m, c. 15 m abaixo"
   - conceito: "Portão de Armas (LiDAR 2024)"
-    valor: "Soleira a 27,5 m; ponte de c. 9,6 m sobre o fosso, com o fundo a c. 25,2 m"
+    valor: "Vão de 2,1 m com a soleira a 27,5 m; ponte de c. 9,6 m sobre o fosso, com o fundo a c. 25,2 m"
   - conceito: "Recinto (LiDAR 2024)"
     valor: "Chão a c. 26,6 m; beirado da Casa do Governador a c. 32,2 m"
-verificadoEm: "2026-11-19"
+verificadoEm: "2026-12-23"
 fontes:
   - titulo: "Wikipédia — Forte de São Sebastião (Angra do Heroísmo)"
     url: "https://pt.wikipedia.org/wiki/Forte_de_S%C3%A3o_Sebasti%C3%A3o_(Angra_do_Hero%C3%ADsmo)"
@@ -90,6 +90,8 @@ maquetas:
     provisoria: true
     fontes:
       - titulo: "Governo dos Açores — LiDAR 2024 da ilha Terceira (nuvem de pontos RGBI, MDT e MDS)"
+        url: "https://ot.azores.gov.pt"
+      - titulo: "Governo dos Açores — ortofoto do mesmo voo (25 cm): estradas, passeios, relvados e envolvente"
         url: "https://ot.azores.gov.pt"
       - titulo: "Wikimedia Commons — fotografias do forte"
         url: "https://commons.wikimedia.org/wiki/Category:Forte_de_S%C3%A3o_Sebasti%C3%A3o_(Angra_do_Hero%C3%ADsmo)"

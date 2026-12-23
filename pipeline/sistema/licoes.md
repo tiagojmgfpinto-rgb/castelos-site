@@ -89,3 +89,11 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Dois modeladores ao mesmo tempo, cada um no seu módulo e na sua worktree, resultou; o único conflito foi no `construir.py`.
 - Peças debaixo do chão: tirar primeiro as faces fundas (mais de 15 cm) e só depois as ilhas, senão o Draco solta lascas e o `tecnico.py` reprova.
 - Caixa de cor à sombra mais uma vez (M01): o revisor viu a pedra clara de mais ao sol com a caixa oficial a passar.
+
+### São Sebastião de Angra 1.0 (de raiz, 23 dez. 2026, nota 10,0)
+
+- Uma aérea quase zenital ortorretificada com a nuvem (erro visual abaixo de 0,5 m) dá a planta de tudo o que o LiDAR confunde: caminhos, piscina, palas, canhoneiras. Só para traçar, nunca no git.
+- Câmaras resolvidas só com pontos do plano da muralha enganam: usar pontos a várias profundidades (V05, V06 e V07 tiveram de ser recongeladas e uma caixa de cor caía na relva).
+- Medir os buracos no GLB publicado, já descodificado: a compressão abriu 41 frestas que o ficheiro bruto não tinha (`verificar_chao.py` já o faz por omissão nesta maqueta).
+- O chão do recinto atravessava a face de fora da muralha do mar e escapou à revisão 1: lançar também raios horizontais de fora para dentro em todo o perímetro.
+- Pedras salientes postas em grelha leem-se como padrão: posição, tamanho e densidade irregulares, e formas angulosas (as redondas parecem seixos).
