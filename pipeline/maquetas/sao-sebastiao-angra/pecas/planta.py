@@ -68,6 +68,8 @@ PANOS = [
     ("ponta_ne", "V06", "V07", (33.5, 33.3), (34.95, 34.95), .16, 1.15, [(6.8, 7.4, 34.1)], "muralha_mar"),
     ("gola_ne", "V07", "V07b", (33.3, 33.3), (34.95, 34.95), .1, 1.15, [], "muralha_mar"),
 ]
+# degrau no topo do parapeito: (metros desde o início do pano, cota daí para a frente)
+DEGRAU = {"face_ne": (29.5, 34.95)}
 MAGISTRAL = [V[p[1]] for p in PANOS[1:]] + [V["V07b"], V["T0"]]
 CONTORNO = pol([V[p[1]] for p in PANOS] + [V["V07b"]])
 

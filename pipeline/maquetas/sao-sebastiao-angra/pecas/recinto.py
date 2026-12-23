@@ -28,10 +28,11 @@ CAM_S = Polygon([(-11.5, -21.3), (-7.7, -21.3), (-8.25, -46.3), (-12.1, -49.9)])
 RELVA = {
     "nw": Polygon([(-6.0, 9.9), (-6.5, 6.4), (-7.15, -12.55), (-15.8, -12.55), (-18.7, -19.7), (-26.3, -37.3), (-26.0, -36.4), (-24.2, -32.2), (-30.2, -29.3), (-31.5, -29.0), (-27.5, 7.0), (-20.0, 5.5), *RAMPA_F[1:], (-6.6, 9.9)]).buffer(0),
     "ne": Polygon([(-2.8, 6.4), (20.8, -10.35), (17.1, -15.0), (10.4, -23.2), (-8.25, -46.3), (-7.7, -21.4), (-3.2, -21.4), (-3.2, -12.6)]),
-    "so": Polygon([(-42.6, -29.5), (-43.0, -44.3), (-42.0, -47.6), (-39.9, -58.0), (-32.2, -66.55), (-12.1, -49.85), (-11.5, -21.4), (-14.9, -21.4), (-22.3, -38.3), (-25.5, -38.0), (-46, -21), (-46, -29.5)]).buffer(0),
+    "so": Polygon([(-47.9, -28.0), (-44.2, -44.5), (-43.1, -44.6), (-42.0, -47.6), (-39.9, -58.0), (-32.2, -66.55), (-12.1, -49.85), (-11.5, -21.4), (-14.9, -21.4), (-22.3, -38.3), (-25.5, -38.0), (-30.0, -28.0), (-42.2, -28.0), (-42.5, -20.5), (-48.5, -20.5)]).buffer(0),
     "casa": Polygon([(20.2, -7.4), (24.4, -10.4), (35.1, 3.3), (30.5, 6.5)]),
 }
 LAJEADO = Polygon([(1.6, 18), (1.45, 16.1), (-2.8, 6.4), (-6.5, 6.4), (-6.0, 9.9), (-7.4, 9.6), (-9.2, 13.4), (-8.4, 14.0), (-7, 18.2), (-11, 24)])
+FAIXA_ALA = Polygon([(-33.0, -28.5), (-29.6, -28.5), (-25.45, 7.6), (-29.0, 8.0)])      # terraços dos quartos ao pé da ala branca
 BANCOS = [((-4.4, -18.8), (-3.2, -18.8), (-3.2, -21.3), (-5.7, -21.3), (-5.7, -20.35), (-4.4, -20.35)),
           ((-15.8, -12.5), (-13.2, -12.5), (-13.2, -13.45), (-16.2, -13.45))]
 CUBOS = [((18.95, -9.75), 1.25, .8), ((14.6, -17.25), 2.6, 1.0), ((9.35, -23.8), 2.4, 1.0)]
@@ -44,9 +45,9 @@ def classes():
     dom = max(partes(dom), key=lambda p: p.area)
     furos = shapely.union_all([PISCINA, TANQUE, ESC_IN.buffer(.02), GARAGEM.buffer(-.05), _tr(-1.2, 1.2, 0, 18.0)])
     dom = dom.difference(furos)
-    c = {"deck": DECK.difference(_tr(-2, 2, -1, 18.6)), "relva": shapely.union_all(list(RELVA.values())).difference(DECK), "lajeado": LAJEADO}
+    c = {"deck": DECK.difference(_tr(-2, 2, -1, 18.6)), "relva": shapely.union_all(list(RELVA.values())).difference(DECK), "lajeado": LAJEADO.union(FAIXA_ALA)}
     c["pavimento_roxo"] = dom
-    c = kchao.resolver(c, ordem=["deck", "relva", "lajeado", "pavimento_roxo"], dentro=dom)
+    c = kchao.resolver(c, ordem=["deck", "lajeado", "relva", "pavimento_roxo"], dentro=dom)
     return dom, c
 
 
@@ -148,9 +149,10 @@ def construir(m, el="recinto"):
     q = m("Piscina", "Recinto", el)
     zd = z(-33, -48) + .02
     for g0, prof in ((PISCINA, 1.5), (TANQUE, .7)):
-        zd = min(z(x, y) for x, y in g0.exterior.coords) + .03
+        zd = max(z(x, y) for x, y in g0.buffer(.5).exterior.coords) + .03
         q.lados(Polygon(g0.buffer(.4, join_style="mitre").exterior, [g0.exterior]), zd - prof, zd, "revest_piscina")
         q.tampa(g0.buffer(.35, join_style="mitre").difference(g0), zd, "lancil")
+        q.lados(g0.buffer(.35, join_style="mitre"), zd - .3, zd, "lancil")
         q.tampa(g0.buffer(.05), zd - prof, "revest_piscina")
         a = m("Agua_piscina" if prof > 1 else "Agua_tanque", "Recinto", el)
         a.tampa(g0, zd - .12, "agua_piscina")

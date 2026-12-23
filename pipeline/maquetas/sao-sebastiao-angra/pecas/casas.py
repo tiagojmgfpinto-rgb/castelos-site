@@ -14,7 +14,7 @@ def vao(o, A, B, s0, s1, z0, z1, tipo="janela", mold=.18, forma=None, contorno=N
     o.chapa(A, B, g.buffer(.02), vidro if tipo != "folha" else "porta_verde", off=-prof + .01)
     if grelha:
         nx, nz = grelha
-        e = .035
+        e = .022
         o.chapa(A, B, g, "caixilho", off=-prof + .05, vaos=[
             g.buffer(-.06, join_style="mitre").intersection(ret(s0 + (s1 - s0) * i / nx + e / 2, s0 + (s1 - s0) * (i + 1) / nx - e / 2,
                                                                z0 + (z1 - z0) * j / nz + e / 2, z0 + (z1 - z0) * (j + 1) / nz - e / 2))
@@ -66,18 +66,22 @@ def telhado(o, faces, esp=.14):
         o.face([a, b, (b[0], b[1], b[2] - esp), (a[0], a[1], a[2] - esp)], "telha_beirado", (n[0], n[1], 0))
 
 
+D0 = .62        # a casa começa 62 cm para dentro da origem das medidas da fachada
+
+
 def casa_guarda(m):
     o = m("Casa_guarda", "Casas", "casa_guarda")
     t = m("Casa_guarda_telhado", "Casas", "casa_guarda")
-    A, B = np.array([-10.25, 20.75]), np.array([2.2, 16.35])
+    A0, B = np.array([-10.25, 20.75]), np.array([2.2, 16.35])
+    A = A0 + unit(B - A0) * D0
     NE, NO = np.array([5.2, 23.6]), np.array([-7.3, 27.95])
     L = float(np.linalg.norm(B - A))
     zb = 31.72
-    vaos = [vao(o, A, B, 2.42, 3.38, 27.55, 29.0, grelha=(2, 3)),
-            vao(o, A, B, 9.02, 9.86, 30.0, 31.25, mold=.14, grelha=(2, 3)),
-            vao(o, A, B, 9.02, 9.86, 27.68, 29.0, mold=.14, grelha=(2, 3))]
-    ar = arco(5.8, 8.24, 25.9, 30.32, 20)
-    o.chapa(A, B, arco(5.52, 8.52, 26.0, 30.62, 20), "moldura", off=.05, esp=.05, vaos=[ar])
+    vaos = [vao(o, A, B, 1.80, 2.76, 27.55, 29.0, grelha=(2, 3)),
+            vao(o, A, B, 8.40, 9.24, 30.0, 31.25, mold=.14, grelha=(2, 3)),
+            vao(o, A, B, 8.40, 9.24, 27.68, 29.0, mold=.14, grelha=(2, 3))]
+    ar = arco(5.18, 7.62, 25.9, 30.32, 20)
+    o.chapa(A, B, arco(4.90, 7.90, 26.0, 30.62, 20), "moldura", off=.05, esp=.05, vaos=[ar])
     parede(o, A, B, 26.0, (zb, zb), "ocre", vaos + [ar], soco=27.2)
     zN = 33.45
     pl = plano((*NO, zN), (*NE, zN), (*A, zb))
@@ -85,9 +89,9 @@ def casa_guarda(m):
     o.chapa(B, NE, Polygon([(0, 26), (float(np.linalg.norm(NE - B)), 26), (float(np.linalg.norm(NE - B)), zN), (0, pl(*B))]), "ocre")
     # pilastra saliente com capa inclinada, encostada à direita
     u, n = unit(B - A), dir_(unit(B - A))
-    q = [A + u * s + n * k for s, k in ((9.95, .75), (11.1, .75), (11.1, -.05), (9.95, -.05))]
+    q = [A + u * s + n * k for s, k in ((9.33, .75), (10.48, .75), (10.48, -.05), (9.33, -.05))]
     o.prisma(q, 26.0, plano((*q[0], 30.75), (*q[1], 30.75), (*q[2], 31.35)), "ocre")
-    o.prisma([A + u * s + n * k for s, k in ((9.92, .78), (11.13, .78), (11.13, .0), (9.92, .0))], 26.0, 27.2, "soco", topo=False)
+    o.prisma([A + u * s + n * k for s, k in ((9.30, .78), (10.51, .78), (10.51, .0), (9.30, .0))], 26.0, 27.2, "soco", topo=False)
     # telhado de uma água, com 35 cm de beirado
     a, b = A - u * .25 + n * .38, B + n * .38 + u * .12
     f = [(*a, pl(*a)), (*b, pl(*b)), (*NE, zN), (*(NO - u * .2), zN)]
@@ -122,11 +126,9 @@ def avental(s0, s1, z0, z1):
     """Moldura larga com avental recortado por baixo do peitoril (foto 17)."""
     w = .3
     a, b, c = s0 - w, s1 + w, (s0 + s1) / 2
-    zb = z0 - .28
     h = (b - a) / 2
-    pts = [(a, z1 + .22), (a, zb - .02)]
-    pts += [(a + .22 * (1 - math.cos(t)), zb - .02 - .2 * math.sin(t)) for t in np.linspace(.3, math.pi / 2, 4)]
-    pts += [(c - h * .42, zb - .24), (c - h * .3, zb - .42), (c - h * .22, zb - .62), (c - .1, zb - .74), (c, zb - .92)]
+    pts = [(a, z1 + .22), (a, z0 - .34)]
+    pts += [(c - h * k, z0 - d) for k, d in ((.97, .42), (.88, .49), (.74, .5), (.62, .47), (.54, .5), (.48, .58), (.4, .68), (.28, .74), (.16, .78), (.08, .88), (0, .93))]
     pts += [(2 * c - s, z) for s, z in pts[::-1]][1:]
     return Polygon(pts).buffer(0)
 
@@ -166,7 +168,8 @@ def casa_governador(m):
     # pátio a NE
     parede(o, N2, NT, zp, zb, "ocre")
     parede(o, NT, N1, zp, zb, "ocre")
-    o.chapa(E, N2, ret(0, float(np.linalg.norm(N2 - E)), zp, 33.2), "ocre")
+    Ln = float(np.linalg.norm(N2 - E))
+    o.chapa(E, N2, Polygon([(0, zp), (Ln, zp), (Ln, 31.95), (Ln * .5, 33.35), (0, 31.95)]), "ocre")
     # cunhais brancos, cornija por baixo do beirado e tubo de queda
     for A, B in ((O, S), (N1, O), (S, E)):
         L = float(np.linalg.norm(B - A))
@@ -216,7 +219,7 @@ def patio(m):
     o.lados(Polygon(g.exterior, [d.exterior.coords]), 30.1, 30.45, "branco", so=lambda q, n: g.exterior.distance(Point(q)) > .1)
     o.tampa(d.buffer(.02), 30.2, "cobertura")
     # muro de frente com o vão para a escada
-    A, B = np.array([17.35, 13.35]), np.array([20.4, 9.0])
+    A, B = np.array([22.6, 11.7]), np.array([20.2, 8.6])
     L = float(np.linalg.norm(B - A))
     p = ret(L * .28, L * .72, 25.9, 29.1)
     o.chapa(A, B, ret(0, L, 26.0, 30.0), "branco", vaos=[p], esp=.3, tras=True)

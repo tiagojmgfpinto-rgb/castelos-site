@@ -48,7 +48,7 @@ def _zonas():
 
 
 # passagem do Portão de Armas (eixo do portão ao arco da casa da guarda), com folga para as paredes da abóbada
-PORTA, EIXO_P = np.array([0.4, 29.8]), unit((-0.318, -0.948))
+PORTA, EIXO_P = np.array([0.4, 29.8]), unit(np.array([-10.25, 20.75]) + unit((12.45, -4.4)) * 7.02 - (0.4, 29.8))
 CORREDOR = Polygon([PORTA + EIXO_P * a + esq(EIXO_P) * b for a, b in ((-3, -1.7), (13, -1.7), (13, 1.7), (-3, 1.7))])
 ZONAS = _zonas()
 ALTO = shapely.union_all([g for g, _ in ZONAS.values()]).intersection(DENTRO)
@@ -105,16 +105,19 @@ def construir(m):
     # murete nascente da plataforma SO, contra a ala branca
     murete(Polygon([lat_ox(1.2, 3.55), lat_ox(1.2, 4.2), (-40.95, -18.75), (-41.6, -18.75)]), 30.4, 31.75)
     # parapeitos interiores do baluarte NE: gola sobre o terraço e parede sul sobre a Casa
-    gola = np.array([V["V08"], (32.2, 14.9)])
-    gu = unit(gola[1] - gola[0])
-    gl = float(np.linalg.norm(gola[1] - gola[0]))
-    corpo = faixa(gola, 0, -1.0)
-    corpo = corpo.union(faixa([V["V07b"], V["V08"], gola[1]], 0, -1.0))
-    for c0, c1 in ((4, 4.6), (8.4, 9.3), (12.8, 13.7)):
-        v = Polygon([gola[0] + gu * s_ + esq(gu) * o for s_, o in ((c0 - .3, .3), (c1 + .3, .3), (c1, -1.4), (c0, -1.4))])
-        s.prisma(corpo.intersection(v), 28, 34.15, "alvenaria", mat_topo="capeamento")
-        corpo = corpo.difference(v)
-    murete(corpo, 28, 34.95, mat="alvenaria")
+    G0, G1 = np.array([32.2, 14.9]), V["V08"]
+    gl = float(np.linalg.norm(G1 - G0))
+    notch = [ret(gl - b, gl - a, 34.15, 36) for a, b in ((4, 4.6), (8.4, 9.3), (12.8, 13.7))]
+    s.chapa(G0, G1, ret(0, gl, 28, 34.77), "alvenaria", esp=1.0, vaos=notch, tras=True)
+    gu, gn = unit(G1 - G0), dir_(unit(G1 - G0))
+    fim = 0.0
+    for a, b in sorted((gl - y, gl - x) for x, y in ((4, 4.6), (8.4, 9.3), (12.8, 13.7))) + [(gl + .05, 0)]:
+        cap.prisma(Polygon([G0 + gu * k + gn * o for k, o in ((fim, .05), (a, .05), (a, -1.05), (fim, -1.05))]), 34.75, 34.95, "capeamento", fundo=True)
+        fim = b
+    murete(faixa([V["V07b"], V["V08"]], 0.02, -1.0), 28, 34.95, mat="alvenaria")
+    # porta em arco da gola, no canto junto à Casa (foto 40)
+    s.chapa(G0, G1, arco(3.6, 5.2, 28.0, 31.1, 12), "cantaria", off=.1, esp=.1, vaos=[arco(3.85, 4.95, 28.0, 30.85, 12)])
+    s.chapa(G0, G1, arco(3.8, 5.0, 28.0, 30.9, 12), "madeira", off=.015)
     sul = Polygon([(19.3, 19.3), (19.5, 18.1), (31.9, 13.75), (32.9, 14.6), (32.3, 15.4), (31.5, 14.95), (20.3, 19.0)])
     murete(sul, 29.6, 34.9, mat="alvenaria_int")
     # escadinha semicircular da plataforma NE
@@ -133,9 +136,8 @@ def construir(m):
 
     # rampa da sineira: murete em degrau, muro direito, muro transversal
     zr = rampa(r(2.5, 0), r(25, 0), 30.2, 25.2)
-    s.prisma(Polygon([r(1.2, -1.3), r(1.2, .45), r(21, .45), r(21, -1.3)]), 24.4, lambda x, y: max(zr(x, y), 25.2) + .5, "alvenaria_int", mat_topo="capeamento")
-    s.prisma(Polygon([r(1.0, .4), r(1.0, .8), r(23.0, .8), r(23.0, .4)]), 24.4, lambda x, y: max(zr(x, y), 25.2) + .18, "cantaria")
-    s.prisma(Polygon([r(21, -1.3), r(21, .45), r(22.6, .45), r(22.6, -1.3)]), 24.4, lambda x, y: max(zr(x, y), 25.2) + .22, "cantaria")
+    s.prisma(Polygon([r(1.2, -1.3), r(1.2, .45), r(21, .45), r(21, -1.3)]), 24.4, lambda x, y: max(zr(x, y), 25.2) + .62, "alvenaria_int", mat_topo="capeamento")
+    s.prisma(Polygon([r(21, -1.3), r(21, .45), r(22.6, .45), r(22.6, -1.3)]), 24.4, lambda x, y: max(zr(x, y), 25.2) + .26, "alvenaria_int", mat_topo="capeamento")
     murete(Polygon([r(.5, 2.7), r(.5, 3.6), r(22.9, 3.6), r(22.9, 2.7)]), 24.4, rampa(r(2.5, 0), r(22.5, 0), 30.85, 25.95), mat="alvenaria_int")
     murete(Polygon([(-48.3, -19.6), (-41.5, -18.4), (-41.4, -19.3), (-48.15, -20.5)]), 24.4, 31.45, mat="alvenaria_int")
 

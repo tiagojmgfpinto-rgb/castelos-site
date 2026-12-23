@@ -5,11 +5,13 @@ from .muralhas import FUROS, POR
 from .pisos import EIXO_P, PORTA
 
 P = POR["cortina_n"]
-S0 = float((PORTA - P.A) @ P.u)          # posição do eixo no pano
-Z0, FECHO = 27.53, 30.1
-FUROS["cortina_n"] = [arco(S0 - 1.05, S0 + 1.05, 20, FECHO, 20)]
+S0 = float((cruz(PORTA, PORTA + EIXO_P, P.A, P.B) - P.A) @ P.u)          # posição do eixo no pano
+Z0, FECHO = 27.53, 30.36            # arco de fora; o aro da porta, mais dentro, tem 2,1 m e fecho a 30,1 m
+MEIO = 1.14
+FUROS["cortina_n"] = [arco(S0 - MEIO, S0 + MEIO, 20, FECHO, 20)]
 CP = P.A + P.u * S0                      # ponto da magistral no eixo
-FIM = 11.75                              # da magistral à face da casa da guarda
+_A, _B = np.array([-10.25, 20.75]), np.array([2.2, 16.35])          # face sul da casa da guarda
+FIM = float(np.linalg.norm(cruz(CP, CP + EIXO_P, _A, _B) - CP))
 
 
 def piso(d):
@@ -32,21 +34,21 @@ def construir(m):
     s0 = P.L - S0
     aro = arco(s0 - 1.65, s0 + 1.65, 25.6, 30.9, 26).difference(arco(s0 - 1.05, s0 + 1.05, 20, FECHO, 26))
     # aduelas: uma peça por pedra, com junta de 1,5 cm
-    zi = FECHO - 1.05
+    zi = FECHO - MEIO
     n = 13
     for i in range(n):
         t0, t1 = math.pi * i / n + .008, math.pi * (i + 1) / n - .008
         ts = np.linspace(t0, t1, 4)
         # a face de fora acompanha o arco de 3,3 m; os pés do aro são direitos
         ext = [(s0 + 1.65 * math.cos(t), zi + (30.9 - zi) * math.sin(t)) for t in ts]
-        inn = [(s0 + 1.05 * math.cos(t), zi + 1.05 * math.sin(t)) for t in ts[::-1]]
+        inn = [(s0 + MEIO * math.cos(t), zi + MEIO * math.sin(t)) for t in ts[::-1]]
         o.chapa(A, B, Polygon(ext + inn), "cantaria", off=.07, esp=.6, incl=incl)
     for lado in (-1, 1):
         z, j = zi, 0
-        while z > 26.2:
+        while z > 27.2:
             z1 = max(z - .42, 26.0)
             w = 1.65 if j % 2 else 1.55
-            a, b = sorted((s0 + lado * 1.05, s0 + lado * w))
+            a, b = sorted((s0 + lado * MEIO, s0 + lado * w))
             o.chapa(A, B, ret(a, b, z1 + .012, z), "cantaria", off=.07, esp=.6, incl=incl)
             z, j = z1, j + 1
         a, b = sorted((s0 + lado * 1.0, s0 + lado * 1.8))
@@ -54,12 +56,20 @@ def construir(m):
     # garganta exterior (até às folhas) e passagem abobadada mais larga
     g = m("Portao_passagem", "Portao", el, True)
     fora = -(P.k * (P.cord[0] - Z0) + .05)
-    g.manga(CP, EIXO_P, _perfil(1.05, 26.0, FECHO), fora, 1.3, "cantaria")
+    g.manga(CP, EIXO_P, _perfil(MEIO, 26.0, FECHO), fora, 1.0, "cantaria")
     # espelho entre a garganta e a abóbada (vira para dentro)
     q = CP + EIXO_P * 1.3
     w = esq(EIXO_P)
-    g.chapa(q - w * 1.4, q + w * 1.4, arco(.18, 2.62, 26.0, 30.32, 20), "abobada_ocre", vaos=[arco(.35, 2.45, 25, FECHO, 20)])
-    g.manga(CP, EIXO_P, _perfil(1.22, 26.0, 30.32), 1.3, FIM + .02, "abobada_ocre")
+    g.chapa(q - w * 1.4, q + w * 1.4, arco(.18, 2.62, 26.0, 30.32, 20), "abobada_ocre", vaos=[arco(.35, 2.45, 25, 30.1, 20)])
+    q0 = CP + EIXO_P * 1.0
+    g.chapa(q0 + w * 1.4, q0 - w * 1.4, arco(.18, 2.62, 26.0, 30.45, 20), "cantaria", vaos=[arco(.35, 2.45, 25, 30.1, 20)])
+    g.manga(CP, EIXO_P, _perfil(1.05, 26.0, 30.1), 1.0, 1.3, "cantaria")
+    g.manga(CP, EIXO_P, _perfil(1.22, 26.0, 30.32), 1.3, FIM - .21, "abobada_ocre")
+    # arco intermédio, no paramento de dentro da muralha
+    q1, q2 = CP + EIXO_P * 6.6, CP + EIXO_P * 7.2
+    for k, s_ in ((q1, 1), (q2, -1)):
+        g.chapa(k + w * 1.4 * s_, k - w * 1.4 * s_, arco(.16, 2.64, 26.0, 30.36, 20), "abobada_ocre", vaos=[arco(.33, 2.47, 25, 30.02, 20)])
+    g.manga(CP, EIXO_P, _perfil(1.07, 26.0, 30.02), 6.6, 7.2, "abobada_ocre")
     # piso contínuo: calçada da ponte até ao lajeado
     f = m("Chao_passagem", "Portao", el)
     for d0, d1 in ((fora - .3, 1.5), (1.5, FIM + .1)):
@@ -147,7 +157,7 @@ def ponte(m):
         def conv(g):
             return shapely.affinity.scale(g, -1, 1, origin=(L / 2, 0))
         vv = [conv(g) if fora < 0 else conv(g) for g in vv]
-        o.chapa(A2, B2, ret(0, L, 24.0, 27.75), "cantaria", vaos=vv, esp=1.62, mat_jamba="alvenaria_int")
+        o.chapa(A2, B2, ret(0, L, 24.0, 27.42), "cantaria", vaos=vv, esp=1.62, mat_jamba="alvenaria_int")
         # guarda de pedra com capa
         s = 1 if fora < 0 else -1
         lin = [a, b + unit(b - a) * .25]

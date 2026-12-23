@@ -1,7 +1,7 @@
 """Muralhas: talude em planos contínuos do pé ao cordão, cordão redondo, parapeito com capeamento, entalhes e cunhais."""
 from . import terreno
 from .geo import *  # noqa: F403
-from .planta import PANOS, V
+from .planta import DEGRAU, PANOS, V
 
 
 class Pano:
@@ -72,6 +72,26 @@ def construir(m):
     para = {e: m(f"Muralha_parapeito_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
     cap = {e: m(f"Muralha_capeamento_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
     cunh = {e: m(f"Cunhais_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
+
+    # --- porta da bateria baixa (foto 13) e janela em arco gradeada do ressalto (foto 40)
+    portas = m("Muralha_portas", "Muralhas", "muralha_mar")
+    p = POR["poente_s"]
+    g = ret(2.0, 3.25, 13.85, 16.0)
+    FUROS["poente_s"] = [g]
+    nicho(portas, p, g, 2.4, "cantaria", "interior")
+    for a, b, z0, z1 in ((1.72, 2.0, 13.8, 16.0), (3.25, 3.53, 13.8, 16.0), (1.6, 3.65, 16.0, 16.4)):
+        portas.chapa(p.B, p.A, ret(p.L - b, p.L - a, z0, z1), "cantaria", off=.06, esp=.2, incl=lambda z, p=p: p.k * max(p.cord[0] - z, 0))
+    p = POR["ressalto_e"]
+    g = arco(2.3, 3.7, 21.6, 24.2, 12)
+    FUROS["ressalto_e"] = [g]
+    nicho(portas, p, g, 1.1, "cantaria", "interior")
+    portas.chapa(p.B, p.A, arco(p.L - 4.0, p.L - 2.0, 21.35, 24.5, 12), "cantaria", off=.06, esp=.2, incl=lambda z, p=p: p.k * max(p.cord[0] - z, 0),
+                 vaos=[arco(p.L - 3.7, p.L - 2.3, 21.6, 24.2, 12)])
+    for i in range(1, 6):
+        s = 2.3 + 1.4 * i / 6
+        portas.tubo([p.fora(s, 21.6, -.35), p.fora(s, 24.1, -.35)], .025, "metal", 6)
+    for z in (22.2, 22.8, 23.4):
+        portas.tubo([p.fora(2.32, z, -.35), p.fora(3.68, z, -.35)], .025, "metal", 6)
 
     # --- pés: a mesma cota nos dois lados de cada vértice, para as arestas fecharem
     n = len(PAN)
@@ -149,19 +169,39 @@ def construir(m):
         corpo = Polygon([canto(0, 0), canto(1, 0), canto(1, -p.esp), canto(0, -p.esp)])
         coroa = Polygon([canto(0, .05), canto(1, .05), canto(1, -p.esp - .05), canto(0, -p.esp - .05)])
         zt = rampa(p.A, p.B, *p.topo)
+        zb = rampa(p.A, p.B, p.cord[0] - 1.2, p.cord[1] - 1.2)
         if p.nome in INICIO:
             k = INICIO[p.nome]
             meio = Polygon([p.A + p.u * a + p.n * b for a, b in ((k, 2), (99, 2), (99, -5), (k, -5))])
             corpo, coroa = corpo.intersection(meio), coroa.intersection(meio)
-        zb = rampa(p.A, p.B, p.cord[0] - 1.2, p.cord[1] - 1.2)
-        for s0, s1, sol in p.vaos:
-            v = Polygon([p.A + p.u * s + p.n * o for s, o in ((s0, -p.esp - .3), (s1, -p.esp - .3), (s1 + .35, .3), (s0 - .35, .3))])
-            soleira = corpo.intersection(v)
+        mat = "alvenaria" if p.el == "frente_terra" else "alvenaria_mar"
+        o = para[p.el]
+        # as duas faces compridas são polígonos inteiros em (s, z), com os entalhes recortados (sem costuras no pano)
+        deg = DEGRAU.get(p.nome)
+        for lado, alarga in ((0.0, .27), (-p.esp, 0.0)):
+            ss = [float((np.array(c) - p.A) @ p.u) for c in corpo.exterior.coords if abs(float((np.array(c) - p.A) @ p.n) - lado) < .02]
+            s0, s1 = min(ss), max(ss)
+            zz = lambda s, f: f(*(p.A + p.u * s))  # noqa: E731
+            g = Polygon([(s0, zz(s0, zb)), (s1, zz(s1, zb)), (s1, zz(s1, zt) - .2), (s0, zz(s0, zt) - .2)])
+            if deg:
+                g = g.difference(ret(deg[0], 99, deg[1] - .2, 60))
+            for a, b, sol in p.vaos:
+                g = g.difference(ret(a - alarga, b + alarga, sol, 60))
+            for t in [t for q_ in partes(g) for t in shapely.constrained_delaunay_triangles(q_).geoms]:
+                o.face([(*(p.A + p.u * s + p.n * lado), z) for s, z in list(t.exterior.coords)[:-1]], mat, (*(p.n * (1 if lado == 0 else -1)), 0))
+        for a, b, sol in p.vaos:
+            v = Polygon([p.A + p.u * s + p.n * o_ for s, o_ in ((a, -p.esp - .3), (b, -p.esp - .3), (b, -p.esp), (b + .27, 0), (b + .27, .3), (a - .27, .3), (a - .27, 0), (a, -p.esp))])
+            o.tampa(corpo.intersection(v), sol, "capeamento")
             corpo, coroa = corpo.difference(v), coroa.difference(v)
-            para[p.el].prisma(soleira, zb, sol, "alvenaria" if p.el == "frente_terra" else "alvenaria_mar", mat_topo="capeamento")
-        para[p.el].prisma(corpo, zb, mais(zt, -.2), "alvenaria" if p.el == "frente_terra" else "alvenaria_mar", topo=False)
+        zt2 = zt
+        if deg:
+            alto = Polygon([p.A + p.u * a + p.n * b for a, b in ((-9, 2), (deg[0], 2), (deg[0], -5), (-9, -5))])
+            cap[p.el].prisma(coroa.difference(alto), deg[1] - .2, deg[1], "capeamento", fundo=True)
+            o.lados(corpo.difference(alto), zb, deg[1] - .2, mat, so=lambda c, n: abs(n[0] * p.n[0] + n[1] * p.n[1]) < .97 and (np.array(c) - p.A) @ p.u > deg[0] + .1)
+            corpo, coroa = corpo.intersection(alto), coroa.intersection(alto)
+        o.lados(corpo, lambda x, y: max([zb(x, y)] + [sol for a, b, sol in p.vaos if a - .4 < (np.array((x, y)) - p.A) @ p.u < b + .4]), mais(zt, -.2), mat,
+                so=lambda c, n: abs(n[0] * p.n[0] + n[1] * p.n[1]) < .97)
         cap[p.el].prisma(coroa, mais(zt, -.2), zt, "capeamento", fundo=True)
-
     merloes(para["muralha_mar"], cap["muralha_mar"])
 
     # --- cunhais em silhares alternados nos vértices salientes
@@ -179,12 +219,27 @@ def construir(m):
             silhar(c, p, q, z0 + .012, z - .012, (.62, 1.05) if k % 2 else (1.05, .62))
             z, k = z0, k + 1
         if p.topo and q.topo:
-            zt = min(p.topo[1], q.topo[0]) - .2
+            zt = min(DEGRAU.get(p.nome, (0, 99))[1], p.topo[1], q.topo[0]) - .2
             z = max(p.cord[1], q.cord[0]) + .17
             nf = max(1, round((zt - z) / h))
             for j in range(nf):
                 silhar(c, p, q, z + (zt - z) * j / nf + .01, z + (zt - z) * (j + 1) / nf - .01, (.62, 1.05) if (j + k) % 2 else (1.05, .62))
     return zpe
+
+
+def nicho(o, p, g, prof, mat, fundo):
+    """Vão num pano de talude, com fundo a `prof` m (portas da bateria e do ressalto)."""
+    pts = list(shapely.geometry.polygon.orient(g).exterior.coords)
+    c = g.centroid
+    d = -np.array([*p.n, 0]) * prof
+    for a, b in zip(pts[:-1], pts[1:]):
+        e = np.array([b[1] - a[1], -(b[0] - a[0])])
+        if e @ np.array([c.x - (a[0] + b[0]) / 2, c.y - (a[1] + b[1]) / 2]) < 0:
+            e = -e
+        A, B = p.fora(a[0], a[1]), p.fora(b[0], b[1])
+        o.face([A, B, B + d, A + d], mat, (p.u[0] * e[0], p.u[1] * e[0], e[1]))
+    for t in shapely.constrained_delaunay_triangles(g).geoms:
+        o.face([p.fora(s, z) + d for s, z in list(t.exterior.coords)[:-1]], fundo, (*p.n, 0))
 
 
 def silhar(c, p, q, z0, z1, w, o=.03):

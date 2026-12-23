@@ -23,14 +23,13 @@ def _cilindro(o, c, r, z0, z1, mat, vaos, k=36, dentro=False, a0=0.0):
                     (c[0] + r * math.cos(b), c[1] + r * math.sin(b), zb), (c[0] + r * math.cos(a), c[1] + r * math.sin(a), zb)], mat, n)
 
 
-def guarita(m, nome, c, r, base, piso, topo, porta, frestas):
-    """`r`: raio do fuste; `base`: alto do parapeito; `piso`: soleira da porta; `porta` e `frestas`: direções (graus, 0 = este)."""
+def guarita(m, nome, c, r, base, piso, zc, topo, porta, frestas):
+    """`zc`: cota da cornija; `r`: raio do fuste; `base`: alto do parapeito; `piso`: soleira da porta; `porta` e `frestas`: direções (graus, 0 = este)."""
     o = m(nome, "Guaritas", "guaritas", True)
     ri, k = r - .34, 36
     d = 2 * math.pi / k
-    zc = topo - 1.42                                # cornija
     p = math.radians(porta)
-    vaos = [(p, 2, piso, zc - .22)] + [(p + round((math.radians(f) - p) / d) * d, 0, base + .55, base + 1.0) for f in frestas]
+    vaos = [(p, 2, piso, zc - .22)] + [(p + round((math.radians(f) - p) / d) * d, 0, zc - .75, zc - .32) for f in frestas]
     _cilindro(o, c, r, piso - .35, zc, "guarita", vaos, k, a0=p)
     _cilindro(o, c, ri, piso - .05, zc, "interior", vaos, k, dentro=True, a0=p)
     for ang, meia, za, zb in vaos:                  # ombreiras, soleira e verga
@@ -117,6 +116,6 @@ def _jamba(o, A, B, v, esp):
 
 
 def construir(m):
-    guarita(m, "Guarita_NO", (-38.82, 60.22), 1.22, 35.85, 35.3, 38.75, -62, (118, 60, 178))
-    guarita(m, "Guarita_NE", (59.48, 30.65), 1.16, 34.95, 34.3, 37.05, 190, (10, 70, 310))
+    guarita(m, "Guarita_NO", (-38.82, 60.22), 1.22, 35.85, 35.3, 37.33, 38.75, -62, (118, 60, 178))
+    guarita(m, "Guarita_NE", (59.48, 30.65), 1.16, 34.95, 34.3, 35.92, 37.05, 190, (10, 70, 310))
     sineira(m)

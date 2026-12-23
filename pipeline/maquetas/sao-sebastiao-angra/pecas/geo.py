@@ -313,6 +313,8 @@ class Malha:
         for m in nomes:
             me.materials.append(MATS[m])
         me.polygons.foreach_set("material_index", [nomes.index(m) for m in mats])
+        if me.validate():
+            print('  malha corrigida (faces repetidas):', self.nome, len(faces), '->', len(me.polygons))
         me.update()
         if self.liso:
             me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))

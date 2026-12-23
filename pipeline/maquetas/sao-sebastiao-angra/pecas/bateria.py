@@ -64,12 +64,13 @@ def construir(m):
     # murete nascente a norte e guarda poente
     p.prisma(Polygon([(-20.65, -62.2), (-19.75, -62.2), (-19.65, -71.85), (-20.65, -71.85)]), 12, 15.4, "bateria", mat_topo="capeamento")
     p.prisma(Polygon([(-52.3, -63.5), (-51.0, -63.5), (-50.9, -80.1), (-52.35, -80.05)]), 12, 15.2, "bateria", mat_topo="capeamento")
-    # muro transversal a norte (foto 50) e pilares da passagem
-    p.prisma(faixa([(-51.0, -76.1), (-44.6, -74.6)], -.45, .45), 12, 15.0, "bateria", mat_topo="capeamento")
-    p.prisma(caixa((-44.6, -80.4), (1, .2), 1.2, 1.2), 12, 15.0, "bateria", mat_topo="capeamento")
+    # muro transversal a norte (foto 50; no LiDAR está em y = -63) e os dois cotos da passagem para o terrapleno
+    p.prisma(faixa([(-52.2, -63.9), (-45.6, -63.0)], -.35, .35), 11, 15.35, "bateria", mat_topo="capeamento")
+    p.prisma(faixa([(-48.75, -81.9), (-46.4, -82.25)], -.3, .3), 12, 15.0, "bateria", mat_topo="capeamento")
+    p.prisma(faixa([(-44.7, -80.6), (-41.8, -79.9)], -.3, .3), 12, 15.0, "bateria", mat_topo="capeamento")
     # chão: terrapleno nascente, terraço poente, plataforma da ponta e zona rebaixada
-    oeste = Polygon([(-51.2, -63.0), (-51.2, -80.1), (-50.3, -80.2), (-48.7, -81.7), (-44.4, -80.5), (-43.9, -76.3), (-45.2, -63.0)])
-    ch.prisma(oeste, 11.5, 13.9, "bateria", mat_topo="erva")
+    oeste = Polygon([(-51.2, -63.0), (-51.2, -80.1), (-50.3, -80.2), (-48.7, -82.0), (-46.4, -82.3), (-44.6, -80.6), (-41.4, -79.9), (-42.0, -76.3), (-44.5, -63.0)])
+    ch.prisma(oeste, 11.5, 13.9, "bateria", mat_topo="laje_bateria")
     leste = MIOLO.buffer(.3, join_style="mitre").union(Polygon([(-19.9, -62.3), V["V13"], V["V13"] + (-1, 3), V["V14"] + (.5, 2.2), (-22, -72), (-19.9, -71.8)]).buffer(0)).difference(oeste)
     ch.prisma(leste, 11.0, 12.9, "bateria", mat_topo="laje_bateria")
     ponta = Polygon([(-52.9, -103.4), (-45.4, -102.0), (-42.9, -103.1), (-40, -105.2), (-37.0, -106.1), (-36.65, -106.2), (-37.3, -108.0), (-52.9, -107.2)])

@@ -62,7 +62,7 @@ def ala_branca(m):
     def P(s, z, k=0.0):
         q = A + u * s + n * (inc(z) + k)
         return (q[0], q[1], z)
-    prof = 1.25
+    prof = .62
     for c in cs:
         for z1, z2, alto in ((28.5, 30.75, True), (25.35, 27.75, False)):
             a, b = c - 1.0, c + 1.0

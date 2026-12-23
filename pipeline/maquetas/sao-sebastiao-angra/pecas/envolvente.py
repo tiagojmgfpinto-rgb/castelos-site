@@ -59,7 +59,7 @@ def construir(m):
     muro(g, [(5.7, 41.7), (20.3, 41.35), (28.0, 43.4), (31.2, 47.4)], .4, 0, "muro_caiado", topo=[28.35, 28.35, 28.4, 28.5], base=-4.5)
     # muro alto de basalto do estaleiro
     e = m("Envolvente_muro_estaleiro", "Envolvente")
-    muro(e, [np.array(p) for p in MURO_E], 1.5, 0, "alvenaria", topo=[13.0, 12.7, 12.3, 12.0, 11.8, 11.8, 12.0, 12.6, 13.6, 14.4, 15.0, 15.2], base=-8, passo=6)
+    muro(e, [np.array(p) for p in MURO_E], 1.5, 0, "alvenaria", topo=[9.0, 10.8, 11.3, 11.6, 12.0, 12.4, 12.8, 13.4, 14.2, 14.7, 15.0, 15.2], base=-8, passo=6)
     muro(e, [(-99.8, -11.8), (-106, -25.5), (-114, -34)], .5, 0, "muro_caiado", topo=[5.6, 4.9, 4.4], base=-1.8)
     # pavilhão da marina e muro-cais
     p = m("Envolvente_pavilhao", "Envolvente")
