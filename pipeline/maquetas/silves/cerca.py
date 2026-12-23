@@ -26,7 +26,7 @@ from pedra_cerca import ruido
 AQUI = Path(__file__).resolve().parent
 D = json.loads((AQUI / "dados" / "cerca.json").read_text())
 MATS = PC.MATS + ["calcada"]
-CONTENCAO = ("norte_a", "norte_b", "norte_c", "norte_d", "norte_e", "norte_f", "oeste_b", "oeste_c", "sul_a", "sul_b", "leste", "leste_b", "leste_c", "leste_d", "porta_poente", "norte_bc")
+CONTENCAO = ("norte_a", "norte_b", "norte_c", "norte_d", "norte_e", "norte_f", "oeste_b", "oeste_c", "sul_a", "sul_b", "leste", "leste_b", "leste_c", "leste_d", "leste_e", "porta_poente", "norte_bc")
 
 # referencial do pano poente (o mesmo do medir_cerca.py)
 O_P = np.array([-258.5, -235.0])
@@ -48,15 +48,23 @@ NOVOS = {
     # da torre_leste para sul, muro de grés entre a ladeira e a rua
     "leste_b": ([(7.1, -173.3, 25.9), (6.9, -180.5, 25.4), (7.2, -187.0, 23.6), (7.0, -191.0, 23.0), (5.0, -194.5, 22.6), (4.3, -200.0, 22.5), (1.8, -205.0, 21.6), (-2.1, -210.0, 20.6), (-4.0, -214.5, 19.6), (-6.0, -219.0, 18.4)], 1.1),
     # muro de grés entre a rampa da torre_leste e a rua de baixo, até encostar ao leste_b
-    "leste_d": ([(19.6, -163.0, 21.4), (18.5, -167.0, 21.4), (17.3, -170.0, 21.2), (16.0, -173.0, 21.1), (14.0, -178.0, 20.7), (12.9, -180.5, 20.6), (9.8, -187.5, 20.6), (7.45, -191.2, 21.2)], 1.0),
+    # segue para NE até à ponta em bico onde as duas ruas se juntam (c093, ortofoto; crista no MDS de 50 cm do lidar.npz)
+    "leste_d": ([(64.2, -56.6, 26.5), (63.8, -58.0, 26.8), (61.9, -61.0, 27.1), (60.4, -64.0, 27.2), (59.3, -67.0, 27.2), (58.5, -70.0, 27.1), (57.4, -73.0, 26.9), (56.1, -76.0, 26.7),
+                 (54.5, -79.0, 26.4), (53.0, -82.0, 26.1), (50.5, -87.3, 25.8), (47.4, -94.7, 25.2), (44.4, -102.1, 24.7), (41.5, -109.5, 24.4), (38.7, -117.0, 23.8), (35.9, -124.5, 23.4),
+                 (32.7, -131.9, 22.9), (30.9, -135.6, 22.5), (29.2, -139.2, 22.4), (28.0, -142.9, 22.3), (25.1, -150.3, 22.0), (22.3, -157.8, 21.6), (19.6, -163.0, 21.4), (18.5, -167.0, 21.4),
+                 (17.3, -170.0, 21.2), (16.0, -173.0, 21.1), (14.0, -178.0, 20.7), (12.9, -180.5, 20.6), (9.8, -187.5, 20.6), (7.45, -191.2, 21.2)], 0.8),
+    # muro de trás da rampa, entre o caminho e a encosta com árvores, do cotovelo até às copas (c093, MDS)
+    "leste_e": ([(48.8, -87.0, 26.7), (47.2, -90.4, 26.6), (45.8, -94.1, 26.4), (42.8, -101.5, 26.1), (39.5, -108.8, 25.8), (36.5, -116.2, 25.5), (33.5, -123.6, 24.9), (30.6, -131.1, 24.6),
+                 (29.4, -133.6, 24.2)], 0.6),
     # muro do quintal, da casa até à ponta nascente da sul_a
     "leste_c": ([(1.2, -195.3, 26.3), (-0.8, -198.0, 26.2), (-4.3, -202.5, 25.9), (-8.0, -206.3, 25.7), (-11.5, -209.6, 25.4), (-15.5, -213.0, 25.3), (-20.6, -216.4, 25.4)], 1.1),
     # do troço da Porta da Cidade para poente: 6,4 m de degrau entre o largo e a rua
-    "porta_poente": ([(-165.9, -243.95, 21.9), (-172.0, -245.6, 22.6), (-178.9, -248.1, 23.35), (-188.8, -251.6, 23.35), (-204.7, -256.6, 23.35)], 1.1),
+    # começa 3 m a poente da ponta do murete da escada (o degrau só é limpo na nuvem a partir de x −171) e acaba dentro da casa
+    "porta_poente": ([(-168.6, -244.65, 22.3), (-172.0, -245.6, 22.75), (-178.9, -248.1, 23.2), (-188.8, -251.6, 23.2), (-205.4, -256.85, 23.2)], 1.1),
 }
 
 
-def _troco_novo(pts, esp, r):
+def _troco_novo(pts, esp, r, solto=0.35):
     P = np.array(pts, float)
     S = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))]
     s = np.linspace(0, S[-1], int(S[-1] / 0.5) + 1)
@@ -64,13 +72,34 @@ def _troco_novo(pts, esp, r):
     t = ndi.gaussian_filter1d(np.gradient(q[:, :2], axis=0), 1.5, axis=0, mode="nearest")
     t /= np.linalg.norm(t, axis=1)[:, None]
     n = np.stack([-t[:, 1], t[:, 0]], 1)                       # todos correm com a rua à esquerda
-    z = q[:, 2] + ndi.gaussian_filter1d(r.normal(size=len(s)), 3, mode="nearest") * 0.35
+    z = q[:, 2] + ndi.gaussian_filter1d(r.normal(size=len(s)), 3, mode="nearest") * solto
     return {"s": s.tolist(), "fora": q[:, :2].tolist(), "dentro": (q[:, :2] - n * esp).tolist(), "topo": np.tile(z, (4, 1)).tolist()}
 
 
 
 for _i, (_k, (_p, _e)) in enumerate(NOVOS.items()):
-    D["trocos"][_k] = _troco_novo(_p, _e, np.random.default_rng(700 + _i))
+    D["trocos"][_k] = _troco_novo(_p, _e, np.random.default_rng(700 + _i), 0.12 if _k in ("leste_d", "leste_e") else 0.35)
+
+
+def _mansa(z, salto, larg):
+    """Crista sem bicos: as quatro filas a menos de larg da média e, entre estações, saltos até `salto` (média dos dois envelopes)."""
+    z = ndi.median_filter(np.asarray(z, float), (1, 7), mode="nearest")
+    z = z.mean(0) + np.clip(z - z.mean(0), -larg, larg)
+    d = np.abs(np.subtract.outer(np.arange(z.shape[1]), np.arange(z.shape[1]))) * salto
+    return ((z[:, None, :] + d[None]).min(2) + (z[:, None, :] - d[None]).max(2)) / 2
+
+
+for _k in ("oeste_b", "oeste_c", "norte_a"):
+    D["trocos"][_k]["topo"] = _mansa(D["trocos"][_k]["topo"], 0.30, 0.25).tolist()
+# oeste_c: a face seguia em ziguezague; linha suavizada e 1,5 m de espessura certos
+_t = D["trocos"]["oeste_c"]
+_f0 = ndi.gaussian_filter1d(np.array(_t["fora"]), 2.5, axis=0, mode="nearest")
+_f0[[0, -1]] = np.array(_t["fora"])[[0, -1]]
+_g = ndi.gaussian_filter1d(np.gradient(_f0, axis=0), 2.0, axis=0, mode="nearest")
+_g /= np.linalg.norm(_g, axis=1)[:, None]
+_lado = np.stack([-_g[:, 1], _g[:, 0]], 1)
+_lado *= np.sign(((_f0 - np.array(_t["dentro"])) * _lado).sum())
+_t["fora"], _t["dentro"] = _f0.tolist(), (_f0 - _lado * 1.5).tolist()
 # por trás da norte_4 a crista não se interrompe (nuvem: 56,9 m): ligação entre a norte_b e a norte_c
 _b, _c = D["trocos"]["norte_b"], D["trocos"]["norte_c"]
 _x = np.linspace(-0.12, 1.12, 8)[:, None]
@@ -96,6 +125,8 @@ SAPATA = [sd(5.3, 0.2), sd(12.0, 0.6), sd(11.6, 3.2), sd(9.4, 3.9), sd(6.3, 3.3)
 PILAR_N = [sd(-18.5, -0.9), sd(-17.0, -1.0), sd(-16.8, 0.2), sd(-18.3, 0.4)]
 MURO_JARDIM = [(-240.35, -257.25), (-237.0, -256.35), (-234.0, -255.35), (-231.0, -254.4), (-228.3, -253.3), (-225.6, -252.2)]
 MURO_RUA = [(-250.7, -260.1), (-252.4, -260.75), (-254.2, -261.3), (-255.9, -261.45)]
+# muro baixo entre o baldio e as casas (linha clara na ortofoto; MDS 1,3 m acima do chão), só onde a nuvem o mostra
+MURO_CASAS = [(-273.1, -244.1), (-271.6, -248.0), (-270.2, -251.4), (-269.1, -253.9)]
 PONTAS_N2 = [([(-155.75, 42.3), (-153.95, 43.0), (-154.7, 45.6), (-156.5, 45.0)], 58.2), ([(-158.75, 42.95), (-157.15, 43.4), (-157.5, 44.6), (-158.9, 44.3)], 57.6)]
 
 
@@ -109,7 +140,7 @@ def planta():
     g += [shapely.Polygon(q) for q in (OESTE_1, SUL_1, TORRE_LESTE, BRACO_2, RESTO_ALTO, RESTO_BAIXO, PLATAFORMA)]
     g += [shapely.Polygon(q) for q, _z in PONTAS_N2]
     g += [shapely.Polygon([sd(18.0, 1.0), sd(23.0, 1.2), sd(23.0, 3.2), sd(18.0, 3.0)])]
-    g += [shapely.LineString(MURO_JARDIM).buffer(0.85, single_sided=True, cap_style="flat"), shapely.LineString(MURO_RUA).buffer(0.4)]
+    g += [shapely.LineString(MURO_JARDIM).buffer(0.85, single_sided=True, cap_style="flat"), shapely.LineString(MURO_RUA).buffer(0.4), shapely.LineString(MURO_CASAS).buffer(0.2)]
     return shapely.union_all(g)
 
 
@@ -162,7 +193,6 @@ def fita(m, ob, fora, dentro, topo, campo_f, campo_d, amp=0.03, dentes=0.10, tal
     topo = np.asarray(topo, float).copy()
     n = len(fora)
     r = np.random.default_rng(semente)
-    N = (fora - dentro) / np.linalg.norm(fora - dentro, axis=1)[:, None]
     # topo desdentado: pedras soltas a mais e a menos, mais nas arestas do que no miolo
     j = ndi.gaussian_filter1d(r.normal(size=(4, n)), 0.6, axis=1) * dentes * 1.5
     j[1:3] *= 0.5
@@ -171,9 +201,23 @@ def fita(m, ob, fora, dentro, topo, campo_f, campo_d, amp=0.03, dentes=0.10, tal
     topo[0] -= falha[0]
     topo[3] -= falha[1]
     U = np.r_[0, np.cumsum(np.linalg.norm(np.diff((fora + dentro) / 2, axis=0), axis=1))]
-    for q, d in zip(rota, (U, U[-1] - U)):                      # ponta rota: desce em degraus de pedra arrancada
+    cai = []                                                    # pontas rotas: três ou quatro degraus desiguais de pedra arrancada
+    for q, lado in zip(rota, (0, 1)):
         if q:
-            topo -= q * np.clip(1 - d / (1.1 * q + 0.6), 0, 1) ** 1.3 * r.uniform(0.75, 1.1, (4, n))
+            k = 4 if q > 1.5 else 3
+            w = np.cumsum(r.uniform(0.35, 1.0, k) * (0.55 + 0.25 * q))
+            h = np.cumsum(r.uniform(0.6, 1.4, k)[::-1])[::-1]
+            cai.append((lado, w, q * h / h[0]))
+    if cai:
+        cortes = np.concatenate([(w if lado == 0 else U[-1] - w)[:, None] + np.array([-0.03, 0.03]) for lado, w, _h in cai]).ravel()
+        s2 = np.unique(np.r_[U, cortes[(cortes > 0.05) & (cortes < U[-1] - 0.05)]])
+        fora, dentro = (np.stack([np.interp(s2, U, Q[:, k]) for k in (0, 1)], 1) for Q in (fora, dentro))
+        topo = np.stack([np.interp(s2, U, x) for x in topo])
+        U, n = s2, len(s2)
+        for lado, w, h in cai:
+            d = U if lado == 0 else U[-1] - U
+            topo -= np.r_[h, 0.0][np.searchsorted(w, d)] * r.uniform(0.92, 1.08, 4)[:, None]
+    N = (fora - dentro) / np.linalg.norm(fora - dentro, axis=1)[:, None]
     pes = []
     for linha, zt, sg, campo, sem in ((fora, topo[0], 1, campo_f, 0), (dentro, topo[3], -1, campo_d, 40)):
         pe = np.minimum(ob.pe(linha, N * sg), zt - 0.4)
@@ -186,7 +230,7 @@ def fita(m, ob, fora, dentro, topo, campo_f, campo_d, amp=0.03, dentes=0.10, tal
             Q = [(*T[q, i], topo[q, i]), (*T[q, i + 1], topo[q, i + 1]), (*T[q + 1, i + 1], topo[q + 1, i + 1]), (*T[q + 1, i], topo[q + 1, i])]
             a, b = np.subtract(Q[2], Q[0]), np.subtract(Q[3], Q[1])
             nz = np.cross(a, b)
-            if abs(nz[2]) > 0.72 * np.linalg.norm(nz):
+            if abs(nz[2]) > 0.72 * np.linalg.norm(nz) or np.ptp([v[2] for v in Q]) < 0.45:
                 face_n(m, Q, (0, 0, 1), mat_topo)
             else:                                               # degrau da crista: é face de muro, com a UV ao alto
                 uv = [(U[i], Q[0][2]), (U[i + 1], Q[1][2]), (U[i + 1], Q[2][2]), (U[i], Q[3][2])]
@@ -267,7 +311,7 @@ def _topo_grelha(t):
     return f
 
 
-def parapeito(m, q, e, z0, z1, mat="cv_gres", aberturas=None, z_sol=None, semente=7):
+def parapeito(m, q, e, z0, z1, mat="cv_gres", aberturas=None, z_sol=None, semente=7, gasto=0.0):
     """Guarda de espessura e à volta do terraço (z0) de planta q; com aberturas = {face: [(s0, s1), …]} fica com merlões de z_sol a z1."""
     q = ccw(q)
     r = np.random.default_rng(semente)
@@ -292,6 +336,15 @@ def parapeito(m, q, e, z0, z1, mat="cv_gres", aberturas=None, z_sol=None, sement
             # em esquadria nos cantos
             p = [A + t * s0, A + t * s1, b if s1 == L else A + t * s1 - fora * e, a if s0 == 0 else A + t * s0 - fora * e]
             z = (z1 + r.uniform(-0.10, 0.06) if aberturas is not None else z1 + r.uniform(-0.03, 0.03)) if cheio else zs
+            if gasto:                               # sem merlões: pedras a mais e a menos, de 0,4 a 0,8 m, e bocados caídos
+                k = max(int(L / 0.6), 2)
+                f = np.r_[0, np.sort((np.arange(1, k) + r.uniform(-0.3, 0.3, k - 1)) / k), 1]
+                zz = z1 + np.clip(ndi.gaussian_filter1d(r.normal(size=k), 0.8, mode="nearest") * gasto * 1.3 - gasto * 0.4 - (r.random(k) < 0.15) * gasto, -2.2 * gasto, 0.6 * gasto)
+                p = np.array(p)
+                for j in range(k):
+                    a_, b_ = f[j], f[j + 1]
+                    caixa(m, [tuple(p[0] + (p[1] - p[0]) * a_), tuple(p[0] + (p[1] - p[0]) * b_), tuple(p[3] + (p[2] - p[3]) * b_), tuple(p[3] + (p[2] - p[3]) * a_)], z0 - 0.05, float(zz[j]), mat, "cv_topo")
+                continue
             caixa(m, [tuple(w) for w in p], z0 - 0.05, z, mat, "cv_topo")
 
 
@@ -346,6 +399,7 @@ def poente(m, ob):
             caixa(m, q, 33.0, zz + r.uniform(-0.13, 0.06), "cv_reboco", "cv_topo")
     cheio = lambda lado, s, z: 1.4 + 2.2 * (ruido(s + lado * 7, z, 0.9, 77) - 0.5)       # noqa: E731
     bloco(m, ob, [sd(22.95, -1.2), sd(23.3, -1.2), sd(23.3, -0.2), sd(22.95, -0.2)], 35.5, cheio, pe=33.0, dentes=0.05, amp=0.0, aresta=0.03, semente=6, estilo=OCRE)
+    _muro(m, ob, MURO_CASAS, 0.3, 28.95, dentes=0.03, amp=0.02, semente=24)
     # pilar roto da ponta norte e penedos de muralha caída ao pé
     lp = limite(lambda q: 0 * q + 32.0, 0.6, 79)
     bloco(m, ob, PILAR_N, 34.0, lambda lado, s, z: lp(s + lado * 5, z), dentes=0.2, amp=0.03, semente=8, estilo=OCRE)
@@ -364,7 +418,7 @@ def torre_so(m, ob):
         elif lado == 1:
             g = g - 3.0 * np.clip((0.75 - s) / 0.25, 0, 1)
         return g
-    bloco(m, ob, t["cantos"], _topo_grelha(t), campo, amp=0.035, dentes=0.12, talude=0.06, degrau=(26.45, 0.10), faixas=((0.0, 26.45, "cv_rosa"),), semente=21, aresta=0.05, estilo=OCRE)
+    bloco(m, ob, t["cantos"], _topo_grelha(t), campo, amp=0.035, dentes=0.12, talude=0.06, degrau=(25.7, 0.10), faixas=((0.0, lambda s: 26.4 + 1.1 * (ruido(s + 3.0, 0 * s, 1.5, 88) - 0.5) + 0.5 * (ruido(s, 0 * s, 0.4, 89) - 0.5), "cv_rosa"),), semente=21, aresta=0.05, estilo=OCRE)
     # terraço de alvenaria em que assentam a torre e a ponta do pano (082), com agulheiros, e o muro baixo que segue a rua (083)
     lp = limite(lambda q: 25.6 + 0 * q, 0.5, 83, 1.6)
     fu = {i: [(x, z, 0.16, 0.16) for x, z in ((0.9, 24.3), (2.5, 24.35), (1.6, 23.2))] for i in (1, 2)}
@@ -410,23 +464,27 @@ def outras_torres(m, ob):
         t = D["torres"][nome]
         ft = _topo_grelha(t)
         c = np.asarray(t["cantos"], float)
-        bx = lambda x, y, c=c, ft=ft: ft(x, y) - 0.30 * float(np.clip(1 - np.linalg.norm(c - np.array([x, y]), axis=1).min() / 0.8, 0, 1))     # noqa: E731  cantos comidos
-        bloco(m, ob, c, bx if nome != "oeste_2" else ft, amp=0.045, dentes=0.16 if nome != "oeste_2" else 0.06, talude=0.06, passo=1.6, semente=40 + i, aresta=0.11,
+        bx = lambda x, y, c=c, ft=ft: ft(x, y) - 0.45 * float(np.clip(1 - np.linalg.norm(c - np.array([x, y]), axis=1).min() / 0.8, 0, 1))     # noqa: E731  cantos comidos
+        bloco(m, ob, c, bx if nome != "oeste_2" else ft, amp=0.07, dentes=0.24 if nome != "oeste_2" else 0.08, talude=0.0, passo=1.6, semente=40 + i, aresta=0.20,
               estilo=SEM_REBOCO)
     for i, (q, z) in enumerate(PONTAS_N2):
         bloco(m, ob, q, z, amp=0.05, dentes=0.2, semente=50 + i, aresta=0.12)
     bloco(m, ob, BRACO_2, lambda x, y: float(np.interp((np.array([x, y]) - _c2[0]) @ _u2, [0, 11.2, 13.8], [46.4, 46.3, 44.4])), dentes=0.12, passo=1.6, semente=52)
     bloco(m, ob, SUL_1, 28.8, dentes=0.0, talude=0.05, passo=1.6, semente=53)
-    parapeito(m, SUL_1, 0.5, 28.8, 30.0, mat="cv_misto")
-    # torre redonda do lado nascente: terreiro lajeado e guarda baixa
-    bloco(m, ob, TORRE_LESTE, 26.6, dentes=0.0, talude=0.08, passo=1.6, semente=54, mat_topo="calcada")
+    # nuvem: guarda de 0,5 m a 30,0 m à volta do terraço de 28,8 m; o topo vai gasto, com pedras caídas
+    parapeito(m, SUL_1, 0.5, 28.8, 30.0, mat="cv_misto", gasto=0.20)
+    # torre redonda do lado nascente: terreiro de terra e pedra e guarda baixa gasta
+    bloco(m, ob, TORRE_LESTE, 26.6, dentes=0.07, talude=0.08, passo=1.6, semente=54, aresta=0.12)
     p = shapely.Polygon(TORRE_LESTE)
     q = np.array(shapely.geometry.polygon.orient(p).exterior.coords)[:-1]
     f = [i for i in range(len(q)) if max(q[i][0], q[(i + 1) % len(q)][0]) > 6.5]        # aberta para a ladeira, a poente
     de = np.array([q[i] - 0.4 * unit(unit(q[(i + 1) % len(q)] - q[i]) @ np.array([[0, -1], [1, 0]]) + unit(q[i] - q[i - 1]) @ np.array([[0, -1], [1, 0]])) for i in range(len(q))])
+    rl = np.random.default_rng(55)
     for i in f:
         k = (i + 1) % len(q)
-        caixa(m, [tuple(q[i]), tuple(q[k]), tuple(de[k]), tuple(de[i])], 26.55, 27.05, "cv_misto", "cv_topo")
+        nk = max(int(np.linalg.norm(q[k] - q[i]) / 0.55), 1)
+        for a, b in zip(np.arange(nk) / nk, np.arange(1, nk + 1) / nk):
+            caixa(m, [tuple(q[i] + (q[k] - q[i]) * a), tuple(q[i] + (q[k] - q[i]) * b), tuple(de[i] + (de[k] - de[i]) * b), tuple(de[i] + (de[k] - de[i]) * a)], 26.4, 27.0 + rl.uniform(-0.2, 0.2), "cv_misto", "cv_topo")
 
 
 def norte_merloado(m, ob):
@@ -453,8 +511,11 @@ def norte_merloado(m, ob):
 
 
 # pontas de cada troço de contenção que não encostam a nada (m de pano desfeito): a nuvem corta-as ali
-ROTAS = {"norte_a": (0.8, 0.7), "norte_b": (0.5, 0.0), "leste_d": (0.6, 0.0), "oeste_b": (0.9, 0.5), "oeste_c": (0.5, 0.9), "sul_a": (0.0, 0.0), "sul_b": (0.0, 1.4), "leste": (0.0, 1.6), "leste_b": (0.0, 1.2), "leste_c": (0.3, 0.0),
-         "porta_poente": (0.0, 0.0)}
+ROTAS = {"norte_a": (0.8, 1.9), "norte_b": (2.4, 0.0), "leste_d": (0.4, 0.0), "leste_e": (0.7, 1.1), "oeste_b": (0.9, 0.5), "oeste_c": (0.5, 0.9), "sul_b": (0.0, 1.4), "leste": (0.0, 1.6),
+         "leste_b": (0.0, 1.2), "leste_c": (0.3, 0.0), "porta_poente": (2.6, 0.0)}
+
+
+CURVOS = ("oeste_c",)              # aqui a grelha larga cortava a curva e dobrava a face
 
 
 def muro_jardim(m, ob):
@@ -509,6 +570,13 @@ BALDIO = shapely.Polygon([(-266.5, -217.0), (-256.0, -236.0), (-249.0, -250.0), 
 CANTEIRO = shapely.Polygon([(-242.3, -257.0), (-240.35, -257.0), (-237.0, -256.1), (-234.0, -255.1), (-231.0, -254.15), (-228.3, -253.05), (-225.6, -251.95), (-229.0, -243.5), (-238.0, -238.0), (-251.0, -236.5)])
 
 
+# arbustos e árvores pequenas do baldio: x, y, altura, raio
+ARBUSTOS = [(-264.6, -232.9, 6.2, 3.3), (-267.8, -229.6, 3.6, 1.9), (-273.2, -227.4, 4.9, 2.7), (-270.6, -224.6, 3.0, 1.6), (-278.9, -210.4, 6.2, 2.9), (-276.6, -208.4, 5.4, 2.0), (-281.0, -213.4, 4.2, 1.9),
+            (-273.6, -212.2, 5.0, 2.3), (-287.6, -216.8, 6.4, 3.3), (-284.0, -219.4, 3.6, 2.0), (-281.4, -217.0, 3.4, 1.7), (-279.4, -222.6, 4.0, 2.2), (-278.4, -227.4, 4.6, 2.4), (-274.6, -235.6, 4.0, 2.2),
+            (-278.6, -232.6, 3.6, 1.9), (-276.2, -240.0, 4.6, 2.4), (-267.6, -247.4, 3.8, 2.1), (-263.6, -245.0, 3.0, 1.6), (-263.4, -240.2, 2.8, 1.5), (-274.8, -217.4, 3.2, 1.8), (-268.4, -219.4, 2.0, 1.1),
+            (-259.4, -242.6, 2.2, 1.0), (-257.0, -246.4, 1.8, 0.9), (-270.4, -240.6, 2.4, 1.3), (-262.4, -249.6, 2.6, 1.4)]
+
+
 def chao():
     """Classes de chão junto à cerca, por ordem: (nome, polígono)."""
     return [("canteiro_cerca", CANTEIRO.difference(PLANTA.buffer(-0.3))), ("baldio", BALDIO.difference(PLANTA.buffer(-0.3)))]
@@ -522,7 +590,8 @@ def terreno(X, Y, Z):
         t = D["trocos"][nome]
         F, G = np.array(t["fora"]), np.array(t["dentro"])
         n = (F - G) / np.linalg.norm(F - G, axis=1)[:, None]
-        q = F + n * 2.4
+        alc = 0.9 if nome == "leste_e" else 2.4                 # à frente do leste_e só há o caminho de 1,5 m e depois a rua, 2 m abaixo
+        q = F + n * alc
         ref = ndi.median_filter(ndi.map_coordinates(Z, [(q[:, 1] - y0) / p, (q[:, 0] - x0) / p], order=1), 7, mode="nearest")
         k = (np.abs(X - F[:, 0].mean()) < np.ptp(F[:, 0]) / 2 + 3) & (np.abs(Y - F[:, 1].mean()) < np.ptp(F[:, 1]) / 2 + 3)
         A = np.stack([X[k], Y[k]], 1)
@@ -530,7 +599,7 @@ def terreno(X, Y, Z):
         d = ((A - F[i]) * n[i]).sum(1)
         lado = np.abs((A - F[i]) @ np.array([1, 0]) * n[i][:, 1] - (A - F[i]) @ np.array([0, 1]) * n[i][:, 0]) < 0.6
         z = Z[k]
-        m = lado & (d > -0.72 * np.linalg.norm(F - G, axis=1)[i]) & (d < 2.4)
+        m = lado & (d > -0.72 * np.linalg.norm(F - G, axis=1)[i]) & (d < alc)
         z[m] = np.minimum(z[m], ref[i][m] + 0.35)
         Z[k] = z
     return Z
@@ -592,15 +661,14 @@ def vegetacao(cota, pai, pai_arb, casas=None):
                 planta_arb(q.x, q.y, r.uniform(1.8, 2.5), r.uniform(0.9, 1.2), enterra=0.85)
     for x, y in ((-243.0, -243.6), (-240.0, -244.2), (-237.2, -243.4), (-234.6, -244.6), (-232.0, -245.0), (-229.6, -246.0)):
         planta_arb(x, y, r.uniform(3.4, 4.4), 0.85, "conifera", 0.1)
-    # baldio: os arbustos redondos da foto do Tiago, encostados ao pano e soltos (posições reprojetadas da foto)
-    for x, y, h, raio in ((-265.5, -228.0, 3.2, 1.7), (-263.0, -231.0, 2.4, 1.2), (-271.5, -226.0, 2.6, 1.5), (-274.5, -220.0, 2.4, 1.2), (-269.0, -236.5, 2.0, 1.1), (-265.0, -240.5, 1.8, 1.0),
-                          (-261.5, -244.0, 1.7, 0.9), (-278.5, -214.0, 3.4, 1.5), (-276.0, -211.0, 3.6, 1.3), (-280.5, -219.0, 2.2, 1.2), (-273.5, -232.5, 2.0, 1.1), (-284.0, -221.0, 2.4, 1.3),
-                          (-259.5, -240.0, 1.5, 0.8), (-271.5, -214.5, 2.4, 1.1), (-268.0, -221.5, 1.6, 0.8), (-258.0, -248.0, 1.4, 0.7), (-287.0, -226.0, 2.2, 1.2)):
-        planta_arb(x, y, h, raio)
+    # baldio: copas da foto do Tiago (lugar e tamanho reprojetados) acertadas com as copas do MDS: grandes, e de tamanhos diferentes
+    for x, y, h, raio in ARBUSTOS:
+        planta_arb(x, y, h, raio, enterra=0.18 * h)
     x0, y0, x1, y1 = BALDIO.bounds
-    for x, y in zip(r.uniform(x0, x1, 150), r.uniform(y0, y1, 150)):
-        if BALDIO.buffer(-1.0).contains(shapely.Point(x, y)) and all(math.hypot(a["x"] - x, a["y"] - y) > 2.6 for a in arb):
-            planta_arb(x, y, r.uniform(1.1, 1.8), r.uniform(0.6, 1.0))
+    for x, y in zip(r.uniform(x0, x1, 220), r.uniform(y0, y1, 220)):
+        rr = float(np.clip(r.lognormal(-0.25, 0.4), 0.5, 1.7))
+        if BALDIO.buffer(-0.8).contains(shapely.Point(x, y)) and all(math.hypot(a["x"] - x, a["y"] - y) > 0.7 * (a["raio"] + rr) + 0.9 for a in arb):
+            planta_arb(x, y, rr * r.uniform(1.5, 2.1), rr, enterra=0.3 * rr)
     fino = arvores._ICO[2] if 2 in arvores._ICO else arvores._ico(2)
     arvores._ICO[2] = arvores._ico(1)
     inf = arvores.plantar(arb, obra=None, pai=pai_arb, nome="arbustos_cerca", semente=19, tronco_frac=0.14)
@@ -614,15 +682,19 @@ def vegetacao(cota, pai, pai_arb, casas=None):
 
 
 def _tirar_enterradas(me, cota):
+    """Primeira passagem, ainda sem terreno: conta o chão mais baixo ali à volta (a grelha desce junto aos muros que seguram um degrau)."""
+    viz = [(0, 0)] + [(r * math.cos(k * math.pi / 6), r * math.sin(k * math.pi / 6)) for r in (1.2, 2.4, 3.6) for k in range(12)]
+    return _tirar_ilhas(me, lambda V: V[:, 2] < np.min([cota(V[:, 0] + a, V[:, 1] + b) for a, b in viz], axis=0) - 0.3)
+
+
+def _tirar_ilhas(me, debaixo):
     """Tira as manchas de pedra (ilhas de um só material) que ficam inteiras debaixo do chão: não se veem e pesam no GLB."""
     n = len(me.vertices)
     V = np.empty(n * 3)
     me.vertices.foreach_get("co", V)
     V = V.reshape(-1, 3)
     chave = np.unique(np.round(V, 3), axis=0, return_inverse=True)[1].ravel()
-    # conta o chão mais baixo ali à volta: o terreno() rebaixa a grelha junto aos muros que seguram um degrau
-    viz = [(0, 0)] + [(r * math.cos(k * math.pi / 6), r * math.sin(k * math.pi / 6)) for r in (1.2, 2.4, 3.6) for k in range(12)]
-    fundo = V[:, 2] < np.min([cota(V[:, 0] + a, V[:, 1] + b) for a, b in viz], axis=0) - 0.3
+    fundo = debaixo(V)
     pai = {}
 
     def raiz(a):
@@ -644,17 +716,51 @@ def _tirar_enterradas(me, cota):
         bmesh.ops.delete(bm, geom=[bm.faces[i] for i in fora], context="FACES")
         bm.to_mesh(me)
         bm.free()
+    return len(fora)
+
+
+def _tons(vcor):
+    """Cor por vértice com um tom próprio por troço e por torre (± 4 L*), para a mesma pedra não se ler igual em toda a volta."""
+    partes = [(D["trocos"][k], _poligono(D["trocos"][k])) for k in CONTENCAO + ("norte_g",)] + [(t, shapely.Polygon(t["cantos"])) for t in D["torres"].values()]
+    pl = [p for _t, p in partes] + [shapely.Polygon(SUL_1), shapely.Polygon(TORRE_LESTE)]
+    f = 1 + 0.17 * np.array([-0.9, 0.5, -0.2, 0.9, -0.6, 0.2])[np.arange(len(pl)) * 5 % 6 if len(pl) % 6 else np.arange(len(pl)) % 6]
+    f = f * (1 + np.random.default_rng(12).uniform(-0.03, 0.03, len(pl)))
+
+    def g(co, nrm):
+        q = shapely.points(co[:, 0], co[:, 1])
+        d = np.stack([shapely.distance(p, q) for p in pl])
+        w = np.exp(-d / 0.5) + 1e-12                        # passagem de 1 a 2 m nas ligações
+        return np.clip(vcor(co, nrm) * ((w * f[:, None]).sum(0) / w.sum(0))[:, None], 0, 1)
+    return g
+
+
+def limpar_enterradas(objetos, chao_obs):
+    """Depois de haver terreno: tira as ilhas (por material) que ficam inteiras debaixo do chão final, medido na vertical de cada vértice."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    V, F = [], []
+    for o in chao_obs:
+        b = len(V)
+        V += [tuple(o.matrix_world @ v.co) for v in o.data.vertices]
+        F += [[b + i for i in p.vertices] for p in o.data.polygons]
+    bvh = BVHTree.FromPolygons(V, F)
+
+    def solo(x, y):
+        h = bvh.ray_cast(Vector((float(x), float(y), 300.0)), Vector((0, 0, -1)))[0]
+        return h.z if h else -1e9
+    return sum(_tirar_ilhas(o.data, lambda W: W[:, 2] < np.array([solo(*w[:2]) for w in W]) - 0.02) for o in objetos)
 
 
 def construir(Malha, cota, fbm, pai, vcor):
     ob = Obra(cota, fbm)
     info = {}
     n = 0
+    tons = _tons(vcor)
 
     def objeto(nome, *partes):
         m = Malha(MATS)
         out = [p(m, ob) for p in partes]
-        o = m.objeto(nome, "cerca", pai, uv=2.0, vcor=vcor, recalc=False)
+        o = m.objeto(nome, "cerca", pai, uv=2.0, vcor=tons if nome in ("torres_vila", "cerca_vila") else vcor, recalc=False)
         _tirar_enterradas(o.data, cota)
         o.data.shade_smooth()                                  # relevo macio, com as arestas vivas
         o.data.set_sharp_from_angle(angle=math.radians(32))
@@ -663,7 +769,7 @@ def construir(Malha, cota, fbm, pai, vcor):
     def contencao(m, ob):
         for i, nome in enumerate(CONTENCAO):
             t = D["trocos"][nome]
-            fita(m, ob, t["fora"], t["dentro"], t["topo"], solto(200 + 3 * i, 0.15 if nome == "leste_c" else -0.35), solto(300 + 3 * i), amp=0.04, dentes=0.09, semente=80 + i, passo=3.6, estilo=dict(SEM_REBOCO, fino=0.6, tol=0.18, dz=3),
+            fita(m, ob, t["fora"], t["dentro"], t["topo"], solto(200 + 3 * i, 0.15 if nome == "leste_c" else -0.35), solto(300 + 3 * i), amp=0.04, dentes=0.05 if nome in ("leste_d", "leste_e") else 0.09, semente=80 + i, passo=1.2 if nome in CURVOS else 3.6, estilo=dict(SEM_REBOCO, fino=0.6, tol=0.18, dz=2 if nome in CURVOS else 3),
                  rota=ROTAS.get(nome, (0.0, 0.0)))
     objeto("cerca_poente", poente)
     objeto("torre_sudoeste", torre_so)

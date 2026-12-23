@@ -2465,7 +2465,7 @@ def construir_arvores():
     hs = ndi.gaussian_filter(np.where(veg, h, 0.0), 1.5)
     topo = (hs == ndi.maximum_filter(hs, size=11)) & veg & (hs > 2.5)
     lab, k = ndi.label(topo)
-    mon = CASTELO_PL.buffer(1.0)
+    mon = CASTELO_PL.buffer(1.0).union(CERCA.BALDIO)       # o baldio tem os seus arbustos no cerca.py
     ruas = RUAS_PL[0]
     jd = shapely.box(-47, -51, 8, 20)
     perto, longe = [], []
@@ -2547,6 +2547,8 @@ print("Sé…")
 MEDIDAS["se"] = SE.construir(Malha, GRUPOS["Se"], chao_final)
 print("terreno…")
 construir_terreno()
+_solo = [o for o in bpy.data.objects if o.type == "MESH" and o.name.lower().startswith(("terreno", "chao_"))]
+MEDIDAS["cerca_faces_enterradas_tiradas"] = CERCA.limpar_enterradas([o for o in GRUPOS["Muralha_vila"].children if o.name.startswith(("cerca_poente", "cerca_vila", "torre_sudoeste", "torre_oeste_1", "torres_vila"))], _solo)
 print("vila…")
 construir_envolvente()
 print("árvores…")

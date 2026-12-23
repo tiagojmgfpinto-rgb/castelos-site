@@ -24,8 +24,8 @@ GRAUS = ["cv_gres", "cv_misto", "cv_gasto", "cv_reboco"]
 MATS = GRAUS + ["cv_topo", "cv_rosa", "cv_tosca", "cv_cunhal", "cv_jardim", "cv_capa", "terraco", "penumbra"]
 
 # albedos (sRGB) acertados na vitrina contra M01 (#8f674a) e M02 (#a38f70)
-COR = {"pedra": (0.715, 0.472, 0.312), "junta": (0.82, 0.675, 0.475), "reboco": (0.93, 0.79, 0.555), "falha": (0.70, 0.50, 0.36), "rosa": (0.73, 0.515, 0.42),
-       "jardim": (0.74, 0.43, 0.27), "jardim_junta": (0.80, 0.62, 0.45), "capa": (0.66, 0.42, 0.32), "topo": (0.68, 0.56, 0.41), "topo_pedra": (0.60, 0.40, 0.30)}
+COR = {"pedra": (0.535, 0.318, 0.198), "junta": (0.575, 0.43, 0.285), "reboco": (0.93, 0.79, 0.555), "falha": (0.70, 0.50, 0.36), "rosa": (0.68, 0.485, 0.39),
+       "jardim": (0.74, 0.43, 0.27), "jardim_junta": (0.80, 0.62, 0.45), "capa": (0.66, 0.42, 0.32), "topo": (0.62, 0.48, 0.345), "topo_pedra": (0.52, 0.36, 0.26)}
 
 
 def _fiadas(rng, altura, comp):
@@ -155,21 +155,26 @@ def materiais(material, px):
     g = alvenaria(px(832), [(0.009, 0.6), (0.023, 1.0), (0.044, 1.0)])
     n1 = imagem("cv_gres_n", normais(red(g[0][1], 2), METROS))
     for nome, (t, _r), nn in zip(GRAUS, g, (n1, n1, n1)):
-        cria(nome, t, METROS, nn, 0.45)
+        cria(nome, t, METROS, nn, 0.31)
     t, r = reboco_inteiro(px(896), COR["reboco"])
     cria("cv_reboco", t, METROS_REB, imagem("cv_reboco_n", normais(red(r, 2), METROS_REB)), 0.35)
     t, r = alvenaria(px(576), [(0.016, 1.0)], semente=361, altura=(0.12, 0.26), comp=(0.16, 0.50), tosco=0.45)[0]
-    cria("cv_tosca", t, METROS, imagem("cv_tosca_n", normais(red(r, 2), METROS)), 0.6)
+    cria("cv_tosca", t, METROS, imagem("cv_tosca_n", normais(red(r, 2), METROS)), 0.42)
     cria("cv_rosa", taipa(px(256), METROS_REB, COR["rosa"], COR["reboco"], semente=351)[0], METROS_REB, None, 0)
     t, r = muro_jardim(px(640), 4.0)
     cria("cv_jardim", t, 4.0, imagem("cv_jardim_n", normais(red(r, 2), 4.0)), 0.5)
     material("cv_capa", COR["capa"], 0.92)
     # cunhais: silhares maiores e um pouco mais escuros do que o pano, sem fazerem moldura
     t, r = cunhal(px(512), tuple(c * 0.92 for c in COR["pedra"]), tuple(c * 0.90 for c in COR["junta"]), semente=381)
-    cria("cv_cunhal", t, METROS_CUNHAL, imagem("cv_cunhal_n", normais(red(r, 2), METROS_CUNHAL)), 0.5)
-    # topo gasto: massa de taipa com pedra solta e terra
-    t, _r = alvenaria(px(512), [(0.085, 1.0)], semente=371, altura=(0.16, 0.34), comp=(0.2, 0.5), tosco=0.9)[0]
-    cria("cv_topo", np.clip(t * np.array(COR["topo"]) / np.array(COR["reboco"]), 0, 1), METROS, None, 0)
+    cria("cv_cunhal", t, METROS_CUNHAL, imagem("cv_cunhal_n", normais(red(r, 2), METROS_CUNHAL)), 0.38)
+    # topo gasto: a massa da taipa com terra e pó de pedra, sem pintas nem juntas desenhadas
+    n = px(384)
+    t, r = taipa(n, METROS_REB, COR["topo"], COR["topo_pedra"], semente=371)
+    man = _fbm_periodico(n, 372, base=4, oit=5)[..., None] - 0.5
+    med = t.mean((0, 1))
+    t = np.clip((med + (t - med) * 0.75) * (1 + 0.55 * man * np.array([0.9, 1.0, 1.15])), 0, 1)
+    cria("cv_topo", t, METROS_REB, imagem("cv_topo_n", normais(red(r, 2), METROS_REB)), 0.35)
+
 
 
 # ---------------------------------------------------------------- paredes
@@ -188,7 +193,7 @@ def parede(m, linha, N, zb, zt, campo, graus=(-0.5, 0.35, 1.0), nomes=GRAUS, amp
            faixas=(), furos=(), desloc=(0.0, 0.0), semente=0, fino=0.12, tol=0.035, dz=1, nfora=None):
     """Face de um muro ao longo de `linha` (n, 2), do pé zb ao topo zt (por estação). N: normais para fora por estação; nas pontas o vetor em
     que a aresta se desloca (bissetriz). campo(s, z) → grau de reboco: abaixo de graus[0] é nomes[0], acima de graus[-1] é nomes[-1].
-    degrau = (cota, saliência) do pé mais largo; arestas: funções da cota que gastam cada aresta; faixas = [(z0, z1, material)] corridas;
+    degrau = (cota, saliência) do pé mais largo; arestas: funções da cota que gastam cada aresta; faixas = [(z0, z1, material)] corridas (z1 pode ser uma função de s);
     furos = [(s, z, largura, altura)]: agulheiros com fundo."""
     from contourpy import contour_generator
     linha, N, zb, zt = (np.asarray(a, float) for a in (linha, N, zb, zt))
@@ -226,7 +231,11 @@ def parede(m, linha, N, zb, zt, campo, graus=(-0.5, 0.35, 1.0), nomes=GRAUS, amp
     if buracos:
         resto = resto.difference(shapely.union_all(buracos))
     for a, b, mt in faixas:
-        g = shapely.box(-1, a, L + 1, b)
+        if callable(b):                             # limite de cima irregular
+            sb = np.linspace(-0.2, L + 0.2, max(int(L / 0.18), 4))
+            g = shapely.Polygon([(-1, a), (L + 1, a), *zip(sb[::-1], b(sb)[::-1])])
+        else:
+            g = shapely.box(-1, a, L + 1, b)
         zonas.append((resto.intersection(g), mt, 0))
         resto = resto.difference(g)
     for k, tem in enumerate(cunhais):
