@@ -2,14 +2,18 @@
  "monumento": "silves",
  "titulo": "Castelo e Muralha de Silves",
  "variante": "estado-atual",
- "versao": "0.3",
- "data": "2026-12-22",
+ "versao": "0.4",
+ "data": "2026-12-23",
  "origem": {
   "lat": 37.191034,
   "lon": -8.437765,
   "nota": "Centro da alcáçova (LiDAR; PT-TM06 −27050, −274940). Eixos da maqueta: x para este, y para norte (PT-TM06 menos a origem), no visor -z é o norte, em metros à escala 1:1; as cotas são altitudes."
  },
  "fontes": {
+  "cm": {
+   "titulo": "Câmara Municipal de Silves, «Castelo de Silves»: história, sismos, restauros e estátua",
+   "url": "https://www.cm-silves.pt/pt/5276/castelo-de-silves.aspx"
+  },
   "lidar": {
    "titulo": "DGT, LiDAR 2024: nuvem de pontos classificada com cor e MDT/MDS de 50 cm, folhas 172025, 172026, 173025 e 173026 (CC BY 4.0). Planta e cotas dos nove panos da alcáçova (estação a cada 0,5 m), das dez torres, da casa da guarda, da cisterna, da casa de chá, da cerca da vila (estação a cada metro), das suas torres e do torreão da Porta da Cidade, do chão e das árvores.",
    "url": "https://cdd.dgterritorio.gov.pt"
@@ -19,7 +23,7 @@
    "url": "https://www.openstreetmap.org/copyright"
   },
   "commons": {
-   "titulo": "Wikimedia Commons, categorias «Castelo de Silves», «Muralhas de Silves» e «Portas de Silves» (fotografias de referência, várias com GPS): porta e estátua (023, 102), corredor da porta (101), adarves, torre do Centro e merlões (004, 046, 076), albarrãs (020, 030, 110), recinto e jardim (038, 064, 065), torres da cerca (081–083), Porta da Cidade (086–088).",
+   "titulo": "Wikimedia Commons, categorias «Castelo de Silves», «Muralhas de Silves», «Portas de Silves» e «Sé de Silves» (fotografias de referência, várias com GPS): porta e estátua (023, 102), corredor da porta (101), adarves, torre do Centro e merlões (004, 046, 076), albarrãs (020, 030, 110), recinto e jardim (038, 064, 065), torres da cerca (081–083), Porta da Cidade (086–088).",
    "url": "https://commons.wikimedia.org/wiki/Category:Castelo_de_Silves"
   },
   "wiki": {
@@ -35,6 +39,10 @@
   },
   "flickr": {
    "titulo": "Flickr: fotografias de referência das torres, das escavações e da Porta da Cidade (não publicadas aqui)"
+  },
+  "wiki_se": {
+   "titulo": "Wikipédia — Sé de Silves (cronologia, terramoto de 1755, diocese e classificação)",
+   "url": "https://pt.wikipedia.org/wiki/S%C3%A9_de_Silves"
   }
  },
  "limitacoes": [
@@ -43,7 +51,8 @@
   "A pedra é fotográfica mas não é a de cada parede: os silhares dos cunhais, as manchas de argamassa e as escorrências seguem o padrão das fotografias, não a pedra a pedra.",
   "O corredor da porta da alcáçova por dentro, que vira a norte e sobe em rampa até ao recinto, está desenhado por hipótese a partir de uma única fotografia. Na Porta da Cidade, a sala entre os três arcos também é hipótese.",
   "Os braços das duas albarrãs têm o arco por baixo, como nas fotografias, mas a largura do braço (3,0–3,2 m) e a altura do arco são estimadas.",
-  "A cerca da vila tem só os troços que o OpenStreetMap regista e o LiDAR confirma; onde as casas estão encostadas a altura pode ser a dos telhados. A espessura é a da Wikipédia (2,8 m).",
+  "A cerca da vila vem da nuvem do LiDAR, troço a troço, conferida com fotografias só a poente e na encosta norte. As torres do norte, uma das do poente e a do sul não têm fotografia de perto: a forma é a da nuvem e o acabamento é por analogia. O troço junto à quinta torre do norte é incerto. Nada foi conferido no Street View.",
+  "A Sé está modelada só por fora. A fachada sul das naves não tem fotografia de frente e ficou lisa, só com o volume do LiDAR; a fachada norte está em parte tapada por árvores nas fotografias.",
   "Faltam a Cisterna dos Cães e a Porta da Traição. As árvores fora do recinto vêm do LiDAR, sem a espécie; as do jardim estão no sítio da ortofoto, com a forma aproximada. A vila está em volumes cinzentos tirados do LiDAR, sem telhados."
  ],
  "distancia": 190,
@@ -66,7 +75,9 @@
   "cisterna",
   "segredo",
   "porta_cidade",
-  "escavacoes"
+  "escavacoes",
+  "se",
+  "cerca"
  ],
  "elementos": [
   {
@@ -75,12 +86,13 @@
    "grupo": "Torre",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "A maior torre da alcáçova, no canto norte, saliente da muralha. Cunhais em silhares de grés vermelho e faces de pedra miúda com muita argamassa clara, com as escorrências escuras e a vegetação a pender da face nascente; terraço com merlões retangulares, seis nas faces curtas e nove nas compridas, alguns com seteira. Entra-se pelo adarve, por uma porta em arco na face sul.",
+   "descricao": "A maior torre da alcáçova, no canto norte, saliente da muralha. Cunhais em silhares de grés vermelho e faces de pedra miúda com muita argamassa clara, com as escorrências escuras e a vegetação a pender da face nascente; terraço com merlões retangulares, seis nas faces curtas e nove nas compridas, alguns com seteira. Entra-se pelo adarve, por uma porta em arco na face sul. Foi consolidada no restauro da DGEMN da década de 1940.",
    "medidas": "Planta de 14,3 × 8,9 m; merlões a 66,53 m e terraço a 64,5 m de altitude, c. 12 m acima do chão de fora (LiDAR 2024).",
    "fontes": [
     "lidar",
     "osm",
-    "commons"
+    "commons",
+    "wiki"
    ],
    "resumo": "A maior das onze torres",
    "ancora": [
@@ -95,12 +107,13 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "Entra-se por um arco de volta perfeita na face poente da casa da guarda, logo a norte da torre da porta e recuado em relação a ela, com a estátua de bronze de D. Sancho I diante da torre. Dentro, o corredor abobadado, de calçada e com as folhas de madeira abertas, vira a norte e sobe até ao recinto (porta em cotovelo; o traçado do corredor de saída é hipótese). Por cima, o caminho de ronda a poente e a sul e, no resto, um telhado duplo de duas águas.",
+   "descricao": "Entra-se por um arco de volta perfeita na face poente da casa da guarda, logo a norte da torre da porta e recuado em relação a ela, com a estátua de bronze de D. Sancho I diante da torre. Dentro, o corredor abobadado, de calçada e com as folhas de madeira abertas, vira a norte e sobe até ao recinto (porta em cotovelo; o traçado do corredor de saída é hipótese). Por cima, o caminho de ronda a poente e a sul e, no resto, um telhado duplo de duas águas. Segundo o município, a torre à esquerda da porta é a mais antiga do castelo, com origem no século X. A estátua, de Leopoldo de Almeida, foi oferecida à cidade em 1966.",
    "medidas": "Arco de 2,4 m de largura e c. 3,4 m ao fecho; soleira a 47,4 m e recinto a 50,6 m; casa da guarda de 15,2 × 19,4 m, caminho de ronda a 56,15 m e cumes do telhado a 55,9 m (LiDAR e fotografias).",
    "fontes": [
     "lidar",
     "commons",
-    "fotos"
+    "fotos",
+    "cm"
    ],
    "resumo": "Arco ao lado da estátua de D. Sancho I",
    "ancora": [
@@ -155,13 +168,14 @@
    "grupo": "Interior",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "Grande cisterna almóada de quatro naves com abóbadas de berço sobre doze colunas. À superfície vê-se o extradorso das quatro abóbadas, rebocado e pintado de vermelho-rosa, rodeado por um murete da mesma cor que a norte e a poente segura a encosta.",
+   "descricao": "Grande cisterna almóada de quatro naves com abóbadas de berço sobre doze colunas. À superfície vê-se o extradorso das quatro abóbadas, rebocado e pintado de vermelho-rosa, rodeado por um murete da mesma cor que a norte e a poente segura a encosta. Abasteceu a cidade até à década de 1990 e está ligada à lenda da moura encantada que aparece na noite de São João.",
    "medidas": "Planta de c. 19,5 × 15,3 m pelo LiDAR (20 × 16 × 7 m na Wikipédia); extradorso a 52,0–52,9 m.",
    "fontes": [
     "lidar",
-    "wiki"
+    "wiki",
+    "cm"
    ],
-   "resumo": "Quatro naves abobadadas, 1,3 milhões de litros",
+   "resumo": "Aljibe almóada de 1,3 milhões de litros",
    "ancora": [
     31.7,
     55.5,
@@ -194,11 +208,12 @@
    "grupo": "Interior",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "A sueste do recinto, as escavações puseram à vista os alicerces de taipa e grés do palácio almóada e das casas à volta, com pátios, compartimentos e ruas; percorrem-se por passadiços de madeira com guarda. Os muros são os que o LiDAR mede acima do fundo das escavações.",
+   "descricao": "A sueste do recinto, as escavações puseram à vista os alicerces de taipa e grés do palácio almóada e das casas à volta, com pátios, compartimentos e ruas; percorrem-se por passadiços de madeira com guarda. Os muros são os que o LiDAR mede acima do fundo das escavações. O palácio foi habitado pouco mais de um século e destruído por um incêndio já em época cristã.",
    "medidas": "77 muros com c. 245 m de comprimento, 0,6 m de espessura e 0,4 a 2,8 m de altura (no mais alto, a janela geminada de estuque branco com dois arcos de ferradura); 4 passadiços de madeira com c. 54 m e guarda de cabos, traçados no ortofotomapa (LiDAR 2024 de 25 cm).",
    "fontes": [
     "lidar",
-    "commons"
+    "commons",
+    "cm"
    ],
    "resumo": "Alicerces do palácio e do bairro almóada",
    "ancora": [
@@ -252,12 +267,13 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "Nove panos de taipa forrada de grés vermelho, com adarve (guarda de ferro só por cima da escada e junto à casa da guarda) e merlões retangulares, entre onze torres (dez medidas no LiDAR e a casa da guarda). Sobe-se ao adarve norte por uma escada de pedra com patamar, encostada ao muro.",
+   "descricao": "Nove panos de taipa forrada de grés vermelho, com adarve (guarda de ferro só por cima da escada e junto à casa da guarda) e merlões retangulares, entre onze torres (dez medidas no LiDAR e a casa da guarda). Sobe-se ao adarve norte por uma escada de pedra com patamar, encostada ao muro. Danificada por sismos, entre eles o de 1755, foi restaurada pela DGEMN na década de 1940, com torres, parapeitos e ameias refeitos.",
    "medidas": "Perímetro de c. 542 m e área de c. 1,08 ha; panos de 2,4 a 3,0 m de espessura; 132 merlões (LiDAR e fotografias).",
    "fontes": [
     "lidar",
     "commons",
-    "wiki"
+    "wiki",
+    "cm"
    ],
    "resumo": "Caminho de ronda de c. 388 m",
    "ancora": [
@@ -272,8 +288,8 @@
    "grupo": "Muralha_vila",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "Os troços da cerca da vila que sobrevivem, de taipa forrada de grés, entre as casas, com as torres que restam (embasamento de grés e taipa à vista por cima). A norte, um pilar esguio rebocado a ocre liga-se à cerca por um arco alto.",
-   "medidas": "Seis troços com c. 0,66 km no total e 13 torres; 2,8 m de espessura (Wikipédia); altura do LiDAR.",
+   "descricao": "Os troços da cerca da vila que sobrevivem, de taipa forrada de grés, entre as casas e a encosta, com as torres que restam. A poente, a torre de canto junto à rua tem o pé rosado, uma faixa de grés em fiadas e, na metade de cima, taipa e reboco ocre; segue-se um pano de crista gasta, uma falha e uma torre de grés com merlões. A norte, um pilar esguio rebocado a ocre liga-se à cerca por um arco alto. A cerca tinha 17 torres, 10 delas albarrãs, e três portas; é Monumento Nacional desde 2012.",
+   "medidas": "C. 600 m de muralha e dez torres, mais os muros de suporte ao longo das ruas a nascente; torre de canto a sudoeste a c. 37 m de altitude, c. 14 m acima da rua (LiDAR 2024).",
    "fontes": [
     "lidar",
     "osm",
@@ -293,14 +309,15 @@
    "grupo": "Muralha_vila",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "Torreão maciço de grés vermelho, sem merlões, em dois corpos: o de sul, mais alto, fecha em platibanda lisa; o de norte, mais baixo, tem telhado de quatro águas à vista. Duas janelas de sacada de moldura clara e caixilho branco; a de norte abre para uma varanda corrida. Entra-se do largo por um arco alto e estreito, com um segundo arco por dentro e teto de madeira, e sai-se para a vila por um arco baixo e largo. Sobe-se ao terraço e à porta do corpo norte por uma escada de pedra escura entre dois muretes em rampa.",
+   "descricao": "Torreão maciço de grés vermelho, sem merlões, em dois corpos: o de sul, mais alto, fecha em platibanda lisa; o de norte, mais baixo, tem telhado de quatro águas à vista. Duas janelas de sacada de moldura clara e caixilho branco; a de norte abre para uma varanda corrida. Entra-se do largo por um arco alto e estreito, com um segundo arco por dentro e teto de madeira, e sai-se para a vila por um arco baixo e largo. Sobe-se ao terraço e à porta do corpo norte por uma escada de pedra escura entre dois muretes em rampa. É posterior à conquista cristã: datado do reinado de D. Dinis (1279–1325), as escavações de 2017 sugerem que possa ser mais tardio.",
    "medidas": "Planta de c. 20 × 12 m; platibanda do corpo sul a 33,0 m, c. 15 m acima do largo; beirado do corpo norte a 31,8 m; arco do largo com 2,35 m de vão e fecho a 25,9 m; 37 degraus até ao terraço, a 26,5 m (LiDAR e fotografias).",
    "fontes": [
     "lidar",
     "osm",
-    "commons"
+    "commons",
+    "wiki"
    ],
-   "resumo": "Torreão da Porta de Loulé, século XIV",
+   "resumo": "Torreão da Porta de Loulé, da época cristã",
    "ancora": [
     -141.5,
     36.0,
@@ -308,6 +325,29 @@
    ],
    "desde": 1300,
    "desdeTexto": "século XIV"
+  },
+  {
+   "id": "se",
+   "nome": "Sé de Silves",
+   "grupo": "Se",
+   "estado": "estado-atual",
+   "confianca": "média",
+   "descricao": "Antiga catedral, junto à alcáçova. A cabeceira e o transepto, de grés vermelho, são a parte medieval mais antiga, com capela-mor poligonal e merlões. A fachada caiada tem ao centro um corpo de grés com o portal de arcos quebrados. A torre sineira e o remate da fachada são das obras feitas depois do terramoto de 1755; a Porta do Sol, a sul, é do século XVIII. Foi sede da diocese do Algarve até à mudança para Faro, em 1577, e é Monumento Nacional desde 1922.",
+   "medidas": "C. 46 m de comprimento e 27 m de largura no transepto; cumeeira das naves a 57,8 m e topo da cúpula da torre a 64,2 m de altitude (LiDAR e fotografias).",
+   "fontes": [
+    "lidar",
+    "orto",
+    "commons",
+    "wiki_se"
+   ],
+   "resumo": "Antiga catedral gótica, em grés e cal",
+   "ancora": [
+    -80.0,
+    67.0,
+    112.0
+   ],
+   "desde": 1268,
+   "desdeTexto": "séculos XIII–XVIII"
   }
  ],
  "epocas": [

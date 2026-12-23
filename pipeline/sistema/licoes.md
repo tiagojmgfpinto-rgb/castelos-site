@@ -81,3 +81,11 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Obras recentes mudam cores (a ponte e a capela passaram de amarelo a branco em 2026): comparar as datas das fotografias na investigação e perguntar logo ao Tiago qual o estado a mostrar.
 - Fiadas de juntas claras numa textura de muralha repetem-se em faixas ao longe: ver os panos compridos de longe antes da revisão.
 - Caixas de amostra outra vez em faces viradas a norte, à sombra na luz do visor: conferi-las antes de congelar (já vinha do Lindoso).
+
+### Silves 0.4 (cerca toda e Sé, 23 dez. 2026, nota 10,0)
+
+- Torres e muralhas do OpenStreetMap não são prova: quatro torres não existiam na nuvem e faltavam duas que existem. Conferir cada uma na nuvem de pontos e na ortofoto antes de a modelar ou de a apagar.
+- As notas do coordenador também erram (uma torre dada como falsa existia): o modelador confirma na nuvem e o coordenador recongela com o motivo escrito.
+- Dois modeladores ao mesmo tempo, cada um no seu módulo e na sua worktree, resultou; o único conflito foi no `construir.py`.
+- Peças debaixo do chão: tirar primeiro as faces fundas (mais de 15 cm) e só depois as ilhas, senão o Draco solta lascas e o `tecnico.py` reprova.
+- Caixa de cor à sombra mais uma vez (M01): o revisor viu a pedra clara de mais ao sol com a caixa oficial a passar.

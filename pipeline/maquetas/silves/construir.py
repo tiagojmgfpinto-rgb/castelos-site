@@ -46,9 +46,12 @@ from kit import arvores, chao, polyhaven, solo  # noqa: E402
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 from comum import CENTRO_BASE, RAIO_BASE  # noqa: E402
+import cerca as CERCA  # noqa: E402
 import jardim as JAR  # noqa: E402
 import pedra as PED  # noqa: E402
+import pedra_cerca as PC  # noqa: E402
 import recinto as REC  # noqa: E402
+import se as SE  # noqa: E402
 import solo_oliva  # noqa: E402
 import texturas as TXT  # noqa: E402
 from formas import (Face, aduelas_arco, arco_quebrado, arco_redondo, caixa, face_n, janela_fresta, laje, linha_quebrada, linha_redonda,  # noqa: E402
@@ -310,8 +313,8 @@ RAIZ_OB["variante"] = CFG["variante"]
 RAIZ_OB["versao"] = CFG["versao"]
 GRUPOS = {}
 # "Muralhas_grupo", "Torre_grupo" e "Interior_grupo" são o que o visor enquadra ao abrir (a alcáçova); a cerca da vila
-# fica em "Muralha_vila_grupo" e o resto em Terreno/Vegetacao/Envolvente, todos fora do enquadramento
-for g in ["Terreno", "Torre", "Muralhas", "Interior", "Muralha_vila", "Envolvente", "Vegetacao"]:
+# fica em "Muralha_vila_grupo", a Sé em "Se_grupo" e o resto em Terreno/Vegetacao/Envolvente, todos fora do enquadramento
+for g in ["Terreno", "Torre", "Muralhas", "Interior", "Muralha_vila", "Se", "Envolvente", "Vegetacao"]:
     e = bpy.data.objects.new(g + "_grupo", None)
     bpy.context.scene.collection.objects.link(e)
     e.parent = RAIZ_OB
@@ -352,6 +355,7 @@ _pedra("muro_topo", TXT.gres(px(1024), 8.0, COR["topo"], COR["topo_junta"], foto
 # base ocre da albarrã sueste e pilar da albarrã da cerca (fa151, fa136); torres da cerca em taipa à vista (081–083)
 _pedra("reboco", TXT.taipa(px(1024), 6.0, COR["taipa"], COR["taipa_falha"]), 6.0, px(512), forca=0.5)
 _pedra("taipa", TXT.taipa(px(1024), 6.0, COR["taipa_vila"], COR["taipa_falha"], semente=75), 6.0, px(512), forca=0.5)
+PC.materiais(material, px)                            # a cerca da vila tem a sua pedra e o seu reboco (pedra_cerca.py)
 _pedra("cantaria_lisa", TXT.pedra_lisa(px(512), COR["aduelas"]), 1.5, px(512), forca=0.6)   # aduelas e ombreiras de grés aparelhado
 material("reboco_amarelo", (0.86, 0.72, 0.42), 0.9)   # murete da escada da Porta da Cidade (foto 087)
 material("terraco", (0.62, 0.36, 0.27), 0.9)          # terraços das torres (tijoleira vermelha nas fotos aéreas)
@@ -416,6 +420,7 @@ material("calcada", (0.66, 0.64, 0.60), 0.95)
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)        # a vila: um só cinzento
 material("base", (0.33, 0.24, 0.19), 0.95)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)
+SE.materiais(material, px)
 
 MEDIDAS = {}
 
@@ -1684,6 +1689,8 @@ def cerca():
     m = Malha(["cerca", "muro_topo", "calcada", "reboco_branco"])
     info = {}
     for nome, v in MUR["cerca"].items():
+        if nome != "cerca_porta":       # os outros troços estão no cerca.py
+            continue
         e = v["estacoes"]
         c = np.array([x["c"] for x in e])
         n = np.array([x["n"] for x in e])
@@ -1730,40 +1737,25 @@ def cerca():
         info[nome] = {"comprimento_m": round(float(np.sum(np.linalg.norm(np.diff(c, axis=0), axis=1))), 1),
                       "topo_mediana": round(float(np.median(tp)), 2),
                       "altura_fora_mediana": round(float(np.median(tp - cf)), 2)}
-    m.objeto("cerca_vila", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro)
-    # torres da cerca: prismas da planta do OSM até ao topo do LiDAR, terraço com parapeito (as mais altas que o
-    # muro) — sem merlões, que as fotografias das torres da vila não mostram
-    mt = Malha(["cerca", "muro_topo", "terraco", "cantaria_lisa", "muro", "taipa"])
-    tinfo = {}
-    for nome, t in MUR["cerca_torres"].items():
-        if nome == "porta_cidade":
-            continue
-        if nome == "norte_1":
-            # torre albarrã da cerca (fa136 e Commons 030, tiradas do adarve da alcáçova a olhar para poente): pilar esguio
-            # rebocado a ocre, de topo liso, ligado à cerca por um arco alto com três merlões por cima (LiDAR: pilar a 56,9 m
-            # entre y 58,7 e 64,2; vão entre y 54,5 e 58)
-            ch = float(cota(-104.0, 56.2))
-            pilar_albarra = [(-106.6, 58.7), (-101.6, 58.7), (-101.6, 64.2), (-106.6, 64.2)]
-            pz = min(float(cota(*p)) for p in pilar_albarra) - 1.5
-            ma = Malha(["muro", "muro_topo", "cantaria_lisa", "terraco", "reboco", "cerca"])
-            caixa(ma, pilar_albarra, pz, 56.9, "reboco", "muro_topo")
-            braco_arco(ma, (-104.0, 53.0), (-104.0, 58.8), 2.8, ch - 1.5, 56.3, 3.2, 3.0, ch, 53.6, "cerca", merl=(3, 1.1), s_m=(0.5, 5.6))
-            ma.objeto("albarra_cerca_norte", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro, recalc=False)
-            tinfo[nome] = {"topo": 56.9, "altura": round(56.9 - ch, 2), "arco": [3.0, 55.1]}
-            continue
-        q = ccw([np.array(p) for p in t["cantos"]])
-        topo = t["topo"]
-        # embasamento de grés até c. 40 % da altura e taipa por cima (fotos 081–083)
-        zm = t["chao"] + 0.4 * (topo - t["chao"])
-        corpo(mt, q, zm, "cerca")
-        corpo(mt, q, topo, "taipa", z_pe=zm)
-        mt.face([(*p, topo) for p in q], "muro_topo")
-        tinfo[nome] = {"topo": round(topo, 2), "altura": round(topo - t["chao"], 2)}
+    m.objeto("cerca_porta", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro)
+    # os outros panos e torres da cerca, medidos na nuvem
+    i2, tinfo, MEDIDAS["cerca_merloes"] = CERCA.construir(Malha, cota, fbm, GRUPOS["Muralha_vila"], patine_muro)
+    info.update(i2)
+    # torre albarrã da cerca (fa136 e Commons 030, tiradas do adarve da alcáçova a olhar para poente): pilar esguio
+    # rebocado a ocre, de topo liso, ligado à cerca por um arco alto com três merlões por cima (LiDAR: pilar a 56,9 m
+    # entre y 58,7 e 64,2; vão entre y 54,5 e 58)
+    ch = float(cota(-104.0, 56.2))
+    pilar_albarra = [(-106.6, 58.7), (-101.6, 58.7), (-101.6, 64.2), (-106.6, 64.2)]
+    pz = min(float(cota(*p)) for p in pilar_albarra) - 1.5
+    ma = Malha(["muro", "muro_topo", "cantaria_lisa", "terraco", "reboco", "cerca"])
+    caixa(ma, pilar_albarra, pz, 56.9, "reboco", "muro_topo")
+    braco_arco(ma, (-104.0, 53.0), (-104.0, 58.8), 2.8, ch - 1.5, 56.3, 3.2, 3.0, ch, 53.6, "cerca", merl=(3, 1.1), s_m=(0.5, 5.6))
+    ma.objeto("albarra_cerca_norte", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro, recalc=False)
+    tinfo["norte_1"] = {"topo": 56.9, "altura": round(56.9 - ch, 2), "arco": [3.0, 55.1]}
     mp = Malha(["cerca", "muro_topo", "terraco", "cantaria_lisa", "vidro", "branco", "madeira", "ferro", "telha", "reboco_amarelo",
                 "reboco_branco", "pedestal", "capa_murete", "degrau", "calcada", "penumbra", "piso_sombra", "cunhal_porta", "cantaria_clara", "vidro_janela", "aro_verde", "piso_hall"])
     porta_cidade(mp)
     mp.objeto("porta_cidade", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro, recalc=False)
-    mt.objeto("torres_vila", "cerca", GRUPOS["Muralha_vila"], uv=2.0, vcor=patine_muro)
     MEDIDAS["cerca"] = info
     MEDIDAS["torres_cerca"] = tinfo
 
@@ -2041,16 +2033,16 @@ def _contorno_alcacova():
 
 
 ALCACOVA_PL = _contorno_alcacova()
-_cerca_l = [shapely.LineString([x["c"] for x in v["estacoes"]]).buffer(ESP_CERCA / 2 + 0.3, cap_style="flat")
-            for v in MUR["cerca"].values()]
-_cerca_t = [shapely.Polygon(t["poligono"]).buffer(0.3) for t in MUR["cerca_torres"].values()]
-CERCA_PL = shapely.union_all(_cerca_l + _cerca_t)
-OBRA_PL = shapely.union_all([ALCACOVA_PL, CERCA_PL] + [shapely.Polygon(CASA_GUARDA).buffer(0.3)])
+# (da cerca antiga só ficam o troço da Porta da Cidade e a norte_1; o resto é a planta do cerca.py)
+_cerca_l = [shapely.LineString([x["c"] for x in MUR["cerca"]["cerca_porta"]["estacoes"]]).buffer(ESP_CERCA / 2 + 0.3, cap_style="flat")]
+_cerca_t = [shapely.Polygon(MUR["cerca_torres"][k]["poligono"]).buffer(0.3) for k in ("norte_1", "porta_cidade")]
+CERCA_PL = shapely.union_all(_cerca_l + _cerca_t + [CERCA.PLANTA])
+OBRA_PL = shapely.union_all([ALCACOVA_PL, CERCA_PL, SE.OBRA_PL] + [shapely.Polygon(CASA_GUARDA).buffer(0.3)])
 # para as árvores: dentro da alcáçova há árvores (jardim e recinto), por isso só se afastam dos muros, das torres,
 # da casa da guarda, da cisterna e da cerca
 _muros = [shapely.LineString([x["c"] for x in v["estacoes"] if x]).buffer(2.2) for v in MUR["panos"].values()]
 CASTELO_PL = shapely.union_all(_muros + [p.buffer(0.5) for p in OBST_PL.values()] + [CERCA_PL, shapely.Polygon(CISTERNA).buffer(0.8), TOR_PL.buffer(1.5), REC.CHA.buffer(0.5),
-                              REC.TOLDO.buffer(0.3), shapely.Point(-32.6, -71.4).buffer(2.5)])
+                              REC.TOLDO.buffer(0.3), shapely.Point(-32.6, -71.4).buffer(2.5), SE.OBRA_PL.buffer(0.5)])
 
 
 def _chao_castelo():
@@ -2236,6 +2228,8 @@ def _grelha_terreno():
     tor = shapely.contains_xy(TOR_PL.buffer(0.6), X, Y)
     # (o largo, a poente e a sul, fica c. 3 m abaixo da rua da vila: o salto dá-se debaixo da cerca e do torreão)
     Ze = _tapar(Ze, tor)
+    # debaixo da cerca nova cada lado fica com o chão do seu lado: o muro não vira rampa
+    Ze = CERCA.terreno(X, Y, _tapar(Ze, shapely.contains_xy(CERCA.PLANTA.buffer(0.3), X, Y)))
     return X, Y, Ze, Zi, dentro
 
 
@@ -2270,6 +2264,7 @@ _ZI = np.where(_l, 50.58, _ZI)
 for _g, _z in JAR.niveis():
     _l = shapely.contains_xy(_g, _TX, _TY)
     _ZI = np.where(_l, _z(_TX, _TY) if callable(_z) else _z, _ZI)
+_ZE = SE.terreno(_TX, _TY, _ZE)      # escadarias da Sé: o chão desce por baixo dos degraus
 TZ = np.where(_DENTRO, _ZI, _ZE)
 
 
@@ -2281,7 +2276,7 @@ def chao_final(x, y):
 def buracos_terreno():
     """Onde o chão é o da construção: casa da guarda, torreão e sala da Porta da Cidade, cisterna e casa de chá."""
     return shapely.union_all([shapely.Polygon(CG.q()).buffer(-0.12), TOR_PL.buffer(-0.15), shapely.Polygon(CISTERNA).buffer(-0.12),
-                              REC.CHA.buffer(0.02)])
+                              REC.CHA.buffer(0.02), SE.buraco()])
 
 
 RUAS_PL = []       # ruas e caminhos, para as árvores não nascerem neles
@@ -2318,20 +2313,28 @@ def construir_terreno():
         junta(n, g if n in ("claro", "relva") else g.intersection(eixo))
     junta("terra", eixo)                                                      # terreiro norte e resto do recinto
     junta("calcada", shapely.box(-58, -84, -26, -58).difference(eixo))         # largo do castelo (023)
+    junta("praca", SE.praca())                                                # praça a norte da Sé (se16)
+    junta("canteiro", SE.canteiros())                                         # sebes da praça
+    junta("calcada_se", SE.calcada().difference(eixo))                        # adro e ruas à volta da Sé, em calçada miúda
+    junta("erva", SE.talude().intersection(disco).difference(eixo))            # encosta por cima do muro branco da rua da Sé
     junta("calcada", TOR_PL.buffer(38).intersection(disco))                    # largo e ruas à volta da Porta da Cidade, de parede a parede
     for n in ("asfalto", "calcada", "carreiro"):                              # ruas e caminhos traçados (chao_tracar.py); o resto é solo natural
         junta(n, ext[n])
+    for n, g in CERCA.chao():                                                 # baldio e canteiro ao pé da cerca
+        junta(n, g.intersection(disco))
     junta("erva", disco)
-    RUAS_PL[:] = [shapely.union_all([cl[n] for n in ("asfalto", "calcada", "carreiro")]).buffer(0.5)]
+    RUAS_PL[:] = [shapely.union_all([cl[n] for n in ("asfalto", "calcada", "calcada_se", "carreiro", "praca")]).buffer(0.5)]
     dom = disco.difference(buracos_terreno())
     # as escavações têm muros e desníveis: aí a malha leva todos os nós da grelha; no resto basta a árvore quaternária
     esc = shapely.contains_xy(REC.AREIA, _TX, _TY)
     esc |= shapely.contains_xy(shapely.box(-46, -51, 5, 18).union(REC.ESPLANADA.buffer(1.0)), _TX, _TY) & _DENTRO     # e o jardim, onde os muretes e os degraus assentam no chão
+    esc |= shapely.contains_xy(CERCA.PLANTA.buffer(1.0), _TX, _TY)            # ao pé da cerca nova, para o salto do chão cair todo dentro do muro
     extra = np.stack([_TX[esc], _TY[esc]], 1)
     gx, gy = np.meshgrid(np.arange(-50, 52, 1.5), np.arange(12, 78, 1.5))      # terreiro norte: vértices para as manchas largas de cor
     gx = gx + 0.75 * (np.arange(len(gx)) % 2)[:, None]
     te = shapely.contains_xy(cl["terra"], gx, gy)
     extra = np.vstack([extra, np.stack([gx[te], gy[te]], 1)])
+    extra = np.vstack([extra, SE.nos_terreno()])
     cl = chao.preencher(chao.resolver(cl, dentro=dom), dom, omissao="erva")
     pecas = chao.malhas_adaptativas(cl, TXS, TYS, Z, dom, tol=0.20, nivel_max=4, segmento=1.5, pontos_extra=extra)
     if "agua" in pecas:
@@ -2381,8 +2384,10 @@ PALETA_CHAO = {
     "canteiro": {"px": 512, "px_normal": 512, "cor": (0.50, 0.46, 0.33), "metros": 8.0, "textura": "erva"},
     "relva": {"px": 512, "px_normal": 512, "cor": (0.37, 0.41, 0.21), "metros": 8.0}, "erva": {"cor": (0.68, 0.60, 0.42), "metros": 8.0},
     "carreiro": {"px": 512, "px_normal": 512, "cor": (0.60, 0.57, 0.52), "metros": 4.0, "textura": "lajes_retas"},
+    "praca": {"px": 512, "px_normal": 512, "cor": (0.80, 0.70, 0.62), "metros": 4.8, "textura": "lajes_retas"},
+    "calcada_se": {"px": 640, "px_normal": 256, "cor": (0.62, 0.585, 0.53), "metros": 5.0, "textura": "calcada_miuda"},
     "calcada": {"cor": (0.62, 0.585, 0.53), "metros": 4.0}, "asfalto": {"px": 512, "px_normal": 512, "cor": (0.42, 0.42, 0.43), "metros": 6.0},
-    "agua": {"cor": (0.25, 0.29, 0.28), "metros": 8.0}}
+    "agua": {"cor": (0.25, 0.29, 0.28), "metros": 8.0}, **CERCA.PALETA}
 
 
 # ---------------------------------------------------------------- envolvente
@@ -2404,7 +2409,9 @@ def construir_envolvente():
     # à volta da Porta da Cidade ficam livres a escada, os arcos e a viela a nascente
     livre = shapely.union_all([TOR_PL.buffer(1.8), _uv((11.5, 12), (17.0, 12), (17.0, 17.5), (11.5, 17.5)), _uv((20, -17), (24.5, -17), (24.5, 0), (20, 0)),
                                _uv((21, 0), (26, 0), (25, 10), (20, 12))])
-    fora = ~shapely.contains_xy(OBRA_PL.buffer(1.0).union(livre), GX, GY)
+    # as casas encostadas à cerca nova chegam ao muro
+    antiga = shapely.union_all([ALCACOVA_PL, shapely.Polygon(CASA_GUARDA).buffer(0.3)] + _cerca_l + _cerca_t + [SE.OBRA_PL]).buffer(1.0)
+    fora = ~shapely.contains_xy(shapely.union_all([antiga, livre, CERCA.PLANTA.buffer(0.1)]), GX, GY)
     fora &= np.hypot(GX - BASE_C[0], GY - BASE_C[1]) < BASE_R - 2
     ed &= fora
     banda = np.where(ed, np.round(ndi.median_filter(MDS, 5) / 2.5), 0).astype(np.int32)
@@ -2460,7 +2467,7 @@ def construir_arvores():
     hs = ndi.gaussian_filter(np.where(veg, h, 0.0), 1.5)
     topo = (hs == ndi.maximum_filter(hs, size=11)) & veg & (hs > 2.5)
     lab, k = ndi.label(topo)
-    mon = CASTELO_PL.buffer(1.0)
+    mon = CASTELO_PL.buffer(1.0).union(CERCA.BALDIO)       # o baldio tem os seus arbustos no cerca.py
     ruas = RUAS_PL[0]
     jd = shapely.box(-47, -51, 8, 20)
     perto, longe = [], []
@@ -2496,10 +2503,14 @@ def construir_arvores():
     r2 = arvores.plantar(longe, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_vila", semente=6)
     arb = [dict(x=x, y=y, z=chao_final(x, y) - 0.45, h=1.55 + 0.35 * math.sin(7 * x + y), raio=0.72 + 0.16 * math.sin(3 * x - y), tipo="folhosa") for x, y in JAR.ARBUSTOS]
     r3 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Interior"], nome="arvores_arbustos", semente=8, tronco_frac=0.2)
+    arb = [dict(x=x, y=y, z=chao_final(x, y) - 1.25, h=h_, raio=r_, tipo="folhosa") for x, y, h_, r_ in SE.arbustos()]
+    r4 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Se"], nome="arvores_praca", semente=9, tronco_frac=0.2)      # sebes da praça a norte da Sé
     arvores._ICO[2] = fino
     V, Fc, C = [], [], []
     for x, y, a in JAR.PALMEIRAS:
         JAR.palmeira(V, Fc, C, x, y, chao_final(x, y), a, 2.5, rng)
+    for x, y, a, r_ in SE.palmeiras():                    # praça a norte da Sé
+        JAR.palmeira(V, Fc, C, x, y, chao_final(x, y), a, r_, np.random.default_rng(int(a * 100)))
     me = bpy.data.meshes.new("arvores_palmeiras")
     me.from_pydata(V, [], Fc)
     me.update()
@@ -2511,10 +2522,10 @@ def construir_arvores():
     bpy.context.scene.collection.objects.link(ob)
     ob["elemento"] = "vegetacao"
     ob.parent = GRUPOS["Vegetacao"]
-    n = len(r1["lista"]) + len(r2["lista"]) + len(JAR.PALMEIRAS)
+    n = len(r1["lista"]) + len(r2["lista"]) + len(JAR.PALMEIRAS) + len(SE.PALMEIRAS)
     MEDIDAS["arvores"] = n
     MEDIDAS["arvores_info"] = {k_: {q: v[q] for q in ("plantadas", "retiradas", "encolhidas", "triangulos") if q in v} for k_, v in
-                               (("recinto", r1), ("vila", r2), ("arbustos", r3))}
+                               (("recinto", r1), ("vila", r2), ("arbustos", r3), ("praca", r4))}
     print("árvores", n, MEDIDAS["arvores_info"])
 
 
@@ -2534,12 +2545,17 @@ casa_cha()
 jardins()
 print("cerca…")
 cerca()
+print("Sé…")
+MEDIDAS["se"] = SE.construir(Malha, GRUPOS["Se"], chao_final)
 print("terreno…")
 construir_terreno()
+_solo = [o for o in bpy.data.objects if o.type == "MESH" and o.name.lower().startswith(("terreno", "chao_"))]
+MEDIDAS["cerca_faces_enterradas_tiradas"] = CERCA.limpar_enterradas([o for o in GRUPOS["Muralha_vila"].children if o.name.startswith(("cerca_poente", "cerca_vila", "torre_sudoeste", "torre_oeste_1", "torres_vila"))], _solo)
 print("vila…")
 construir_envolvente()
 print("árvores…")
 construir_arvores()
+MEDIDAS["cerca_vegetacao"] = CERCA.vegetacao(chao_final, GRUPOS["Envolvente"], GRUPOS["Envolvente"], VILA[0])
 
 PT = np.load(AQUI / "dados" / "castelo.npz")["pontos"]
 _sel = shapely.contains_xy(TORRE_PL["menagem"], PT[:, 0], PT[:, 1]) & ~np.isin(PT[:, 3], (3, 4, 5, 7))
@@ -2564,6 +2580,7 @@ MEDIDAS["ancoras"] = {
     "cerca_norte": _anc(-176.5, 29.0, 60.0),
     "escavacoes": _anc(24.0, -32.0, 55.0),
     "casa_cha": _anc(-32.7, 16.85, 59.5),
+    "se": _anc(-80.0, -112.0, 67.0),
 }
 MEDIDAS["texturas_polyhaven"] = polyhaven.aplicar(dict(polyhaven.PADRAO, chao_calcada=("square_cobblestone", 768, 0.4, 5.0, 1.7)))       # madeira, ferro, telha, calçada e terra com fotografia, com a cor média de cada um
 MEDIDAS["texturas_foto"] = fontes_fotos()
@@ -2582,6 +2599,16 @@ if "export_vertex_color" in props:
     opcoes["export_vertex_color"] = "ACTIVE"
 if "export_active_vertex_color_when_no_material" in props:
     opcoes["export_active_vertex_color_when_no_material"] = True
+_vistas = {}       # imagens iguais (os relevos de areia, saibro e claro; as telhas da Sé) vão uma só vez no GLB
+for _im in list(bpy.data.images):
+    if _im.size[0]:
+        _a = np.empty(len(_im.pixels), np.float32)
+        _im.pixels.foreach_get(_a)
+        _k = (tuple(_im.size), _im.colorspace_settings.name, hash(_a.tobytes()))
+        if _k in _vistas:
+            _im.user_remap(_vistas[_k])
+        else:
+            _vistas[_k] = _im
 if "--sem-glb" not in sys.argv:
     bpy.ops.export_scene.gltf(**{k: v for k, v in opcoes.items() if k in props})
     print("GLB:", glb, round(glb.stat().st_size / 1e6, 2), "MB")
