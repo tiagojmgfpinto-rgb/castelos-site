@@ -141,15 +141,22 @@ def nos_terreno(passo=0.5):
 
 def terreno(X, Y, Z):
     """O chão desce por baixo das escadarias (o LiDAR dá os próprios degraus); à volta fica o medido."""
-    for g, z in ((ADRO_L.buffer(-0.3), None), (ESC_SOL_L.buffer(-0.3), 37.2)):
+    # a norte o corte passa 0,5 m além da ponta dos degraus: a grelha do chão tem 0,5 m e, sem isso, a calçada subia por cima deles
+    a0, b0, a1, b1 = ADRO_L.bounds
+    for g, z in ((box(a0 + 0.3, b0 + 0.3, a1 - 0.3, b1 + 0.5), None), (ESC_SOL_L.buffer(-0.3), 37.2)):
         g = _mundo(g)
         l_ = shapely.contains_xy(g, X, Y)
         if z is None:
             du, dv = X - O[0], Y - O[1]
             u, v = du * _C + dv * _S, -du * _S + dv * _C
             k = np.maximum(np.maximum(-19.95 - u, -11.2 - v), 0) / 0.36
-            z = 37.72 - 0.165 * np.ceil(k)
+            z = 37.80 - 0.165 * k            # logo abaixo da linha dos focinhos
         Z = np.where(l_, np.minimum(Z, z), Z)
+    p0, _, _, p1, _ = _deg_portal(N_POR - 1)                      # ponta norte dos degraus do portal
+    du, dv = X - O[0], Y - O[1]
+    u, v = du * _C + dv * _S, -du * _S + dv * _C
+    k = np.maximum(np.maximum((-14.3 - u) / 0.35, (v - 2.15) / 0.36), 0)
+    Z = np.where(shapely.contains_xy(_mundo(box(p0 - 0.1, 0.0, -15.3, p1 - 0.1)), X, Y), np.minimum(Z, 39.72 - 0.185 * k), Z)
     l_ = shapely.contains_xy(_mundo(NAS_L.buffer(-0.3)), X, Y)
     v = -(X - O[0]) * _S + (Y - O[1]) * _C
     return np.where(l_, np.minimum(Z, NAS_Z - NAS_H * np.ceil(np.clip((NAS_V0 - v) / NAS_P + 0.5, 0, 99)) - 0.35), Z)
