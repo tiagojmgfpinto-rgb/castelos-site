@@ -49,6 +49,7 @@ from comum import CENTRO_BASE, RAIO_BASE  # noqa: E402
 import cerca as CERCA  # noqa: E402
 import jardim as JAR  # noqa: E402
 import pedra as PED  # noqa: E402
+import pedra_cerca as PC  # noqa: E402
 import recinto as REC  # noqa: E402
 import se as SE  # noqa: E402
 import solo_oliva  # noqa: E402
@@ -354,7 +355,7 @@ _pedra("muro_topo", TXT.gres(px(1024), 8.0, COR["topo"], COR["topo_junta"], foto
 # base ocre da albarrã sueste e pilar da albarrã da cerca (fa151, fa136); torres da cerca em taipa à vista (081–083)
 _pedra("reboco", TXT.taipa(px(1024), 6.0, COR["taipa"], COR["taipa_falha"]), 6.0, px(512), forca=0.5)
 _pedra("taipa", TXT.taipa(px(1024), 6.0, COR["taipa_vila"], COR["taipa_falha"], semente=75), 6.0, px(512), forca=0.5)
-material("reboco_rosa", (0.72, 0.47, 0.38), 0.95)     # pé rebocado da torre de canto SO da cerca (foto do Tiago)
+PC.materiais(material, px)                            # a cerca da vila tem a sua pedra e o seu reboco (pedra_cerca.py)
 _pedra("cantaria_lisa", TXT.pedra_lisa(px(512), COR["aduelas"]), 1.5, px(512), forca=0.6)   # aduelas e ombreiras de grés aparelhado
 material("reboco_amarelo", (0.86, 0.72, 0.42), 0.9)   # murete da escada da Porta da Cidade (foto 087)
 material("terraco", (0.62, 0.36, 0.27), 0.9)          # terraços das torres (tijoleira vermelha nas fotos aéreas)
@@ -2316,6 +2317,8 @@ def construir_terreno():
     for n in ("asfalto", "calcada", "carreiro"):                              # ruas e caminhos traçados (chao_tracar.py); o resto é solo natural
         junta(n, ext[n])
     junta("calcada", SE.calcada())                                            # adro e ruas à volta da Sé
+    for n, g in CERCA.chao():                                                 # baldio e canteiro ao pé da cerca
+        junta(n, g.intersection(disco))
     junta("erva", disco)
     RUAS_PL[:] = [shapely.union_all([cl[n] for n in ("asfalto", "calcada", "carreiro")]).buffer(0.5)]
     dom = disco.difference(buracos_terreno())
@@ -2379,7 +2382,7 @@ PALETA_CHAO = {
     "relva": {"px": 512, "px_normal": 512, "cor": (0.37, 0.41, 0.21), "metros": 8.0}, "erva": {"cor": (0.68, 0.60, 0.42), "metros": 8.0},
     "carreiro": {"px": 512, "px_normal": 512, "cor": (0.60, 0.57, 0.52), "metros": 4.0, "textura": "lajes_retas"},
     "calcada": {"cor": (0.62, 0.585, 0.53), "metros": 4.0}, "asfalto": {"px": 512, "px_normal": 512, "cor": (0.42, 0.42, 0.43), "metros": 6.0},
-    "agua": {"cor": (0.25, 0.29, 0.28), "metros": 8.0}}
+    "agua": {"cor": (0.25, 0.29, 0.28), "metros": 8.0}, **CERCA.PALETA}
 
 
 # ---------------------------------------------------------------- envolvente
@@ -2541,6 +2544,7 @@ print("vila…")
 construir_envolvente()
 print("árvores…")
 construir_arvores()
+MEDIDAS["cerca_vegetacao"] = CERCA.vegetacao(chao_final, GRUPOS["Envolvente"], GRUPOS["Envolvente"], VILA[0])
 
 PT = np.load(AQUI / "dados" / "castelo.npz")["pontos"]
 _sel = shapely.contains_xy(TORRE_PL["menagem"], PT[:, 0], PT[:, 1]) & ~np.isin(PT[:, 3], (3, 4, 5, 7))

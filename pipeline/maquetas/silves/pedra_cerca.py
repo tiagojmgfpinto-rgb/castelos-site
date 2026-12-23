@@ -5,7 +5,6 @@ em três graus de reboco (`cv_gres`, `cv_misto`, `cv_gasto`): o reboco avança d
 desenho, por isso as pedras continuam de um grau para o outro e o limite não se lê como recorte. O quarto grau é o reboco inteiro
 (`cv_reboco`). Quem decide o grau em cada ponto é um campo contínuo (`campo`, no cerca.py) lido nas fotografias, e os limites são as curvas
 de nível desse campo."""
-import math
 
 import numpy as np
 import shapely
@@ -15,17 +14,18 @@ import pedra as PED
 from formas import face_n, triangulos
 from kit.fotos import USADAS
 from kit.silhares import _fbm_periodico, _grao
-from kit.texturas import fbm, imagem, normais
-from texturas import FIADA, METROS_CUNHAL, _lin, _passo, taipa
+from kit.geometria import normais
+from kit.texturas import fbm, imagem
+from texturas import FIADA, METROS_CUNHAL, cunhal, _lin, _passo, taipa
 
 METROS = 6.4
 METROS_REB = 6.0
 GRAUS = ["cv_gres", "cv_misto", "cv_gasto", "cv_reboco"]
-MATS = GRAUS + ["cv_topo", "cv_rosa", "cv_tosca", "cunhal", "cv_jardim", "cv_capa", "terraco", "penumbra"]
+MATS = GRAUS + ["cv_topo", "cv_rosa", "cv_tosca", "cv_cunhal", "cv_jardim", "cv_capa", "terraco", "penumbra"]
 
 # albedos (sRGB) acertados na vitrina contra M01 (#8f674a) e M02 (#a38f70)
-COR = {"pedra": (0.64, 0.40, 0.315), "junta": (0.86, 0.72, 0.53), "reboco": (0.93, 0.80, 0.60), "falha": (0.70, 0.50, 0.36), "rosa": (0.76, 0.51, 0.43),
-       "jardim": (0.74, 0.43, 0.27), "jardim_junta": (0.80, 0.62, 0.45), "capa": (0.66, 0.42, 0.32), "topo": (0.72, 0.57, 0.42), "topo_pedra": (0.60, 0.40, 0.30)}
+COR = {"pedra": (0.675, 0.441, 0.306), "junta": (0.82, 0.675, 0.475), "reboco": (0.93, 0.79, 0.555), "falha": (0.70, 0.50, 0.36), "rosa": (0.73, 0.515, 0.42),
+       "jardim": (0.74, 0.43, 0.27), "jardim_junta": (0.80, 0.62, 0.45), "capa": (0.66, 0.42, 0.32), "topo": (0.68, 0.56, 0.41), "topo_pedra": (0.60, 0.40, 0.30)}
 
 
 def _fiadas(rng, altura, comp):
@@ -83,7 +83,7 @@ def alvenaria(n, graus, semente=301, altura=(0.10, 0.19), comp=(0.18, 0.42), tos
     g = 1 + (gl[(yy + oy) % lado, (xx + ox) % lado] - 1) * 1.1
     rel = gr[(yy + oy) % lado, (xx + ox) % lado]
     ruido = lambda s, base, oit: _fbm_periodico(n, semente + s, base=int(METROS * base), oit=oit)       # noqa: E731
-    tom = np.exp(rng.normal(0, 0.20, k))[cel]
+    tom = np.exp(rng.normal(0, 0.25, k))[cel]
     pal = np.array([(1, 1, 1), (1, 1, 1), (1.06, 0.90, 0.90), (0.94, 0.96, 1.04), (1.12, 1.10, 1.0), (1.20, 1.32, 1.22)])
     tin = pal[rng.integers(0, len(pal), k)][cel]
     # estrias deitadas do grés e covas
@@ -114,6 +114,10 @@ def reboco_inteiro(n, cor, semente=331, fissuras=0.5):
     f = _fbm_periodico(n, semente + 21, base=3, oit=5)
     fis = np.exp(-(np.abs(f - 0.5) / np.maximum(ndi.gaussian_gradient_magnitude(f, 1.0, mode="wrap"), 1e-5) / (0.006 * px)) ** 2)
     fis *= _passo(_fbm_periodico(n, semente + 22, base=4, oit=3), 0.52, 0.62)
+    # escorrências ligeiras: riscas ao alto, cinzento-acastanhadas, só em cachos
+    esc = ndi.gaussian_filter(np.random.default_rng(semente + 23).normal(size=(n, n)), (0.55 * px, 0.035 * px), mode="wrap")
+    esc = _passo(esc / esc.std(), 0.3, 2.0) * _passo(_fbm_periodico(n, semente + 24, base=3, oit=3), 0.42, 0.62)
+    t = t * (1 - esc[..., None] * np.array([0.12, 0.10, 0.07]))
     return np.clip(t * (1 - 0.45 * fissuras * fis)[..., None], 0, 1), r - 0.2 * fis
 
 
@@ -148,7 +152,7 @@ def materiais(material, px):
     def cria(nome, t, metros, nrm, forca):
         material(nome, (1, 1, 1), 0.94, imagem(nome, t), normal=nrm, forca=forca, escala=2.0 / metros, vcor=True)
     red = lambda a, k: ndi.zoom(a, 1 / k, order=1, mode="grid-wrap", grid_mode=True)      # noqa: E731
-    g = alvenaria(px(1024), [(0.010, 0.6), (0.026, 1.0), (0.052, 1.0)])
+    g = alvenaria(px(1024), [(0.010, 0.6), (0.026, 1.0), (0.044, 1.0)])
     n1 = imagem("cv_gres_n", normais(red(g[0][1], 2), METROS))
     n2 = imagem("cv_gasto_n", normais(red(g[2][1], 2), METROS))
     for nome, (t, _r), nn in zip(GRAUS, g, (n1, n1, n2)):
@@ -160,9 +164,12 @@ def materiais(material, px):
     cria("cv_rosa", taipa(px(256), METROS_REB, COR["rosa"], COR["reboco"], semente=351)[0], METROS_REB, None, 0)
     t, r = muro_jardim(px(768), 4.0)
     cria("cv_jardim", t, 4.0, imagem("cv_jardim_n", normais(red(r, 2), 4.0)), 0.5)
-    material("cv_capa", COR["capa"], 0.92, vcor=True)
+    material("cv_capa", COR["capa"], 0.92)
+    # cunhais: silhares maiores e um pouco mais escuros do que o pano, sem fazerem moldura
+    t, r = cunhal(px(512), tuple(c * 0.86 for c in COR["pedra"]), tuple(c * 0.84 for c in COR["junta"]), semente=381)
+    cria("cv_cunhal", t, METROS_CUNHAL, imagem("cv_cunhal_n", normais(red(r, 2), METROS_CUNHAL)), 0.5)
     # topo gasto: massa de taipa com pedra solta e terra
-    t, _r = alvenaria(px(512), [(0.045, 1.0)], semente=371, altura=(0.16, 0.34), comp=(0.2, 0.5), tosco=0.9)[0]
+    t, _r = alvenaria(px(512), [(0.085, 1.0)], semente=371, altura=(0.16, 0.34), comp=(0.2, 0.5), tosco=0.9)[0]
     cria("cv_topo", np.clip(t * np.array(COR["topo"]) / np.array(COR["reboco"]), 0, 1), METROS, None, 0)
 
 
@@ -179,7 +186,7 @@ def _w(sem, amp):
 
 
 def parede(m, linha, N, zb, zt, campo, graus=(-0.5, 0.35, 1.0), nomes=GRAUS, amp=0.03, talude=0.0, degrau=None, arestas=(None, None), passo=1.2, cunhais=(False, False),
-           faixas=(), furos=(), desloc=(0.0, 0.0), semente=0, fino=0.12):
+           faixas=(), furos=(), desloc=(0.0, 0.0), semente=0, fino=0.12, tol=0.035, nfora=None):
     """Face de um muro ao longo de `linha` (n, 2), do pé zb ao topo zt (por estação). N: normais para fora por estação; nas pontas o vetor em
     que a aresta se desloca (bissetriz). campo(s, z) → grau de reboco: abaixo de graus[0] é nomes[0], acima de graus[-1] é nomes[-1].
     degrau = (cota, saliência) do pé mais largo; arestas: funções da cota que gastam cada aresta; faixas = [(z0, z1, material)] corridas;
@@ -190,7 +197,7 @@ def parede(m, linha, N, zb, zt, campo, graus=(-0.5, 0.35, 1.0), nomes=GRAUS, amp
     L = S[-1]
     d_ = linha[-1] - linha[0]
     nrm = np.array([d_[1], -d_[0]]) / np.linalg.norm(d_)
-    if nrm @ N[len(N) // 2] < 0:
+    if nrm @ (N[len(N) // 2] if nfora is None else np.asarray(nfora, float)) < 0:
         nrm = -nrm
 
     def P(s, z, fundo=0.0):
@@ -226,8 +233,9 @@ def parede(m, linha, N, zb, zt, campo, graus=(-0.5, 0.35, 1.0), nomes=GRAUS, amp
     for k, tem in enumerate(cunhais):
         if tem:
             g = PED._dentes(L, tem[0], z1, -1 if k == 0 else 1, k, semente + k)
-            zonas.append((resto.intersection(g), "cunhal", -1 if k == 0 else 1))
+            zonas.append((resto.intersection(g), "cv_cunhal", -1 if k == 0 else 1))
             resto = resto.difference(g)
+    amin = 0.06 * (tol / 0.035) ** 1.5
     ss = np.linspace(-0.3, L + 0.3, max(int(L / fino), 4))
     zz = np.linspace(z0 - 0.3, z1 + 0.3, max(int((z1 - z0) / fino), 4))
     C = campo(*np.meshgrid(ss, zz))
@@ -238,8 +246,8 @@ def parede(m, linha, N, zb, zt, campo, graus=(-0.5, 0.35, 1.0), nomes=GRAUS, amp
         ps = []
         for pts, off in zip(*cg.filled(lim[k], 1e9)):
             ps.append(shapely.Polygon(pts[off[0]:off[1]], [pts[off[j]:off[j + 1]] for j in range(1, len(off) - 1)]))
-        g = shapely.union_all([shapely.make_valid(p.simplify(0.035)) for p in ps if p.area > 0.06]) if ps else shapely.Polygon()
-        g = shapely.union_all([shapely.Polygon(p.exterior, [h for h in p.interiors if shapely.Polygon(h).area > 0.06]) for p in shapely.get_parts(g) if p.geom_type == "Polygon"])
+        g = shapely.union_all([shapely.make_valid(p.simplify(tol)) for p in ps if p.area > amin]) if ps else shapely.Polygon()
+        g = shapely.union_all([shapely.Polygon(p.exterior, [h for h in p.interiors if shapely.Polygon(h).area > amin]) for p in shapely.get_parts(g) if p.geom_type == "Polygon"])
         zonas.append((dentro.intersection(g), nomes[k], 0))
         dentro = dentro.difference(g)
     zonas.append((dentro, nomes[0], 0))
