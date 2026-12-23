@@ -881,7 +881,7 @@ def escarpa(e, m, mq):
     baixa = np.where(T < 2.9, 0.5, 0.15 + 0.8 * np.clip((23.0 - np.hypot(*(lin - np.array(g_["ponto"])).T)) / 2.0, 0, 1))
     perfil += [(a - 0.9, topo - baixa), (a - T, topo - baixa - np.where(T < 2.9, 0.0, 0.14)), (a - T, zf)]
     # nos muros estreitos (calçadas sobre o fosso) o alto é lajeado, não terrapleno com erva
-    mats += [4, 4, 0] if float(np.median(T)) < 2.5 else [2, 2, 0]
+    mats += [4, 4, 0] if float(np.median(T)) < 2.5 else [2, 2, 2]
     # o maciço e a capa não passam da bissetriz nos cunhais agudos: atravessavam o outro pano (fendas a prumo)
     lim_ = recuo_maximo(lin)
     perfil = [(np.maximum(np.broadcast_to(o_, (len(lin),)), np.minimum(a - 0.1, -lim_)), z_) for o_, z_ in perfil]
@@ -2621,7 +2621,7 @@ if "--sem-glb" not in sys.argv and not RASCUNHO:
     subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", "--quantize-position", "16", "--quantization-volume", "scene",
                     "--quantize-texcoord", "16", str(glb), str(final)], check=True)
     # texturas JPEG -> WebP (pipeline/kit/webp.py), sem tocar na geometria Draco
-    subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final)], check=True)
+    subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final), "--qualidade", "72"], check=True)
     print("GLB Draco:", final, round(final.stat().st_size / 1e3), "kB")
 if "--blend" in sys.argv:
     bpy.ops.wm.save_as_mainfile(filepath=str(AQUI / "saida" / "almeida.blend"))

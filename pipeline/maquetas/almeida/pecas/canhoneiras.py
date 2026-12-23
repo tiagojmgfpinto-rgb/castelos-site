@@ -52,11 +52,11 @@ class Peca:
                     c = np.array(g.coords[0])
                     i = int(np.argmin([shapely.LineString(ln[k:k + 2]).distance(g) for k in range(len(ln) - 1)]))
                     t = b.un(ln[i + 1] - ln[i])
-                    um = float((c - self.o) @ self.d) - 3.3 / max(abs(float(t @ self.w)), 0.5)
+                    um = float((c - self.o) @ self.d) - 4.2 / max(abs(float(t @ self.w)), 0.5)
                     if um < self._um:
                         f = float(np.linalg.norm(c - ln[i]) / max(np.linalg.norm(ln[i + 1] - ln[i]), 1e-6))
-                        self._um, self._alvo = um, float(e["topo"][i] * (1 - f) + e["topo"][i + 1] * f) - 0.08
-            self._um = max(self._um, 3.6)
+                        self._um, self._alvo = um, float(e["topo"][i] * (1 - f) + e["topo"][i + 1] * f) - 0.12
+            self._um = max(self._um, 3.0)
         return self._um
 
     def fundo(self, u):
@@ -64,7 +64,7 @@ class Peca:
         G-207 a aresta de fora corre lisa, sem ameias, e os cortes leem-se como bolsas no parapeito relvado."""
         u = np.asarray(u, float)
         if self.tipo == "terra":
-            return self.zf + 0.06 * np.clip(u, 0, 4.2) + np.clip((u - self.ate() + 2.6) / 2.6, 0, 1.4) * max(self._alvo - self.zf - 0.25, 0)
+            return self.zf + 0.06 * np.clip(u, 0, 4.2) + np.clip((u - self.ate() + 2.2) / 2.2, 0, 1.3) * max(self._alvo - self.zf - 0.25, 0)
         return self.zf + 0.02 * np.clip(u, 0, 3) + np.clip((u - 2.5) / 2.5, 0, 1) * max(self.zp + 0.70 - self.zf - 0.06, 0)
 
     def lado(self, d):
@@ -165,6 +165,8 @@ def preparar():
     zona = shapely.union_all(cortes)
     classe = lambda cl: zona.difference(shapely.union_all([cl[n] for n in ("lajeado",) if n in cl]))
     b.CHAO.append(("terra", classe))
+    from . import natural
+    natural.TINTAS.append((shapely.union_all([p.soleira().buffer(0.4) for p in PECAS if p.tipo == "terra"]), "#5a5141", 0.65))     # bolsas em sombra (G-207)
     alcance = shapely.union_all([shapely.LineString([p.p(-0.4, 0), p.p(COMPR, 0)]).buffer(4.5, cap_style="flat") for p in PECAS])
     fora = shapely.union_all(plats)
     b.EXATOS.append((alcance.difference(fora.buffer(0.03)), lambda x, y, z: np.minimum(z, limite(x, y))))

@@ -8,41 +8,41 @@
  },
  "chao": {
   "asfalto": {
-   "area_m2": 18322.1,
-   "triangulos": 10040
+   "area_m2": 17943.5,
+   "triangulos": 12053
   },
   "calcada": {
-   "area_m2": 86025.6,
-   "triangulos": 37836
+   "area_m2": 83447.3,
+   "triangulos": 46606
   },
   "lajeado": {
-   "area_m2": 1902.5,
-   "triangulos": 5845
+   "area_m2": 1869.6,
+   "triangulos": 5753
   },
   "saibro": {
-   "area_m2": 1403.6,
-   "triangulos": 1328
+   "area_m2": 1241.6,
+   "triangulos": 1941
   },
   "terra": {
-   "area_m2": 41394.2,
-   "triangulos": 37096
+   "area_m2": 44965.0,
+   "triangulos": 71516
   },
   "relva": {
-   "area_m2": 344564.6,
-   "triangulos": 281415
+   "area_m2": 344572.1,
+   "triangulos": 283011
   },
   "erva": {
-   "area_m2": 164215.7,
-   "triangulos": 79675
+   "area_m2": 164025.3,
+   "triangulos": 83884
   },
   "mato": {
-   "area_m2": 25499.0,
-   "triangulos": 20204
+   "area_m2": 25264.2,
+   "triangulos": 23494
   }
  },
  "terreno": {
-  "vertices": 292122,
-  "triangulos": 473439,
+  "vertices": 330616,
+  "triangulos": 528258,
   "area_ha": 68.3
  },
  "sa_dentro": {
@@ -150,7 +150,7 @@
   "vao_dentro_m": 2.6,
   "frontispicio_m": 9.8,
   "razao": 3.8,
-  "faces": 12355
+  "faces": 12386
  },
  "ponte_santo_antonio": {
   "comprimento": 46,
