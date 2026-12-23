@@ -786,7 +786,20 @@ def limpar_enterradas(objetos, chao_obs):
     def solo(x, y):
         h = bvh.ray_cast(Vector((float(x), float(y), 300.0)), Vector((0, 0, -1)))[0]
         return h.z if h else -1e9
-    return sum(_tirar_ilhas(o.data, lambda W: W[:, 2] - np.array([solo(*w[:2]) for w in W]) + 0.02, fundir) for fundir in (True, True, True, False) for o in objetos)
+    # primeiro as faces inteiras a mais de 15 cm de fundo: sem elas não há lascas que o Draco solte da ilha
+    fundas = 0
+    for o in objetos:
+        me = o.data
+        prof = [solo(*(o.matrix_world @ v.co)[:2]) - (o.matrix_world @ v.co).z for v in me.vertices]
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.verts.ensure_lookup_table()
+        fs = [f for f in bm.faces if all(prof[v.index] > 0.15 for v in f.verts)]
+        fundas += len(fs)
+        bmesh.ops.delete(bm, geom=fs, context="FACES")
+        bm.to_mesh(me)
+        bm.free()
+    return fundas + sum(_tirar_ilhas(o.data, lambda W: W[:, 2] - np.array([solo(*w[:2]) for w in W]) + 0.02, fundir) for fundir in (True, True, True, False) for o in objetos)
 
 
 def construir(Malha, cota, fbm, pai, vcor):

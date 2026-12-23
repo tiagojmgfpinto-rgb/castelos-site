@@ -486,11 +486,11 @@
   },
   "norte_a": {
    "comprimento_m": 69.7,
-   "topo_mediana": 46.65
+   "topo_mediana": 46.64
   },
   "norte_b": {
    "comprimento_m": 22.4,
-   "topo_mediana": 54.17
+   "topo_mediana": 54.13
   },
   "norte_c": {
    "comprimento_m": 22.6,
@@ -498,15 +498,15 @@
   },
   "norte_d": {
    "comprimento_m": 59.8,
-   "topo_mediana": 53.37
+   "topo_mediana": 53.38
   },
   "norte_e": {
    "comprimento_m": 21.5,
-   "topo_mediana": 53.59
+   "topo_mediana": 53.56
   },
   "norte_f": {
    "comprimento_m": 33.2,
-   "topo_mediana": 54.63
+   "topo_mediana": 54.62
   },
   "norte_g": {
    "comprimento_m": 51.5,
@@ -517,12 +517,12 @@
    "topo_mediana": 40.0
   },
   "oeste_c": {
-   "comprimento_m": 44.6,
-   "topo_mediana": 43.5
+   "comprimento_m": 44.2,
+   "topo_mediana": 43.61
   },
   "sul_a": {
    "comprimento_m": 88.0,
-   "topo_mediana": 28.19
+   "topo_mediana": 28.18
   },
   "sul_b": {
    "comprimento_m": 5.5,
@@ -541,16 +541,20 @@
    "topo_mediana": 22.67
   },
   "leste_d": {
-   "comprimento_m": 30.8,
-   "topo_mediana": 20.94
+   "comprimento_m": 146.4,
+   "topo_mediana": 23.35
+  },
+  "leste_e": {
+   "comprimento_m": 50.5,
+   "topo_mediana": 25.74
   },
   "leste_c": {
    "comprimento_m": 30.6,
-   "topo_mediana": 25.65
+   "topo_mediana": 25.7
   },
   "porta_poente": {
-   "comprimento_m": 40.8,
-   "topo_mediana": 23.37
+   "comprimento_m": 40.1,
+   "topo_mediana": 23.12
   },
   "norte_bc": {
    "comprimento_m": 4.2,
@@ -598,7 +602,7 @@
   }
  },
  "se": {
-  "triangulos": 65897,
+  "triangulos": 72829,
   "comprimento": 45.7,
   "transepto": 27.1,
   "naves": 20.2,
@@ -617,25 +621,26 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 95895
+   "faces": 96207
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 182077,
- "edificios_vila": 551,
- "arvores": 452,
+ "terreno_triangulos": 184390,
+ "cerca_faces_enterradas_tiradas": 8920,
+ "edificios_vila": 549,
+ "arvores": 445,
  "arvores_info": {
   "recinto": {
-   "plantadas": 59,
+   "plantadas": 60,
    "retiradas": 2,
    "encolhidas": 12,
-   "triangulos": 23430
+   "triangulos": 23484
   },
   "vila": {
-   "plantadas": 379,
+   "plantadas": 371,
    "retiradas": 1,
    "encolhidas": 12,
-   "triangulos": 75726
+   "triangulos": 74094
   },
   "arbustos": {
    "plantadas": 34,
@@ -644,17 +649,17 @@
    "triangulos": 5916
   },
   "praca": {
-   "plantadas": 31,
+   "plantadas": 34,
    "retiradas": 0,
    "encolhidas": 12,
-   "triangulos": 5394
+   "triangulos": 5916
   }
  },
  "cerca_vegetacao": {
-  "tufos": 1460,
-  "triangulos_erva": 8805,
-  "arbustos": 133,
-  "triangulos_arbustos": 15960
+  "tufos": 1760,
+  "triangulos_erva": 10615,
+  "arbustos": 142,
+  "triangulos_arbustos": 17100
  },
  "alcacova": {
   "area_m2": 10810,
