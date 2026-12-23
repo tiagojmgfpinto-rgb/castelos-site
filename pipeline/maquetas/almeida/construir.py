@@ -645,6 +645,7 @@ PARAPEITO = 1.1  # altura do parapeito de alvenaria acima do cordão (fotografia
 # revelim da Cruz: G-009 e G-015 mostram o pano liso, só com a capa (sem isto, o cordão mudava de altura a meio do pano e
 # lia-se como uma linha oblíqua)
 SEM_CORDAO = {"e016", "e018"}
+SALIENTES = []   # cunhais salientes: (vértice, tangente de antes, tangente de depois, avanço do pé, cota do pé)
 ESC_DADOS = []   # pontos densificados de todas as escarpas, para o terreno, as portas e o casario
 GUARITAS = []
 
@@ -879,9 +880,13 @@ def escarpa(e, m, mq):
         mats = m_ + [4, 4, 4]
     # nos muros estreitos o maciço fica abaixo do chão da calçada, que é o terreno medido (lajeado contínuo)
     baixa = np.where(T < 2.9, 0.5, 0.15 + 0.8 * np.clip((23.0 - np.hypot(*(lin - np.array(g_["ponto"])).T)) / 2.0, 0, 1))
-    perfil += [(a - 0.9, topo - baixa), (a - T, topo - baixa - np.where(T < 2.9, 0.0, 0.14)), (a - T, zf)]
+    # a faixa de relva acaba em talude, não num degrau a pique: nas quebras do terreno lia-se como uma fenda preta
+    vivos_ = lin[angulos(lin) > 45]      # nos cantos apertados as duas abas cruzavam-se
+    longe_ = np.min([np.hypot(*(lin - v_).T) for v_ in vivos_], axis=0) if len(vivos_) else np.full(len(lin), 99.0)
+    aba_ = np.where(T < 2.9, 0.0, 0.7 * np.clip((longe_ - 4.0) / 2.0, 0, 1))
+    perfil += [(a - 0.9, topo - baixa), (a - T, topo - baixa - np.where(T < 2.9, 0.0, 0.14)), (a - T - aba_, topo - baixa - np.where(T < 2.9, 0.02, 0.16 + 0.77 * aba_)), (a - T - aba_, zf)]
     # nos muros estreitos (calçadas sobre o fosso) o alto é lajeado, não terrapleno com erva
-    mats += [4, 4, 0] if float(np.median(T)) < 2.5 else [2, 2, 2]
+    mats += [4, 4, 4, 0] if float(np.median(T)) < 2.5 else [2, 2, 2, 2]
     # o maciço e a capa não passam da bissetriz nos cunhais agudos: atravessavam o outro pano (fendas a prumo)
     lim_ = recuo_maximo(lin)
     perfil = [(np.maximum(np.broadcast_to(o_, (len(lin),)), np.minimum(a - 0.1, -lim_)), z_) for o_, z_ in perfil]
@@ -915,6 +920,7 @@ def escarpa(e, m, mq):
         n1, n2 = np.array([t1[1], -t1[0]]), np.array([t2[1], -t2[0]])
         bis = unit(n1 + n2)
         esc_ = 1.0 / max(0.5, float(bis @ n1))
+        SALIENTES.append((lin[i].copy(), t1, t2, float(a[i] + bt[i] * (zc[i] - pe[i])), float(pe[i])))
         for j, z0 in enumerate(np.arange(zf[i] + 1.2, zc[i] - 0.45, 0.5)):
             off = a[i] + bt[i] * (zc[i] - z0 - 0.25) + 0.04
             c = lin[i] + bis * off * esc_
@@ -964,6 +970,13 @@ def construir_terreno():
     zr = Z.ravel()
     zz = zr[sel]
     zz[ok] = np.minimum(zz[ok], lim[ok])
+    # no leque à frente de cada cunhal saliente (fora das duas faces) o MDT guardava a ponta da muralha em pico de terra
+    for v_, t1_, t2_, av_, pe_ in SALIENTES:
+        r_ = q - v_
+        rr_ = np.hypot(r_[:, 0], r_[:, 1])
+        fora_ = np.maximum(r_ @ np.array([t1_[1], -t1_[0]]), r_ @ np.array([t2_[1], -t2_[0]]))
+        leque = (fora_ > av_ + 0.2) & (rr_ < 9.0) & (np.hypot(*(pts[k] - v_).T) < 5.0)
+        zz[leque] = np.minimum(zz[leque], pe_ - 0.12 + 0.35 * np.maximum(rr_[leque] - 1.5 * av_ - 1.0, 0))
     # patamares dos degraus fundidos (fundir_degraus): o chão entre o pano e o antigo degrau desce ao pé
     for b in BERMAS:
         arvb = cKDTree(b["xy"])
@@ -1049,6 +1062,17 @@ def construir_terreno():
         Xs, Ys, Zs = X[r0_:r1_, c0_:c1_], Y[r0_:r1_, c0_:c1_], Z[r0_:r1_, c0_:c1_]
         dn = dentro(Xs, Ys, bb) & ((Xs - fr[0][0]) * n_[0] + (Ys - fr[0][1]) * n_[1] > -0.5)
         Zs[dn] = np.minimum(Zs[dn], zch + 0.3)
+    # restos da muralha no MDT: bicos de terra com menos de 5,5 m de largo no fosso, à frente dos panos (longe das portas)
+    disco = np.hypot(*np.mgrid[-5:6, -5:6]) <= 5.5
+    raso = ndi.grey_opening(Z, footprint=disco).ravel()
+    frente_ = (d > A_[k] + 0.3) & (np.hypot(rel[:, 0], rel[:, 1]) < 9.9)
+    for d_ in PORTAS.values():
+        frente_ &= np.hypot(*(q - np.array(d_["ponto"])).T) > 25.0
+    zr = Z.ravel().copy()
+    bico = frente_ & (zr[sel] - raso[sel] > 0.5)
+    zr[sel[bico]] = raso[sel[bico]] + 0.1
+    Z = zr.reshape(Z.shape)
+    print("  bicos de terra tirados do fosso:", int(bico.sum()), "nós")
     # peças da 0.9 (pecas/): cada uma acerta o chão à sua volta
     for f_ in pb.EDICOES:
         f_(X, Y, Z)

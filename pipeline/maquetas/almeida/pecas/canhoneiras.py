@@ -194,7 +194,12 @@ def construir():
             e_ = min(s_ + w_, 1.6)
             lado_ = float(p.lado(max(abs((s_ + e_) / 2) - _abre(p.tipo, 0) - 0.1, 0)))      # sobe com os merlões, dos dois lados do corte
             topo_ = zt - rng.uniform(0.02, 0.12) + min(lado_, 0.30)
-            if topo_ < float(K.cota_t(*f.p((s_ + e_) / 2, 0, 0.35)[:2])) + 0.08:
+            meio_ = shapely.Point(f.p((s_ + e_) / 2, 0, -0.2)[:2])      # duas peças juntas no ângulo: sem murete em cima da outra plataforma
+            if any(o_ is not p and o_.plataforma().buffer(0.25).contains(meio_) for o_ in PECAS):
+                s_ = e_
+                continue
+            cantos = [float(K.cota_t(*f.p(q_, 0, d_)[:2])) for q_ in (s_, e_) for d_ in (0.0, -0.45)]
+            if topo_ < max(float(K.cota_t(*f.p((s_ + e_) / 2, 0, 0.35)[:2])) + 0.08, min(cantos) + 0.12):   # sem pedras todas enterradas
                 s_ = e_
                 continue
             f.bloco(s_, e_, p.zp - 0.5, topo_, -0.45, rng.uniform(-0.05, 0.07), TOS)

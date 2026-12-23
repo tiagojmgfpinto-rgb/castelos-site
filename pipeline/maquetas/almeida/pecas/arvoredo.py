@@ -140,7 +140,9 @@ def construir(cota_malha, tapado):
         zt = float(K.cota_t(x, y))
         h = topo - zt
         z = cota_malha(x, y, zt)
-        if h < 2.5:
+        if h < 2.5 or abs(z - zt) > 1.0:   # no bordo de um talude o tronco ficava no ar ou enterrado
+            continue
+        if max(abs(cota_malha(x + i_, y + j_, zt) - z) for i_, j_ in ((0.9, 0), (-0.9, 0), (0, 0.9), (0, -0.9))) > 1.1:   # ribanceira a pique
             continue
         r = min(r, dentro.exterior.distance(pt) / 1.15)
         torre = math.hypot(x + 56.2, y - 37.6) < 70

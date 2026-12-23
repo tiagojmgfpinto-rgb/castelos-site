@@ -190,12 +190,12 @@
   }
  },
  "vegetacao": {
-  "arvores": 478,
-  "triangulos": 201094,
+  "arvores": 477,
+  "triangulos": 200800,
   "retiradas": 12,
   "mansos": 2,
   "cruz": 19,
-  "persistentes": 304,
+  "persistentes": 303,
   "caducas": 89,
   "ciprestes": 63,
   "cedro": 1
