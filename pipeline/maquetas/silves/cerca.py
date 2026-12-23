@@ -136,7 +136,7 @@ class Obra:
 
 # ---- campos de reboco: o grau em cada ponto (s, z) da face. Limiares em GR: grés | juntas largas | reboco gasto | reboco inteiro
 GR = (-0.5, 0.35, 1.0)
-SEM_REBOCO = dict(graus=(-0.40, 1.05), nomes=PC.GRAUS[:3], fino=0.3, tol=0.09)       # panos sem prova de reboco: só a argamassa a alargar
+SEM_REBOCO = dict(graus=(-0.40, 1.05), nomes=PC.GRAUS[:3], fino=0.4, tol=0.12, dz=2)       # panos sem prova de reboco: só a argamassa a alargar
 
 
 def limite(lim, larg=0.8, sem=1, man=1.5, manchas=()):
@@ -145,7 +145,7 @@ def limite(lim, larg=0.8, sem=1, man=1.5, manchas=()):
         g = np.clip((z - lim(s)) / larg, -1.9, 1.9)
         for s0, z0, rs, rz, w in manchas:
             g = g + w * np.exp(-(((s - s0) / rs) ** 2 + ((z - z0) / rz) ** 2))
-        return g + 0.3 + man * 2 * (ruido(s, z, 2.6, sem) - 0.5) + man * 1.6 * (ruido(s, z, 0.7, sem + 1) - 0.5)
+        return g + 0.08 + man * 2 * (ruido(s, z, 2.6, sem) - 0.5) + man * 1.6 * (ruido(s, z, 0.7, sem + 1) - 0.5)
     return f
 
 
@@ -469,32 +469,32 @@ def muro_jardim(m, ob):
 
 
 def _erva(ob, sitios, nome, pai, semente=5):
-    """Tufos de erva seca e mato: folhas finas em triângulo, cor por vértice. sitios = [(x, y, z, altura, seco 0..1)]."""
+    """Tufos de erva seca e mato: folhas finas em triângulo, secas ou verdes. sitios = [(x, y, z, altura, seco 0..1)]."""
     import bpy
     from kit.materiais import MATS as MT, material
-    if "erva_cerca" not in MT:
-        material("erva_cerca", (1, 1, 1), 0.95, vcor=True).use_backface_culling = False
+    for n_, c_ in (("erva_seca_cerca", (0.80, 0.67, 0.41)), ("erva_verde_cerca", (0.45, 0.50, 0.24))):
+        if n_ not in MT:
+            material(n_, c_, 0.95).use_backface_culling = False
     r = np.random.default_rng(semente)
-    V, F, C = [], [], []
+    V, F, M = [], [], []
     for x, y, z, h, seco in sitios:
-        for _ in range(int(r.integers(6, 10))):
+        for _ in range(int(r.integers(5, 8))):
             a, inc = r.uniform(0, 2 * math.pi), r.uniform(0.15, 0.75)
             d, p = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
             o = np.array([x, y]) + r.normal(0, 0.10, 2)
             hh = h * r.uniform(0.6, 1.15)
             b = len(V)
-            c = (np.array((0.86, 0.72, 0.44)) * seco + np.array((0.46, 0.54, 0.26)) * (1 - seco)) * r.uniform(0.8, 1.15)
-            for q, zz, w in ((-1, 0, 0.55), (1, 0, 0.55), (0, 1, 1.15)):
+            for q, zz in ((-1, 0), (1, 0), (0, 1)):
                 xy = o + p * q * 0.045 * (1 + h) + d * (hh * inc * zz)
                 V.append((*xy, z - 0.05 + hh * zz))
-                C.append((*np.clip(c * w, 0, 1) ** 2.2, 1.0))
             F.append((b, b + 1, b + 2))
+            M.append(int(r.random() > seco))
     me = bpy.data.meshes.new(nome)
     me.from_pydata(V, [], F)
     me.update()
-    me.materials.append(MT["erva_cerca"])
-    at = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-    at.data.foreach_set("color", np.array(C, np.float32).ravel())
+    me.materials.append(MT["erva_seca_cerca"])
+    me.materials.append(MT["erva_verde_cerca"])
+    me.polygons.foreach_set("material_index", M)
     o = bpy.data.objects.new(nome, me)
     bpy.context.scene.collection.objects.link(o)
     o["elemento"] = "vegetacao"
@@ -628,7 +628,7 @@ def construir(Malha, cota, fbm, pai, vcor):
     def contencao(m, ob):
         for i, nome in enumerate(CONTENCAO):
             t = D["trocos"][nome]
-            fita(m, ob, t["fora"], t["dentro"], t["topo"], solto(200 + 3 * i, 0.15 if nome == "leste_c" else -0.35), solto(300 + 3 * i), amp=0.04, dentes=0.09, semente=80 + i, passo=2.8, estilo=dict(SEM_REBOCO, fino=0.4, tol=0.11),
+            fita(m, ob, t["fora"], t["dentro"], t["topo"], solto(200 + 3 * i, 0.15 if nome == "leste_c" else -0.35), solto(300 + 3 * i), amp=0.04, dentes=0.09, semente=80 + i, passo=3.6, estilo=dict(SEM_REBOCO, fino=0.5, tol=0.16, dz=3),
                  rota=ROTAS.get(nome, (0.0, 0.0)))
     objeto("cerca_poente", poente)
     objeto("torre_sudoeste", torre_so)

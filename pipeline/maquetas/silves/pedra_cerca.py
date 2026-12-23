@@ -24,7 +24,7 @@ GRAUS = ["cv_gres", "cv_misto", "cv_gasto", "cv_reboco"]
 MATS = GRAUS + ["cv_topo", "cv_rosa", "cv_tosca", "cv_cunhal", "cv_jardim", "cv_capa", "terraco", "penumbra"]
 
 # albedos (sRGB) acertados na vitrina contra M01 (#8f674a) e M02 (#a38f70)
-COR = {"pedra": (0.675, 0.441, 0.306), "junta": (0.82, 0.675, 0.475), "reboco": (0.93, 0.79, 0.555), "falha": (0.70, 0.50, 0.36), "rosa": (0.73, 0.515, 0.42),
+COR = {"pedra": (0.715, 0.472, 0.312), "junta": (0.82, 0.675, 0.475), "reboco": (0.93, 0.79, 0.555), "falha": (0.70, 0.50, 0.36), "rosa": (0.73, 0.515, 0.42),
        "jardim": (0.74, 0.43, 0.27), "jardim_junta": (0.80, 0.62, 0.45), "capa": (0.66, 0.42, 0.32), "topo": (0.68, 0.56, 0.41), "topo_pedra": (0.60, 0.40, 0.30)}
 
 
@@ -99,7 +99,7 @@ def alvenaria(n, graus, semente=301, altura=(0.10, 0.19), comp=(0.18, 0.42), tos
         lim = D * (1 + 1.4 * larga * var + 1.1 * sai * var) + 0.045 * med * min(1.0, 0.35 + D / 0.03)
         a = 1 - _passo(d, lim - 0.005, lim + 0.007)
         q = np.clip(D / 0.05, 0, 1)
-        cob = arg * (1 - q) + reb * q
+        cob = arg * (1 - q) * (0.84 + 0.16 * min(1.0, D / 0.024)) + reb * q       # juntas finas: fundas e sujas
         som = np.clip(1 - np.abs(d - lim - 0.008) / 0.010, 0, 1) * 0.30        # sombra da pedra por baixo do bordo da argamassa
         t = (pedra * (1 - a[..., None]) + cob * a[..., None]) * (1 - som * (1 - a))[..., None]
         r = (0.45 + 0.30 * per + 0.25 * rel + 0.15 * (est - 0.5)) * (1 - a) + a * (0.42 + 0.30 * q + 0.08 * fino)
@@ -152,17 +152,16 @@ def materiais(material, px):
     def cria(nome, t, metros, nrm, forca):
         material(nome, (1, 1, 1), 0.94, imagem(nome, t), normal=nrm, forca=forca, escala=2.0 / metros, vcor=True)
     red = lambda a, k: ndi.zoom(a, 1 / k, order=1, mode="grid-wrap", grid_mode=True)      # noqa: E731
-    g = alvenaria(px(1024), [(0.010, 0.6), (0.026, 1.0), (0.044, 1.0)])
+    g = alvenaria(px(1024), [(0.009, 0.6), (0.023, 1.0), (0.044, 1.0)])
     n1 = imagem("cv_gres_n", normais(red(g[0][1], 2), METROS))
-    n2 = imagem("cv_gasto_n", normais(red(g[2][1], 2), METROS))
-    for nome, (t, _r), nn in zip(GRAUS, g, (n1, n1, n2)):
+    for nome, (t, _r), nn in zip(GRAUS, g, (n1, n1, n1)):
         cria(nome, t, METROS, nn, 0.45)
     t, r = reboco_inteiro(px(1024), COR["reboco"])
     cria("cv_reboco", t, METROS_REB, imagem("cv_reboco_n", normais(red(r, 2), METROS_REB)), 0.35)
-    t, r = alvenaria(px(768), [(0.016, 1.0)], semente=361, altura=(0.12, 0.26), comp=(0.16, 0.50), tosco=0.45)[0]
+    t, r = alvenaria(px(640), [(0.016, 1.0)], semente=361, altura=(0.12, 0.26), comp=(0.16, 0.50), tosco=0.45)[0]
     cria("cv_tosca", t, METROS, imagem("cv_tosca_n", normais(red(r, 2), METROS)), 0.6)
     cria("cv_rosa", taipa(px(256), METROS_REB, COR["rosa"], COR["reboco"], semente=351)[0], METROS_REB, None, 0)
-    t, r = muro_jardim(px(768), 4.0)
+    t, r = muro_jardim(px(640), 4.0)
     cria("cv_jardim", t, 4.0, imagem("cv_jardim_n", normais(red(r, 2), 4.0)), 0.5)
     material("cv_capa", COR["capa"], 0.92)
     # cunhais: silhares maiores e um pouco mais escuros do que o pano, sem fazerem moldura
@@ -186,7 +185,7 @@ def _w(sem, amp):
 
 
 def parede(m, linha, N, zb, zt, campo, graus=(-0.5, 0.35, 1.0), nomes=GRAUS, amp=0.03, talude=0.0, degrau=None, arestas=(None, None), passo=1.2, cunhais=(False, False),
-           faixas=(), furos=(), desloc=(0.0, 0.0), semente=0, fino=0.12, tol=0.035, nfora=None):
+           faixas=(), furos=(), desloc=(0.0, 0.0), semente=0, fino=0.12, tol=0.035, dz=1, nfora=None):
     """Face de um muro ao longo de `linha` (n, 2), do pé zb ao topo zt (por estação). N: normais para fora por estação; nas pontas o vetor em
     que a aresta se desloca (bissetriz). campo(s, z) → grau de reboco: abaixo de graus[0] é nomes[0], acima de graus[-1] é nomes[-1].
     degrau = (cota, saliência) do pé mais largo; arestas: funções da cota que gastam cada aresta; faixas = [(z0, z1, material)] corridas;
@@ -254,7 +253,7 @@ def parede(m, linha, N, zb, zt, campo, graus=(-0.5, 0.35, 1.0), nomes=GRAUS, amp
     limpa = lambda g: shapely.union_all([p for p in shapely.get_parts(g) if p.geom_type == "Polygon" and p.area > 1e-4])     # noqa: E731
     zonas = [(limpa(g), mt, t) for g, mt, t in zonas]
     gs = np.unique(np.r_[np.arange(passo, L - passo * 0.4, passo), [x for x in (0.45, L - 0.45) if any(arestas) and L > 2]])
-    gz = [k * DZ for k in range(int(z0 / DZ), int(z1 / DZ) + 1)] + ([degrau[0], degrau[0] - 0.12] if degrau else [])
+    gz = [k * DZ for k in range(int(z0 / DZ), int(z1 / DZ) + 1) if k % dz == 0] + ([degrau[0], degrau[0] - 0.12] if degrau else [])
     gr = [shapely.LineString([(x, z0 - 1), (x, z1 + 1)]) for x in gs] + [shapely.LineString([(-1, z), (L + 1, z)]) for z in gz]
     corpo = shapely.union_all([g for g, *_ in zonas])
     linhas = [g.boundary for g, *_ in zonas if not g.is_empty] + [shapely.intersection(shapely.MultiLineString(gr), corpo)]
