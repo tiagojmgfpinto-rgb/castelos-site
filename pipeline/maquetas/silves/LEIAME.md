@@ -1,4 +1,4 @@
-# Maqueta do Castelo e da Muralha de Silves (estado atual, 0.3)
+# Maqueta do Castelo e da Muralha de Silves (estado atual, 0.4)
 
 Pedido do Tiago a 18 nov. 2026, pelo prompt-modelo v4 ("vamos fazer a maqueta do Castelo e Muralha de Silves… ao mais
 ínfimo detalhe"). Âmbito: a alcáçova ao máximo detalhe, os troços da cerca da vila que sobrevivem com a Porta da
@@ -64,6 +64,19 @@ faz-se sempre sem essa opção.
   merlões do arco). O pilar ocre fica liso (030).
 - **Estátua** nas proporções da 023, **capeamento escuro** do murete de fora da Porta da Cidade (`capa_murete`, 087), **tufos** na face
   nascente da menagem (c072, objeto `torres_hera`) e **taipa** sem veio vertical.
+
+## 0.4: cerca toda e Sé (23 dez. 2026)
+
+- **Cerca** (`cerca.py`, `pedra_cerca.py`, dados em `dados/cerca.json`, medidos por `medir_cerca.py` na nuvem): troço a troço, com crista irregular.
+  Alvo a poente: foto de drone do Tiago (só referência). Torre de canto SO, que faltava, em três faixas; pano poente; falha; `oeste_1` com merlões.
+  A nascente, torre arredondada e muros de suporte das ruas. Quatro torres do OpenStreetMap não existem na nuvem e saíram: `sudoeste_1` antiga,
+  `sudoeste_2`, `leste_1` e `leste_3`.
+- **Sé** (`se.py`, `se_texturas.py`): só exterior, no grupo `Se`, no lugar do volume cinzento. A fachada sul das naves não tem foto e ficou lisa.
+- `recortar_cidade.py PASTA` refaz `dados/cidade.npz` (nuvem da vila, fora do git), que o `medir_cerca.py` lê.
+- `limpar_enterradas` tira as faces da cerca a mais de 15 cm debaixo do chão, depois de haver terreno.
+- `visor_elementos.py` só refresca medidas e âncoras; os textos vivem no JSON (`--textos` repõe os do guião, mais antigos).
+- Condições, revisões e fotografias: `/mnt/project-files/refs/silves/cidade-se/`. Notas: 7,0 e 10,0.
+- Por melhorar: arbustos do baldio a poente mais juntos ao pano, pé da torre SO, zimbros da praça da Sé vistos de perto.
 
 ## Referencial
 
