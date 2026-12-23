@@ -16,7 +16,7 @@ classificacao:
   sipa: "IPA.00001382"
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-10-26T14:52:00Z"
+adicionado: "2026-12-24T00:05:00Z"
 prioritario: true
 
 subtitulo: "Praça-forte abaluartada dos séculos XVII e XVIII"
@@ -118,7 +118,7 @@ visita:
     titulo: "Município de Almeida — Museu Histórico Militar de Almeida (Casamatas)"
     url: "https://www.cm-almeida.pt/espacos-municipais/1678-2/casamatas/"
     consultado: "2026-10-27"
-verificadoEm: "2026-11-10"
+verificadoEm: "2026-12-23"
 notas:
   - "O SIPA atribui a perda da torre de menagem à explosão de 1695 e regista outra explosão do paiol do castelo durante o cerco de 1810."
   - "Orientação das Portas de Santo António: o SIPA diz noroeste e a Wikipédia diz que estão «rasgadas a Norte», mas o LiDAR de 2024 e o OpenStreetMap põem-nas a poente do centro da praça. A maqueta segue o LiDAR."

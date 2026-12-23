@@ -97,3 +97,12 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Medir os buracos no GLB publicado, já descodificado: a compressão abriu 41 frestas que o ficheiro bruto não tinha (`verificar_chao.py` já o faz por omissão nesta maqueta).
 - O chão do recinto atravessava a face de fora da muralha do mar e escapou à revisão 1: lançar também raios horizontais de fora para dentro em todo o perímetro.
 - Pedras salientes postas em grelha leem-se como padrão: posição, tamanho e densidade irregulares, e formas angulosas (as redondas parecem seixos).
+
+### Almeida 0.9 (23 dez. 2026, nota 10,0)
+
+- Correr o `verificar_chao.py` até dar zero antes da revisão 1: o `tecnico.py` não vê frestas entre classes de chão (eram 1641 raios em buracos). A cura foi na origem: posições em 16 bits numa grelha comum a todas as malhas.
+- `volta.py --sem-construir` mede o técnico no GLB publicado, já arredondado pelo Draco, e pode reprovar peças que o bruto passa (pátios rebaixados, triângulos de 1 cm²). O técnico oficial é o do bruto; o outro serve para ir ver.
+- Quando se encosta um cunhal ao vértice da ortofoto, o pano vizinho roda até 1 m em planta: medir a face contra a versão anterior e contra a ortofoto, e escrever o motivo.
+- Guaritas: contar as que a nuvem prova, uma a uma. Das 22 da 0.8 só 7 existiam nos ângulos, e faltavam 2.
+- Forro de um túnel com o mesmo raio do vão do frontispício dá triângulos escuros a piscar na abóbada: dar-lhe mais 3 cm.
+- Conferir contra a ortofoto as coordenadas das tabelas das condições antes de congelar (duas guaritas estavam 12 m ao lado).

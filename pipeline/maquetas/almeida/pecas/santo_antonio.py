@@ -461,8 +461,8 @@ def frontaria_dentro():
     f.moldura(jan, 0.16, -0.05, 0.05), f.extrudir(jan, -0.1, 0.012, SOM), f.grade(jan, 0.08, passo=0.14)
     from .sao_francisco import _chamine
     _chamine(m, f.p(11.9, 0, -2.2)[:2], f.u, 1.25, 1.25, 758.4, 761.75)     # nuvem: (−173,2; −55,4), topo a 761,75
-    # passagem até ao corpo de dentro
-    b.tunel(PASSAGEM[0], [(*f.p(0, 0, 0.1)[:2], sole + 0.02), (*f.p(0, 0, -TUNEL - 0.3)[:2], sole + 0.03)], r, omb, bocas=(0,))
+    # passagem até ao corpo de dentro; 3 cm mais larga do que o vão do frontispício, para as duas faces não se confundirem
+    b.tunel(PASSAGEM[0], [(*f.p(0, 0, 0.1)[:2], sole + 0.02), (*f.p(0, 0, -TUNEL - 0.3)[:2], sole + 0.03)], r + 0.03, omb, bocas=(0,))
     b.objeto(m, "Porta_Santo_Antonio_Dentro", "portas_santo_antonio", "Portas", uv=2.5)
     return zt - sole
 
@@ -521,6 +521,8 @@ def pontes():
     m.face([(-341.5, -8.1, 740.5), (-342.2, -7.3, 740.5), (-342.2, -7.3, 745.9)], ALV)
     b.ponte(m, PA.pts(PA_E), PA.pts(PA_D), zpa, 744.4, guarda=0.78)
     b.ponte(m, PR.pts(PR_E), PR.pts(PR_D), zpr, 740.4, guarda=0.82)
+    # o maciço da ponte chega ao talude da escarpa: sem isto ficava uma fenda com terra entre os dois (revisão 2)
+    b.solido(m, PA.poly([(-2.99, -0.9), (2.19, -0.9), (2.19, 0.9), (-2.99, 0.9)]), 740.4, 749.33, ALV, topo=LAJ)
     for loc, z in ((PA, 749.43), (PR, 745.41)):   # soleira entre o tabuleiro e o frontispício
         b.solido(m, loc.poly([(-1.95, -0.9), (1.95, -0.9), (1.95, 1.0), (-1.95, 1.0)]), z - 0.35, z, LAJ)
     b.objeto(m, "Pontes_Santo_Antonio", "pontes", "Portas", uv=2.5)
