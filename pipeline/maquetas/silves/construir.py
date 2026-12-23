@@ -420,7 +420,7 @@ material("calcada", (0.66, 0.64, 0.60), 0.95)
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)        # a vila: um só cinzento
 material("base", (0.33, 0.24, 0.19), 0.95)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)
-SE.materiais(material)
+SE.materiais(material, px)
 
 MEDIDAS = {}
 
@@ -2313,6 +2313,8 @@ def construir_terreno():
         junta(n, g if n in ("claro", "relva") else g.intersection(eixo))
     junta("terra", eixo)                                                      # terreiro norte e resto do recinto
     junta("calcada", shapely.box(-58, -84, -26, -58).difference(eixo))         # largo do castelo (023)
+    junta("praca", SE.praca())                                                # praça a norte da Sé (se16)
+    junta("erva", SE.talude().intersection(disco).difference(eixo))            # encosta por cima do muro branco da rua da Sé
     junta("calcada", TOR_PL.buffer(38).intersection(disco))                    # largo e ruas à volta da Porta da Cidade, de parede a parede
     for n in ("asfalto", "calcada", "carreiro"):                              # ruas e caminhos traçados (chao_tracar.py); o resto é solo natural
         junta(n, ext[n])
@@ -2320,7 +2322,7 @@ def construir_terreno():
     for n, g in CERCA.chao():                                                 # baldio e canteiro ao pé da cerca
         junta(n, g.intersection(disco))
     junta("erva", disco)
-    RUAS_PL[:] = [shapely.union_all([cl[n] for n in ("asfalto", "calcada", "carreiro")]).buffer(0.5)]
+    RUAS_PL[:] = [shapely.union_all([cl[n] for n in ("asfalto", "calcada", "carreiro", "praca")]).buffer(0.5)]
     dom = disco.difference(buracos_terreno())
     # as escavações têm muros e desníveis: aí a malha leva todos os nós da grelha; no resto basta a árvore quaternária
     esc = shapely.contains_xy(REC.AREIA, _TX, _TY)
@@ -2381,6 +2383,7 @@ PALETA_CHAO = {
     "canteiro": {"px": 512, "px_normal": 512, "cor": (0.50, 0.46, 0.33), "metros": 8.0, "textura": "erva"},
     "relva": {"px": 512, "px_normal": 512, "cor": (0.37, 0.41, 0.21), "metros": 8.0}, "erva": {"cor": (0.68, 0.60, 0.42), "metros": 8.0},
     "carreiro": {"px": 512, "px_normal": 512, "cor": (0.60, 0.57, 0.52), "metros": 4.0, "textura": "lajes_retas"},
+    "praca": {"px": 512, "px_normal": 512, "cor": (0.80, 0.70, 0.62), "metros": 4.8, "textura": "lajes_retas"},
     "calcada": {"cor": (0.62, 0.585, 0.53), "metros": 4.0}, "asfalto": {"px": 512, "px_normal": 512, "cor": (0.42, 0.42, 0.43), "metros": 6.0},
     "agua": {"cor": (0.25, 0.29, 0.28), "metros": 8.0}, **CERCA.PALETA}
 
@@ -2405,7 +2408,7 @@ def construir_envolvente():
     livre = shapely.union_all([TOR_PL.buffer(1.8), _uv((11.5, 12), (17.0, 12), (17.0, 17.5), (11.5, 17.5)), _uv((20, -17), (24.5, -17), (24.5, 0), (20, 0)),
                                _uv((21, 0), (26, 0), (25, 10), (20, 12))])
     # as casas encostadas à cerca nova chegam ao muro
-    antiga = shapely.union_all([ALCACOVA_PL, shapely.Polygon(CASA_GUARDA).buffer(0.3)] + _cerca_l + _cerca_t).buffer(1.0)
+    antiga = shapely.union_all([ALCACOVA_PL, shapely.Polygon(CASA_GUARDA).buffer(0.3)] + _cerca_l + _cerca_t + [SE.OBRA_PL]).buffer(1.0)
     fora = ~shapely.contains_xy(shapely.union_all([antiga, livre, CERCA.PLANTA.buffer(0.1)]), GX, GY)
     fora &= np.hypot(GX - BASE_C[0], GY - BASE_C[1]) < BASE_R - 2
     ed &= fora
@@ -2498,10 +2501,14 @@ def construir_arvores():
     r2 = arvores.plantar(longe, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_vila", semente=6)
     arb = [dict(x=x, y=y, z=chao_final(x, y) - 0.45, h=1.55 + 0.35 * math.sin(7 * x + y), raio=0.72 + 0.16 * math.sin(3 * x - y), tipo="folhosa") for x, y in JAR.ARBUSTOS]
     r3 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Interior"], nome="arvores_arbustos", semente=8, tronco_frac=0.2)
+    arb = [dict(x=x, y=y, z=chao_final(x, y) - 0.45, h=1.5 + 0.3 * math.sin(5 * x + y), raio=0.85 + 0.2 * math.sin(3 * x - y), tipo="folhosa") for x, y in SE.arbustos()]
+    r4 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_praca", semente=9, tronco_frac=0.2)      # sebes da praça a norte da Sé
     arvores._ICO[2] = fino
     V, Fc, C = [], [], []
     for x, y, a in JAR.PALMEIRAS:
         JAR.palmeira(V, Fc, C, x, y, chao_final(x, y), a, 2.5, rng)
+    for x, y, a, r_ in SE.palmeiras():                    # praça a norte da Sé
+        JAR.palmeira(V, Fc, C, x, y, chao_final(x, y), a, r_, np.random.default_rng(int(a * 100)))
     me = bpy.data.meshes.new("arvores_palmeiras")
     me.from_pydata(V, [], Fc)
     me.update()
@@ -2513,10 +2520,10 @@ def construir_arvores():
     bpy.context.scene.collection.objects.link(ob)
     ob["elemento"] = "vegetacao"
     ob.parent = GRUPOS["Vegetacao"]
-    n = len(r1["lista"]) + len(r2["lista"]) + len(JAR.PALMEIRAS)
+    n = len(r1["lista"]) + len(r2["lista"]) + len(JAR.PALMEIRAS) + len(SE.PALMEIRAS)
     MEDIDAS["arvores"] = n
     MEDIDAS["arvores_info"] = {k_: {q: v[q] for q in ("plantadas", "retiradas", "encolhidas", "triangulos") if q in v} for k_, v in
-                               (("recinto", r1), ("vila", r2), ("arbustos", r3))}
+                               (("recinto", r1), ("vila", r2), ("arbustos", r3), ("praca", r4))}
     print("árvores", n, MEDIDAS["arvores_info"])
 
 
@@ -2537,7 +2544,7 @@ jardins()
 print("cerca…")
 cerca()
 print("Sé…")
-MEDIDAS["se"] = SE.construir(Malha, GRUPOS["Se"])
+MEDIDAS["se"] = SE.construir(Malha, GRUPOS["Se"], chao_final)
 print("terreno…")
 construir_terreno()
 print("vila…")

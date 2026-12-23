@@ -455,6 +455,7 @@
   "tanques": 2,
   "mesas": 9
  },
+ "cerca_merloes": 20,
  "porta_cidade": {
   "arco_poente": [
    2.35,
@@ -478,38 +479,91 @@
   "chao_vila": 18.95
  },
  "cerca": {
-  "cerca_norte": {
-   "comprimento_m": 290.8,
-   "topo_mediana": 54.55,
-   "altura_fora_mediana": 5.66
-  },
-  "cerca_oeste": {
-   "comprimento_m": 156.1,
-   "topo_mediana": 42.57,
-   "altura_fora_mediana": 7.16
-  },
-  "cerca_sudoeste": {
-   "comprimento_m": 55.4,
-   "topo_mediana": 25.02,
-   "altura_fora_mediana": 5.06
-  },
   "cerca_porta": {
    "comprimento_m": 32.0,
    "topo_mediana": 20.72,
    "altura_fora_mediana": 3.29
   },
-  "cerca_sul": {
-   "comprimento_m": 97.5,
-   "topo_mediana": 28.64,
-   "altura_fora_mediana": 7.58
+  "norte_a": {
+   "comprimento_m": 69.7,
+   "topo_mediana": 46.65
   },
-  "cerca_leste": {
-   "comprimento_m": 33.1,
-   "topo_mediana": 47.43,
-   "altura_fora_mediana": 8.88
+  "norte_b": {
+   "comprimento_m": 22.4,
+   "topo_mediana": 54.17
+  },
+  "norte_c": {
+   "comprimento_m": 22.6,
+   "topo_mediana": 56.85
+  },
+  "norte_d": {
+   "comprimento_m": 59.8,
+   "topo_mediana": 53.37
+  },
+  "norte_e": {
+   "comprimento_m": 21.5,
+   "topo_mediana": 53.59
+  },
+  "norte_f": {
+   "comprimento_m": 33.2,
+   "topo_mediana": 54.63
+  },
+  "norte_g": {
+   "comprimento_m": 51.5,
+   "topo_mediana": 55.0
+  },
+  "oeste_b": {
+   "comprimento_m": 31.2,
+   "topo_mediana": 40.0
+  },
+  "oeste_c": {
+   "comprimento_m": 44.6,
+   "topo_mediana": 43.5
+  },
+  "sul_a": {
+   "comprimento_m": 88.0,
+   "topo_mediana": 28.19
+  },
+  "sul_b": {
+   "comprimento_m": 5.5,
+   "topo_mediana": 28.06
+  },
+  "leste": {
+   "comprimento_m": 32.8,
+   "topo_mediana": 45.98
+  },
+  "poente": {
+   "comprimento_m": 45.6,
+   "topo_mediana": 36.19
   }
  },
  "torres_cerca": {
+  "sudoeste": {
+   "topo": 36.95
+  },
+  "norte_2": {
+   "topo": 58.89
+  },
+  "norte_3": {
+   "topo": 57.77
+  },
+  "norte_4": {
+   "topo": 57.84
+  },
+  "norte_5": {
+   "topo": 54.06
+  },
+  "oeste_2": {
+   "topo": 47.46
+  },
+  "oeste_1": {
+   "topo": 45.5,
+   "terraco": 43.8
+  },
+  "sul_1": {
+   "topo": 30.0,
+   "terraco": 28.8
+  },
   "norte_1": {
    "topo": 56.9,
    "altura": 8.2,
@@ -517,58 +571,10 @@
     3.0,
     55.1
    ]
-  },
-  "norte_2": {
-   "topo": 58.86,
-   "altura": 12.92
-  },
-  "norte_3": {
-   "topo": 57.75,
-   "altura": 11.09
-  },
-  "norte_4": {
-   "topo": 57.79,
-   "altura": 9.12
-  },
-  "norte_5": {
-   "topo": 47.73,
-   "altura": 3.06
-  },
-  "oeste_1": {
-   "topo": 45.35,
-   "altura": 14.89
-  },
-  "oeste_2": {
-   "topo": 47.16,
-   "altura": 16.75
-  },
-  "sudoeste_1": {
-   "topo": 23.92,
-   "altura": 5.99
-  },
-  "sudoeste_2": {
-   "topo": 24.65,
-   "altura": 8.37
-  },
-  "sul_1": {
-   "topo": 29.4,
-   "altura": 12.23
-  },
-  "leste_1": {
-   "topo": 29.6,
-   "altura": 2.21
-  },
-  "leste_2": {
-   "topo": 29.77,
-   "altura": 8.01
-  },
-  "leste_3": {
-   "topo": 23.15,
-   "altura": 5.86
   }
  },
  "se": {
-  "triangulos": 40727,
+  "triangulos": 65897,
   "comprimento": 45.7,
   "transepto": 27.1,
   "naves": 20.2,
@@ -587,31 +593,37 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 81285
+   "faces": 96584
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 162726,
- "edificios_vila": 544,
- "arvores": 446,
+ "terreno_triangulos": 180096,
+ "edificios_vila": 551,
+ "arvores": 452,
  "arvores_info": {
   "recinto": {
-   "plantadas": 65,
+   "plantadas": 57,
    "retiradas": 2,
    "encolhidas": 12,
-   "triangulos": 27924
+   "triangulos": 22482
   },
   "vila": {
-   "plantadas": 373,
-   "retiradas": 0,
+   "plantadas": 381,
+   "retiradas": 1,
    "encolhidas": 12,
-   "triangulos": 74112
+   "triangulos": 76104
   },
   "arbustos": {
    "plantadas": 34,
    "retiradas": 6,
    "encolhidas": 12,
    "triangulos": 5916
+  },
+  "praca": {
+   "plantadas": 31,
+   "retiradas": 0,
+   "encolhidas": 12,
+   "triangulos": 5394
   }
  },
  "alcacova": {
