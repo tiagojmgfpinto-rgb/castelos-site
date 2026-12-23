@@ -407,6 +407,11 @@ def frontaria_dentro():
         for h0, h1, e, d, mt in ((6.72, 6.80, 0.06, 0.44, CAP), (6.80, 6.98, 0.0, 0.38, FRO), (6.98, 7.10, 0.09, 0.47, FRO), (7.10, 7.24, 0.17, 0.56, CAP), (7.24, 7.40, 0.24, 0.64, CAP)):
             f.bloco(*x(2.42 - e, 3.14 + e), z(h0), z(h1), 0.0, d, mt)
         f.bloco(*x(2.08, 2.42), z(7.1), z(7.4), 0.0, 0.34, FRO), f.bloco(*x(3.14, 3.55), z(7.1), z(7.4), 0.0, 0.34, FRO)
+        # juntas em sombra à volta do relevo (F09): a luz do visor não as escurece sozinha
+        f.bloco(*x(2.35, 3.21), z(0.55), z(6.72), 0.0, 0.246, b.ARM), f.bloco(*x(2.02, 3.549), z(0.35), z(7.08), 0.0, 0.128, b.ARM)
+        f.bloco(*x(2.43, 3.13), z(6.62), z(6.72), 0.3, 0.387, b.ARM), f.bloco(*x(2.21, 3.35), z(8.33), z(8.42), 0.3, 0.407, b.ARM)
+        f.bloco(*x(2.21, 3.35), z(7.80), z(7.86), 0.3, 0.38, b.ARM)
+        f.extrudir(shapely.Point(sg * 2.78, z(8.14)).buffer(0.21, quad_segs=6), 0.40, 0.407, b.ARM)
         # ressalto do entablamento por cima da pilastra
         f.bloco(*x(2.2, 3.36), z(7.4), z(7.82), 0.0, 0.40, FRO)
         f.bloco(*x(2.2, 3.36), z(7.86), z(8.42), 0.0, 0.40, FRO)
@@ -418,11 +423,14 @@ def frontaria_dentro():
     f.bloco(-W, W, z(7.4), z(7.82), dt, 0.26, FRO)
     f.bloco(-W - 0.04, W + 0.04, z(7.82), z(7.88), dt, 0.34, FRO)
     f.bloco(-W, W, z(7.88), z(8.42), dt, 0.24, FRO)
+    f.bloco(-2.2, 2.2, z(7.34), z(7.40), 0.0, 0.127, b.ARM)
+    f.bloco(-2.2, 2.2, z(8.33), z(8.42), 0.0, 0.295, b.ARM)
     for c in np.linspace(-1.75, 1.75, 6):       # tríglifos
         for e in (-0.11, 0.0, 0.11):
             f.bloco(c + e - 0.04, c + e + 0.04, z(7.9), z(8.4), 0.24, 0.29, FRO)
+        f.bloco(c - 0.17, c + 0.17, z(7.9), z(8.33), 0.2, 0.246, b.ARM)
     for h0, h1, e, d in ((8.42, 8.54, 0.08, 0.50), (8.54, 8.72, 0.22, 0.72), (8.72, 8.88, 0.32, 0.88), (8.88, 8.98, 0.38, 0.95)):
-        f.bloco(-W - e, W + e, z(h0), z(h1), dt, d, FRO)
+        f.bloco(-W - e, W + e, z(h0), z(h1), dt, d, COD if h0 > 8.7 else FRO)      # o alto da cornija com líquen (F09)
     # frontão: tímpano recuado, cornija de baixo e as duas cornijas inclinadas, abertas ao meio
     zc = 8.98
     f.extrudir(Pg([(-3.7, z(zc)), (3.7, z(zc)), (0.6, z(zc + 1.62)), (-0.6, z(zc + 1.62))]), dt, 0.05, FRO)
@@ -432,7 +440,7 @@ def frontaria_dentro():
         f.extrudir(q(4.12, 0.80, zc + 0.10, zc + 1.72, 0.17), dt, 0.86, FRO)
         f.extrudir(q(4.20, 0.76, zc + 0.24, zc + 1.90, 0.17), dt, 1.0, CAP)
     # guarita sobre o pedestal
-    f.bloco(-1.0, 1.0, z(zc), z(zc + 0.32), dt, 0.62, FRO)
+    f.bloco(-1.0, 1.0, z(zc), z(zc + 0.32), dt, 0.62, COD)
     c = f.p(0.0, 0, -0.32)[:2]
     m.cilindro(c, 0.86, z(zc + 0.32), z(zc + 0.46), b.GTA, k=20, r1=0.80)
     zt = b.guarita(m, c, z(zc + 0.46 + 1.15), n, r=0.72, h=1.95, misula=False, bola=False)

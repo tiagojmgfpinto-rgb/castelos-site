@@ -30,7 +30,7 @@ NATURAIS = ("relva", "erva", "mato", "terra", "rocha")
 PX = 4.0          # píxeis por metro da ortofoto
 # cor do solo pela razão vermelho/verde da ortofoto (0 = erva dos fossos, 1 = campo lavrado), com os tons das
 # fotografias aéreas (G-009, G-015, G-207): a ortofoto tem uma dominante azulada e não serve de cor
-PAL = [(0.0, "#646a4e"), (0.30, "#707055"), (0.55, "#7b735a"), (0.78, "#847257"), (1.0, "#907c61")]
+PAL = [(0.0, "#646a4e"), (0.30, "#707055"), (0.55, "#7b735a"), (0.78, "#7e715b"), (1.0, "#8b7a63")]
 CLARO = "#ada087"
 TINTAS = []       # (polígono, cor, peso): zonas em que uma peça sabe a cor do chão melhor do que a ortofoto
 
