@@ -181,13 +181,14 @@ def ervas(m):
                 a = r.uniform(-1.5, 1.5)
                 el = r.uniform(.15, 1.1) if junto else r.uniform(-1.15, .75)
                 d = np.array([*p.u, 0]) * math.sin(a) * math.cos(el) + nn * (.25 + .6 * math.cos(a) * math.cos(el)) + np.array([0, 0, math.sin(el) * .9])
-                b0 = np.array(q) - nn * .02 + (np.array([*p.u, 0]) * r.normal(0, .42) + np.array([0, 0, r.normal(0, .27)])) * t
+                alto = r.normal(0, .27)
+                b0 = np.array(q) - nn * .02 + (np.array([*p.u, 0]) * r.normal(0, .42) + np.array([0, 0, alto])) * t
                 L = t * r.uniform(.3, .62)
                 meio = b0 + d * L * .6
                 fim = b0 + d * L + np.array([0, 0, -.28 * L if not junto else 0])
                 lat = np.cross(d, nn + (0, 0, .4))
                 lat = lat / max(np.linalg.norm(lat), 1e-6) * L * (.045 if junto else .13)
-                mat = mats[k % len(mats)]
+                mat = mats[0 if alto > 0 else 1]        # tom claro em cima e escuro em baixo: folhas de tons diferentes não se sobrepõem
                 o.face([b0, meio - lat, meio + lat], mat, nn + (0, 0, .5))
                 o.face([meio - lat, fim, meio + lat], mat, nn + (0, 0, .5))
 

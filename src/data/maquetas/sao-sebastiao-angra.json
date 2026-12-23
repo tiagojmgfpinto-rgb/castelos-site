@@ -31,7 +31,7 @@
    "url": "https://pt.wikipedia.org/wiki/Forte_de_S%C3%A3o_Sebasti%C3%A3o_(Angra_do_Hero%C3%ADsmo)"
   },
   "polyhaven": {
-   "titulo": "Poly Haven (CC0): fotografias de pedra, reboco, rocha, telha, madeira e pavimento usadas nas texturas (clay_roof_tiles, dark_wooden_planks, lichen_rock, plastered_stone_wall, rock_01, rock_face, rustic_stone_wall, stone_brick_wall_001, white_stucco, worn_asphalt, worn_plaster_wall), com a cor medida nas fotografias do forte.",
+   "titulo": "Poly Haven (CC0): fotografias de pedra, reboco, rocha, telha, madeira e pavimento usadas nas texturas (clay_roof_tiles, dark_wooden_planks, lichen_rock, plastered_stone_wall, rock_01, rock_face, stone_brick_wall_001, white_stucco, worn_asphalt, worn_plaster_wall), com a cor medida nas fotografias do forte.",
    "url": "https://polyhaven.com/textures"
   }
  },
@@ -174,7 +174,7 @@
    "estado": "estado-atual",
    "confianca": "alta",
    "descricao": "Encostada por dentro à cortina do portão, a casa da guarda tem um piso, telhado de uma água e o grande arco por onde se entra no recinto. Ao lado, a ala amarela de cobertura plana tem dois pisos, quatro janelas em cada um, um óculo ao centro e a porta por baixo.",
-   "medidas": "Arco com 2,4 m de vão e fecho a 30,3 m; fachada da ala com 15,2 m e platibanda a 35,05 m (LiDAR 2024 e fotografias).",
+   "medidas": "Arco com 2,6 m de vão e fecho a 30,4 m; fachada da ala com 15,2 m e platibanda a 35,05 m (LiDAR 2024 e fotografias).",
    "fontes": [
     "lidar",
     "commons",
@@ -233,7 +233,7 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "A sul do forte, mais abaixo e rente à água, a Bateria da Heroicidade é um terrapleno lajeado cercado por um parapeito largo, partido em blocos por canhoneiras, que cruzava fogos com a Fortaleza de São João Baptista, do outro lado da baía.",
+   "descricao": "A sul do forte, mais abaixo e rente à água, a Bateria da Heroicidade é um terrapleno com musgo cercado por um parapeito largo, partido em blocos por canhoneiras, que cruzava fogos com a Fortaleza de São João Baptista, do outro lado da baía.",
    "medidas": "Terraplenos a 12,9 e 13,9 m e parapeito a 15,3–15,9 m; c. 33 × 45 m (LiDAR 2024).",
    "fontes": [
     "lidar",

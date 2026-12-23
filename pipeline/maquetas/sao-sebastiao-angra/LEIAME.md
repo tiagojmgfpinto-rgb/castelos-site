@@ -1,6 +1,6 @@
 # Maqueta 3D do Forte de São Sebastião, Angra do Heroísmo (estado atual)
 
-Versão 1.0 (23 dez. 2026), feita de raiz com o sistema de `pipeline/sistema/`; nada vem das versões 0.x. Está na **volta 1 completa**: forma, materiais, costa, vegetação e pormenores.
+Versão 1.0 (23 dez. 2026), feita de raiz com o sistema de `pipeline/sistema/`; nada vem das versões 0.x. Está na **volta 2**: a lista da revisão 1 (pedra, guaritas, terceira varanda, buracos, portão, costa e bateria).
 
 Gerada por código, à escala 1:1. Origem num ponto do recinto (38,651886 N, 27,211995 W; PTRA08 / UTM 26N 481553,4; 4278168,5), x para este, y para norte; no visor, −z é o norte. As cotas são altitudes. Base redonda com centro em (0; −20) e raio de 114 m; mar a 0,63 m.
 
@@ -13,10 +13,10 @@ python pipeline/maquetas/sao-sebastiao-angra/lidar.py NUVEM.laz MDE.tif
 python pipeline/maquetas/sao-sebastiao-angra/construir.py --rascunho
 # 3. maqueta do site, c. 20 s -> public/maquetas/sao-sebastiao-angra/sao-sebastiao-angra.glb (Draco e WebP)
 python pipeline/maquetas/sao-sebastiao-angra/construir.py
-# 4. chão sem buracos (raios verticais a cada 25 cm) e portão livre da ponte ao recinto
-python pipeline/maquetas/sao-sebastiao-angra/verificar_chao.py pipeline/maquetas/sao-sebastiao-angra/saida/rascunho.glb
+# 4. no GLB publicado, descodificado: chão sem buracos (raios verticais a cada 25 cm), portão livre e portas das guaritas
+python pipeline/maquetas/sao-sebastiao-angra/verificar_chao.py
 # 5. construção, comprovações, vitrina e láminas da volta
-python pipeline/sistema/volta.py sao-sebastiao-angra --volta 1
+python pipeline/sistema/volta.py sao-sebastiao-angra --volta 2
 ```
 
 Os ficheiros de `dados/` estão no repositório; `saida/` não.
@@ -50,16 +50,20 @@ Os ficheiros de `dados/` estão no repositório; `saida/` não.
 - **Pisos.** Planos ajustados por mínimos quadrados aos pontos do solo de cada plataforma. As superfícies vizinhas sobrepõem-se alguns centímetros, para não haver frestas.
 - **Cores.** O albedo escrito em `materiais.py` é mais escuro e saturado do que o alvo, porque a luz do visor (AgX) aclara e desbota. Mede-se sempre na vitrina, nas caixas do `condicoes.json`.
 - **Imagens.** A UV vai em metros (`geo.uv_metros`): nas paredes corre com a horizontal e a cota; no pano e no parapeito, com a distância corrida desde o primeiro pano (`Pano.s0`), para não haver costuras. As linhas da imagem invertem-se antes de entrar no Blender.
+- **Pedra.** `texturas.pano` desenha 20 × 10 m a 5 mm por píxel: pedras irregulares de c. 0,35 × 0,25 m, argamassa que as cobre mais ou menos conforme a zona, líquen em pintas de 2 a 10 cm e escorrências a pique. O contraste a 1–2 m tem de ficar baixo: é ele que, a 60 m, faz ler o pano como camuflado. A mesma imagem serve vários materiais (`PARTILHA`), cada um com o seu tom.
+- **Pedras negras.** Sólidos soltos (`muralhas.blocos_negros`), deslocados e com falhas ao acaso; em grelha leem-se logo como padrão.
+- **Compressão.** O Draco quantiza cada malha à parte e abre frestas entre peças do chão. `construir.py` usa 16 bits com `--quantization-volume scene`; não tirar.
+- **Adarve do mar.** Roxo, como na aérea 01 (a mais recente e a única a pique). A foto 40, mais antiga e oblíqua, mostra-o como lajeado claro.
 - **Terreno.** Só fora do forte: MDT suavizado e recortado pelo pé das muralhas, dividido em classes (relva, terra, estrada, passeio, rocha, água).
 
 ## Medidas principais (LiDAR 2024)
 
 | Elemento | Medida |
 |---|---|
-| Portão | arco exterior de 2,28 m com fecho a 30,36 m; aro interior de 2,1 m com fecho a 30,1 m; soleira a 27,5 m; passagem de c. 13 m; eixo 18,54 m a nascente de V03 (a nuvem falha entre 17,36 e 19,73) |
+| Portão | arco exterior de 2,28 m com fecho a 30,36 m; aro interior de 2,1 m com fecho a 30,1 m; abóbada de 2,6 m, escura até 7,2 m e ocre depois; soleira a 27,5 m; passagem de c. 13 m; eixo 18,54 m a nascente de V03 (a nuvem falha entre 17,36 e 19,73) |
 | Ponte | tabuleiro a 27,53–27,60 m; guardas paralelas à normal da cortina, a 2,5 m uma da outra, com o alto a 28,18 m |
 | Frente norte | cordão a 33,1 m; parapeito a 35,5–36,4 m |
-| Guaritas | corpo de 2,3 m e cornija de 2,55 m; topos a 38,7 e 37,0 m |
+| Guaritas | corpo de 2,3 m e cornija de 2,55 m; topos a 38,7 e 37,0 m; soleiras a 35,27 (NO) e 34,12 m (NE), porta livre em 0,65 × 1,5 m |
 | Sineira | 4,8 × 5,4 m; topo a 35,1 m; aberta em cima (o LiDAR dá 32,1 m lá dentro) |
 | Casa do Governador | beirado a 31,98 m; cumes a 33,52 e 33,44 m; calha comum a 32,2 m |
 | Ala branca | 36,5 m; 9 vãos por piso a 3,95 m; platibanda a 31,8 m |

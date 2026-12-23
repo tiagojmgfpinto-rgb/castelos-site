@@ -125,7 +125,7 @@ def construir(m):
     murete(faixa([V["V07b"], V["V08"]], 0.02, -1.0), 28, 34.95, mat="reboco_gola")
     # porta em arco da gola, no canto junto à Casa (foto 40)
     s.chapa(G0, G1, arco(3.6, 5.2, 28.0, 31.1, 12), "cantaria", off=.1, esp=.1, vaos=[arco(3.85, 4.95, 28.0, 30.85, 12)])
-    s.chapa(G0, G1, arco(3.8, 5.0, 28.0, 30.9, 12), "madeira", off=.015)
+    s.chapa(G0, G1, arco(3.8, 5.0, 28.0, 30.9, 12), "vao_escuro", off=.015)
     sul = Polygon([(19.1, 18.55), (18.9, 17.6), (31.3, 13.2), (32.75, 14.9), (32.2, 15.6), (31.0, 14.35)])
     murete(sul, 29.6, 34.9, mat="alvenaria_int")
     # escadinha semicircular: desce de poente para nascente e passa por baixo da gola até à porta em arco
