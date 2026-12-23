@@ -36,7 +36,7 @@ V["T0"] = np.array([53.1, 24.96])      # o muro do terraço entra no maciço do 
 V["T1"] = np.array([36.3, 9.7])
 V["V10"] = np.array([40.75, 5.6])
 V["M1"] = np.array([20.35, -20.1])     # onde a muralha baixa (8 lajes) passa aos merlões
-V["M2"] = np.array([-2.5, -50.0])
+V["M2"] = np.array([-2.95, -49.65])
 V["V11"] = np.array([0.95, -54.35])
 
 # Panos no sentido dos ponteiros (o exterior fica à esquerda):
@@ -47,16 +47,16 @@ PANOS = [
     ("ressalto_e", "T1", "V10", (26.9, 26.9), (28.2, 28.2), .14, 1.1, [(3.9, 4.6, 27.4)], "muralha_mar"),
     ("mar_norte", "V10", "M1", (26.9, 26.2), (28.2, 27.55), .14, 1.1,
      [(6.9, 7.4, 27.35), (11.9, 12.3, 27.3), (16.9, 17.2, 27.2), (21.5, 22.4, 26.9), (26.7, 27.2, 26.85), (31.6, 32.1, 26.8)], "muralha_mar"),
-    ("mar_sul", "M1", "M2", (25.0, 24.8), None, .11, 3.1, [], "muralha_mar"),
-    ("flanco_se", "M2", "V11", (24.8, 24.8), (26.1, 26.1), .11, 1.1, [], "muralha_mar"),
+    ("mar_sul", "M1", "M2", (25.0, 24.8), None, .07, 3.1, [], "muralha_mar"),
+    ("flanco_se", "M2", "V11", (24.8, 24.8), (26.1, 26.1), .07, 1.1, [], "muralha_mar"),
     ("face_se", "V11", "V12", (24.8, 24.8), (26.1, 26.1), .11, 1.1, [(6.8, 7.4, 25.6)], "muralha_mar"),
     ("cortina_s", "V12", "V13", (24.8, 24.7), (26.1, 26.05), .11, 1.1, [(5.6, 6.4, 25.75)], "muralha_mar"),
     ("face_s", "V13", "V14", (24.7, 23.4), (26.0, 24.75), .11, 1.1, [], "muralha_mar"),
     ("poente_s", "V14", "V15", (23.4, 24.8), (24.75, 26.1), .14, 1.1, [], "frente_terra"),
-    ("rampa", "V15", "V16", (24.8, 30.4), (26.25, 32.2), .16, 1.1, [], "frente_terra"),
+    ("rampa", "V15", "V16", (24.8, 30.4), (26.25, 32.2), .08, 1.1, [], "frente_terra"),
     ("gola_so", "V16", "V17", (30.4, 30.4), None, .17, .9, [], "frente_terra"),
-    ("face_so", "V17", "V18", (30.4, 30.9), (32.0, 33.1), .17, 1.15, [], "frente_terra"),
-    ("flanco_so", "V18", "V19", (30.9, 31.1), (33.1, 33.2), .17, 1.2, [(2.3, 3.3, 31.65), (5.9, 7.0, 31.65)], "frente_terra"),
+    ("face_so", "V17", "V18", (30.4, 30.9), (32.85, 33.15), .17, 1.15, [], "frente_terra"),
+    ("flanco_so", "V18", "V19", (30.9, 31.1), (33.1, 33.2), .17, 2.0, [(2.3, 3.3, 31.65), (5.9, 7.0, 31.65)], "frente_terra"),
     ("cortina_o", "V19", "V20", (31.1, 33.1), (33.25, 35.6), .18, 1.15, [], "frente_terra"),
     ("flanco_no", "V20", "V21", (33.1, 33.1), (35.7, 35.7), .18, 1.15, [], "frente_terra"),
     ("face_no_o", "V21", "V01", (33.1, 33.1), (35.75, 35.85), .18, 1.15, [(5.1, 5.8, 34.75), (12.0, 12.7, 34.75)], "frente_terra"),
@@ -79,5 +79,7 @@ def comprimento(nome):
     return float(np.linalg.norm(V[p[2]] - V[p[1]]))
 
 
-# Poço triangular do baluarte NE (cantos vistos na aérea; bordo com capeamento)
-POCO = [(21.6, 29.4), (26.1, 28.0), (27.0, 25.7), (24.4, 20.6), (20.9, 24.4)]
+# Poço do baluarte NE: a boca medida na nuvem (a aérea está desviada 0,5 a 1 m para nordeste, conforme a altura)
+POCO = [(20.35, 28.6), (24.7, 27.25), (25.35, 26.75), (25.35, 26.0), (24.0, 21.5), (23.5, 20.6), (22.7, 20.35), (22.0, 20.7), (19.3, 23.1), (19.1, 23.9)]
+# Escadinha semicircular que desce da plataforma NE para a porta em arco da gola
+ESCADINHA = [(32.35, 19.35), (33.4, 19.55), (34.15, 19.25), (34.5, 18.75), (34.35, 17.6), (33.55, 17.75), (32.35, 18.2)]

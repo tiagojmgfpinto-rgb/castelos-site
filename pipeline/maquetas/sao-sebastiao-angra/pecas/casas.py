@@ -1,5 +1,6 @@
 """Casas antigas do recinto: casa da guarda, ala amarela do óculo, Casa do Governador e pátio entre as duas."""
 from .geo import *  # noqa: F403
+from .pisos import corte_n
 
 VERGA = .22            # recuo das janelas
 
@@ -74,7 +75,7 @@ def casa_guarda(m):
     t = m("Casa_guarda_telhado", "Casas", "casa_guarda")
     A0, B = np.array([-10.25, 20.75]), np.array([2.2, 16.35])
     A = A0 + unit(B - A0) * D0
-    NE, NO = np.array([5.2, 23.6]), np.array([-7.3, 27.95])
+    NE, NO = corte_n(24.4, 4.62), corte_n(11.0, 4.5)      # encosta ao murete do adarve
     L = float(np.linalg.norm(B - A))
     zb = 31.72
     vaos = [vao(o, A, B, 1.80, 2.76, 27.55, 29.0, grelha=(2, 3)),
@@ -83,7 +84,7 @@ def casa_guarda(m):
     ar = arco(5.18, 7.62, 25.9, 30.32, 20)
     o.chapa(A, B, arco(4.90, 7.90, 26.0, 30.62, 20), "moldura", off=.05, esp=.05, vaos=[ar])
     parede(o, A, B, 26.0, (zb, zb), "ocre", vaos + [ar], soco=27.2)
-    zN = 33.45
+    zN = 33.8
     pl = plano((*NO, zN), (*NE, zN), (*A, zb))
     o.chapa(NO, A, Polygon([(0, 26), (float(np.linalg.norm(NO - A)), 26), (float(np.linalg.norm(NO - A)), zb), (0, zN)]), "ocre")
     o.chapa(B, NE, Polygon([(0, 26), (float(np.linalg.norm(NE - B)), 26), (float(np.linalg.norm(NE - B)), zN), (0, pl(*B))]), "ocre")
@@ -93,18 +94,15 @@ def casa_guarda(m):
     o.prisma(q, 26.0, plano((*q[0], 30.75), (*q[1], 30.75), (*q[2], 31.35)), "ocre")
     o.prisma([A + u * s + n * k for s, k in ((9.30, .78), (10.51, .78), (10.51, .0), (9.30, .0))], 26.0, 27.2, "soco", topo=False)
     # telhado de uma água, com 35 cm de beirado
-    a, b = A - u * .25 + n * .38, B + n * .38 + u * .12
+    a, b = A - u * .25 + n * .2, B + n * .2 + u * .12
     f = [(*a, pl(*a)), (*b, pl(*b)), (*NE, zN), (*(NO - u * .2), zN)]
     telhado(t, [f], .16)
-    # caleira entre o telhado e o murete do adarve
-    g = Polygon([NO + (-.9, .2), NE + (.55, .2), (5.6, 26.0), (5.3, 25.4), (-7.5, 29.6)]).buffer(0)
-    t.prisma(g, 31.0, 33.2, "ocre", mat_topo="cobertura")
 
 
 def ala_amarela(m):
     o = m("Ala_amarela", "Casas", "casa_guarda")
     c = m("Ala_amarela_cobertura", "Casas", "casa_guarda")
-    A, B, NE, N1, NO = (np.array(p) for p in ((2.2, 16.35), (16.6, 11.4), (19.6, 19.3), (17.4, 22.25), (5.65, 26.2)))
+    A, B, NE, N1, NO = (np.array(p) for p in ((2.2, 16.35), (16.65, 11.35), (19.15, 18.6), (17.5, 22.25), (5.65, 26.2)))
     vaos = []
     for s0, s1 in ((1.5, 2.95), (4.1, 5.6), (9.8, 11.24), (12.4, 13.8)):
         for z0, z1 in ((27.55, 29.27), (29.95, 31.63)):
@@ -133,7 +131,10 @@ def avental(s0, s1, z0, z1):
     return Polygon(pts).buffer(0)
 
 
-GOV = [np.array(p) for p in ((9.3, -.1), (18.5, -6.8), (34.3, 12.5), (27.2, 14.6), (21.2, 6.2), (16.6, 9.55))]
+# beirado da Casa do Governador medido na nuvem (O, S, E, N2, canto do pátio, N1); as paredes ficam 32 cm para dentro
+BEIRADO = [(9.3, -.1), (18.65, -6.85), (33.5, 12.9), (26.45, 14.75), (20.65, 5.95), (16.6, 9.4)]
+_dentro = Polygon(BEIRADO).buffer(-.32, join_style="mitre")
+GOV = [min((np.array(q) for q in _dentro.exterior.coords), key=lambda q, p=p: np.hypot(*(q - p))) for p in BEIRADO]
 
 
 def casa_governador(m):
@@ -157,7 +158,7 @@ def casa_governador(m):
     v += [vao(o, S, E, a, a + 1.0, 26.6, 28.8, tipo="porta", mold=.16, grelha=(2, 4)) for a in (9.4, 19.4)]
     parede(o, S, E, zp, zb, "ocre", v, soco=27.2)
     u, n = unit(E - S), dir_(unit(E - S))
-    for s in (3.7, 15.0):
+    for s in (5.0, 15.3):
         b = [S + u * a + n * k for a, k in ((s - .45, 1.35), (s + .45, 1.35), (s + .45, 0), (s - .45, 0))]
         tp = [S + u * a + n * k for a, k in ((s - .45, .25), (s + .45, .25))]
         zt = 30.6
@@ -169,7 +170,7 @@ def casa_governador(m):
     parede(o, N2, NT, zp, zb, "ocre")
     parede(o, NT, N1, zp, zb, "ocre")
     Ln = float(np.linalg.norm(N2 - E))
-    o.chapa(E, N2, Polygon([(0, zp), (Ln, zp), (Ln, 31.95), (Ln * .5, 33.35), (0, 31.95)]), "ocre")
+    o.chapa(E, N2, Polygon([(0, zp), (Ln, zp), (Ln, 31.95), (Ln * .5, 33.3), (0, 31.95)]), "ocre")
     # cunhais brancos, cornija por baixo do beirado e tubo de queda
     for A, B in ((O, S), (N1, O), (S, E)):
         L = float(np.linalg.norm(B - A))
@@ -180,57 +181,57 @@ def casa_governador(m):
         o.caixa_s(A, B, -.06, L + .06, 31.75, 32.0, -.1, .14, "moldura")
     q = O + unit(S - O) * 5.95 + dir_(unit(S - O)) * .1
     o.tubo([(*q, 26.6), (*q, 31.8)], .05, "ocre", 6)
-    # dois telhados de quatro águas, com a calha comum entre eles
-    u = unit(N1 - O)                           # NE
-    w = unit(S - O)
-    be, ze, zc = .42, 32.0, 33.55
-    M0 = O + w * 5.72
-    a0, a1 = O - w * be - u * be, M0 - u * be
-    la = float((N1 - O) @ u) + be
-    a2, a3 = M0 + u * la, O - w * be + u * la
-    meio = O + w * (5.72 - be) / 2
-    r0, r1 = meio + u * 2.55, meio + u * (la - 3.05)
-    Z = lambda p, z: (float(p[0]), float(p[1]), z)  # noqa: E731
-    telhado(t, [[Z(a0, ze), Z(a1, ze), Z(r0, zc)], [Z(a1, ze), Z(a2, ze), Z(r1, zc), Z(r0, zc)],
-                [Z(a2, ze), Z(a3, ze), Z(r1, zc)], [Z(a3, ze), Z(a0, ze), Z(r0, zc), Z(r1, zc)]], .12)
-    us = unit(E - S)
-    b0, b1 = M0 - u * be, S + dir_(us) * be - u * be
-    fim = lambda p: cruz(p, p + us, (27.0, 14.75), (34.6, 12.55))  # noqa: E731
-    b2, b3 = fim(b1), fim(b0)
-    mm = (M0 + S + w * be) / 2
-    s0 = mm + u * 2.6
-    s1 = fim(mm + us * 5)
-    telhado(t, [[Z(b0, ze), Z(b1, ze), Z(s0, zc)], [Z(b1, ze), Z(b2, ze), Z(s1, zc), Z(s0, zc)], [Z(b3, ze), Z(b0, ze), Z(s0, zc), Z(s1, zc)]], .12)
+    # dois telhados a par, com a calha comum entre eles: s ao longo da fachada do mar, t para poente
+    W, S0, E0, P2, PT, P1 = (np.array(p, float) for p in BEIRADO)
+    u, w = unit(E0 - S0), esq(unit(E0 - S0))
+    st = lambda p: (float((p - S0) @ u), float((p - S0) @ w))  # noqa: E731
+    Q = lambda s, t, z: (*(S0 + u * s + w * t), z)  # noqa: E731
+    ze, zc, zv = 31.98, 33.52, 32.2
+    T = st(W)[1]
+    tv, t1, t2 = 5.8, 3.15, 8.45
+    pe = lambda t: st(S0 + (W - S0) * t / T)[0]  # noqa: E731    beirado SO, ligeiramente oblíquo
+    s1, s2 = pe(t1) + 3.0, pe(t2) + 2.9
+    fE = lambda t: st(cruz(S0 + w * t, S0 + w * t + u, E0, P2))[0]  # noqa: E731
+    fN = lambda t: st(cruz(S0 + w * t, S0 + w * t + u, PT, P1))[0]  # noqa: E731
+    sp, tp = st(PT)
+    za = lambda t: zc - (zc - zv) * (t - t1) / (tv - t1)  # noqa: E731    água do pátio
+    nos = {"S": Q(0, 0, ze), "C1": Q(s1, t1, zc), "V0": Q(pe(tv), tv, zv), "W": Q(*st(W), ze), "C2": Q(s2, t2, zc - .08),
+           "E": Q(*st(E0), ze), "Ec": Q(fE(t1), t1, zc), "N2": Q(*st(P2), za(st(P2)[1])), "P": Q(sp, tp, za(tp)),
+           "Vf": Q(fN(tv), tv, zv), "D2": Q(fN(t2) - 3.0, t2, zc - .08), "N1": Q(*st(P1), ze)}
+    n = lambda *k: [nos[i] for i in k]  # noqa: E731
+    telhado(t, [n("S", "V0", "C1"), n("S", "C1", "Ec", "E"), n("V0", "Vf", "P", "N2", "Ec", "C1"),
+                n("V0", "W", "C2"), n("W", "N1", "D2", "C2"), n("N1", "Vf", "D2"), n("Vf", "V0", "C2", "D2")], .12)
     # cumeeiras e rincões
     c = m("Casa_governador_cumeeiras", "Casas", el, True)
-    for a, b in ((r0, r1), (s0, s1)):
-        c.tubo([Z(a, zc + .02), Z(b, zc + .02)], .1, "telha_beirado", 8)
-    for a, b in ((a0, r0), (a1, r0), (a2, r1), (a3, r1), (b0, s0), (b1, s0)):
-        c.tubo([Z(a, ze + .03), Z(b, zc + .02)], .09, "telha_beirado", 8)
+    for a, b in (("C1", "Ec"), ("C2", "D2"), ("S", "C1"), ("V0", "C1"), ("V0", "C2"), ("W", "C2"), ("N1", "D2"), ("Vf", "D2")):
+        c.tubo([np.array(nos[a]) + (0, 0, .02), np.array(nos[b]) + (0, 0, .02)], .09, "telha_beirado", 8)
 
 
 def patio(m):
     """Pátio de serviço entre a ala amarela, a Casa e a muralha interior."""
     o = m("Patio_servico", "Casas", "casa_governador")
-    g = Polygon([(18.75, 16.9), (17.8, 14.45), (22.7, 11.75), (24.3, 16.0), (20.0, 18.2)])
-    o.lados(g, 26.0, 30.45, "branco")
-    d = g.buffer(-.25, join_style="mitre")
-    o.tampa(g.difference(d), 30.45, "branco")
-    o.lados(Polygon(g.exterior, [d.exterior.coords]), 30.1, 30.45, "branco", so=lambda q, n: g.exterior.distance(Point(q)) > .1)
-    o.tampa(d.buffer(.02), 30.2, "cobertura")
-    # muro de frente com o vão para a escada
-    A, B = np.array([22.6, 11.7]), np.array([20.2, 8.6])
+    A, B = np.array([22.15, 11.55]), np.array([19.95, 8.75])        # muro de frente, com a porta
+    g = Polygon([(18.75, 17.4), (17.95, 14.3), (18.6, 13.75), A, (23.0, 12.6), (23.45, 15.9)])
+    volume = [(g, 30.12, 30.4), (Polygon([A, B, (20.7, 6.2), (26.3, 14.6), (23.45, 15.9), (23.0, 12.6)]), 29.4, 29.5)]
     L = float(np.linalg.norm(B - A))
-    p = ret(L * .28, L * .72, 25.9, 29.1)
-    o.chapa(A, B, ret(0, L, 26.0, 30.0), "branco", vaos=[p], esp=.3, tras=True)
-    # plataforma do equipamento junto à muralha
-    q = Polygon([(24.35, 16.0), (22.75, 11.8), (23.6, 11.2), (26.9, 14.5), (26.5, 15.3)])
-    o.prisma(q, 26.0, 28.2, "branco", mat_topo="cobertura")
-    for c in ((24.6, 14.2), (25.5, 14.6)):
-        o.prisma(caixa(c, (1, -.35), .85, .75), 28.2, 29.1, "metal")
-    for i in range(6):
-        a = np.array([20.0, 10.6]) + unit((4, 3.6)) * (.35 * i)
-        o.prisma(caixa(a, (4, 3.6), .36, 1.2), 26.0, 26.9 + .22 * i, "cantaria")
+    p = ret(L * .3, L * .7, 25.9, 28.6)
+    for k, (g, zc, zp) in enumerate(volume):
+        naA = lambda q, n: LineString([A, B]).distance(Point(q)) > .1  # noqa: E731
+        o.lados(g, 26.0, zp, "branco", so=naA if k else None)
+        d = g.buffer(-.25, join_style="mitre")
+        o.tampa(g.difference(d), zp, "branco")
+        o.lados(Polygon(g.exterior, [d.exterior.coords]), zc - .1, zp, "branco", so=lambda q, n, g=g: g.exterior.distance(Point(q)) > .1)
+        o.tampa(d.buffer(.02), zc, "cobertura")
+    o.chapa(A, B, ret(0, L, 26.0, 29.5), "branco", vaos=[p], esp=.3, tras=True)
+    o.chapa(A, B, p.buffer(.02), "porta_verde", off=-.25)
+    for c in ((23.9, 13.0), (24.4, 14.4)):
+        o.prisma(caixa(c, (1, -.35), 1.1, .9), 29.3, 31.0, "metal")
+    # escada encostada à empena norte da Casa, a subir para o terraço
+    a, b = np.array([17.3, 9.35]), np.array([20.05, 7.35])
+    u, w = unit(b - a), esq(unit(b - a))
+    L = float(np.linalg.norm(b - a))
+    for i in range(10):
+        o.prisma([a + u * L * i / 10 + w * k for k in (0, 1.1)][::1] + [a + u * L * (i + 1) / 10 + w * k for k in (1.1, 0)], 26.0, 27.0 + .25 * i, "cantaria")
 
 
 def construir(m):

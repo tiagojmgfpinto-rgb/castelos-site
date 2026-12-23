@@ -282,8 +282,11 @@ def merloes(o, cap):
     sol = Polygon([q(.3, fora(0)), q(p.L, fora(p.L)), q(p.L, dentro(p.L)), q(.3, dentro(0))])
     o.prisma(sol, 24.5, 26.1, "alvenaria_mar", mat_topo="capeamento")
     zt = plano((*q(0, -3.0), 27.5), (*q(30, -3.45), 27.4), (*q(0, -.5), 27.05))
-    for i, (a, b) in enumerate(MERLOES):
-        fa, fb = (0 if i == 0 else .45), (0 if i == 6 else .45)
+    canto = Polygon([(-3.75, -45.75), (-2.35, -47.9), (-3.1, -49.2), (-3.0, -50.35), (-4.4, -51.45), (-6.4, -49.05)])     # o último dobra o canto
+    o.prisma(canto, 25.0, mais(zt, -.16), "alvenaria_mar", topo=False)
+    cap.prisma(canto.buffer(.04, join_style="mitre"), mais(zt, -.16), zt, "capeamento", fundo=True)
+    for i, (a, b) in enumerate(MERLOES[:-1]):
+        fa, fb = (0 if i == 0 else .45), .45
         g = Polygon([q(a - fa * .4, dentro(a)), q(b + fb * .4, dentro(b)), q(b - fb, fora(b)), q(a + fa, fora(a))])
         o.prisma(g, 26.0, mais(zt, -.16), "alvenaria_mar", topo=False)
         cap.prisma(g.buffer(.04, join_style="mitre"), mais(zt, -.16), zt, "capeamento", fundo=True)

@@ -59,7 +59,10 @@ def _rocha():
 
 def preparar():
     # tudo o que é obra (o solo natural entra por baixo): forte, bateria, estaleiro, garagem
-    return shapely.union_all([CONTORNO.buffer(1.3), FORA.buffer(1.5), ESTALEIRO.buffer(1.5), GARAGEM.buffer(.6), RAMPA_G.buffer(.4), PONTE.buffer(.6)])
+    # do lado do mar o talude é quase a prumo e há uma berma ao pé: só se apaga a faixa do muro
+    mar = LineString([V[k] for k in ("T0", "T1", "V10", "M1", "M2", "V11", "V12", "V13")]).buffer(3.2, cap_style="flat")
+    pe = CONTORNO.buffer(1.3).difference(mar).union(CONTORNO.buffer(.1))
+    return shapely.union_all([pe, FORA.buffer(1.5), ESTALEIRO.buffer(1.5), GARAGEM.buffer(.6), RAMPA_G.buffer(.4), PONTE.buffer(.6)])
 
 
 def construir(m):
