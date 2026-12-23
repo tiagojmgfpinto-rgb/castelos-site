@@ -20,8 +20,8 @@ _lin, _passo = TXT._lin, TXT._passo
 
 COR = {   # albedo sRGB, acertado na vitrina contra as medianas das fotografias (condicoes.json, M03–M08)
     "cal": (0.965, 0.965, 0.955), "portal": (0.74, 0.50, 0.32), "portal_junta": (0.52, 0.36, 0.24), "cab": (0.50, 0.33, 0.26), "cab_junta": (0.40, 0.30, 0.24),
-    "cunhal": (0.45, 0.23, 0.17), "cunhal_junta": (0.62, 0.47, 0.36), "vinho": (0.52, 0.33, 0.27), "telha": (0.72, 0.36, 0.25), "telha_velha": (0.50, 0.38, 0.29),
-    "madeira": (0.36, 0.14, 0.09), "calcario": (0.80, 0.72, 0.58), "degrau": (0.74, 0.65, 0.53)}
+    "cunhal": (0.45, 0.23, 0.17), "cunhal_junta": (0.62, 0.47, 0.36), "vinho": (0.52, 0.33, 0.27), "telha": (0.64, 0.25, 0.15), "telha_velha": (0.50, 0.38, 0.29),
+    "madeira": (0.36, 0.135, 0.07), "calcario": (0.80, 0.72, 0.58), "degrau": (0.74, 0.65, 0.53)}
 
 
 def _linhas(metros, comp, semente, varia=0.0):
@@ -109,18 +109,18 @@ FALHAS_T = [(-1.9, 43.2, 0.45, 1.6, 0.14), (0.1, 47.9, 0.6, 0.5, 0.18), (-1.2, 4
 
 
 def criar(px, quadro_f, quadro_t):
-    def pedra(nome, arr, metros, forca=0.7, relevo=None):
+    def pedra(nome, arr, metros, forca=0.7, relevo=None, vcor=False):
         t, a = arr
         n = t.shape[0] // 2
         a2 = ndi.zoom(a, n / a.shape[0], order=1, mode="grid-wrap", grid_mode=True)
-        material(nome, (1, 1, 1), 0.93, imagem(nome, t), normal=imagem(nome + "_n", normais(a2, relevo or 4.5)), forca=forca, escala=2.0 / metros)
+        material(nome, (1, 1, 1), 0.93, imagem(nome, t), normal=imagem(nome + "_n", normais(a2, relevo or 4.5)), forca=forca, escala=2.0 / metros, vcor=vcor)
 
     C = COR
     pedra("se_gres_portal", silhares(px(1024), 5.12, C["portal"], C["portal_junta"], (0.40, 0.72),
-                                     [((0.74, 0.50, 0.32), 5), ((0.79, 0.57, 0.38), 3), ((0.68, 0.42, 0.27), 3), ((0.72, 0.47, 0.35), 2), ((0.62, 0.42, 0.29), 1)], 311, 0.06, junta_m=0.010, rude=0.18), 5.12, forca=0.4)
+                                     [((0.75, 0.51, 0.30), 5), ((0.80, 0.59, 0.37), 3), ((0.70, 0.45, 0.26), 3), ((0.73, 0.48, 0.33), 1), ((0.63, 0.43, 0.27), 1)], 311, 0.06, junta_m=0.010, rude=0.18), 5.12, forca=0.4)
     pedra("se_gres_cab", silhares(px(1536), 7.68, C["cab"], C["cab_junta"], (0.38, 0.85),
-                                  [((0.42, 0.25, 0.20), 5), ((0.46, 0.29, 0.23), 4), ((0.54, 0.39, 0.29), 4), ((0.60, 0.46, 0.33), 3), ((0.50, 0.35, 0.27), 4), ((0.36, 0.23, 0.19), 2)],
-                                  317, 0.08, junta_m=0.010, rude=0.35, sujo=0.45, varia=0.28), 7.68, forca=0.55)
+                                  [((0.41, 0.25, 0.20), 5), ((0.46, 0.30, 0.235), 4), ((0.55, 0.42, 0.31), 5), ((0.61, 0.49, 0.36), 4), ((0.51, 0.38, 0.29), 4), ((0.36, 0.23, 0.19), 2)],
+                                  317, 0.08, junta_m=0.010, rude=0.35, sujo=0.45, varia=0.28), 7.68, forca=0.55, vcor=True)
     pedra("se_gres_cunhal", silhares(px(512), 2.56, C["cunhal"], C["cunhal_junta"], (0.50, 0.95),
                                      [((0.45, 0.23, 0.17), 4), ((0.40, 0.20, 0.16), 2), ((0.52, 0.29, 0.20), 2), ((0.56, 0.37, 0.25), 1)], 323, 0.08, rude=0.35), 2.56, forca=0.55)
     # molduras, colunelos e aduelas: a mesma pedra sem juntas
@@ -137,8 +137,8 @@ def criar(px, quadro_f, quadro_t):
     n = px(512)
     t = cal(n, 8.0, C["cal"], 305)
     a, b = _fbm_periodico(n, 306, base=5, oit=6), _fbm_periodico(n, 307, base=26, oit=4)
-    q = (0.75 * _passo(0.6 * a + 0.4 * b, 0.47, 0.62))[..., None]
-    material("se_cal_velha", (1, 1, 1), 0.95, imagem("se_cal_velha", (_lin(t) * (1 - q) + _lin((0.62, 0.56, 0.44)) * (0.7 + 0.6 * b)[..., None] * q) ** (1 / 2.2)), escala=2.0 / 8.0)
+    q = (0.80 * _passo(0.45 * a + 0.55 * b, 0.44, 0.58))[..., None]
+    material("se_cal_velha", (1, 1, 1), 0.95, imagem("se_cal_velha", (_lin(t) * (1 - q) + _lin((0.60, 0.52, 0.38)) * (0.6 + 0.8 * b)[..., None] * q) ** (1 / 2.2)), escala=2.0 / 8.0)
     material("se_cal_fachada", (1, 1, 1), 0.92, imagem("se_cal_fachada", cal_pintada(quadro_f, 60 if px(4) == 4 else 15, C["cal"], FAIXAS_F, FALHAS_F, 351)))
     material("se_cal_torre", (1, 1, 1), 0.92, imagem("se_cal_torre", cal_pintada(quadro_t, 70 if px(4) == 4 else 16, C["cal"], FAIXAS_T, FALHAS_T, 361)))
     # pintura vinho gasta: manchas de tom e lascas claras
@@ -154,4 +154,4 @@ def criar(px, quadro_f, quadro_t):
     t = _lin(C["madeira"]) * np.clip(1 + 0.16 * v / v.std(), 0.55, 1.5)[..., None]
     material("se_madeira", (1, 1, 1), 0.75, imagem("se_madeira", np.clip(t, 0, 1) ** (1 / 2.2)), escala=2.0 / 1.2)
     material_telha("se_telha", C["telha"], semente=391, n=px(512), liquen=0.05, sujidade=0.20, escura=0.03)
-    material_telha("se_telha_velha", C["telha_velha"], semente=393, n=px(512), liquen=0.30, sujidade=0.50, escura=0.12, liquen_cor=(0.62, 0.58, 0.48))
+    material_telha("se_telha_velha", C["telha_velha"], semente=393, n=px(512), liquen=0.17, sujidade=0.55, escura=0.12, liquen_cor=(0.55, 0.50, 0.40))

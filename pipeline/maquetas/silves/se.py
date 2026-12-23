@@ -376,14 +376,37 @@ def curva(pts, bicos=(), k=5):
     return np.array(shapely.LineString(np.vstack(out)).simplify(0.006).coords)
 
 
-def concha(m, F, sc, zc, r, d0, d1, mat, k=7, abre=2.6, para=-1):
-    """Concha rococó: leque de gomos arredondados com o umbigo em (sc, zc), aberto para baixo (para = −1) ou para cima."""
-    q = [(sc - 0.16 * r, zc - para * 0.10 * r)]
-    for a in np.linspace(-abre / 2, abre / 2, 2 * k + 1):
-        rr = r * (1.0 if int(round((a + abre / 2) / abre * 2 * k)) % 2 else 0.80)
-        q.append((sc + rr * math.sin(a), zc + para * rr * math.cos(a)))
-    placa(m, F, shapely.Polygon([*q, (sc + 0.16 * r, zc - para * 0.10 * r)]).buffer(0), d0, d1, mat)
-    placa(m, F, circulo(sc, zc + para * 0.12 * r, 0.26 * r, k=8), d1, d1 + 0.03, mat)
+def concha(m, F, sc, zc, r, d0, d1, mat, k=7, abre=2.6, para=-1, fundo="se_calcario_f", rz=None, r0=0.22):
+    """Concha rococó: gomos separados, em leque a partir do umbigo (sc, zc), sobre um fundo com pátina que marca os sulcos."""
+    rz = rz or r
+    p = lambda a, q: (sc + q * r * math.sin(a), zc + para * q * rz * math.cos(a))      # noqa: E731
+    cheio = abre > 6
+    A = np.linspace(-abre / 2, abre / 2, k + 1)
+    gomos, da = [], A[1] - A[0]
+    for a in (A[:-1] + A[1:]) / 2:
+        w = da * 0.36
+        gomos.append(shapely.Polygon([p(a - w * 0.8, r0), p(a - w, 0.86), p(a - w * 0.5, 0.98), p(a, 1.02), p(a + w * 0.5, 0.98), p(a + w, 0.86), p(a + w * 0.8, r0)]))
+    placa(m, F, shapely.union_all([g.buffer(0.022, quad_segs=1) for g in gomos]).buffer(0.004), d0, d0 + 0.008, fundo)
+    for g in gomos:
+        placa(m, F, g, d0 + 0.008, d1, mat)
+    if not cheio:
+        placa(m, F, circulo(sc, zc, 0.20 * r, k=8), d0 + 0.008, d1 + 0.02, mat)
+
+
+def folhas(m, F, linha, n, w, d0, d1, mat, fundo="se_calcario_f"):
+    """Grinalda: pares de folhas ao longo de uma linha (s, z), sobre um fundo com pátina."""
+    g = shapely.LineString(linha)
+    pas = g.length / n
+    q = []
+    for i in range(n):
+        a, b = (np.array(g.interpolate(min((i + e) * pas, g.length)).coords[0]) for e in (0.1, 0.9))
+        t = (b - a) / max(np.linalg.norm(b - a), 1e-6)
+        nn = np.array([-t[1], t[0]])
+        for lado in (-1, 1):
+            q.append(shapely.Polygon([a, a + nn * lado * w * 0.75 + t * pas * 0.25, a + nn * lado * w + t * pas * 0.75, a + nn * lado * w * 0.35 + t * pas * 0.78, a + t * pas * 0.62]))
+    placa(m, F, shapely.union_all([x.buffer(0.016, quad_segs=1) for x in q]), d0, d0 + 0.008, fundo)
+    for x in q:
+        placa(m, F, x, d0 + 0.008, d1, mat)
 
 
 def cordao(m, F, pts, d0, d1, esp, mat):
@@ -640,12 +663,15 @@ def torre(m):
     F = fc("O", 3.55)
     for cont, z in (([(-3.44, 41.3), (-2.92, 41.25), (-2.86, 42.0), (-2.72, 42.7), (-2.66, 43.9), (-2.78, 44.8), (-3.30, 44.95), (-3.46, 44.6), (-3.40, 43.2)], 0),
                     ([(2.66, 47.05), (3.42, 46.95), (3.46, 48.4), (3.36, 49.2), (2.86, 49.3), (2.70, 48.6)], 1)):
-        g = shapely.Polygon(cont)
-        placa(m, F, g.buffer(0.09, quad_segs=2), 0.0, 0.012, "se_calcario")
+        g = shapely.segmentize(shapely.Polygon(cont), 0.22)
+        r_ = np.random.default_rng(7 + z)
+        g = shapely.Polygon(np.array(g.exterior.coords)[:-1] + r_.normal(0, 0.035, (len(g.exterior.coords) - 1, 2))).buffer(0)
+        f_ = shapely.Polygon(np.array(g.buffer(0.09, quad_segs=1).exterior.coords)[:-1] * 1.0).intersection(box(-3.54, 40, 3.54, 60))
+        placa(m, F, f_, 0.0, 0.012, "se_calcario")
         placa(m, F, g, 0.012, 0.018, "se_gres_cunhal" if z == 0 else "se_gres_portal")
     placa(m, fc("S", 3.55), shapely.Polygon([(-3.05, 49.0), (-2.82, 48.9), (-2.78, 50.0), (-2.90, 50.6), (-3.02, 50.4)]), 0.0, 0.012, "se_calcario")
     F = fc("O", 3.72)
-    placa(m, F, shapely.Polygon([(2.5, 37.0), (3.6, 37.0), (3.58, 38.6), (3.3, 38.9), (3.1, 39.5), (2.8, 39.1), (2.55, 39.2)]), 0.0, 0.010, "se_calcario")
+    placa(m, F, shapely.Polygon([(2.46, 37.0), (3.62, 37.0), (3.60, 38.3), (3.42, 38.62), (3.30, 38.5), (3.16, 38.95), (3.02, 38.9), (2.92, 39.2), (2.74, 39.12), (2.70, 38.7), (2.56, 38.6), (2.50, 38.2)]), 0.0, 0.010, "se_gres_portal_b")
     # andar dos relógios
     h = 3.13
     for n in "OESN":
@@ -659,6 +685,7 @@ def torre(m):
             c = np.array([0, 53.98])
             placa(m, F, [c + e * 0.42 - f, c + e * 0.42 + f, c + e * 0.57 + f, c + e * 0.57 - f], 0.11, 0.12, "se_ferro")
         for a, L, w in ((math.radians(118), 0.34, 0.032), (math.radians(125) if n == "S" else math.radians(140), 0.48, 0.022)):
+            a = -a if n in "ON" else a                        # nestas faces s corre para a esquerda de quem olha
             e, f = np.array([math.sin(a), math.cos(a)]), np.array([math.cos(a), -math.sin(a)]) * w
             c = np.array([0, 53.98])
             placa(m, F, [c - e * 0.08 - f, c - e * 0.08 + f, c + e * L + f * 0.4, c + e * L - f * 0.4], 0.12, 0.135, "se_ferro")
@@ -684,7 +711,7 @@ def torre(m):
         # sino e cabeçalho verde
         d = -0.50
         c = F.p(0, 0, d)[:2]
-        torno(m, c, [(0.46, 55.62), (0.47, 55.68), (0.38, 55.86), (0.30, 56.12), (0.27, 56.42), (0.20, 56.56), (0.06, 56.62)], "se_bronze", 14, fundo=True)
+        torno(m, c, [(0.54, 55.52), (0.55, 55.58), (0.45, 55.78), (0.35, 56.08), (0.31, 56.42), (0.23, 56.56), (0.06, 56.62)], "se_bronze", 14, fundo=True)
         barra(m, (c[0], c[1], 55.45), (c[0], c[1], 55.9), 0.05, "se_ferro", 5)
         placa(m, F, [(-0.42, 56.62), (0.42, 56.62), (0.42, 56.80), (0.26, 56.88), (0.26, 57.05), (0.36, 57.18), (0.30, 57.36), (0.20, 57.42), (0.20, 57.80), (-0.20, 57.80),
                      (-0.20, 57.42), (-0.30, 57.36), (-0.36, 57.18), (-0.26, 57.05), (-0.26, 56.88), (-0.42, 56.80)], d - 0.12, d + 0.12, "se_verde")
@@ -859,9 +886,10 @@ def janela_gotica(m, F, sc, w_f, w_d, zs, zimp, zap, ze, prof, mat, lumes=2, ros
     lum = []
     zl = zimp - 0.05
     if lumes == 2:
-        g = (w_d - 0.16 - 0.10) / 2
+        mai = 0.20 * w_d                                      # mainel largo e lumes estreitos (se01, se32)
+        g = (w_d - 0.12 - mai) / 2
         for sg in (-1, 1):
-            lum.append(arco_quebrado(sc + sg * (g / 2 + 0.08), g, zs + ze + 0.02, zl, zl + g * 0.95, 8))
+            lum.append(arco_quebrado(sc + sg * (g + mai) / 2, g, zs + ze + 0.02, zl, zl + g * 0.95, 8))
     fur = list(lum)
     if rosa:
         fur.append(circulo(sc, (zl + (zap - dz * 1.1)) / 2 + 0.20, 0.20, k=12))
@@ -892,7 +920,7 @@ def transepto(m):
     F = _tr_face(NO, NE, (0, 1), 0)
     porta = arco_redondo(14.75, 1.15, 40.7, 42.4, k=8)
     zon = [(degraus([(NO[0], 48.4), (11.0, 48.0), (11.4, 46.3), (14.5, 46.8), (17, 47.2), (19.6, 47.2), (NE[0], 47.6)], 36.0), G),
-           (dentes(16.2, -1, 46.6, 49.6, 0.50, 0.85, solto=True).union(dentes(16.19, 1, 46.6, 49.6, 0.45, 0.75, solto=True)).union(dentes(16.2, -1, 49.6, 51.9, 0.22, 0.42, solto=True)).union(dentes(16.19, 1, 49.6, 51.9, 0.22, 0.38, solto=True)), G), (dentes(NE[0], -1, 47.0, 56.4, 1.0, 1.6, solto=True), G)]
+           (dentes(16.2, -1, 46.6, 49.6, 0.50, 0.85, solto=True).union(dentes(16.19, 1, 46.6, 49.6, 0.45, 0.75, solto=True)).union(dentes(16.2, -1, 49.6, 51.9, 0.30, 0.50, solto=True)).union(dentes(16.19, 1, 49.6, 51.9, 0.26, 0.45, solto=True)), G), (dentes(NE[0], -1, 47.0, 56.4, 1.05, 1.45, solto=True), G)]
     parede(m, F, [(NO[0], 36.2), (NE[0], 36.2), (NE[0], ze), (uc_n, zc - 0.1), (NO[0], ze)], [porta], zon)
     tunel(m, F.pts(porta), F.pts(porta, -0.12), G)
     parede(m, F, porta, mat="se_cal", d=-0.12)
@@ -904,7 +932,7 @@ def transepto(m):
     # face nascente, por cima da abside e dos absidíolos
     F = _tr_face(SE, NE, (1, 0), 1)
     zon = [(degraus([(SE[1], 48.4), (-12.0, 49.0), (-10.7, 49.9), (-10.6, 50.6), (10.4, 50.6), (10.8, 49.9), (11.6, 48.4), (13.0, 47.4), (NE[1], 47.2)], 36.0), G),
-           (dentes(SE[1], 1, 48.0, 56.4, 0.80, 1.3, solto=True), G), (dentes(NE[1], -1, 47.0, 56.4, 1.0, 1.6, solto=True), G)]
+           (dentes(SE[1], 1, 48.0, 56.4, 0.80, 1.3, solto=True), G), (dentes(NE[1], -1, 47.0, 56.4, 0.95, 1.35, solto=True), G)]
     parede(m, F, ret(SE[1], NE[1], 36.2, ze), [], zon)
     rec(m, F, SE[1], AS[2], 36.2, 41.3, 0.0, 0.12, G)
     Fs = _tr_face(SO, SE, (0, -1), 0)
@@ -1050,6 +1078,18 @@ def abside(m):
         a, b, c = P[i - 1], P[i], P[i + 1]
         n1, n2 = (np.array([-(q - p)[1], (q - p)[0]]) / np.linalg.norm(q - p) for p, q in ((a, b), (b, c)))
         contraforte(m, b, n1 + n2, 1.05, [(1.38, 36.2, 43.4), (1.22, 43.4, 47.6), (0.86, 47.9, 51.6), (0.62, 51.8, 53.0)])
+
+
+def patina(co):
+    """O grés escurece com a humidade: contrafortes da abside, socos e pé das paredes (se01, se37)."""
+    u, v = (co[:, 0] - O[0]) * _C + (co[:, 1] - O[1]) * _S, -(co[:, 0] - O[0]) * _S + (co[:, 1] - O[1]) * _C
+    ab = shapely.Polygon(ABS)
+    d = shapely.distance(ab, shapely.points(u, v))
+    k = np.min([np.hypot(u - a, v - b) for a, b in ABS[1:5]], 0)
+    f = np.where((d > 0.32) & (k < 1.9), 0.70, 1.0)
+    f = np.where((k < 1.9) & (d > 0.32) & (co[:, 2] < 46), 0.60, f)
+    f = np.where(co[:, 2] < 38.6, 0.78, f)
+    return np.clip(f[:, None] * np.array([1.0, 1.0, 1.0]) - (f < 1)[:, None] * np.array([0.02, 0.0, 0.0]), 0, 1)
 
 
 def absidiolos(m):
@@ -1239,50 +1279,30 @@ def porta_sol(m):
         placa(m, F, shapely.LineString(M(lis)).buffer(0.052, cap_style="round", quad_segs=3), 0.0, 0.27, K)
         placa(m, F, M([(-2.08, 44.36), (-1.97, 44.52), (-1.88, 44.78), (-1.84, 45.0), (-1.62, 45.08), (-1.52, 44.92), (-1.55, 44.74), (-1.38, 44.72), (-1.62, 44.50), (-1.86, 44.24)]), 0.0, 0.17, K)
         placa(m, F, circulo(sc - sg * 1.655, 44.88, 0.075, k=10), 0.17, 0.30, K)
-        # grinalda de folhas ao longo do ombro e enrolamento de baixo
-        G = curva([(-1.44, 44.62), (-1.12, 44.70), (-0.86, 44.86), (-0.72, 45.10), (-0.70, 45.30)], k=4)
-        g = shapely.LineString(G)
-        placa(m, F, shapely.LineString([(sc - sg * p[0], p[1]) for p in G]).buffer(0.11), 0.10, 0.106, "se_calcario_f")
-        for i in range(9):
-            p = g.interpolate((i + 0.5) / 9, normalized=True)
-            q = g.interpolate((i + 0.5) / 9 + 0.01, normalized=True)
-            t = np.array([q.x - p.x, q.y - p.y]) / math.hypot(q.x - p.x, q.y - p.y)
-            f = np.array([p.x, p.y])
-            w = np.array([-t[1], t[0]])
-            for lado in (-1, 1):                              # folha aberta para os dois lados do talo
-                placa(m, F, M([f - t * 0.06, f + w * lado * 0.085 + t * 0.02, f + w * lado * 0.075 + t * 0.075, f + t * 0.05]), 0.10, 0.165, K)
-        for (x0, z0, x1, z1, r0) in ((-1.76, 43.62, -1.60, 43.05, 0.085), (-1.74, 41.30, -1.90, 40.35, 0.075)):
-            placa(m, F, shapely.LineString([(sc - sg * x0, z0), (sc - sg * x1, z1)]).buffer(0.10).intersection(shapely.Polygon(M([*dentro_p, *fora])).buffer(0)), 0.10, 0.106, "se_calcario_f")
-            for i in range(6):
-                t = i / 5
-                placa(m, F, circulo(sc - sg * (x0 + (x1 - x0) * t), z0 + (z1 - z0) * t, r0 * (1 - 0.35 * t), k=7), 0.10, 0.17, K)
-        # conchas dos cantos e das pilastras
-        for x_, z_, r_, d_ in ((1.27, 44.10, 0.22, 0.10), (1.29, 41.44, 0.17, 0.10), (1.34, 40.66, 0.24, 0.21), (1.29, 42.71, 0.17, 0.10)):
-            placa(m, F, circulo(sc - sg * x_, z_, r_ * 0.95, r_ * 1.1, k=14), d_, d_ + 0.006, "se_calcario_f")
-        concha(m, F, sc - sg * 1.27, 44.20, 0.21, 0.10, 0.17, K, k=4, abre=2.3)
-        concha(m, F, sc - sg * 1.29, 41.36, 0.16, 0.10, 0.17, K, k=4, abre=3.0, para=1)
-        concha(m, F, sc - sg * 1.34, 40.82, 0.24, 0.21, 0.28, K, k=4, abre=2.2)
-        placa(m, F, M([(-1.40, 40.62), (-1.28, 40.62), (-1.34, 40.34)]), 0.21, 0.26, K)
-        for dz, r in ((0.10, 0.07), (0.0, 0.10), (-0.12, 0.07)):
-            placa(m, F, circulo(sc - sg * 1.29, 42.72 + dz, r, k=8), 0.10, 0.16, K)
+        # grinaldas de folhas: ombro, enrolamento de cima e ilharga de baixo
+        folhas(m, F, M(curva([(-1.46, 44.60), (-1.12, 44.68), (-0.86, 44.86), (-0.73, 45.10), (-0.70, 45.34)], k=4)), 10, 0.085, 0.10, 0.17, K)
+        folhas(m, F, M(curva([(-1.72, 43.56), (-1.66, 43.36), (-1.55, 43.12), (-1.52, 42.92)], k=4)), 5, 0.075, 0.10, 0.17, K)
+        folhas(m, F, M(curva([(-1.66, 41.32), (-1.71, 41.10), (-1.72, 40.75), (-1.78, 40.45), (-1.90, 40.12)], k=4)), 9, 0.062, 0.10, 0.16, K)
+        # conchas dos cantos e das pilastras, florões a meio
+        concha(m, F, sc - sg * 1.27, 44.22, 0.25, 0.10, 0.17, K, k=7, abre=2.6)
+        concha(m, F, sc - sg * 1.29, 41.36, 0.17, 0.10, 0.17, K, k=5, abre=3.0, para=1)
+        concha(m, F, sc - sg * 1.34, 40.88, 0.23, 0.21, 0.28, K, k=7, abre=2.4)
+        folhas(m, F, M([(-1.34, 40.62), (-1.34, 40.30)]), 3, 0.07, 0.21, 0.26, K)
+        folhas(m, F, M([(-1.29, 42.90), (-1.29, 42.52)]), 3, 0.09, 0.10, 0.16, K)
         # cornija do remate, em bico, com três ressaltos
         for z_, d_ in ((0.0, 0.40), (-0.08, 0.32), (-0.17, 0.22)):
             q = [(a_, b_ + z_) for a_, b_ in corn]
             placa(m, F, M([*q, *[(a_ * (1.0 if z_ > -0.1 else 0.93), b_ - 0.10) for a_, b_ in q[::-1]]]), 0.0, d_, K)
         placa(m, F, M([*[(a_, b_ - 0.2) for a_, b_ in corn], *corn_b]), 0.0, 0.16, K)
-    # medalhão: cartela oval com folhagem, e cartela pequena por baixo
-    placa(m, F, circulo(sc, 45.06, 0.80, 0.43, k=24), 0.10, 0.106, "se_calcario_f")
-    placa(m, F, circulo(sc, 44.66, 0.40, 0.13, k=16), 0.10, 0.107, "se_calcario_f")
-    placa(m, F, circulo(sc, 45.08, 0.27, 0.33, k=20), 0.10, 0.16, K)
-    placa(m, F, circulo(sc, 45.08, 0.18, 0.23, k=16), 0.16, 0.20, K)
-    for a in np.linspace(0, 2 * math.pi, 14, endpoint=False):
-        placa(m, F, circulo(sc + 0.29 * math.cos(a), 45.08 + 0.35 * math.sin(a), 0.055, k=6), 0.10, 0.18, K)
+    # medalhão: cartela oval com folhagem à volta e ramos dos lados, e cartela pequena por baixo
+    concha(m, F, sc, 45.08, 0.34, 0.10, 0.17, K, k=16, abre=2 * math.pi, rz=0.41, r0=0.72)
+    placa(m, F, circulo(sc, 45.08, 0.215, 0.27, k=20), 0.10, 0.17, K)
+    placa(m, F, circulo(sc, 45.08, 0.165, 0.21, k=16), 0.17, 0.176, "se_calcario_f")
+    placa(m, F, circulo(sc, 45.08, 0.12, 0.155, k=16), 0.176, 0.20, K)
+    concha(m, F, sc, 44.66, 0.32, 0.10, 0.15, K, k=14, abre=2 * math.pi, rz=0.125, r0=0.66)
+    placa(m, F, circulo(sc, 44.66, 0.19, 0.06, k=14), 0.10, 0.155, K)
     for sg in (-1, 1):
-        for i in range(4):
-            placa(m, F, circulo(sc + sg * (0.40 + 0.09 * i), 45.02 + 0.035 * i, 0.06 - 0.007 * i, 0.045, k=6), 0.10, 0.15, K)
-    placa(m, F, circulo(sc, 44.66, 0.27, 0.085, k=14), 0.10, 0.16, K)
-    for sg in (-1, 1):
-        placa(m, F, circulo(sc + sg * 0.27, 44.66, 0.07, k=7), 0.10, 0.15, K)
+        folhas(m, F, [(sc + sg * 0.36, 44.98), (sc + sg * 0.50, 45.02), (sc + sg * 0.66, 45.12)], 4, 0.065, 0.10, 0.15, K)
     # folhas da porta com almofadas
     pv = shapely.Polygon(vao).buffer(-0.06)
     for sg in (-1, 1):
@@ -1365,9 +1385,9 @@ def adro(m, ch):
 # ---------------------------------------------------------------- materiais e construção
 
 CORES = {   # os lisos; os que têm textura vêm de se_texturas.py
-    "se_beirado": (0.90, 0.83, 0.77), "se_madeira_esc": (0.26, 0.11, 0.08), "se_calcario_azul": (0.70, 0.72, 0.74), "se_ferro": (0.14, 0.13, 0.13), "se_vidro": (0.27, 0.30, 0.33),
+    "se_beirado": (0.90, 0.83, 0.77), "se_madeira_esc": (0.26, 0.11, 0.08), "se_calcario_azul": (0.64, 0.655, 0.665), "se_ferro": (0.14, 0.13, 0.13), "se_vidro": (0.27, 0.30, 0.33),
     "se_vitral": (0.25, 0.265, 0.27), "se_sombra": (0.10, 0.085, 0.075), "se_bronze": (0.30, 0.31, 0.26), "se_verde": (0.10, 0.27, 0.21), "se_relogio": (0.80, 0.77, 0.66),
-    "se_relogio_aro": (0.30, 0.27, 0.22), "se_pilarete": (0.30, 0.31, 0.32), "se_banco": (0.86, 0.78, 0.70)}
+    "se_relogio_aro": (0.30, 0.27, 0.22), "se_pilarete": (0.30, 0.31, 0.32), "se_banco": (0.85, 0.71, 0.61)}
 COM_TEXTURA = ("se_cal", "se_cal_fachada", "se_cal_torre", "se_gres_portal", "se_gres_portal_b", "se_gres_moldura", "se_gres_cab", "se_gres_cab_b", "se_gres_cunhal", "se_vinho",
                "se_telha", "se_telha_velha", "se_madeira", "se_calcario", "se_calcario_f", "se_gres_escuro", "se_cal_velha", "se_degrau")
 
@@ -1394,7 +1414,7 @@ def construir(Malha, grupo, chao, elemento="se"):
         usados = sorted(set(m.m))
         m.mats = [m.mats[i] for i in usados]
         m.m = [usados.index(i) for i in m.m]
-        ob = m.objeto(nome, elemento, grupo, uv=2.0, recalc=False)
+        ob = m.objeto(nome, elemento, grupo, uv=2.0, recalc=False, vcor=patina if nome in ("se_cabeceira", "se_transepto") else None)
         uv_pendente(ob, materiais=("se_telha",), escala=METROS_TELHA)
         n += sum(len(f) - 2 for f in m.f)
     return dict(triangulos=n, comprimento=round(31.8 - FO_U + 0.62, 1), transepto=round(TR["NE"][1] - TR["SE"][1], 1), naves=round(VN - VS, 1), torre=2 * TS_H,
