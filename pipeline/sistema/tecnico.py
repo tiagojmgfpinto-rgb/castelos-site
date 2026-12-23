@@ -209,17 +209,20 @@ def analisar(caminho):
     gmin = collections.defaultdict(lambda: np.inf)
     for k, g in zip(quem, gaps):
         gmin[k] = min(gmin[k], g)
-    NS = int(min(4e6, glob.area * 12))
-    sp, sf = trimesh.sample.sample_surface(glob, NS)
-    sown = np.searchsorted(off, sf, side='right') - 1
-    kds = cKDTree(sp)
+    # contacto pelos lados: distância exata dos vértices de baixo às outras peças (antes era uma amostra ao acaso de
+    # pontos, que em peças finas, como guardas e bandeiras, dava umas vezes contacto e outras não: Silves, dez. 2026)
+    fmin, fmax = glob.triangles.min(1), glob.triangles.max(1)
     for k, g in list(gmin.items()):
         if g > 0.3:
             c = comps[k]
             low = c.vertices[c.vertices[:, 1] < c.vertices[:, 1].min() + 0.05]
-            viz = kds.query_ball_point(low[::max(1, len(low)//12)], 0.4)
-            if any((sown[l] != k).any() for l in viz if len(l)):
-                gmin[k] = 0.0
+            low = low[::max(1, len(low) // 12)]
+            perto = ((fmin <= low.max(0) + 0.4) & (fmax >= low.min(0) - 0.4)).all(1)
+            perto[off[k]:off[k + 1] if k + 1 < len(off) else len(perto)] = False
+            if perto.any():
+                viz = trimesh.Trimesh(glob.vertices, glob.faces[perto], process=False)
+                if trimesh.proximity.closest_point(viz, low)[1].min() <= 0.4:
+                    gmin[k] = 0.0
     for k, g in list(gmin.items()):
         if g > 0.3:
             c = comps[k]

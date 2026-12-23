@@ -17,7 +17,7 @@ classificacao:
   sipa: "IPA.00001288"
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-10-26T14:52:00Z"
+adicionado: "2026-12-22T19:50:00Z"
 prioritario: true
 
 subtitulo: "Alcáçova islâmica de taipa e grés vermelho sobre a cidade"
@@ -113,6 +113,8 @@ maquetas:
     fontes:
       - titulo: "DGT — LiDAR 2024 (MDT, MDS 50 cm e nuvem de pontos com cor, folhas 172025, 172026, 173025 e 173026)"
         url: "https://cdd.dgterritorio.gov.pt"
+      - titulo: "DGT — Ortofotomapa 2025 (25 cm): recinto, jardim, caminhos e solo"
+        url: "https://cartografia.dgterritorio.gov.pt/wms/ortos2025"
       - titulo: "OpenStreetMap (via Overture Maps) — troços e torres da muralha da vila"
         url: "https://www.openstreetmap.org/copyright"
       - titulo: "Wikimedia Commons — fotografias do castelo, das muralhas e das portas de Silves, com GPS"
