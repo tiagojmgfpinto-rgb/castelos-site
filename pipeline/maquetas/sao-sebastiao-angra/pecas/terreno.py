@@ -43,7 +43,7 @@ def bil(Z, x, y):
 Z = None
 
 
-def preparar(obras, planos=()):
+def preparar(obras, rocha, planos=()):
     """`obras`: polígono de tudo o que é construção (o chão passa por baixo). `planos`: [(polígono, z)] de chão nivelado
     (fosso, ponte, pátios, estradas), com fronteira exata dada depois pelas classes."""
     global Z
@@ -54,6 +54,9 @@ def preparar(obras, planos=()):
     # a rocha da costa mantém o recorte; relvados e estradas alisam
     costa = ndi.gaussian_filter((Z < 9).astype(float), 3)
     Z = pouco * costa + liso * (1 - costa)
+    # os blocos da costa são peças à parte (costa.py): a rocha por baixo fica lisa e um pouco mais funda
+    k = dentro(rocha) & ~m
+    Z = np.where(k & (Z > MAR + 1.2), ndi.gaussian_filter(Z, 2.2, mode="nearest") - .45, Z)
     for g, z in planos:
         k = dentro(g)
         f = zf(z)

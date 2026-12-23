@@ -15,8 +15,8 @@ AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
 sys.path[:0] = [str(AQUI), str(AQUI.parents[1])]
 
-from pecas import (bateria, casas, chao, envolvente, geo, materiais, muralhas, pisos, planta, portao, pousada, recinto,  # noqa: E402
-                   terreno, torres)
+from pecas import (bateria, casas, chao, costa, envolvente, geo, materiais, muralhas, pisos, planta, pormenores, portao, pousada,  # noqa: E402
+                   recinto, terreno, torres, vegetacao)
 
 T0 = time.time()
 RASCUNHO = "--rascunho" in sys.argv
@@ -35,7 +35,7 @@ def main():
         malhas.append(o)
         return o
 
-    terreno.preparar(chao.preparar())
+    terreno.preparar(chao.preparar(), chao._rocha())
     dom, _ = recinto.classes()
     edif = geo.shapely.union_all([geo.pol(g) for g in (
         pousada.PEGADA, [(-36, 6), (-7, 9), (-7, 28), (-34, 38)], [(-10.3, 20.7), (2.2, 16.3), (16.6, 11.4), (20, 20), (-7, 30)],
@@ -43,7 +43,7 @@ def main():
     materiais.criar_mar(chao.cor_mar())
     recinto.preparar(dom, edif)
     passos = {"muralhas": muralhas, "pisos": pisos, "torres": torres, "portao": portao, "casas": casas, "pousada": pousada, "recinto": recinto,
-              "bateria": bateria, "envolvente": envolvente, "chao": chao}
+              "bateria": bateria, "envolvente": envolvente, "chao": chao, "costa": costa, "vegetacao": vegetacao, "pormenores": pormenores}
     for nome, mod in passos.items():
         if SO and nome not in SO:
             continue

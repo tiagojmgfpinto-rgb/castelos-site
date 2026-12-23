@@ -16,8 +16,8 @@ LISOS = {
     "agua_piscina": ("#1b7f8f", 0.08), "revest_piscina": ("#4f9fa8", 0.6), "tinta": ("#e8e8e4", 0.8), "faixa_pousada": ("#b9bfc6", 0.6),
     "base": ("#4a4640", 0.9), "envolvente": ("#b4b4b1", 0.95), "envolvente_topo": ("#9d9d9a", 0.95), "tronco": ("#5b4a3a", 1.0),
     "mobiliario": ("#66788a", 0.7), "mobiliario_claro": ("#e6e6e2", 0.7), "bronze": ("#7a6a44", 0.45), "letra": ("#ffffff", 0.7),
-    "folha": ("#4a6a2c", 1.0), "folha_escura": ("#2f4d22", 1.0), "araucaria": ("#3c5a30", 1.0), "araucaria_clara": ("#577a3e", 1.0),
-    "cana": ("#8f9a54", 1.0), "cana_seca": ("#b79f63", 1.0), "plantas": ("#47682a", 1.0), "aloe": ("#7f9560", 1.0),
+    "folha": ("#4f6e2a", 1.0), "folha_escura": ("#2f4d22", 1.0), "araucaria": ("#35502a", 1.0), "araucaria_clara": ("#4c6b38", 1.0),
+    "cana": ("#8f9a54", 1.0), "cana_seca": ("#b79f63", 1.0), "plantas": ("#557328", 1.0), "aloe": ("#7f9560", 1.0),
 }
 
 # nome: (função que dá (cor, altura), metros que a imagem cobre, rugosidade, força da normal, fator de cor ou None)
@@ -30,7 +30,7 @@ IMAGENS = {
     "bloco_negro": (lambda: tx.foto("rock_face", "#50493d", metros=2.4, contraste=.9), 2.4, .95, .8, None),
     "cunhal": (lambda: tx.foto("lichen_rock", "#8f8069", metros=4.0, contraste=.8, saturacao=.4), 4.0, .92, .7, None),
     "cordao": (lambda: tx.foto("lichen_rock", "#968c7c", metros=4.0, contraste=.65, saturacao=.5, semente=4), 4.0, .92, .8, None),
-    "capeamento": (lambda: tx.foto("lichen_rock", "#8e867a", n=1024, metros=5.0, metros_foto=1.7, contraste=.55, saturacao=.4, mosaico=1.4, semente=9), 5.0, .92, .8, None),
+    "capeamento": (lambda: tx.foto("lichen_rock", "#7e7666", n=1024, metros=5.0, metros_foto=1.7, contraste=.55, saturacao=.4, mosaico=1.4, semente=9), 5.0, .92, .8, None),
     "cantaria": (lambda: tx.foto("rock_01", "#a29988", metros=3.0, contraste=.7, saturacao=.3), 3.0, .92, .7, None),
     "guarita": (lambda: tx.foto("stone_brick_wall_001", "#93897a", metros=5.0, contraste=.8, saturacao=.4, liquen=.12), 5.0, .92, .8, None),
     "murete": (lambda: tx.foto("plastered_stone_wall", "#8b8477", metros=5.0, contraste=.9), 5.0, .95, .7, None),
@@ -59,11 +59,11 @@ IMAGENS = {
     "escada_vermelha": (lambda: tx.foto("worn_plaster_wall", "#b3202c", n=256, metros=4.0, contraste=.35, saturacao=.1), 4.0, .85, .2, None),
     "piso_trincheira": (lambda: tx.chao("terra_fina", "#6b5a50", n=512, metros=6.0), 6.0, .97, .6, None),
     "calcada_ponte": (lambda: tx.ladrilho("#77716a", metros=4.0, comp=.1, larg=.1, junta=.012, tom=.13, matiz=.02, manchas=.3, cor_junta="#5b5650", aleatorio=.4), 4.0, .95, .5, None),
-    "laje_bateria": (lambda: tx.ladrilho("#8f8370", metros=8.0, comp=1.0, larg=.8, junta=.02, tom=.05, matiz=.015, manchas=.7, cor_junta="#5c5644", aleatorio=.4, erva=.35,
-                                         misturar=(("#857464", .2), ("#988d79", .2))), 8.0, .95, .6, None),
+    "laje_bateria": (lambda: tx.ladrilho("#77694f", metros=8.0, comp=1.0, larg=.8, junta=.02, tom=.05, matiz=.015, manchas=.7, cor_junta="#5c5644", aleatorio=.4, erva=.35,
+                                         misturar=(("#6d5b4a", .2), ("#7f745c", .2))), 8.0, .95, .6, None),
     # terreno
-    "erva": (lambda: tx.chao("erva_fina", "#5a5c18", metros=8.0, contraste=.8), 8.0, 1.0, .5, None),
-    "plantacao": (lambda: tx.chao("relva_fina", "#56590f", metros=8.0, semente=12), 8.0, 1.0, .4, None),
+    "erva": (lambda: tx.chao("erva_fina", "#535c14", metros=8.0, contraste=.8), 8.0, 1.0, .5, None),
+    "plantacao": (lambda: tx.chao("relva_fina", "#46580c", metros=8.0, semente=12), 8.0, 1.0, .4, None),
     "canas": (lambda: tx.chao("mato_fino", "#5c6426", metros=8.0), 8.0, 1.0, .6, None),
     "terra": (lambda: tx.chao("terra_fina", "#7d6a50", n=512, metros=6.0), 6.0, 1.0, .6, None),
     "rocha": (lambda: tx.foto("rock_face", "#25292b", metros=7.0, mosaico=2.0, contraste=1.2, saturacao=.2), 7.0, .95, 1.0, None),
