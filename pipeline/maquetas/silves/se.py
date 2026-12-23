@@ -1332,7 +1332,7 @@ def porta_sol(m):
     rec(m, F, sc - 1.0, sc + 1.0, 42.80, 42.98, -0.32, -0.265, "se_madeira")
     rec(m, F, 5.30, 6.08, 42.38, 42.92, 0.0, 0.03, "se_madeira_esc")       # placa de bronze
     rec(m, F, 5.40, 6.16, 40.52, 41.48, 0.0, 0.08, "se_ferro")             # vitrina de avisos
-    rec(m, F, 5.47, 6.09, 40.60, 41.40, 0.08, 0.085, "se_relogio")
+    rec(m, F, 5.47, 6.09, 40.60, 41.40, 0.08, 0.11, "se_relogio")
     # escadaria de poente para nascente, patamar e guarda maciça caiada
     zp = 39.93
     caixa_uv(m, -0.2, u1, -18.35, vf + 0.02, 36.2, zp, "se_degrau")
