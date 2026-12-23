@@ -28,6 +28,8 @@ class Pano:
 
 PAN = [Pano(p) for p in PANOS]
 POR = {p.nome: p for p in PAN}
+for _a, _b in zip([None, *PAN[:-1]], PAN):
+    _b.s0 = _a.s0 + _a.L if _a else 0.0          # metros corridos desde o início da volta (origem da imagem)
 
 
 # vãos nos panos, em (s, z): a peça que os enche (portão, portas) acrescenta-os antes de construir
@@ -118,16 +120,19 @@ def construir(m):
         mat = "alvenaria" if p.el == "frente_terra" else "alvenaria_mar"
         e = escarpa[p.el]
         nn = (*p.n, p.k)
+
+        def uv(*q, p=p):              # imagem em (s, z), igual no pano e no parapeito
+            return [(float((k[:2] - p.A) @ p.u) + p.s0, float(k[2])) for k in q]
         if p.nome in FUROS:           # pano com vãos: a mesma face, recortada em (s, z) no plano do talude
             q = Polygon([(float((k[:2] - p.A) @ p.u), k[2]) for k in (a0, b0, b1, a1)])
             for g in FUROS[p.nome]:
                 q = q.difference(g)
             for g in partes(q):
                 for t in shapely.constrained_delaunay_triangles(g).geoms:
-                    e.face([p.fora(s, z) for s, z in list(t.exterior.coords)[:-1]], mat, nn)
+                    e.face([p.fora(s, z) for s, z in list(t.exterior.coords)[:-1]], mat, nn, [(s + p.s0, z) for s, z in list(t.exterior.coords)[:-1]])
         else:
-            e.face([a0, b0, b1], mat, nn)
-            e.face([a0, b1, a1], mat, nn)
+            e.face([a0, b0, b1], mat, nn, uv(a0, b0, b1))
+            e.face([a0, b1, a1], mat, nn, uv(a0, b1, a1))
         if ant and abs(ant.cord[1] - p.cord[0]) > 0.02:   # cordões a cotas diferentes: fecha a cunha entre as arestas
             e.face([np.array([*p.A, ant.cord[1]]), a0, a1], mat, (*(p.n + ant.n), 0))
         if p.nome == "gola_ne":
@@ -188,7 +193,8 @@ def construir(m):
             for a, b, sol in p.vaos:
                 g = g.difference(ret(a - alarga, b + alarga, sol, 60))
             for t in [t for q_ in partes(g) for t in shapely.constrained_delaunay_triangles(q_).geoms]:
-                o.face([(*(p.A + p.u * s + p.n * lado), z) for s, z in list(t.exterior.coords)[:-1]], mat, (*(p.n * (1 if lado == 0 else -1)), 0))
+                o.face([(*(p.A + p.u * s + p.n * lado), z) for s, z in list(t.exterior.coords)[:-1]], mat, (*(p.n * (1 if lado == 0 else -1)), 0),
+                       [(s + p.s0, z) for s, z in list(t.exterior.coords)[:-1]])
         for a, b, sol in p.vaos:
             v = Polygon([p.A + p.u * s + p.n * o_ for s, o_ in ((a, -p.esp - .3), (b, -p.esp - .3), (b, -p.esp), (b + .27, 0), (b + .27, .3), (a - .27, .3), (a - .27, 0), (a, -p.esp))])
             o.tampa(corpo.intersection(v), sol, "capeamento")
@@ -202,6 +208,7 @@ def construir(m):
         o.lados(corpo, lambda x, y: max([zb(x, y)] + [sol for a, b, sol in p.vaos if a - .4 < (np.array((x, y)) - p.A) @ p.u < b + .4]), mais(zt, -.2), mat,
                 so=lambda c, n: abs(n[0] * p.n[0] + n[1] * p.n[1]) < .97)
         cap[p.el].prisma(coroa, mais(zt, -.2), zt, "capeamento", fundo=True)
+    blocos_negros(m, zpe)
     merloes(para["muralha_mar"], cap["muralha_mar"])
 
     # --- cunhais em silhares alternados nos vértices salientes
@@ -233,6 +240,37 @@ def construir(m):
 def i_bat(p, q):
     """O vértice da ponta sul assenta no terrapleno da bateria."""
     return {p.nome, q.nome} == {"face_s", "poente_s"}
+
+
+def blocos_negros(m, zpe):
+    """Baluartes NO e NE: pedras negras arredondadas, um pouco salientes, a passo regular em fiadas desencontradas (fotos 43 e 46);
+    no NE são mais raras e em grupos (foto 10)."""
+    r = np.random.default_rng(21)
+    for nome, dens in (("face_no_o", .92), ("face_no_n", .92), ("flanco_no_n", .92), ("flanco_ne", .5), ("face_ne", .42)):
+        p = POR[nome]
+        o = m(f"Muralha_blocos_{nome}", "Muralhas", p.el)
+        nz = np.array([*p.n, p.k]) / math.hypot(1, p.k)
+        f1, f2 = r.uniform(0, 6.3, 2)
+        z, k = p.cord[0] - .9, 0
+        while z > min(zpe[nome]):
+            for s in np.arange(1.35 + .29 * (k % 2), p.L - 1.3, .58):
+                s, zz = s + r.uniform(-.07, .07), z + p.g * s + r.uniform(-.05, .05)
+                q = p.fora(s, zz)
+                grupo_ = .28 * (math.sin(s * .75 + f1) + math.sin(z * 1.1 + s * .3 + f2))
+                if r.random() > dens + grupo_ - (.25 if k < 3 else 0) or zz < terreno.z(*(q[:2] + p.n * .1)) + .25 or zz > p.zc(s) - .6:
+                    continue
+                w, h, e = r.uniform(.14, .23), r.uniform(.11, .18), r.uniform(.02, .045)
+                N = 7
+                t = np.arange(N) * 2 * math.pi / N + r.uniform(0, 1)
+                f = r.uniform(.68, 1.15, N)
+                de = [p.fora(s + w * f[i] * math.cos(t[i]), zz + h * f[i] * math.sin(t[i]), -.02) for i in range(N)]
+                fo = [p.fora(s + .72 * w * f[i] * math.cos(t[i]), zz + .72 * h * f[i] * math.sin(t[i])) + nz * e for i in range(N)]
+                o.face(fo, "bloco_negro", nz)
+                cen = sum(de) / N
+                for i in range(N):
+                    j = (i + 1) % N
+                    o.face([de[i], de[j], fo[j], fo[i]], "bloco_negro", (de[i] + de[j]) / 2 - cen + nz * .05)
+            z, k = z - .56, k + 1
 
 
 def nicho(o, p, g, prof, mat, fundo):

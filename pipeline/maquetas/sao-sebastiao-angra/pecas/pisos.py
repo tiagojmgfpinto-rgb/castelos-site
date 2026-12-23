@@ -51,13 +51,16 @@ def _zonas():
     b = Polygon([lat_ox(ZO[2][0], 0), lat_ox(ZO[2][0], 4.1), (-35.6, 37.9), (-36.2, 41.3), V["V20"]])
     z["adarve_no"] = (b, rampa(lat_ox(ZO[2][0], 0), lat_ox(Lo, 0), 33.37, 33.6, True))
     z["plataforma_so"] = (Polygon([V["V16"], V["V17"], V["V18"], V["V19"], lat_ox(0, 4.2), (-41.7, -19.9), r(-1.0, 3.6), r(-1.6, -1.3)]), plano((-55, -15, 31.22), (-43, -5, 31.3), (-50, -20, 31.16)))
-    z["rampa_1"] = (Polygon([r(-1.7, -1.3), r(-1.7, 2.9), r(2.5, 2.9), r(2.5, -1.3)]), rampa(r(-1.6, 0), r(2.5, 0), 31.2, 30.2, True))
-    z["rampa_2"] = (Polygon([r(2.5, -1.3), r(2.5, 2.9), r(25, 2.9), r(25, -1.3)]), rampa(r(2.5, 0), r(25, 0), 30.2, 25.2))
+    z["rampa_1"] = (Polygon([r(-1.7, -1.3), r(-1.7, 2.9), r(2.5, 2.9), r(2.5, -1.3)]), rampa(r(-1.6, 0), r(2.5, 0), 31.15, 30.24, True))
+    z["rampa_2"] = (Polygon([r(2.5, -1.3), r(2.5, 2.9), r(25, 2.9), r(25, -1.3)]), rampa(r(2.5, 0), r(25, 0), 30.24, 25.2))
     return z
 
 
 # passagem do Portão de Armas (eixo do portão ao arco da casa da guarda), com folga para as paredes da abóbada
-PORTA, EIXO_P = np.array([0.4, 29.8]), unit(np.array([-10.25, 20.75]) + unit((12.45, -4.4)) * 7.02 - (0.4, 29.8))
+_pn = POR["cortina_n"]
+# o vão mede-se na nuvem: os pontos do paramento param em s = 17,36 e recomeçam em 19,73 (eixo em 18,54, largura 2,37 na face)
+PORTA = _pn.A + _pn.u * 18.54 + _pn.n * .6
+EIXO_P = unit(np.array([-10.25, 20.75]) + unit((12.45, -4.4)) * 7.02 - PORTA)
 CORREDOR = Polygon([PORTA + EIXO_P * a + esq(EIXO_P) * b for a, b in ((-3, -1.7), (13, -1.7), (13, 1.7), (-3, 1.7))])
 ZONAS = _zonas()
 ALTO = shapely.union_all([g for g, _ in ZONAS.values()]).intersection(DENTRO)
@@ -138,11 +141,11 @@ def construir(m):
     cap.prisma(poc.buffer(.88).difference(poc.buffer(-.04)), 34.75, 34.95, "capeamento", fundo=True)
     s.tampa(poc.buffer(.3), 27.8, "lajeado")
 
-    # rampa da sineira: murete em degrau, muro direito, muro transversal
-    zr = rampa(r(2.5, 0), r(25, 0), 30.2, 25.2)
-    s.prisma(Polygon([r(1.2, -1.3), r(1.2, .45), r(21, .45), r(21, -1.3)]), 24.4, lambda x, y: max(zr(x, y), 25.2) + .62, "alvenaria_int", mat_topo="capeamento")
-    s.prisma(Polygon([r(21, -1.3), r(21, .45), r(22.6, .45), r(22.6, -1.3)]), 24.4, lambda x, y: max(zr(x, y), 25.2) + .26, "alvenaria_int", mat_topo="capeamento")
-    murete(Polygon([r(.5, 2.85), r(.5, 3.5), r(22.9, 3.5), r(22.9, 2.85)]), 24.4, rampa(r(2.5, 0), r(22.5, 0), 30.85, 25.95), mat="alvenaria_int")
+    # rampa da sineira, com as cotas da nuvem: banqueta em degrau encostada ao parapeito, murete direito e degrau na base
+    zs = rampa(r(.7, 0), r(27.7, 0), 30.95, 25.68)
+    s.prisma(Polygon([r(.2, -.8), r(.2, .27), r(27.3, .27), r(27.3, -.8)]), 24.4, zs, "alvenaria_int", mat_topo="capeamento")
+    s.prisma(Polygon([r(27.3, -.95), r(27.3, .27), r(27.75, .27), r(27.75, -.95)]), 24.4, 25.42, "alvenaria_int", mat_topo="capeamento")
+    murete(Polygon([r(.4, 2.5), r(.4, 3.42), r(24.1, 3.42), r(24.1, 2.5)]), 24.4, rampa(r(2.2, 0), r(23.2, 0), 30.92, 25.78), .02, mat="alvenaria_int")
     murete(Polygon([(-48.3, -20.1), (-41.6, -18.9), (-41.6, -20.0), (-48.1, -21.1)]), 24.4, 31.45, mat="alvenaria_int")
 
     # terraço relvado exterior do baluarte NE

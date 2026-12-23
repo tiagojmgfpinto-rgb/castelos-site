@@ -32,26 +32,25 @@ def construir(m):
     o = m("Portao_arco", "Portao", el)
     A, B = P.B, P.A                       # vista de fora: s conta de nascente para poente
     s0 = P.L - S0
-    aro = arco(s0 - 1.65, s0 + 1.65, 25.6, 30.9, 26).difference(arco(s0 - 1.05, s0 + 1.05, 20, FECHO, 26))
     # aduelas: uma peça por pedra, com junta de 1,5 cm
     zi = FECHO - MEIO
     n = 13
     for i in range(n):
         t0, t1 = math.pi * i / n + .008, math.pi * (i + 1) / n - .008
         ts = np.linspace(t0, t1, 4)
-        # a face de fora acompanha o arco de 3,3 m; os pés do aro são direitos
-        ext = [(s0 + 1.65 * math.cos(t), zi + (30.9 - zi) * math.sin(t)) for t in ts]
+        # a face de fora acompanha o arco de 3,1 m; os pés do aro são direitos
+        ext = [(s0 + 1.56 * math.cos(t), zi + (30.86 - zi) * math.sin(t)) for t in ts]
         inn = [(s0 + MEIO * math.cos(t), zi + MEIO * math.sin(t)) for t in ts[::-1]]
         o.chapa(A, B, Polygon(ext + inn), "cantaria", off=.07, esp=.6, incl=incl)
     for lado in (-1, 1):
         z, j = zi, 0
         while z > 27.2:
             z1 = max(z - .42, 26.0)
-            w = 1.65 if j % 2 else 1.55
+            w = 1.6 if j % 2 else 1.5
             a, b = sorted((s0 + lado * MEIO, s0 + lado * w))
             o.chapa(A, B, ret(a, b, z1 + .012, z), "cantaria", off=.07, esp=.6, incl=incl)
             z, j = z1, j + 1
-        a, b = sorted((s0 + lado * 1.0, s0 + lado * 1.8))
+        a, b = sorted((s0 + lado * 1.02, s0 + lado * 1.62))
         o.chapa(A, B, ret(a, b, Z0 - .02, Z0 + .3), "cantaria", off=.2, esp=.5, incl=incl)
     # garganta exterior (até às folhas) e passagem abobadada mais larga
     g = m("Portao_passagem", "Portao", el, True)
@@ -93,7 +92,7 @@ def armas(m, A, B, s0):
     """Edícula das armas reais: pilastras, entablamento, escudo com coroa, sobre o cordão. u + = nascente."""
     el = "portao_armas"
     o = m("Armas_reais", "Portao", el)
-    c = s0 - .14                         # s conta para poente; o eixo da edícula fica 14 cm a nascente
+    c = s0 + .06                         # na foto 47 o eixo da edícula fica 6 cm a poente do fecho do arco
     e0, e1 = c - .78, c + .78
     o.caixa_s(A, B, e0, e1, 33.24, 33.42, -.1, .24, "cantaria")                       # base
     for a, b in ((e0 + .04, e0 + .3), (e1 - .3, e1 - .04)):
@@ -121,45 +120,81 @@ def armas(m, A, B, s0):
 
 
 def faixa_pousada(m, A, B, s0):
+    """Placas de cada lado do arco e a faixa vertical da Pousada, com o símbolo, as letras e a guarita (foto 47)."""
     o = m("Portao_placas", "Portao", "portao_armas")
-    o.chapa(A, B, ret(s0 + 3.6, s0 + 4.2, 27.4, 31.6), "metal", off=.1, esp=.05, incl=incl)
-    o.chapa(A, B, ret(s0 + 1.85, s0 + 2.22, 28.95, 29.35), "branco", off=.06, esp=.04, incl=incl)
-    o.chapa(A, B, ret(s0 + 2.4, s0 + 3.05, 28.95, 29.42), "porta_verde", off=.06, esp=.04, incl=incl)
+    f0, f1 = s0 + 3.72, s0 + 4.22
+    o.chapa(A, B, ret(f0, f1, 27.35, 31.35), "faixa_pousada", off=.1, esp=.06, incl=incl)
+    c = (f0 + f1) / 2
+    o.chapa(A, B, arco(c - .15, c + .15, 30.8, 31.2, 10).difference(arco(c - .08, c + .08, 30.7, 31.1, 8)), "letra", off=.115, esp=.012, incl=incl)
+    o.chapa(A, B, Polygon([(c - .2, 27.42), (c + .2, 27.42), (c + .2, 27.75), (c + .02, 27.8), (c + .02, 27.95), (c - .06, 28.03), (c - .14, 27.95), (c - .14, 27.8), (c - .2, 27.78)]),
+            "letra", off=.115, esp=.012, incl=incl)
+    _texto(o, A, B, "Pousada de S. Sebastiao", c, 30.45, 28.2)
+    o.chapa(A, B, ret(s0 + 1.68, s0 + 2.1, 28.7, 29.15), "branco", off=.07, esp=.05, incl=incl)
+    o.chapa(A, B, Polygon([(s0 + 1.8, 28.86), (s0 + 1.98, 28.86), (s0 + 2.0, 29.05), (s0 + 1.95, 28.98), (s0 + 1.89, 29.05), (s0 + 1.83, 28.98), (s0 + 1.78, 29.05)]), "soco", off=.085, esp=.012, incl=incl)
+    o.chapa(A, B, ret(s0 + 2.28, s0 + 2.98, 28.68, 29.16), "porta_verde", off=.07, esp=.05, incl=incl)
+    o.chapa(A, B, ret(s0 + 2.34, s0 + 2.92, 28.74, 29.10), "bronze", off=.08, esp=.01, incl=incl, vaos=[ret(s0 + 2.37, s0 + 2.89, 28.77, 29.07)])
+    o.chapa(A, B, ret(s0 - 2.28, s0 - 1.75, 28.88, 29.2), "moldura", off=.07, esp=.05, incl=incl)
+
+
+def _texto(o, A, B, txt, c, z0, z1):
+    """Letras em pé, umas por baixo das outras, desenhadas com traços (3 x 5)."""
+    L = {"P": "110101110100100", "o": "000111101101111", "u": "000101101101111", "s": "000111110011111", "a": "000111011101111", "d": "001001111101111", "e": "000111111100111",
+         "S": "111100111001111", ".": "000000000000010", "b": "100100111101111", "t": "010111010010011", "i": "010000010010010"}
+    h = (z0 - z1) / len(txt)
+    w = h * .62
+    for i, ch in enumerate(txt):
+        if ch == " ":
+            continue
+        q = [ret(c - w / 2 + w * (k % 3) / 3, c - w / 2 + w * (k % 3 + 1) / 3, z0 - h * i - h * .85 * (k // 3 + 1) / 5, z0 - h * i - h * .85 * (k // 3) / 5) for k in range(15) if L[ch][k] == "1"]
+        g = shapely.union_all([p.buffer(.002, join_style="mitre") for p in q])
+        o.chapa(A, B, g, "letra", off=.115, incl=incl)
 
 
 def ponte(m):
+    """Ponte medida na nuvem, no referencial do pano (s ao longo da cortina, t para fora): guardas de 40 cm com o alto a 28,18 m,
+    2,55 m entre faces; no fim, a de nascente segue para leste e a de poente recua e contorna o largo."""
     el = "portao_armas"
     o = m("Ponte", "Portao", el)
     cap = m("Ponte_capeamento", "Portao", el)
     ch = m("Ponte_tabuleiro", "Portao", el)
-    esq_, dir0 = [np.array((2.55, 42.3)), np.array((-1.06, 31.9))], [np.array((6.3, 41.55)), np.array((2.55, 31.1))]
-    # tabuleiro: entra até à cara do portão
-    tab = Polygon([esq_[0], dir0[0], dir0[1] + (-.3, -.95), esq_[1] + (-.3, -.95)])     # vai até à testa do piso da passagem
-    fora = CP - EIXO_P * (P.k * (P.cord[0] - Z0) + .32)
-    lado = esq(EIXO_P) * 5
-    tab = tab.intersection(Polygon([fora - lado, fora + lado, fora + lado - EIXO_P * 15, fora - lado - EIXO_P * 15]))
-    ch.tampa(tab, plano((*esq_[0], 27.62), (*esq_[1], 27.53), (*dir0[1], 27.53)), "calcada_ponte")
-    o.tampa(tab.buffer(-.05), 27.2, "cantaria", cima=False)
-    zg = lambda x, y: 28.35  # noqa: E731
-    for (a, b), fora in ((esq_, -1), (dir0, 1)):
-        L = float(np.linalg.norm(b - a))
-        # face exterior com 2 arcos e o vão junto à muralha (s a partir da muralha)
-        k = (lambda s: s) if fora < 0 else (lambda s: L - s)
-        def rr(s0, s1, z0, z1):
-            return ret(*sorted((L - k(s0), L - k(s1))), z0, z1)
+    O = P.A + P.u * 18.956
 
-        def aa(s0, s1, z0, f):
-            return arco(*sorted((L - k(s0), L - k(s1))), z0, f, 14)
-        vv = [rr(.75, 1.75, 24.0, 26.95), rr(2.25, 3.0, 24.0, 26.75), aa(3.9, 6.1, 24.0, 26.65), aa(6.9, 9.1, 24.0, 26.65)]
-        A2, B2 = (a, b) if fora < 0 else (b, a)      # a face olha para fora
-        o.chapa(A2, B2, ret(0, L, 24.0, 27.42), "cantaria", vaos=vv, esp=1.62, mat_jamba="alvenaria_int")
-        # guarda de pedra com capa
-        s = 1 if fora < 0 else -1
-        lin = [a, b + unit(b - a) * .25]
-        g = faixa(lin, 0, .58 * s)
-        o.prisma(g, 27.4, 28.22, "cantaria")
-        cap.prisma(faixa(lin, -.05 * s, .63 * s), 28.22, 28.36, "capeamento", fundo=True)
-    # encontro do lado de fora
-    e = Polygon([esq_[0], dir0[0], dir0[0] + (.4, 1.3), esq_[0] + (.35, 1.2)])
-    ch.tampa(e, 27.62, "calcada_ponte")
-    ch.lados(e, 24.5, 27.62, "cantaria")
+    def q(s, t):
+        return O + P.u * s + P.n * t
+    T0 = P.k * (P.cord[0] - Z0)
+    si, se = -1.45, 1.05                     # faces de dentro (poente, nascente)
+    fim = 13.3
+    ch.tampa(Polygon([q(si - .05, T0 + .3), q(se + .05, T0 + .3), q(se + .05, fim), q(si - .05, fim)]), plano((*q(0, 1), 27.53), (*q(1, 1), 27.53), (*q(0, fim), 27.6)), "calcada_ponte")
+    o.tampa(Polygon([q(si, T0 + .3), q(se, T0 + .3), q(se, fim), q(si, fim)]), 27.2, "cantaria", cima=False)
+    for s_, fora in ((si, -1), (se, 1)):
+        ini, L = .75, fim - .75
+        a, b = q(s_ + fora * .4, ini), q(s_ + fora * .4, fim)
+        A2, B2 = (a, b) if fora > 0 else (b, a)      # a face olha para fora
+        k = (lambda x: x) if fora > 0 else (lambda x: L - x)
+
+        def rr(s0, s1, z0, z1, k=k):
+            return ret(*sorted((k(s0), k(s1))), z0, z1)
+
+        def aa(s0, s1, z0, f, k=k):
+            return arco(*sorted((k(s0), k(s1))), z0, f, 14)
+        vv = [rr(.55, 1.45, 24.0, 26.75), rr(1.95, 2.7, 24.0, 26.6), aa(3.8, 6.2, 24.0, 26.6), aa(7.1, 9.5, 24.0, 26.6)]
+        o.chapa(A2, B2, ret(0, L, 24.0, 27.42), "murete", vaos=vv, esp=1.62, mat_jamba="alvenaria_int")
+        for v in vv[2:]:                      # aduelas dos dois arcos
+            c, r = (v.bounds[0] + v.bounds[2]) / 2, (v.bounds[2] - v.bounds[0]) / 2
+            for i in range(9):
+                t = np.linspace(math.pi * i / 9 + .015, math.pi * (i + 1) / 9 - .015, 4)
+                zi = 26.6 - r
+                o.chapa(A2, B2, Polygon([(c + (r + .32) * math.cos(x), zi + (r + .32) * math.sin(x)) for x in t] + [(c + r * math.cos(x), zi + r * math.sin(x)) for x in t[::-1]]), "cantaria", off=.04, esp=.1)
+        g = Polygon([q(s_, ini), q(s_, fim), q(s_ + fora * .4, fim), q(s_ + fora * .4, ini)])
+        o.prisma(g, 27.4, 28.03, "murete", topo=False)
+        n = 14                                # pedras da capa
+        for i in range(n):
+            t0, t1 = ini + (fim - ini) * i / n + .008, ini + (fim - ini) * (i + 1) / n - .008
+            cap.prisma(Polygon([q(s_ - fora * .04, t0), q(s_ - fora * .04, t1), q(s_ + fora * .45, t1), q(s_ + fora * .45, t0)]), 28.02, 28.18 + .012 * (i % 3), "capeamento", fundo=True)
+    # continuação das guardas à volta do largo
+    for lin in ([(se + .2, fim - .2), (se + .45, fim + .15), (7.1, 15.15)], [(si - .2, fim - .2), (-2.8, 13.65), (-3.05, 15.0), (-3.45, 16.8), (-4.15, 18.4), (-5.0, 20.0)]):
+        g = faixa([q(*k) for k in lin], -.2, .2)
+        o.prisma(g, 24.6, 28.03, "murete", topo=False)
+        cap.prisma(g.buffer(.04, join_style="mitre"), 28.03, 28.17, "capeamento", fundo=True)
+    e = Polygon([q(si - .05, fim - .02), q(se + .05, fim - .02), q(se + .3, fim + .2), q(4.2, 14.4), q(4, 17), q(-3.2, 17), q(-2.9, 15), q(-2.65, 13.7)])
+    ch.prisma(e, 24.5, 27.6, "murete", mat_topo="calcada_ponte")

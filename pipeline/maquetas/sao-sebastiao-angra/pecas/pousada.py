@@ -54,7 +54,7 @@ def ala_branca(m):
     u, n = unit(B - A), dir_(unit(B - A))
     cs = [L - (2.4 + 3.95 * i) for i in range(9)]
     # poços de luz: o topo da fachada é uma viga, e entre ela e a cobertura as varandas do andar são abertas
-    K0, K1 = -.45, -1.3
+    K0, K1 = -.4, -.95
     pocos = [Polygon([A + u * (c + a) + n * k for a, k in ((-1, K0), (1, K0), (1, K1), (-1, K1))]) for c in cs]
     volume(o, ALA, z0, zc, zp, so=lambda q, nn: not (LineString([A, B]).distance(Point(q)) < .02 and nn[0] > .9), furos=shapely.union_all(pocos))
     for w_ in pocos:
@@ -68,11 +68,10 @@ def ala_branca(m):
     def P(s, z, k=0.0):
         q = A + u * s + n * (inc(z) + k)
         return (q[0], q[1], z)
-    prof = .62
     for c in cs:
         for z1, z2, alto in ((28.5, 30.75, True), (25.5, 27.75, False)):
             a, b = c - 1.0, c + 1.0
-            Kz = lambda z: (K1 - inc(z)) if alto else (-prof - inc(z) + inc(25.5))  # noqa: E731   fundo a prumo
+            Kz = lambda z: (K1 - inc(z)) if alto else (-1.3 - inc(z))  # noqa: E731   fundo a prumo
             f = [P(a, z1), P(b, z1), P(b, z2), P(a, z2)]
             g = [P(a, z1, Kz(z1)), P(b, z1, Kz(z1)), P(b, z2, Kz(z2)), P(a, z2, Kz(z2))]
             o.face([f[0], f[3], g[3], g[0]], "branco", (*u, 0))
@@ -81,22 +80,22 @@ def ala_branca(m):
             vg = [P(b, z2, K0 - inc(z2)), P(a, z2, K0 - inc(z2))] if alto else [g[2], g[3]]
             o.face([f[3], f[2], *vg], "branco", (0, 0, -1))
             q0, q1 = np.array(g[0][:2]), np.array(g[1][:2])
-            envidracado(p, q0 + n * .02, q1 + n * .02, z1 + .02, z2 - .02, 2)
+            envidracado(p, q0 + n * .02, q1 + n * .02, z1 + .02, z2 - .02, 2, "vidro_cortina")
             if alto:                       # guarda metálica da varanda
                 for h in (28.95, 29.2, 29.45):
                     q = [np.array(P(s, h, -.12)) for s in (a, b)]
                     p.tubo(q, .022, "metal", 6)
         # pala inclinada de betão, do peitoril do andar para fora e para baixo
         e = .09
-        t0, t1 = [np.array(P(s, 28.62, .02)) for s in (c - 1.08, c + 1.08)]
-        b0, b1 = [np.array(P(s, 27.72, .0)) + np.array([*n, 0]) * .78 for s in (c - 1.12, c + 1.12)]
+        t0, t1 = [np.array(P(s, 28.62, .02)) for s in (c - 1.0, c + 1.0)]
+        b0, b1 = [np.array(P(s, 27.38, .0)) + np.array([*n, 0]) * .74 for s in (c - 1.0, c + 1.0)]
         nn = np.cross(t1 - t0, b0 - t0)
         nn = unit(nn if nn[2] > 0 else -nn)
         lo = [k - nn * e for k in (t0, t1, b1, b0)]
         p.face([t0, t1, b1, b0], "betao", nn)
         p.face(lo, "betao", -nn)
         for q in (b0, b1):                  # tirantes da pala até à parede
-            p.tubo([q - nn * e * .5, q - np.array([*n, 0]) * 1.12 - (0, 0, .02)], .018, "metal", 6)
+            p.tubo([q - nn * e * .5, q - np.array([*n, 0]) * .8 - (0, 0, .02)], .018, "metal", 6)
         for (k0, k1), (l0, l1), d in (((t0, b0), (lo[0], lo[3]), (*-u, 0)), ((t1, b1), (lo[1], lo[2]), (*u, 0)), ((b0, b1), (lo[3], lo[2]), (*n, -.2)), ((t0, t1), (lo[0], lo[1]), (*-n, 0))):
             p.face([k0, k1, l1, l0], "betao", d)
     # muretes separadores e faixa lajeada ao pé
@@ -118,7 +117,7 @@ def ala_branca(m):
     # anexo branco a poente, com porta de vidro virada a sul
     an = Polygon([(-46.5, -20.95), (-41.9, -20.2), (-41.6, -20.2), (-42.75, -28.95), (-45.1, -28.9)])
     volume(o, an, 25.0, 28.3, 28.5, .25)
-    envidracado(p, (-44.95, -28.92), (-42.95, -28.97), 25.3, 27.6, 2)
+    envidracado(p, (-44.95, -28.92), (-42.95, -28.97), 25.3, 27.6, 2, "vidro_cortina")
 
 
 def bloco_norte(m):
@@ -168,13 +167,12 @@ def bloco_norte(m):
     vid = curva([(-27.70, 15.98), (-25.00, 15.03), (-23.10, 14.78), (-20.50, 15.48), (-17.90, 16.48), (-15.70, 16.28), (-14.20, 16.08)], 11)
     for i, (a, b) in enumerate(zip(vid[:-1], vid[1:])):
         envidracado(v, a, b, 26.85, 29.55, 1, mont=.06)
-    # paredes brancas do lado nascente, com o painel alto e a porta
+    # do lado nascente o vidro continua até ao pilar branco largo, que sobe do terraço à guarda (foto da V12)
     a, b = np.array([-14.2, 16.08]), np.array([-11.7, 21.55])
     L = float(np.linalg.norm(b - a))
-    pt = ret(L * .42, L * .42 + 1.5, 26.82, 29.1)
-    o.chapa(a, b, ret(0, L, 26.0, 29.55), "branco", vaos=[pt], esp=.25)
-    q = a + unit(b - a) * L * .42
-    envidracado(v, q - dir_(unit(b - a)) * .24, q + unit(b - a) * 1.5 - dir_(unit(b - a)) * .24, 26.82, 29.1, 2)
+    u = unit(b - a)
+    envidracado(v, a, a + u * (L - 1.5), 26.85, 29.55, 3, mont=.06)
+    o.prisma(faixa([a + u * (L - 1.5), b + u * .1], -.42, .3), 26.0, 29.55, "branco")
     # pala do terraço (chapa castanha, por baixo da guarda)
     pala = Polygon([(-27.40, 14.83), (-23.40, 13.73), (-18.00, 15.48), (-17.20, 14.63), (-22.50, 12.43), (-27.00, 13.38)])
     o.prisma(pala, 29.5, 29.62, "corten", fundo=True)
@@ -211,7 +209,8 @@ def bloco_norte(m):
     d.lados(at, 23.5, 26.8, "branco")
     # guarda curva e muro exterior da rampa
     g = m("Muro_rampa", "Pousada", EL)
-    g.prisma(faixa(MURO_N[:21], -.38, .38), 23.2, 27.38, "branco")
+    g.prisma(faixa(MURO_N[:21], -.33, .33), 23.2, 27.2, "branco")
+    g.prisma(faixa(MURO_N[:21], -.45, .45), 27.2, 27.4, "branco", fundo=True)      # capa saliente, com linha de sombra
     g.prisma(Polygon([(-9.05, 14.1), (-8.0, 13.7), (-7.35, 17.6), (-7.5, 18.2), (-8.35, 17.9)]), 26.0, 27.2, "branco")
     g.prisma(faixa(MURO_S, -.33, .33), 23.2, rampa((-20, 6), (-8, 9.3), 27.2, 26.6), "branco")
     g.prisma(faixa([(-21.35, 5.8), (-21.3, 9.7)], -.33, .33), 26.7, 27.2, "branco")

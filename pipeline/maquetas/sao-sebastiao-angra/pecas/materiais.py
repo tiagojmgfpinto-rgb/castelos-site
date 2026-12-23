@@ -1,29 +1,88 @@
-"""Materiais: um por elemento. Na fase da forma são cores lisas próximas do alvo medido nas fotos (condicoes.json);
-as texturas entram no acabamento, sem mexer nos nomes."""
-from .geo import MATS, bpy
+"""Materiais: um por elemento, com a cor medida nas fotos e conferida na vitrina (condicoes.json, M01 a M13).
 
-CORES = {
-    # muralhas
-    "alvenaria": ("#8a8371", 0.95), "alvenaria_int": ("#857d70", 0.95), "alvenaria_mar": ("#7b7567", 0.95),
-    "cunhal": ("#a0978a", 0.9), "cordao": ("#8e867a", 0.9), "capeamento": ("#978f81", 0.9), "cantaria": ("#968d7f", 0.9),
-    "guarita": ("#928a7b", 0.9), "murete": ("#8b8477", 0.95), "bateria": ("#857d6c", 0.95),
-    # casas
-    "ocre": ("#e8c47c", 0.9), "branco": ("#dddbd3", 0.9), "moldura": ("#e6e2d8", 0.85), "soco": ("#2c2a2a", 0.9),
-    "telha": ("#9c6646", 0.9), "telha_beirado": ("#a8785a", 0.9), "cobertura": ("#6e6e6e", 0.95),
-    "vidro": ("#39464c", 0.15), "vidro_claro": ("#8fb2bf", 0.12), "caixilho": ("#e9e6de", 0.6), "caixilho_metal": ("#54585a", 0.5),
-    "porta_verde": ("#2f5540", 0.7), "madeira": ("#6e4a32", 0.8), "abobada_ocre": ("#c98a4c", 0.9), "betao": ("#a9a69c", 0.9),
-    "metal": ("#5f6365", 0.45), "corten": ("#6a4636", 0.8), "pilar": ("#4a3f3a", 0.7), "interior": ("#b9ad98", 0.9),
-    # chão
-    "pavimento_roxo": ("#785c60", 0.95), "lancil": ("#beb391", 0.9), "lajeado": ("#a39c90", 0.9), "ardosia": ("#81878a", 0.85),
-    "deck": ("#8d8980", 0.9), "relva": ("#48601a", 1.0), "escada_vermelha": ("#a3202c", 0.8), "piso_trincheira": ("#6b5a50", 0.95),
-    "calcada_ponte": ("#837a70", 0.95), "laje_bateria": ("#8f8674", 0.95), "agua_piscina": ("#1f7f8c", 0.08), "revest_piscina": ("#5fa3a8", 0.6),
-    # terreno
-    "erva": ("#5b6a2c", 1.0), "plantacao": ("#4d6428", 1.0), "canas": ("#7d7a48", 1.0), "terra": ("#7d6a50", 1.0),
-    "rocha": ("#353a3c", 0.95), "asfalto": ("#55565a", 0.95), "passeio": ("#a5a097", 0.95), "calcada": ("#77736d", 0.95),
-    "tinta": ("#e4e4e0", 0.8), "estaleiro": ("#9a7565", 0.95), "betao_chao": ("#97938a", 0.95), "mar": ("#15456a", 0.25),
-    "base": ("#4a4640", 0.9), "muro_caiado": ("#d9d6cd", 0.9), "envolvente": ("#a9a9a6", 0.95), "envolvente_topo": ("#949492", 0.95),
-    "tronco": ("#5b4a3a", 1.0), "folha": ("#3e5a2a", 1.0), "araucaria": ("#2f4a22", 1.0),
+A cor escrita aqui é o albedo que, com a luz do visor (AgX, sol e hemisfério), dá na vitrina a cor medida na foto; por isso é
+mais clara ou mais saturada do que o alvo. `LISOS` são cores sem imagem; `IMAGENS` têm textura (ver texturas.py)."""
+import numpy as np
+
+from kit.geometria import normais
+from kit.texturas import imagem
+
+from . import texturas as tx
+from .geo import MATS, METROS, PENDENTE, RODAR, bpy
+
+LISOS = {
+    "vidro_claro": ("#8fb2bf", 0.12), "caixilho": ("#efece4", 0.6), "caixilho_metal": ("#6a6e70", 0.5), "porta_verde": ("#0f5a44", 0.55),
+    "metal": ("#6a6e70", 0.45), "corten": ("#6e4636", 0.85), "pilar": ("#5a5350", 0.6), "interior": ("#5b5348", 0.95),
+    "agua_piscina": ("#1b7f8f", 0.08), "revest_piscina": ("#4f9fa8", 0.6), "tinta": ("#e8e8e4", 0.8), "faixa_pousada": ("#b9bfc6", 0.6),
+    "base": ("#4a4640", 0.9), "envolvente": ("#b4b4b1", 0.95), "envolvente_topo": ("#9d9d9a", 0.95), "tronco": ("#5b4a3a", 1.0),
+    "mobiliario": ("#66788a", 0.7), "mobiliario_claro": ("#e6e6e2", 0.7), "bronze": ("#7a6a44", 0.45), "letra": ("#ffffff", 0.7),
+    "folha": ("#4a6a2c", 1.0), "folha_escura": ("#2f4d22", 1.0), "araucaria": ("#3c5a30", 1.0), "araucaria_clara": ("#577a3e", 1.0),
+    "cana": ("#8f9a54", 1.0), "cana_seca": ("#b79f63", 1.0), "plantas": ("#47682a", 1.0), "aloe": ("#7f9560", 1.0),
 }
+
+# nome: (função que dá (cor, altura), metros que a imagem cobre, rugosidade, força da normal, fator de cor ou None)
+PANO = "#aca491"
+IMAGENS = {
+    "alvenaria": (lambda: tx.pano(PANO), 12.0, .95, .9, "#8d846e"),
+    "alvenaria_int": (lambda: tx.pano(PANO), 12.0, .95, .9, "#857c6c"),
+    "alvenaria_mar": (lambda: tx.pano(PANO), 12.0, .95, .9, "#80776a"),
+    "bateria": (lambda: tx.pano(PANO), 12.0, .95, .9, "#80745e"),
+    "bloco_negro": (lambda: tx.foto("rock_face", "#50493d", metros=2.4, contraste=.9), 2.4, .95, .8, None),
+    "cunhal": (lambda: tx.foto("lichen_rock", "#8f8069", metros=4.0, contraste=.8, saturacao=.4), 4.0, .92, .7, None),
+    "cordao": (lambda: tx.foto("lichen_rock", "#968c7c", metros=4.0, contraste=.65, saturacao=.5, semente=4), 4.0, .92, .8, None),
+    "capeamento": (lambda: tx.foto("lichen_rock", "#8e867a", n=1024, metros=5.0, metros_foto=1.7, contraste=.55, saturacao=.4, mosaico=1.4, semente=9), 5.0, .92, .8, None),
+    "cantaria": (lambda: tx.foto("rock_01", "#a29988", metros=3.0, contraste=.7, saturacao=.3), 3.0, .92, .7, None),
+    "guarita": (lambda: tx.foto("stone_brick_wall_001", "#93897a", metros=5.0, contraste=.8, saturacao=.4, liquen=.12), 5.0, .92, .8, None),
+    "murete": (lambda: tx.foto("plastered_stone_wall", "#8b8477", metros=5.0, contraste=.9), 5.0, .95, .7, None),
+    "ocre": (lambda: tx.foto("white_stucco", "#f4bf58", metros=6.0, contraste=.2, saturacao=.05, variacao=.05), 6.0, .93, .15, None),
+    "branco": (lambda: tx.foto("white_stucco", "#fcfaf4", metros=6.0, contraste=.25, saturacao=.05, variacao=.03), 6.0, .92, .2, None),
+    "moldura": (lambda: tx.foto("white_stucco", "#fbf9f3", n=256, metros=3.0, contraste=.2, saturacao=.05, variacao=.02), 3.0, .88, .15, None),
+    "soco": (lambda: tx.foto("worn_plaster_wall", "#2c2a2a", n=256, metros=4.0, contraste=.4, saturacao=.1), 4.0, .9, .2, None),
+    "telha": (lambda: _telha("#8e4b2b"), 3.0, .85, .9, None),
+    "telha_beirado": (lambda: tx.foto("clay_roof_tiles", "#93522f", n=256, metros=4.0, contraste=.5), 4.0, .88, .3, None),
+    "cobertura": (lambda: tx.ladrilho("#585858", n=512, metros=6.0, comp=.6, larg=.6, junta=.015, tom=.07, matiz=.01, manchas=.22, cor_junta="#4b4b4a", aparelho=0), 6.0, .95, .5, None),
+    "vidro": (lambda: (np.tile(np.linspace(1, .72, 64)[:, None, None] * tx.hexa("#4a5558"), (1, 64, 1)), np.zeros((64, 64))), 3.0, .12, 0, None),
+    "vidro_escuro": (lambda: (np.tile(np.linspace(1, .75, 64)[:, None, None] * tx.hexa("#3a4145"), (1, 64, 1)), np.zeros((64, 64))), 1.5, .15, 0, None),
+    "vidro_cortina": (lambda: tx.cortina(), 2.0, .2, 0, None),
+    "madeira": (lambda: tx.foto("dark_wooden_planks", "#6e4a32", n=256, metros=2.0, contraste=.7), 2.0, .85, .5, None),
+    "abobada_ocre": (lambda: tx.foto("worn_plaster_wall", "#d9a066", n=256, metros=4.0, contraste=.25, saturacao=.1), 4.0, .93, .25, None),
+    "betao": (lambda: tx.foto("worn_plaster_wall", "#a9a498", n=256, metros=3.0, contraste=.6, saturacao=.1), 3.0, .93, .3, None),
+    # chão
+    "pavimento_roxo": (lambda: tx.ladrilho("#674a50", metros=6.4, comp=.2, larg=.1, junta=.008, tom=.10, matiz=.03, manchas=.2, cor_junta="#54403f"), 6.4, .95, .6, None),
+    "lancil": (lambda: tx.ladrilho("#b0a27a", n=512, metros=5.0, comp=1.0, larg=5.0, junta=.012, tom=.05, matiz=.01, manchas=.14, cor_junta="#6d6552"), 5.0, .92, .4, None),
+    "lajeado": (lambda: tx.ladrilho("#b3aca0", metros=6.0, comp=.6, larg=.4, junta=.012, tom=.07, matiz=.015, manchas=.14, cor_junta="#6b655c", aleatorio=.3), 6.0, .93, .5, None),
+    "ardosia": (lambda: tx.ladrilho("#6a7175", metros=6.0, comp=.6, larg=.6, junta=.014, tom=.07, matiz=.015, manchas=.12, cor_junta="#a9aca9", aparelho=0,
+                                    misturar=(("#5f6b72", .3), ("#6b6b66", .15))), 6.0, .7, .4, None),
+    "deck": (lambda: tx.ladrilho("#8b8478", metros=6.0, comp=.4, larg=.4, junta=.012, tom=.12, matiz=.02, manchas=.12, cor_junta="#55524c", aleatorio=.4,
+                                 misturar=(("#7f7f80", .3), ("#8a7a6a", .15), ("#978f80", .15))), 6.0, .9, .5, None),
+    "relva": (lambda: tx.chao("relva_fina", "#374f06", metros=8.0), 8.0, 1.0, .35, None),
+    "escada_vermelha": (lambda: tx.foto("worn_plaster_wall", "#b3202c", n=256, metros=4.0, contraste=.35, saturacao=.1), 4.0, .85, .2, None),
+    "piso_trincheira": (lambda: tx.chao("terra_fina", "#6b5a50", n=512, metros=6.0), 6.0, .97, .6, None),
+    "calcada_ponte": (lambda: tx.ladrilho("#77716a", metros=4.0, comp=.1, larg=.1, junta=.012, tom=.13, matiz=.02, manchas=.3, cor_junta="#5b5650", aleatorio=.4), 4.0, .95, .5, None),
+    "laje_bateria": (lambda: tx.ladrilho("#8f8370", metros=8.0, comp=1.0, larg=.8, junta=.02, tom=.05, matiz=.015, manchas=.7, cor_junta="#5c5644", aleatorio=.4, erva=.35,
+                                         misturar=(("#857464", .2), ("#988d79", .2))), 8.0, .95, .6, None),
+    # terreno
+    "erva": (lambda: tx.chao("erva_fina", "#5a5c18", metros=8.0, contraste=.8), 8.0, 1.0, .5, None),
+    "plantacao": (lambda: tx.chao("relva_fina", "#56590f", metros=8.0, semente=12), 8.0, 1.0, .4, None),
+    "canas": (lambda: tx.chao("mato_fino", "#5c6426", metros=8.0), 8.0, 1.0, .6, None),
+    "terra": (lambda: tx.chao("terra_fina", "#7d6a50", n=512, metros=6.0), 6.0, 1.0, .6, None),
+    "rocha": (lambda: tx.foto("rock_face", "#25292b", metros=7.0, mosaico=2.0, contraste=1.2, saturacao=.2), 7.0, .95, 1.0, None),
+    "rochedo": (lambda: tx.foto("rock_face", "#262b2d", metros=4.7, contraste=1.0, saturacao=.2, variacao=.2), 4.7, .9, .9, None),
+    "asfalto": (lambda: tx.chao("asfalto_fino", "#5a5b5f", metros=6.0), 6.0, .95, .5, None),
+    "passeio": (lambda: tx.chao("calcada_fiadas", "#8d8a84", n=512, metros=3.0, semente=5), 3.0, .95, .6, None),
+    "calcada": (lambda: tx.chao("calcada_fiadas", "#77736d", n=1024, metros=4.0, semente=8), 4.0, .95, .7, None),
+    "estaleiro": (lambda: tx.chao("terra_fina", "#a27c6b", n=512, metros=8.0, semente=6), 8.0, .97, .5, None),
+    "betao_chao": (lambda: tx.foto("worn_asphalt", "#97938a", metros=6.0, contraste=.5, saturacao=.05), 6.0, .95, .3, None),
+    "muro_caiado": (lambda: tx.foto("worn_plaster_wall", "#e2dfd6", metros=6.0, contraste=.6, saturacao=.1), 6.0, .93, .3, None),
+}
+PENDENTE.add("telha")
+RODAR.update(pavimento_roxo=17, lajeado=-18, ardosia=-9, deck=-33, laje_bateria=30, cobertura=-9, calcada_ponte=71)
+
+
+def _telha(cor):
+    from kit.telhas import textura_telha_canudo
+    t, a = textura_telha_canudo(tuple(tx.hexa(cor)), n=1024, canais=12, fiadas=7, semente=11, liquen=.12)
+    return tx.media(t, tx.hexa(cor)), a
 
 
 def linear(h):
@@ -31,12 +90,75 @@ def linear(h):
     return [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
 
 
+def _base(nome, rug):
+    m = bpy.data.materials.new(nome)
+    m.use_nodes = True
+    m.use_backface_culling = False
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = rug
+    MATS[nome] = m
+    return m.node_tree, b
+
+
+def _imagem(nt, img, dados=False):
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = img
+    if dados:
+        img.colorspace_settings.name = "Non-Color"
+    return t
+
+
 def criar():
-    for nome, (cor, rug) in CORES.items():
-        m = bpy.data.materials.new(nome)
-        m.use_nodes = True
-        b = m.node_tree.nodes["Principled BSDF"]
+    for nome, (cor, rug) in LISOS.items():
+        _, b = _base(nome, rug)
         b.inputs["Base Color"].default_value = (*linear(cor), 1)
-        b.inputs["Roughness"].default_value = rug
-        m.use_backface_culling = False
-        MATS[nome] = m
+    feitas = {}
+    for nome, (f, metros, rug, forca, fator) in IMAGENS.items():
+        METROS[nome] = metros
+        chave = "pano" if fator else nome
+        if chave not in feitas:
+            c, a = f()
+            c, a = c[::-1], a[::-1]           # o Blender guarda as linhas de baixo para cima
+            n = None
+            if forca:
+                if a.shape[0] > 512:          # o relevo a metade da resolução da cor
+                    a = a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2).mean((1, 3))
+                a = (a - a.min()) / max(np.ptp(a), 1e-6)
+                n = imagem(chave + "_n", normais(a, 5.0))
+            feitas[chave] = (imagem(chave, c), n)
+        ic, ir = feitas[chave]
+        nt, b = _base(nome, rug)
+        t = _imagem(nt, ic)
+        if fator:
+            mx = nt.nodes.new("ShaderNodeMix")
+            mx.data_type, mx.blend_type = "RGBA", "MULTIPLY"
+            mx.inputs["Factor"].default_value = 1.0
+            nt.links.new(t.outputs["Color"], mx.inputs[6])
+            mx.inputs[7].default_value = (*[min(1, x / y) for x, y in zip(linear(fator), linear(PANO))], 1)
+            nt.links.new(mx.outputs[2], b.inputs["Base Color"])
+        else:
+            nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
+        if ir:
+            nm = nt.nodes.new("ShaderNodeNormalMap")
+            nm.inputs["Strength"].default_value = forca
+            nt.links.new(_imagem(nt, ir, True).outputs["Color"], nm.inputs["Color"])
+            nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+
+
+def criar_mar(cor):
+    """O mar tem a cor desenhada sobre a planta toda (verde nos baixios, espuma junto à rocha) e ondas que se repetem."""
+    from .planta import RAIO
+    METROS["mar"] = 2 * RAIO
+    nt, b = _base("mar", .45)
+    b.inputs["Specular IOR Level"].default_value = .3
+    nt.links.new(_imagem(nt, imagem("mar", cor[::-1])).outputs["Color"], b.inputs["Base Color"])
+    uv, mp = nt.nodes.new("ShaderNodeUVMap"), nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (2 * RAIO / 14,) * 2 + (1,)
+    nt.links.new(uv.outputs["UV"], mp.inputs["Vector"])
+    c, a = tx.ondas()
+    t = _imagem(nt, imagem("mar_n", normais(a[::-1], 3.0)), True)
+    nt.links.new(mp.outputs["Vector"], t.inputs["Vector"])
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nm.inputs["Strength"].default_value = .5
+    nt.links.new(t.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])

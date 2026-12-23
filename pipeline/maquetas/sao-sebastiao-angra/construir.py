@@ -40,6 +40,7 @@ def main():
     edif = geo.shapely.union_all([geo.pol(g) for g in (
         pousada.PEGADA, [(-36, 6), (-7, 9), (-7, 28), (-34, 38)], [(-10.3, 20.7), (2.2, 16.3), (16.6, 11.4), (20, 20), (-7, 30)],
         casas.GOV, [(16.6, 11.4), (20, 6), (27, 14), (20, 19)], recinto.ESC_OUT, recinto._tr(-2, 2, -.3, 17.7), recinto.PISCINA, recinto.TANQUE)])
+    materiais.criar_mar(chao.cor_mar())
     recinto.preparar(dom, edif)
     passos = {"muralhas": muralhas, "pisos": pisos, "torres": torres, "portao": portao, "casas": casas, "pousada": pousada, "recinto": recinto,
               "bateria": bateria, "envolvente": envolvente, "chao": chao}

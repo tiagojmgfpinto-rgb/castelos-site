@@ -23,7 +23,7 @@ def _cilindro(o, c, r, z0, z1, mat, vaos, k=36, dentro=False, a0=0.0):
                     (c[0] + r * math.cos(b), c[1] + r * math.sin(b), zb), (c[0] + r * math.cos(a), c[1] + r * math.sin(a), zb)], mat, n)
 
 
-def guarita(m, nome, c, r, base, piso, zc, topo, porta, frestas):
+def guarita(m, nome, c, r, base, piso, zc, topo, porta, frestas, bico=False):
     """`zc`: cota da cornija; `r`: raio do fuste; `base`: alto do parapeito; `piso`: soleira da porta; `porta` e `frestas`: direções (graus, 0 = este)."""
     o = m(nome, "Guaritas", "guaritas", True)
     ri, k = r - .34, 36
@@ -43,12 +43,17 @@ def guarita(m, nome, c, r, base, piso, zc, topo, porta, frestas):
         o.face([q(a, r, zb), q(b, r, zb), q(b, ri, zb), q(a, ri, zb)], "cantaria", (0, 0, -1))
     o.tampa(circulo(c, ri + .02, k), piso, "lajeado")
     # cornija, cúpula de volta perfeita, botão e bola
-    rc = r + .06
-    zt = topo - .2
-    h = zt - (zc + .2)
-    cup = [(rc * a_, zc + .2 + h * (1 - a_ ** 2) ** .56) for a_ in (1, .985, .95, .88, .78, .65, .5, .33, .16)]
-    perfil = [(r, zc - .02), (r + .1, zc + .03), (r + .18, zc + .08), (r + .18, zc + .16), (r + .09, zc + .2)] + cup
-    perfil += [(.12, zt - .01), (.12, zt + .03), (.07, zt + .05), (.1, zt + .1), (.11, zt + .14), (.07, zt + .19), (.0, topo + .02)]
+    # NO: meia laranja um pouco apontada, com bola (fotos 43 e 52); NE: capacete mais cónico, de beira saída, com pinha (foto 51)
+    rc = r + (.1 if bico else .03)
+    zt = topo - (.34 if bico else .24)
+    h = zt - (zc + .17)
+    if bico:
+        cup = [(rc * a_, zc + .17 + h * k) for a_, k in ((1, 0), (.93, .14), (.84, .3), (.72, .47), (.58, .63), (.43, .77), (.3, .87), (.19, .95), (.13, 1))]
+        fim = [(.11, zt + .1), (.13, zt + .16), (.09, zt + .26), (.04, zt + .32), (0, topo + .02)]
+    else:
+        cup = [(rc * a_, zc + .17 + h * (1 - a_ ** 1.85) ** .62) for a_ in (1, .985, .95, .88, .78, .65, .5, .33, .16)]
+        fim = [(.1, zt + .02), (.06, zt + .05), (.1, zt + .1), (.115, zt + .15), (.09, zt + .2), (.03, zt + .235), (0, topo + .02)]
+    perfil = [(r, zc - .02), (r + .06, zc + .02), (r + .125, zc + .06), (r + .125, zc + .13), (r + .06, zc + .17)] + cup + fim
     o.revolucao(c, perfil, "guarita", k)
     # intradorso da cúpula
     o.revolucao(c, [(ri, zc)] + [(ri * math.cos(t), zc + .8 * math.sin(t)) for t in np.linspace(.2, math.pi / 2, 6)], "interior", k)
@@ -116,6 +121,6 @@ def _jamba(o, A, B, v, esp):
 
 
 def construir(m):
-    guarita(m, "Guarita_NO", (-38.82, 60.22), 1.22, 35.85, 35.3, 37.33, 38.75, -62, (118, 60, 178))
-    guarita(m, "Guarita_NE", (59.48, 30.65), 1.16, 34.95, 34.3, 35.92, 37.05, 190, (10, 70, 310))
+    guarita(m, "Guarita_NO", (-38.82, 60.22), 1.15, 35.85, 35.3, 37.33, 38.75, -62, (118, 60, 178))
+    guarita(m, "Guarita_NE", (59.48, 30.65), 1.12, 34.95, 34.3, 35.85, 37.05, 190, (10, 70, 310), bico=True)
     sineira(m)

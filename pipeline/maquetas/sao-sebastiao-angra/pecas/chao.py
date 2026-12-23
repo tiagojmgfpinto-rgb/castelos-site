@@ -46,9 +46,9 @@ def classes():
     c["plantacao"] = PLANTACAO
     c["canas"] = Polygon([(51, 23), (36.5, 9), (41, 5), (45, 8), (52, 14), (60, 22), (66, 30), (78, 42), (90, 52), (120, 60), (120, 48), (90, 35), (76, 28), (66, 18), (56, 9), (47, 2), (42, 2), (41, 5.5)]).buffer(0)
     c["rocha"] = _rocha()
-    c["terra"] = Polygon([(-78, -11), (-73, -11), (-60, -26), (-52, -48), (-50, -62), (-52.5, -62), (-55, -48), (-63, -29)])
+    c["canas"] = c["canas"].union(Polygon([(-53, -60), (-46, -61.5), (-45.8, -63.4), (-53, -64.2)]))      # canavial encostado ao muro transversal da bateria
     c["erva"] = c["erva"].union(DISCO)
-    return kchao.resolver(c, ordem=["tinta", "passeio", "calcada", "asfalto", "relva", "plantacao", "canas", "terra", "rocha", "erva"], dentro=DISCO)
+    return kchao.resolver(c, ordem=["tinta", "passeio", "calcada", "asfalto", "relva", "plantacao", "canas", "rocha", "erva"], dentro=DISCO)
 
 
 def _rocha():
@@ -57,10 +57,33 @@ def _rocha():
                     (-25, -76), (-38, -90), (-45, -98), (-49, -90), (-49, -78), (-54.2, -78), (-54.2, -95.5), (-120, -95.5), (-120, -140), (120, -140)])
 
 
+def cor_mar(n=1024):
+    """Cor do mar vista de cima: azul-petróleo ao largo, verde nos baixios junto à rocha e espuma fina e rendilhada na borda."""
+    from scipy import ndimage as ndi
+
+    from .texturas import hexa, pf
+    k = (np.arange(n) + .5) / n
+    x = ((k + .5) % 1 - .5) * 2 * RAIO
+    y0 = CENTRO[1] - RAIO
+    y = ((1 - k) * 2 * RAIO - y0) % (2 * RAIO) + y0       # a imagem repete-se de 228 em 228 m a partir da origem da cena
+    X, Y = np.meshgrid(x, y)
+    agua = terreno.Z < MAR
+    d = terreno.bil(ndi.distance_transform_edt(agua) * terreno.P, X, Y)
+    a, b, f = pf(n, 7, 71, 5), pf(n, 22, 72, 5), pf(n, 90, 73, 4)
+    a, b, f = ((v - v.mean()) / v.std() for v in (a, b, f))
+    baixio = np.clip(1.15 - d / (8 + 3 * a), 0, 1) ** 1.2
+    c = hexa("#0c3350") * (1 + .07 * a + .05 * b)[..., None]
+    c = c * (1 - baixio[..., None]) + hexa("#2c6460") * (1 + .10 * b + .06 * f)[..., None] * baixio[..., None]
+    # espuma: linha irregular junto à rocha e véus soltos nos primeiros metros
+    e = np.clip((.7 + 1.2 * b + .9 * f - d) / .8, 0, 1) * .85
+    e = np.maximum(e, np.clip((f + .5 * b - .55 - d / 4) / .4, 0, 1) * (d < 9) * .6)[..., None]
+    return np.clip(c * (1 - e) + hexa("#e9eeec") * e, 0, 1)
+
+
 def preparar():
     # tudo o que é obra (o solo natural entra por baixo): forte, bateria, estaleiro, garagem
-    # do lado do mar o talude é quase a prumo e há uma berma ao pé: só se apaga a faixa do muro
-    mar = LineString([V[k] for k in ("T0", "T1", "V10", "M1", "M2", "V11", "V12", "V13")]).buffer(3.2, cap_style="flat")
+    # do lado do mar o talude é quase a prumo e há uma berma ao pé: só se apaga a faixa do muro (a berma vem da nuvem)
+    mar = LineString([V[k] for k in ("T0", "T1", "V10", "M1", "M2", "V11", "V12", "V13")]).buffer(.6, cap_style="flat")
     pe = CONTORNO.buffer(1.3).difference(mar).union(CONTORNO.buffer(.1))
     return shapely.union_all([pe, FORA.buffer(1.5), ESTALEIRO.buffer(1.5), GARAGEM.buffer(.6), RAMPA_G.buffer(.4), PONTE.buffer(.6)])
 
@@ -71,7 +94,7 @@ def construir(m):
     dom = shapely.union_all([p for p in partes(dom) if p.area > 5])
     c = {k: g.intersection(dom) for k, g in c.items()}
     zz = terreno.Z
-    malhas = kchao.malhas_adaptativas(c, terreno.XS, terreno.YS, zz, dom, tol=.12, nivel_max=4, segmento=2.0, alisar=.6)
+    malhas = kchao.malhas_adaptativas(c, terreno.XS, terreno.YS, zz, dom, tol=.05, nivel_max=4, segmento=2.0, alisar=.6)
     nomes = {"asfalto": "Chao_estrada", "tinta": "Chao_marcas", "passeio": "Chao_passeios", "calcada": "Chao_calcada_norte", "relva": "Chao_relvados"}
     for k, (Vv, F) in malhas.items():
         o = m(nomes.get(k, f"Terreno_{k}"), "Terreno", None, True)

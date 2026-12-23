@@ -13,6 +13,9 @@ from shapely.geometry import LineString, Point, Polygon
 OBJETOS = []      # (nome, grupo) de tudo o que foi criado
 GRUPOS = {}
 MATS = {}
+METROS = {}        # metros que a imagem de cada material cobre
+RODAR = {}         # direção (graus) em que corre a imagem dos pisos de cada material
+PENDENTE = set()   # materiais cuja imagem sobe sempre a pendente (telha)
 
 
 # ---------------------------------------------------------------- vetores e planos
@@ -127,6 +130,24 @@ def limpa(g, tol=0.004):
     return g.simplify(tol) if tol else g
 
 
+def uv_metros(Q, mat):
+    """Coordenadas da imagem em metros: nos pisos, a planta; nas paredes e nas águas, ao longo da horizontal e a subir. Todas as
+    faces do mesmo plano ficam com a mesma origem, por isso a imagem corre sem costuras ao longo de um pano."""
+    n = np.zeros(3)
+    for i in range(1, len(Q) - 1):
+        n += np.cross(Q[i] - Q[0], Q[i + 1] - Q[0])
+    n = unit(n)
+    h = math.hypot(n[0], n[1])
+    if h < (0.02 if mat in PENDENTE else 0.69):
+        a = math.radians(RODAR.get(mat, 0))
+        c, s = math.cos(a), math.sin(a)
+        return [(p[0] * c + p[1] * s, -p[0] * s + p[1] * c) for p in Q]
+    t = np.array([-n[1], n[0], 0]) / h
+    b = np.cross(n, t)
+    b = b if b[2] > 0 else -b
+    return [(float(p @ t), float(p @ b)) for p in Q]
+
+
 # ---------------------------------------------------------------- malhas
 
 class Malha:
@@ -134,13 +155,17 @@ class Malha:
 
     def __init__(self, nome, grupo, elemento=None, liso=False):
         self.nome, self.grupo, self.elemento, self.liso = nome, grupo, elemento, liso
-        self.v, self.f, self.m = [], [], []
+        self.v, self.f, self.m, self.uv = [], [], [], []
 
-    def face(self, pts, mat, n=None):
+    def face(self, pts, mat, n=None, uv=None):
+        """`uv`: coordenadas da imagem em metros, uma por ponto; por omissão, a projeção da face (ver `uv_metros`)."""
         P = [np.asarray(p, float) for p in pts]
-        Q = [p for i, p in enumerate(P) if np.linalg.norm(p - P[i - 1]) > 1e-4]
+        k = [i for i, p in enumerate(P) if np.linalg.norm(p - P[i - 1]) > 1e-4]
+        Q = [P[i] for i in k]
         if len(Q) < 3:
             return
+        if uv is not None:
+            uv = [uv[i] for i in k]
         if n is not None:
             nn = np.zeros(3)
             for i in range(1, len(Q) - 1):
@@ -149,10 +174,12 @@ class Malha:
                 return
             if nn @ np.asarray(n, float) < 0:
                 Q = Q[::-1]
+                uv = uv[::-1] if uv is not None else None
         b = len(self.v)
         self.v += [tuple(p) for p in Q]
         self.f.append(tuple(range(b, b + len(Q))))
         self.m.append(mat)
+        self.uv.append(uv_metros(Q, mat) if uv is None else [tuple(q) for q in uv])
 
     # --- polígonos horizontais ou inclinados
     def tampa(self, g, z, mat, cima=True):
@@ -173,7 +200,10 @@ class Malha:
             p = shapely.geometry.polygon.orient(limpa(p), 1.0)
             for anel in [p.exterior, *p.interiors]:
                 c = list(anel.coords)
-                for a, b in zip(c[:-1], c[1:]):
+                ls = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(c[:-1], c[1:])]
+                curva = sum(k < 1.0 for k in ls) >= 8        # paredes curvas: a imagem corre seguida ao longo do anel
+                cum = np.concatenate([[0], np.cumsum(ls)])
+                for i, (a, b) in enumerate(zip(c[:-1], c[1:])):
                     u = np.array([b[0] - a[0], b[1] - a[1]])
                     L = np.linalg.norm(u)
                     if L < 1e-4:
@@ -184,7 +214,7 @@ class Malha:
                     q = [(*a, z0(*a)), (*b, z0(*b)), (*b, z1(*b)), (*a, z1(*a))]
                     if max(q[3][2] - q[0][2], q[2][2] - q[1][2]) < 1e-4:
                         continue
-                    self.face(q, mat, n)
+                    self.face(q, mat, n, [(cum[i], q[0][2]), (cum[i + 1], q[1][2]), (cum[i + 1], q[2][2]), (cum[i], q[3][2])] if curva else None)
 
     def prisma(self, g, z0, z1, mat, mat_topo=None, fundo=False, topo=True):
         self.lados(g, z0, z1, mat)
@@ -201,6 +231,7 @@ class Malha:
         A, B = v2(A), v2(B)
         u = unit(B - A)
         n = dir_(u)
+        o0 = float(A @ u)             # panos seguidos na mesma linha ficam com a imagem a correr
         g = pol(contorno)
         for f in vaos:
             g = g.difference(pol(f))
@@ -214,7 +245,7 @@ class Malha:
             tris = shapely.constrained_delaunay_triangles(p).geoms
             for t in tris:
                 c = list(t.exterior.coords)[:-1]
-                self.face([p3(s, z, off) for s, z in c], mat, n3)
+                self.face([p3(s, z, off) for s, z in c], mat, n3, [(s + o0, z) for s, z in c])
                 if tras:
                     self.face([p3(s, z, off - esp) for s, z in c], mat, -n3)
             if esp:
@@ -239,7 +270,9 @@ class Malha:
     def revolucao(self, c, perfil, mat, k=32, a0=0.0, a1=2 * math.pi):
         """Perfil [(r, z)] de baixo para cima, rodado em torno do eixo vertical por c."""
         ang = np.linspace(a0, a1, k + 1)
+        rm, v0 = max(r_ for r_, _ in perfil), 0.0
         for (r0, z0), (r1, z1) in zip(perfil[:-1], perfil[1:]):
+            v1 = v0 + math.hypot(r1 - r0, z1 - z0)
             for a, b in zip(ang[:-1], ang[1:]):
                 m = (a + b) / 2
                 nr, nz = (z1 - z0), -(r1 - r0)
@@ -247,7 +280,8 @@ class Malha:
                 self.face([(c[0] + r0 * math.cos(a), c[1] + r0 * math.sin(a), z0),
                            (c[0] + r0 * math.cos(b), c[1] + r0 * math.sin(b), z0),
                            (c[0] + r1 * math.cos(b), c[1] + r1 * math.sin(b), z1),
-                           (c[0] + r1 * math.cos(a), c[1] + r1 * math.sin(a), z1)], mat, n)
+                           (c[0] + r1 * math.cos(a), c[1] + r1 * math.sin(a), z1)], mat, n, [(a * rm, v0), (b * rm, v0), (b * rm, v1), (a * rm, v1)])
+            v0 = v1
 
     def tubo(self, pts, r, mat, k=8, fechado=False):
         """Tubo de secção redonda ao longo de uma linha (cordões, corrimãos), com mitras."""
@@ -267,12 +301,16 @@ class Malha:
             e = 1 / max(0.35, float(t @ d0))
             aneis.append([P[i] + lado * e * r * math.cos(2 * math.pi * j / k) + cima * r * math.sin(2 * math.pi * j / k) for j in range(k)])
         voltas = n if fechado else n - 1
+        s = 0.0
         for i in range(voltas):
             a, b = aneis[i], aneis[(i + 1) % n]
             ca, cb = sum(a) / k, sum(b) / k
+            s1 = s + float(np.linalg.norm(cb - ca))
+            w = 2 * math.pi * r / k
             for j in range(k):
                 q = [a[j], a[(j + 1) % k], b[(j + 1) % k], b[j]]
-                self.face(q, mat, sum(q) / 4 - (ca + cb) / 2)
+                self.face(q, mat, sum(q) / 4 - (ca + cb) / 2, [(s, j * w), (s, (j + 1) * w), (s1, (j + 1) * w), (s1, j * w)])
+            s = s1
         if not fechado:
             self.face(aneis[0], mat, P[0] - P[1])
             self.face(aneis[-1], mat, P[-1] - P[-2])
@@ -288,10 +326,13 @@ class Malha:
         def p(t, h, d):
             q = c + e * d + w * t
             return (q[0], q[1], h + zd(d))
+        v = 0.0
         for (t0, h0), (t1, h1) in zip(perfil[:-1], perfil[1:]):
+            v0, v = v, v + math.hypot(t1 - t0, h1 - h0)
             nt, nh = m[0] - (t0 + t1) / 2, m[1] - (h0 + h1) / 2
             s = -1 if fora else 1
-            self.face([p(t0, h0, d0), p(t1, h1, d0), p(t1, h1, d1), p(t0, h0, d1)], mat, (s * w[0] * nt, s * w[1] * nt, s * nh))
+            self.face([p(t0, h0, d0), p(t1, h1, d0), p(t1, h1, d1), p(t0, h0, d1)], mat, (s * w[0] * nt, s * w[1] * nt, s * nh),
+                      [(d0, v0), (d0, v), (d1, v), (d1, v0)])
 
     def objeto(self):
         """Cria o objeto no Blender (vértices iguais soldados; arestas vivas pelo ângulo se liso)."""
@@ -300,19 +341,23 @@ class Malha:
         V = np.round(np.array(self.v), 4)
         uniq, inv = np.unique(V, axis=0, return_inverse=True)
         inv = inv.ravel()
-        faces, mats = [], []
-        for f, m in zip(self.f, self.m):
+        faces, mats, uvs = [], [], []
+        for f, m, uv in zip(self.f, self.m, self.uv):
             g = [int(inv[i]) for i in f]
-            g = [i for k, i in enumerate(g) if i != g[k - 1]]
+            k = [i for i, q in enumerate(g) if q != g[i - 1]]
+            g = [g[i] for i in k]
             if len(set(g)) >= 3 and len(set(g)) == len(g):
                 faces.append(g)
                 mats.append(m)
+                e = METROS.get(m, 1.0)
+                uvs += [(uv[i][0] / e, uv[i][1] / e) for i in k]
         nomes = sorted(set(mats))
         me = bpy.data.meshes.new(self.nome)
         me.from_pydata([tuple(p) for p in uniq], [], faces)
         for m in nomes:
             me.materials.append(MATS[m])
         me.polygons.foreach_set("material_index", [nomes.index(m) for m in mats])
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(uvs, np.float32).ravel())
         if me.validate():
             print('  malha corrigida (faces repetidas):', self.nome, len(faces), '->', len(me.polygons))
         me.update()
@@ -351,6 +396,6 @@ def arco(s0, s1, z0, fecho, k=16):
     return Polygon(pts).buffer(0)
 
 
-__all__ = ["OBJETOS", "GRUPOS", "MATS", "v2", "unit", "esq", "dir_", "cruz", "plano", "rampa", "zf", "mais", "pol", "faixa",
+__all__ = ["OBJETOS", "GRUPOS", "MATS", "METROS", "RODAR", "PENDENTE", "v2", "unit", "esq", "dir_", "cruz", "plano", "rampa", "zf", "mais", "pol", "faixa",
            "paralela", "caixa", "circulo", "partes", "limpa", "Malha", "grupo", "ret", "arco", "np", "math", "shapely",
            "Polygon", "Point", "LineString", "bpy"]
