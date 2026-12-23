@@ -87,6 +87,31 @@ def podar_enterradas(so=lambda ob: True):
     print("faces enterradas retiradas:", fora)
 
 
+def sobrepor_juntas():
+    """O Draco arredonda cada material à parte e abria uma fresta na linha onde o parapeito assenta no pano:
+    o pé do parapeito desce 3 cm, por trás da face em talude."""
+    ob = bpy.data.objects["Muralhas_panos"]
+    nomes = [m.name for m in ob.data.materials]
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    cima = lambda f: nomes[f.material_index].startswith("merlao")
+    alto = lambda f: f.calc_center_median().z
+    juntas = [e for e in bm.edges if len(e.link_faces) == 2 and cima(e.link_faces[0]) != cima(e.link_faces[1])
+              and abs(e.verts[0].co.z - e.verts[1].co.z) < 0.3 * e.calc_length()
+              and max(e.link_faces, key=alto) == next(f for f in e.link_faces if cima(f))
+              and nomes[min(e.link_faces, key=alto).material_index].startswith("muralha")]
+    pontos = {tuple(round(c, 4) for c in v.co) for e in juntas for v in e.verts}
+    bmesh.ops.split_edges(bm, edges=juntas)
+    n = 0
+    for v in bm.verts:
+        if tuple(round(c, 4) for c in v.co) in pontos and v.link_faces and all(cima(f) for f in v.link_faces):
+            v.co.z -= 0.03
+            n += 1
+    bm.to_mesh(ob.data)
+    bm.free()
+    print("juntas do parapeito sobrepostas:", len(juntas), "arestas,", n, "nós")
+
+
 def exportar(glb):
     """GLB em bruto (o que o técnico lê), com as cores por vértice."""
     props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
@@ -131,6 +156,8 @@ def main():
         for ob in terreno.remendar():
             if "--liso" not in sys.argv:
                 acabamento.vestir(ob)
+    if not so or "muralhas" in so:
+        sobrepor_juntas()
     print(f"acabamento: {time.time() - t:.1f} s", flush=True)
     exportar(destino)
     if so:

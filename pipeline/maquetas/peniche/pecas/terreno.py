@@ -612,10 +612,23 @@ def construir_chao(buracos=()):
     rocha_v, rocha_f = [], []
     gy_, gx_ = np.gradient(ndi.gaussian_filter(Z, 2.0), LPASSO)
     NZ_S = 1.0 / np.sqrt(1.0 + gx_ ** 2 + gy_ ** 2)
+    gyd, gxd = np.gradient(ndi.gaussian_filter(dentro.astype(float), 2.0), LPASSO)      # aponta para o lado de dentro das muralhas
+    Zmin = ndi.minimum_filter(Z, 5)
     for nome in list(pecas):
         V, Fc = pecas[nome]
         if not len(Fc):
             continue
+        if nome != "agua":      # os nós do chão que o muro segura ficam 0,3 m para dentro da face de fora, para a borda não furar a alvenaria
+            V = V.copy()
+            k = np.nonzero(shapely.dwithin(shapely.points(V[:, :2]), faces, 0.6) & (V[:, 2] > amostra(Zmin, V[:, 0], V[:, 1]) + 0.8))[0]
+            p = shapely.get_coordinates(shapely.shortest_line(faces, shapely.points(V[k, :2])))[::2]
+            n = np.column_stack([amostra(gxd, p[:, 0], p[:, 1]), amostra(gyd, p[:, 0], p[:, 1])])
+            t = np.linalg.norm(n, axis=1)
+            n /= np.maximum(t, 1e-9)[:, None]
+            s = ((V[k, :2] - p) * n).sum(1)
+            m = (t > 0.05) & (s < 0.3)
+            V[k[m], :2] = p[m] + 0.3 * n[m]
+            pecas[nome] = (V, Fc)
         if nome != "agua":      # o kit enche o recorte da arriba com a classe mais próxima: aí a rocha é a do volume, sem folhas de chão por cima
             c2 = V[Fc].mean(1)
             Fc = Fc[~(shapely.contains_xy(corte, c2[:, 0], c2[:, 1]) & (amostra(D_MAR, c2[:, 0], c2[:, 1]) < 18.0))]
