@@ -29,8 +29,8 @@ EDICOES, BURACOS, CHAO, EXATOS, DENSOS, PONTOS = [], [], [], [], [], []
 
 # materiais das peças, por índice (a mesma lista em todos os objetos; os que não se usam não entram no GLB)
 MAT = ["cantaria", "alvenaria", "sombra", "madeira_verde", "madeira", "cal", "ferro", "vidro", "laje", "telha_quartel",
-       "relva", "cantaria_lisa", "corten", "metal", "lajeado_peca", "calcada_peca", "terra_peca", "buxo", "pedra_solta"]
-CAN, ALV, SOM, MV, MAD, CAL, FER, VID, LAJ, TEL, REL, LIS, COR, MET, LJD, CLC, TER, BUX, SOL = range(len(MAT))
+       "relva", "cantaria_lisa", "corten", "metal", "lajeado_peca", "calcada_peca", "terra_peca", "buxo", "pedra_solta", "madeira_cinza"]
+CAN, ALV, SOM, MV, MAD, CAL, FER, VID, LAJ, TEL, REL, LIS, COR, MET, LJD, CLC, TER, BUX, SOL, MDC = range(len(MAT))
 
 
 def ligar(g):

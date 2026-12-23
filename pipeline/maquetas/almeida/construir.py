@@ -2410,9 +2410,9 @@ def igrejas():
 # ================================================================ peças da 0.9 (pecas/)
 
 pb.ligar(globals())
-from pecas import canhoneiras  # noqa: E402
+from pecas import canhoneiras, casamatas  # noqa: E402
 
-PECAS = [canhoneiras]
+PECAS = [canhoneiras, casamatas]
 
 # ================================================================ cena
 
@@ -2470,6 +2470,7 @@ material("lajeado_peca", (0.68, 0.65, 0.60), 0.92)
 material("calcada_peca", (0.62, 0.60, 0.56), 0.95)
 material("terra_peca", (0.55, 0.50, 0.38), 0.97)
 material("pedra_solta", (0.63, 0.60, 0.54), 0.95)
+material("madeira_cinza", (0.45, 0.42, 0.38), 0.9)
 material("buxo", (0.20, 0.27, 0.14), 0.95)
 material("corten", (0.42, 0.24, 0.15), 0.8)
 material("metal", (0.45, 0.46, 0.47), 0.5)
@@ -2555,6 +2556,7 @@ def aparar_passagens(e):
     return e
 
 
+ESC = [e for e in ESC if e["id"] not in casamatas.SEM_ESCARPA]
 for e in ESC:
     LINHAS_ESC.append(escarpa(aparar_passagens(e), m, mq))
 m.objeto("Escarpas", "escarpas", ["alvenaria", "cantaria", "relva"], GRUPOS["Muralhas"], uv=4.0)
