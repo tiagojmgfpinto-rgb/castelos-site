@@ -2540,7 +2540,10 @@ if "--sem-glb" not in sys.argv:
 if "--sem-glb" not in sys.argv and not RASCUNHO:
     import subprocess  # noqa: E402
     final = SAIDA / "almeida.glb"
-    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(final)], check=True)
+    # 16 bits numa grelha comum a toda a cena: com 14 bits por malha, os vértices que duas classes de chão partilham
+    # arredondavam para sítios diferentes (até 6 cm) e abriam frestas; com 12 bits, as UV do solo saltavam 23 cm
+    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", "--quantize-position", "16", "--quantization-volume", "scene",
+                    "--quantize-texcoord", "16", str(glb), str(final)], check=True)
     # texturas JPEG -> WebP (pipeline/kit/webp.py), sem tocar na geometria Draco
     subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final)], check=True)
     print("GLB Draco:", final, round(final.stat().st_size / 1e3), "kB")
