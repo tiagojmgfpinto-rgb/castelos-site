@@ -169,9 +169,9 @@ def faixa_pousada(m, A, B, s0):
             "letra", off=.125, esp=.012, incl=incl)
     _texto(o, A, B, "Pousada de S. Sebastiao", c, 30.45, 28.2)
     o.chapa(A, B, ret(s0 + 1.68, s0 + 2.1, 28.7, 29.15), "branco", off=.07, esp=.05, incl=incl)
-    o.chapa(A, B, Polygon([(s0 + 1.8, 28.86), (s0 + 1.98, 28.86), (s0 + 2.0, 29.05), (s0 + 1.95, 28.98), (s0 + 1.89, 29.05), (s0 + 1.83, 28.98), (s0 + 1.78, 29.05)]), "soco", off=.085, esp=.012, incl=incl)
+    o.chapa(A, B, Polygon([(s0 + 1.8, 28.86), (s0 + 1.98, 28.86), (s0 + 2.0, 29.05), (s0 + 1.95, 28.98), (s0 + 1.89, 29.05), (s0 + 1.83, 28.98), (s0 + 1.78, 29.05)]), "soco", off=.095, esp=.022, incl=incl)
     o.chapa(A, B, ret(s0 + 2.28, s0 + 2.98, 28.68, 29.16), "placa_bronze", off=.07, esp=.05, incl=incl)
-    o.chapa(A, B, ret(s0 + 2.34, s0 + 2.92, 28.74, 29.10), "bronze", off=.092, esp=.022, incl=incl, vaos=[ret(s0 + 2.37, s0 + 2.89, 28.77, 29.07)])
+    o.chapa(A, B, ret(s0 + 2.34, s0 + 2.92, 28.74, 29.10), "bronze", off=.10, esp=.03, incl=incl, vaos=[ret(s0 + 2.37, s0 + 2.89, 28.77, 29.07)])
     o.chapa(A, B, ret(s0 - 2.28, s0 - 1.75, 28.88, 29.2), "moldura", off=.07, esp=.05, incl=incl)
 
 

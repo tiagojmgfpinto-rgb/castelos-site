@@ -79,7 +79,8 @@ def ala_branca(m):
     vaos = []
     for c in cs:
         vaos += [ret(c - 1.0, c + 1.0, 28.5, 30.75), ret(c - 1.0, c + 1.0, 25.5, 27.75)]
-    o.chapa(A, B, ret(.01, L - .01, z0, zp), "branco", vaos=vaos, incl=inc)      # 1 cm para dentro das empenas: a aresta não aparece nelas
+    # a empena norte faz 1,4 graus com a fachada: o pé recuado acaba 3 cm antes, para a aresta não sair pela empena
+    o.chapa(A, B, Polygon([(0, z0), (L - .03, z0), (L - .003, zp), (0, zp)]), "branco", vaos=vaos, incl=inc)
 
     def P(s, z, k=0.0):
         q = A + u * s + n * (inc(z) + k)
