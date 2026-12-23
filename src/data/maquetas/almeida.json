@@ -357,7 +357,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "Árvores do LiDAR (classes 3 a 5), com a altura e a copa medidas, afastadas das muralhas e dos edifícios: pinheiros mansos e árvores de folha caduca no revelim da Cruz, ciprestes no adro da Torre do Relógio.",
-      "medidas": "478 árvores.",
+      "medidas": "464 árvores.",
       "fontes": [
         "lidar",
         "orto",

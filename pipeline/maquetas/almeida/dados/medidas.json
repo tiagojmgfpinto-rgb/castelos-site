@@ -12,8 +12,8 @@
    "triangulos": 12053
   },
   "calcada": {
-   "area_m2": 83447.3,
-   "triangulos": 46606
+   "area_m2": 83445.9,
+   "triangulos": 46570
   },
   "lajeado": {
    "area_m2": 1869.6,
@@ -24,25 +24,25 @@
    "triangulos": 1941
   },
   "terra": {
-   "area_m2": 44965.0,
-   "triangulos": 71516
+   "area_m2": 44966.4,
+   "triangulos": 71092
   },
   "relva": {
    "area_m2": 344572.1,
-   "triangulos": 283011
+   "triangulos": 279803
   },
   "erva": {
    "area_m2": 164025.3,
-   "triangulos": 83884
+   "triangulos": 82567
   },
   "mato": {
    "area_m2": 25264.2,
-   "triangulos": 23494
+   "triangulos": 23351
   }
  },
  "terreno": {
-  "vertices": 330616,
-  "triangulos": 528258,
+  "vertices": 328049,
+  "triangulos": 523130,
   "area_ha": 68.3
  },
  "sa_dentro": {
@@ -190,14 +190,14 @@
   }
  },
  "vegetacao": {
-  "arvores": 477,
-  "triangulos": 200800,
-  "retiradas": 12,
+  "arvores": 464,
+  "triangulos": 198530,
+  "retiradas": 7,
   "mansos": 2,
-  "cruz": 19,
-  "persistentes": 303,
-  "caducas": 89,
-  "ciprestes": 63,
+  "cruz": 18,
+  "persistentes": 293,
+  "caducas": 88,
+  "ciprestes": 62,
   "cedro": 1
  },
  "ancoras": {
