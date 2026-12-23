@@ -1344,10 +1344,10 @@ PORTAS = {
     # passagem por trás da face, sobe = quanto sobe o chão até à saída. "casa": edifício do OSM da casa da guarda.
     "sa_dentro": dict(ponto=(-177.2, -44.0), normal=(-0.988, -0.154), estilo=porta_santo_antonio_dentro, elemento="portas_santo_antonio",
                       fixo=True, soleira=749.37, ponte="ponte_santo_antonio", largura=3.4,
-                      vao=dict(r=1.65, omb=2.9, tunel=20.0, sobe=0.0)),
+                      vao=dict(r=1.65, omb=2.9, tunel=3.6, sobe=0.0)),
     "sa_fora": dict(ponto=(-326.6, -19.7), normal=(-0.6536, 0.7568), estilo=porta_santo_antonio_fora, elemento="portas_santo_antonio",
-                    fixo=True, sem_escarpa=True, soleira=745.4, ponte="ponte_santo_antonio_revelim", casa="304b8aa6", chamine=(6.5, 5.0), cobertura=0.13, largura=3.2,
-                    vao=dict(r=1.5, omb=2.6, tunel=22.0, sobe=0.4, saida=True)),
+                    fixo=True, sem_escarpa=True, soleira=745.4, ponte="ponte_santo_antonio_revelim", largura=3.2,
+                    vao=dict(r=1.5, omb=2.6, tunel=19.45, sobe=0.4)),
     # São Francisco: as duas portas são peças próprias (pecas/sao_francisco.py); aqui fica só o que o terreno precisa
     "sf_dentro": dict(ponto=(123.6, -175.95), normal=(0.57, -0.8217), peca=True, elemento="portas_sao_francisco",
                       fixo=True, sem_escarpa=True, soleira=742.42, largura=3.4, topo=751.3, frontaria=10.8,
@@ -1360,7 +1360,7 @@ PORTAS = {
                        fixo=True, largura=4.6, soleira=738.6, vao=dict(r=2.3, omb=4.0, tunel=13.8, sobe=1.4, reto=True, saida=True)),
 }
 PONTOS_PORTA = {}
-PROPRIOS_PORTAS = {d["casa"] for d in PORTAS.values() if "casa" in d} | {"28e37bfa", "b2fed706", "e754914d"}  # 28e37bfa: terraço sobre o túnel de Santo António
+PROPRIOS_PORTAS = {d["casa"] for d in PORTAS.values() if "casa" in d} | {"28e37bfa", "304b8aa6", "b2fed706", "e754914d"}  # 28e37bfa: terraço sobre o túnel de Santo António
 
 
 def passagens():
@@ -1381,64 +1381,6 @@ def passagens():
         poly = np.array([p0 + t_ * w + n_ * 0.6, p0 - t_ * w + n_ * 0.6, p0 - t_ * w - n_ * L, p0 + t_ * w - n_ * L])
         out.append((poly, p0, n_, v["r"], sole, v.get("sobe", 0.0), L, v["omb"]))
     return out
-
-
-def gravar_pontes(m):
-    """Pontes de alvenaria sobre os fossos, medidas na classe 26 do LiDAR (pontes.py): tabuleiro lajeado, guardas
-    de granito de c. 0,9 m (o topo das guardas também se mede) e arcos de volta perfeita sobre pegões até ao
-    fundo do fosso. O número de arcos é uma estimativa (vãos de c. 6 a 7 m)."""
-    PJ = json.loads((AQUI / "dados" / "pontes.json").read_text())
-    for nome, p in PJ.items():
-        if nome == "ponte_sao_francisco":   # pecas/sao_francisco.py
-            continue
-        c = np.array(p["centro"], float)
-        ax = unit(np.array(p["eixo"], float))
-        L, W, zt = p["comprimento"], max(p["largura"], 4.0), p["tabuleiro"] - ZREF
-        Qp = Quadro(m, c - ax * L / 2, ax)  # d ao longo da ponte (0 a L), s na largura
-        guardas = max(p["guardas"] - p["tabuleiro"], 0.85)
-        Qp.bloco(-W / 2, W / 2, zt - 0.7, zt, 0.0, L, C_)
-        Qp.bloco(-W / 2 + 0.5, W / 2 - 0.5, zt - 0.02, zt + 0.02, 0.3, L - 0.3, C_)
-        for sg in (-1, 1):
-            a_, b_ = sorted((sg * W / 2, sg * (W / 2 - 0.45)))
-            Qp.bloco(a_, b_, zt, zt + guardas - 0.12, 0.0, L, C_)
-            Qp.bloco(a_ - 0.04, b_ + 0.04, zt + guardas - 0.12, zt + guardas, 0.0, L, C_)
-        fundo = [float(cota(*(c - ax * L / 2 + ax * d))) for d in np.linspace(1, L - 1, 12)]
-        zfundo = float(np.percentile(fundo, 30)) - ZREF
-        nv = max(1, int(round(L / 6.5)))
-        vao_ = L / nv
-        pg = min(1.4, vao_ * 0.22)  # pegões
-        r_ = (vao_ - pg) / 2
-        zn = min(zt - 0.7 - r_ - 0.25, zt - 1.2)
-        r_ = min(r_, zt - 0.95 - zn)
-        for i in range(nv + 1):
-            d_ = i * vao_
-            a_, b_ = max(0.0, d_ - pg / 2), min(L, d_ + pg / 2)
-            if b_ - a_ > 0.2:
-                Qp.bloco(-W / 2 + 0.05, W / 2 - 0.05, zfundo - 0.6, zn + 0.1, a_, b_, C_)
-        for i in range(nv):
-            dc = (i + 0.5) * vao_
-            # tímpanos: pano cheio entre o tabuleiro e o arco, dos dois lados; o vão por baixo fica aberto
-            for sg in (-1, 1):
-                ss0, ss1 = sorted((sg * W / 2, sg * (W / 2 - 0.6)))
-                pts = [(dc - vao_ / 2, zn), (dc - r_, zn)]
-                pts += [(dc - r_ * math.cos(math.pi * k_ / 12), zn + r_ * math.sin(math.pi * k_ / 12)) for k_ in range(1, 12)]
-                pts += [(dc + r_, zn), (dc + vao_ / 2, zn), (dc + vao_ / 2, zt - 0.7), (dc - vao_ / 2, zt - 0.7)]
-                # placa no plano (d, z): usa-se um Quadro de lado
-                Ql = Quadro(m, Qp.o + Qp.t * (ss0 + ss1) / 2, Qp.t)
-                Ql.placa([(-dd, zz) for dd, zz in pts], -(ss1 - ss0) / 2, (ss1 - ss0) / 2, C_)
-            # intradorso da abóbada
-            for k_ in range(12):
-                t0, t1 = math.pi * k_ / 12, math.pi * (k_ + 1) / 12
-                q0 = (dc - r_ * math.cos(t0), zn + r_ * math.sin(t0))
-                q1 = (dc - r_ * math.cos(t1), zn + r_ * math.sin(t1))
-                pa = [Qp.p(s_, q0[1], q0[0]) for s_ in (-W / 2 + 0.6, W / 2 - 0.6)]
-                pb = [Qp.p(s_, q1[1], q1[0]) for s_ in (-W / 2 + 0.6, W / 2 - 0.6)]
-                m.face([pa[0], pa[1], pb[1], pb[0]], ALV_)
-            # enchimento entre o extradorso e o tabuleiro, por cima do intradorso
-            Qp.bloco(-W / 2 + 0.6, W / 2 - 0.6, zn + r_ + 0.05, zt - 0.7, dc - r_ * 0.7, dc + r_ * 0.7, ALV_)
-        EVITAR.append(np.array([Qp.p(-W / 2 - 1, 0, -1)[:2], Qp.p(W / 2 + 1, 0, -1)[:2], Qp.p(W / 2 + 1, 0, L + 1)[:2], Qp.p(-W / 2 - 1, 0, L + 1)[:2]]))
-        MEDIDAS[nome] = {"comprimento": L, "largura": W, "tabuleiro": p["tabuleiro"], "fundo_fosso": zfundo + ZREF, "arcos": nv}
-        print(f"  {nome}: {L:.1f} m, {nv} arcos, tabuleiro {p['tabuleiro']:.1f}, fundo {zfundo + ZREF:.1f}")
 
 
 def chao_casa(poly, d_):
@@ -1571,9 +1513,6 @@ def portas():
     pts = np.vstack([d["xy"] for d in ESC_DADOS])
     cat = lambda k: np.concatenate([np.broadcast_to(d[k], (len(d["xy"]),) + np.shape(d[k])[1:]) for d in ESC_DADOS])
     NR, A_, BT, TP, PE, ZC = cat("nr"), cat("a"), cat("bt"), cat("topo"), cat("pe"), cat("zc")
-    mp = Malha()
-    gravar_pontes(mp)
-    mp.objeto("Pontes", "pontes", MAT_PORTA, GRUPOS["Portas"], uv=2.5)
     for pid, d_ in PORTAS.items():
         p0, n0 = np.array(d_["ponto"], float), unit(np.array(d_["normal"], float))
         sole = d_["soleira"] - ZREF
@@ -1621,6 +1560,8 @@ def portas():
             else:
                 pano_com_arco(Qd, -v["r"] - 1.2, v["r"] + 1.2, zs, zs + v["omb"] + v["r"] + 1.0, v["r"], v["omb"], -0.4, 0.05, ALV_)
                 arco_cantaria(Qd, v["r"], zs, v["omb"], aduela=0.45, d0=0.03, d1=0.12)
+        elif pid in ("sa_dentro", "sa_fora"):   # a passagem segue nos corpos de pecas/santo_antonio.py
+            pass
         else:  # Santo António de dentro: a passagem dobra para a vila e não há traçado confirmado. Em vez do fundo
             # preto (revisão de 13 nov. 2026), fecha numa porta de madeira verde chapeada em arco de cantaria
             # (foto 90600c34), como as bocas das passagens abobadadas para a vila
@@ -2330,9 +2271,9 @@ def igrejas():
 # ================================================================ peças da 0.9 (pecas/)
 
 pb.ligar(globals())
-from pecas import canhoneiras, casamatas, sao_francisco  # noqa: E402
+from pecas import canhoneiras, casamatas, santo_antonio, sao_francisco  # noqa: E402
 
-PECAS = [canhoneiras, casamatas, sao_francisco]
+PECAS = [canhoneiras, casamatas, sao_francisco, santo_antonio]
 
 # ================================================================ cena
 

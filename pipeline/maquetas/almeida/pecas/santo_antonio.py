@@ -1,0 +1,350 @@
+"""Portas de Santo António (G07, G09, G10): o corpo da porta de dentro virado à vila, o pelourinho, o corpo da porta de
+fora no revelim e as duas pontes maciças. Os frontispícios virados ao fosso são os da 0.8 (construir.py), aprovados.
+
+Medidas da nuvem de pontos na cena; vãos pelas fotografias T09, F19 e F20 (dentro) e F22 a F25 e F58 (revelim)."""
+import math
+
+import numpy as np
+import shapely
+
+from . import base as b
+from .base import K, CAN, ALV, SOM, FER, VID, LAJ, REL, COR, CLC
+
+Pg = shapely.Polygon
+
+# ---------------------------------------------------------------- corpo de dentro: s à direita de quem olha do pátio
+A = b.Loc((-151.95, -64.4), (0.71, -0.704))
+S0, SA, SB, S1 = -14.2, -3.3, 4.9, 10.85          # parede de poente, os dois lados do pátio, parede da rua
+TC, TL, TRR, T0 = 1.1, 8.7, 8.9, -16.0            # panos do fundo, da ala esquerda e da direita; fim da peça para trás
+AG = [(S0, 757.45), (-12.0, 757.88), (0.0, 759.8), (5.7, 758.9)]
+zag = lambda s: np.interp(s, [a[0] for a in AG], [a[1] for a in AG])
+zfaixa = lambda s: 758.35 - (np.asarray(s) - 5.7) * 0.11
+ZP = [(-40, 752.4), (1.1, 752.45), (3, 752.6), (10, 753.18), (16, 753.72), (20, 754.1), (26, 754.68)]
+zpatio = b.interp_t(A, [p[0] for p in ZP], [p[1] for p in ZP])
+RE, OE = 1.5, 2.0                                 # arco para a vila
+NG = np.array([-0.988, -0.154])                   # normal da porta de dentro
+GP = np.array([-177.2, -44.0])
+TUNEL = 3.6                                       # troço direito feito com o frontispício
+PATIO_O = [(-13.6, 9.95), (-8.9, 9.95), (-8.25, 25.4)]     # muro de suporte a poente do pátio
+JARDIM = [(-136.0, -72.8), (-130.4, -66.7), (-128.6, -69.0), (-127.7, -71.7), (-127.6, -74.5), (-128.3, -77.2), (-130.6, -80.0)]
+PEL = (-130.6, -76.0)
+
+# ---------------------------------------------------------------- revelim: s à direita de quem olha da vila, t para a vila
+R = b.Loc((-326.6, -19.7), (0.6536, -0.7568))
+RS0, RS1, RS2 = -14.2, 13.0, 16.3
+TF, TW = 20.45, 18.5
+RA = [(RS0, 751.35), (-13.0, 751.85), (0.0, 753.5), (13.0, 751.8), (RS2, 751.4)]
+zra = lambda s: np.interp(s, [a[0] for a in RA], [a[1] for a in RA])
+ASA = [(-18.3, 751.4), (-12, 753.25), (-1.0, 754.65), (1.0, 754.65), (12, 753.25), (18.3, 750.9)]
+
+# ---------------------------------------------------------------- pontes
+PA = b.Loc((-177.2, -44.0), (-0.988, -0.154))
+PA_E = [(-2.8, 0.7), (-2.85, 10), (-3.2, 16), (-3.3, 22), (-3.55, 28), (-3.7, 34), (-3.9, 42), (-4.0, 46)]
+PA_D = [(2.0, 0.7), (2.0, 10), (1.6, 16), (1.6, 22), (1.5, 28), (1.2, 34), (0.9, 42), (1.1, 46)]
+zpa = b.interp_t(PA, [0, 2, 10, 22, 34, 46, 52], [749.4, 749.75, 749.6, 749.3, 749.1, 748.9, 748.7])
+PR = b.Loc((-326.6, -19.7), (-0.6536, 0.7568))
+PR_E = [(-2.45, 0.5), (-2.5, 10), (-2.6, 18.6)]
+PR_D = [(2.15, 0.5), (2.25, 10), (2.4, 18.6)]
+zpr = b.interp_t(PR, [0, 18, 24], [745.42, 745.32, 745.6])
+
+
+def _corpo_a():
+    return [(S0, T0), (S1, T0), (S1, TRR), (SB, TRR), (SB, TC), (SA, TC), (SA, TL), (S0, TL)]
+
+
+def _corpo_r():
+    return [(RS0, 0.45), (RS2, 0.45), (RS2, TW), (RS1, TW), (RS1, TF), (RS0, TF)]
+
+
+def cortar():
+    b.CORTES.append(R.poly([(-17.6, -3), (17.6, -3), (17.6, 4), (-17.6, 4)]))
+
+
+def preparar():
+    # --- vila
+    esp = A.poly([(S0, -33), (5.7, -33), (5.7, T0 + 0.6), (S0, T0 + 0.6)])
+    esp = esp.intersection(Pg([GP - NG * 3.4 + np.array([-0.154, 0.988]) * 14, GP - NG * 60 + np.array([-0.154, 0.988]) * 14,
+                               GP - NG * 60 - np.array([-0.154, 0.988]) * 30, GP - NG * 3.4 - np.array([-0.154, 0.988]) * 30]))
+    b.nivelar(esp, lambda X, Y: zag(A.st(X, Y)[0]), 1.0)
+    b.nivelar(A.poly([(5.9, -20), (S1, -20), (S1, T0 + 0.6), (5.9, T0 + 0.6)]), lambda X, Y: zfaixa(A.st(X, Y)[0]), 0.8)
+    cor = A.poly(_corpo_a())
+    b.CHAO.append(("lajeado", esp.union(cor)))
+    b.CHAO.append(("relva", A.poly([(5.7, -26), (S1, -22), (S1, T0 + 1), (5.7, T0 + 1)])))
+    b.buraco(cor.buffer(-0.05))
+    pat = A.poly([(SA, TC - 0.2), (SB, TC - 0.2), (SB, 12.5), (4.4, 26), (-8.25, 26), (-9.0, TL), (SA, TL)])
+    b.nivelar(pat, zpatio, 0.35)
+    lado = A.poly([(S0 - 5, TL), (-9.2, 10.2), (-8.55, 25.4), (-8.3, 30), (-14, 30), (S0 - 5, 12)])
+    b.nivelar(lado, 756.25, 0.35, so_subir=True)
+    b.nivelar(A.poly([(-13.6, TL), (-9, TL), (-9, 9.9), (-13.6, 9.9)]), 752.9, 0.1, so_baixar=True)
+    b.nivelar(A.poly([(S0 - 2.5, -9), (S0, -9), (S0, TL), (S0 - 2.5, TL)]), lambda X, Y: np.interp(A.st(X, Y)[1], [-9, 0, 8.7], [757.35, 756.95, 756.2]), 1.2)
+    # à direita: a rua junto à parede e o canteiro com o pelourinho
+    b.nivelar(A.poly([(S1, -8), (S1 + 2, -8), (S1 + 2, TRR + 0.5), (S1, TRR + 0.5)]), lambda X, Y: np.interp(A.st(X, Y)[1], [-12, -3, 0, 5, 9, 12], [757.7, 757.15, 757.0, 756.65, 756.05, 755.8]), 0.8)
+    b.nivelar(A.poly([(SB, TRR), (S1 - 0.6, TRR), (S1 - 0.6, 12.8), (SB, 12.8)]), lambda X, Y: 753.75 + (A.st(X, Y)[0] - SB) * 0.08, 0.5)
+    b.CHAO.append(("calcada", shapely.union_all([A.poly([(S0 + 0.6, TL + 0.1), (S1 + 2.5, TRR), (S1 + 2.5, 32), (-8.3, 32), (-8.8, 10)]), pat,
+                                                 shapely.LineString([A.p(S1 + 4.5, -14), A.p(S1 + 4.5, 12)]).buffer(4.4, cap_style="flat")])))
+    b.CHAO.append(("saibro", Pg(JARDIM)))
+    b.CHAO.append(("saibro", A.poly([(SB + 0.1, TRR), (S1 - 1.0, TRR), (S1 - 1.0, 13.0), (SB + 0.1, 13.0)])))
+    b.CHAO.append(("relva", lado))
+    b.CHAO.append(("relva", A.poly([(S0 - 8, -10), (S0, -14), (S0, TL + 0.2), (S0 - 8, 12)])))
+    b.DENSOS.extend([cor.buffer(2.0), pat.buffer(1.5), Pg(JARDIM).buffer(1.0), lado.boundary.buffer(1.2)])
+    # --- revelim
+    cr = R.poly(_corpo_r()).union(R.poly([(RS2 - 0.1, 2.0), (16.9, 2.0), (16.9, 12.3), (RS2 - 0.1, 12.3)]))
+    b.buraco(cr.buffer(-0.05))
+    b.nivelar(R.poly([(-20, -7), (20, -7), (20, -0.55), (-20, -0.55)]), 741.5, 0.6, so_baixar=True)
+    b.nivelar(R.poly([(-18.2, 0.9), (RS0, 0.9), (RS0, 14), (-18.2, 14)]), lambda X, Y: 749.75 + (R.st(X, Y)[0] + 17.5) * 0.45, 0.8)
+    b.nivelar(R.poly([(16.9, 0.9), (18.4, 0.9), (18.4, 12), (16.9, 12)]), 749.8, 0.8)
+    for s0, s1, q in ((-17.5, RS0, [(13, 749.8), (15, 749.1), (17, 748.6), (19, 747.7), (20.5, 746.1), (22, 745.8)]),
+                      (RS2, 18.5, [(12, 749.7), (15, 748.9), (17, 748.3), (18.5, 747.0), (20.5, 746.4), (22, 746.2)])):
+        b.nivelar(R.poly([(s0, 13), (s1, 13), (s1, 21.5), (s0, 21.5)]), b.interp_t(R, [a[0] for a in q], [a[1] for a in q]), 0.8)
+    b.nivelar(R.poly([(RS0 - 0.5, TF), (RS1, TF), (RS1, TW), (RS2 + 0.4, TW), (RS2 + 0.4, 26), (RS0 - 0.5, 26)]),
+              lambda X, Y: 745.78 + np.maximum(R.st(X, Y)[0] - 5, 0) * 0.05, 1.0)
+    b.DENSOS.append(cr.buffer(2.2))
+    b.CHAO.append(("relva", cr.buffer(6).difference(R.poly([(-3.4, TF), (2.6, TF), (2.6, 40), (-3.4, 40)]))))
+    b.CHAO.append(("calcada", R.poly([(-3.4, TF - 0.3), (2.6, TF - 0.3), (3.2, 27.5), (-2.4, 27.5)])))
+    # --- pontes
+    for loc, e, d, z, fim in ((PA, PA_E, PA_D, zpa, 46), (PR, PR_E, PR_D, zpr, 18.6)):
+        g = loc.poly(e + d[::-1])
+        b.buraco(g.buffer(0.05).difference(loc.poly([(-9, fim - 0.5), (9, fim - 0.5), (9, 99), (-9, 99)])))
+        b.nivelar(loc.poly([(e[-1][0], fim - 0.6), (d[-1][0], fim - 0.6), (d[-1][0], fim + 3.5), (e[-1][0], fim + 3.5)]), lambda X, Y, z=z: z(X, Y) - 0.02, 0.5)
+        b.CHAO.append(("calcada", loc.poly([(e[-1][0], fim - 0.6), (d[-1][0], fim - 0.6), (d[-1][0] + 0.4, fim + 5), (e[-1][0] - 0.4, fim + 5)])))
+        b.CHAO.append(("relva", g.buffer(5).difference(loc.poly([(-15, fim - 1), (15, fim - 1), (15, 99), (-15, 99)])).difference(loc.poly([(-20, -20), (20, -20), (20, 0.3), (-20, 0.3)]))))
+        b.DENSOS.append(g.buffer(1.5))
+    b.nivelar(PA.poly([(-7, 1.6), (6, 1.6), (4, 42), (-7, 42)]), 745.6, 0.5, so_baixar=True)
+    b.nivelar(PR.poly([(-6, 1.2), (6, 1.2), (6, 16.4), (-6, 16.4)]), 741.7, 0.5, so_baixar=True)
+
+
+def _boca(m, o, n, r0, omb0, z, r1, omb1):
+    """Coroa que fecha a diferença entre dois troços de passagem de secções diferentes."""
+    f = b.Face(m, o, n)
+    g = shapely.box(-r0 - 0.3, z - 0.3, r0 + 0.3, z + omb0 + r0 + 0.3)
+    f.extrudir(g.difference(b.arco(0, z - 0.3, r1, omb1 + 0.3)), -0.12, 0.0, ALV, tras=True)
+
+
+def _capa(f, pts, larg, d0, d1):
+    f.extrudir(shapely.LineString(pts).buffer(larg, cap_style="flat", join_style="mitre"), d0, d1, CAN, tras=True)
+
+
+def vila():
+    m = K.Malha()
+    base = 751.9
+    # fundo do pátio com o arco e a janela gradeada
+    f, L = b.Face.entre(m, A.p(SA, TC), A.p(SB, TC))
+    e = -SA
+    jan = shapely.box(e - 0.5, 757.15, e + 0.5, 758.4)
+    topo = [(0, 759.82), (e, 760.3), (L, 759.65)]
+    vao = b.arco(e, base, RE, OE + 0.55)
+    f.parede(Pg([(0, base), (L, base)] + topo[::-1]).difference(vao), [dict(g=jan, prof=0.4, fundo=SOM)], CAN)
+    f.moldura(jan, 0.2, 0.0, 0.05)
+    f.grade(jan, -0.1)
+    f.moldura(b.arco(e, 752.45, RE, OE), 0.5, 0.0, 0.05, base=False)
+    for a, c in zip(shapely.get_coordinates(vao), shapely.get_coordinates(vao)[1:]):
+        m.face([f.p(*a, -0.9), f.p(*c, -0.9), f.p(*c, 0.0), f.p(*a, 0.0)], CAN)
+    # panos laterais do pátio e frentes das duas alas
+    def pano(p, q, zt, vs=(), base=base, esp=0.9):
+        fa, L = b.Face.entre(m, A.p(*p), A.p(*q))
+        t = [(s * L, z) for s, z in zt]
+        fa.parede(Pg([(0, base), (L, base)] + t[::-1]), [dict(g=g, prof=0.4, fundo=SOM) for g in vs], CAN)
+        for g in vs:
+            fa.moldura(g, 0.2, 0.0, 0.04)
+            fa.grade(g, -0.1)
+        return fa, L, t
+    jv = lambda s, z, w, h: shapely.box(s - w / 2, z, s + w / 2, z + h)
+    fa, L, _ = pano((SA, TL), (SA, TC), [(0, 759.82), (1, 759.82)], [jv(TL - 4.0, 753.35, 0.85, 1.3)])
+    fb, L, _ = pano((SB, TC), (SB, TRR), [(0, 759.65), (1, 759.6)], [jv(2.6, 753.2, 0.75, 1.55)])
+    fe, LE, te = pano((S0, TL), (SA, TL), [(0, 758.5), (1, 759.82)], [jv(-9.7 - S0, 756.1, 1.2, 1.2), jv(-7.6 - S0, 753.35, 1.15, 1.45)])
+    fd, LD, td = pano((SB, TRR), (S1, TRR), [(0, 759.6), (1, 758.8)], [jv(2.9, 754.7, 1.1, 1.15)], base=752.6)
+    pano((S1, TRR), (S1, T0), [(0, 758.8), (0.03, 758.05), (1, 758.05)], base=755.2)
+    pano((S0, T0), (S0, TL), [(0, 757.5), (0.97, 757.55), (1, 758.5)], base=755.2)
+    # parapeitos: a espessura vista de cima e a face de dentro
+    def parapeito(q, zt, para):
+        """q: linha da face; zt cota do topo em cada ponta; para: deslocamento (s, t) da espessura."""
+        g = [q[0], q[1], (q[1][0] + para[0], q[1][1] + para[1]), (q[0][0] + para[0], q[0][1] + para[1])]
+        z1 = [zt[0], zt[1], zt[1], zt[0]]
+        P = [A.p(*c) for c in g]
+        m.face([(*p, z) for p, z in zip(P, z1)], CAN)
+        zi = [float(zag(c[0])) - 0.3 for c in g]
+        for i in (1, 2, 3):
+            j = (i + 1) % 4
+            m.face([(*P[i], zi[i]), (*P[j], zi[j]), (*P[j], z1[j]), (*P[i], z1[i])], CAN)
+    parapeito([(SA, TC), (0, TC)], (759.82, 760.3), (0, -0.9))
+    parapeito([(0, TC), (SB, TC)], (760.3, 759.65), (0, -0.9))
+    parapeito([(SA, TL), (SA, TC - 0.9)], (759.82, 759.82), (-0.95, 0))
+    parapeito([(SB, TC - 0.9), (SB, TRR)], (759.65, 759.6), (0.8, 0))
+    parapeito([(S0, TL), (SA - 0.95, TL)], (758.5, 759.70), (0, -0.8))
+    parapeito([(SB + 0.8, TRR), (S1, TRR)], (759.48, 758.8), (0, -0.9))
+    # cobertura lajeada e a faixa de relva junto à rua, um pouco mais baixa
+    lim = Pg(_corpo_a())
+    for (s0, _), (s1, _) in zip(AG, AG[1:]):
+        b.tampo(m, A.poly(shapely.get_coordinates(shapely.box(s0, -40, min(s1, 5.7), 20).intersection(lim))[:-1]), lambda x, y: zag(A.st(x, y)[0]), LAJ)
+    b.tampo(m, A.poly([(5.7, T0), (S1, T0), (S1, TRR), (5.7, TRR)]), lambda x, y: zfaixa(A.st(x, y)[0]), REL)
+    m.face([(*A.p(5.7, T0), 757.9), (*A.p(5.7, TRR), 757.9), (*A.p(5.7, TRR), 758.9), (*A.p(5.7, T0), 758.9)], ALV)
+    b.murete(m, [A.p(S1 - 0.25, TRR - 0.9), A.p(S1 - 0.25, T0), A.p(S1 - 0.1, T0 - 5)], 0.5, 756.8, [758.05, 758.05, 758.2], ALV, capa=CAN)
+    # saia do lado do terrapleno
+    for s0, s1 in ((S0, -12), (-12, 0), (0, 5.7)):
+        m.face([(*A.p(s1, T0), zag(s1) - 1.5), (*A.p(s0, T0), zag(s0) - 1.5), (*A.p(s0, T0), zag(s0)), (*A.p(s1, T0), zag(s1))], CAN)
+    # passagem: do frontispício, dobra e sai no pátio
+    P = [GP - NG * (TUNEL - 0.05), GP - NG * 5.4, A.p(0.4, -25.8), A.p(0, -18), A.p(0, TC - 0.85)]
+    d = np.concatenate([[0], np.cumsum([np.linalg.norm(q - p) for p, q in zip(P, P[1:])])])
+    z = 749.40 + (752.44 - 749.40) * d / d[-1]
+    b.tunel(m, [(*p, zz) for p, zz in zip(P, z)], RE, 2.55, ALV, CLC)
+    _boca(m, GP - NG * (TUNEL - 0.05), NG, 1.65, 2.9, 749.40, RE, 2.55)
+    b.tampo(m, A.poly([(-RE, TC - 0.95), (RE, TC - 0.95), (RE, TC + 0.4), (-RE, TC + 0.4)]), 752.45, CLC)
+    for tt in np.arange(TC + 0.1, 25.5, 1.4):     # faixa central de lajes (T09)
+        c = A.pts([(-0.45, tt), (0.45, tt), (0.45, tt + 1.36), (-0.45, tt + 1.36)])
+        b.solido(m, Pg(c), 752.0, lambda x, y: float(zpatio(x, y)) + 0.03, LAJ)
+    # escada entre o muro e a ala esquerda, e o muro de suporte
+    b.degraus(m, A.p(-9.0, 9.3), A.p(-13.6, 9.3), 1.15, 13, 753.15, 756.2, 752.4)
+    b.murete(m, [A.p(*q) for q in PATIO_O], 0.55, 752.4, [756.75, 756.6, 756.45], ALV, capa=CAN)
+    # chaminé grande da casa da guarda
+    c = (-155.3, -48.05)
+    m.caixa(c, A.u, 1.65, 1.65, 757.5, 760.45, ALV)
+    m.caixa(c, A.u, 1.95, 1.95, 760.45, 760.62, CAN)
+    K.piramide(m, c, A.u, 1.95, 760.62, 761.1, CAN, lado1=0.5)
+    # canteiros: lancil corrido e as pedras em arco para a rua
+    g = np.array(JARDIM)
+    zc = lambda q: np.array([float(K.cota_t(*p)) for p in q])
+    q = K.densificar(np.array([g[-1], g[0], g[1]]), 2.0)
+    b.murete(m, q, 0.22, zc(q) - 0.4, zc(q) + 0.12, CAN)
+    q = K.densificar(g[1:], 1.8)
+    for i in range(len(q) - 1):
+        p = [q[i], q[i] + (q[i + 1] - q[i]) * 0.86]
+        b.murete(m, p, 0.42, zc(p) - 0.4, zc(p) + 0.38, CAN)
+    q = K.densificar(A.pts([(SB + 0.1, TRR + 0.1), (SB + 0.1, 13.0), (S1 - 1.0, 13.0), (S1 - 0.4, TRR + 0.2)]), 2.0)
+    b.murete(m, q, 0.24, zc(q) - 0.4, zc(q) + 0.16, CAN)
+    # pelourinho
+    z0 = 754.95
+    f = lambda la, za, zb, mt=CAN: m.caixa(PEL, A.u, la, la, z0 + za, z0 + zb, mt)
+    f(3.0, -0.5, 0.26), f(2.1, 0.26, 0.52), f(0.86, 0.52, 1.05), f(0.76, 1.05, 1.12), f(0.48, 1.12, 2.72)
+    f(0.56, 2.72, 2.8), f(0.72, 2.8, 3.22), f(0.60, 3.22, 3.3)
+    m.cilindro(PEL, 0.2, z0 + 3.3, z0 + 3.4, CAN, k=12)
+    m.esfera((*PEL, z0 + 3.6), 0.25, CAN, k=14)
+    fp = b.Face(m, PEL, A.n)
+    fp.bloco(-0.07, 0.07, z0 + 3.82, z0 + 4.2, -0.07, 0.07, CAN)
+    fp.bloco(-0.19, 0.19, z0 + 3.94, z0 + 4.08, -0.065, 0.065, CAN)
+    b.objeto(m, "Porta_Santo_Antonio_Vila", "portas_santo_antonio", "Portas", uv=2.5)
+    return len(m.f)
+
+
+def revelim():
+    m = K.Malha()
+    # muro da frente sobre o fosso: da esquerda à direita, a subir para o meio (F58)
+    f = b.Face(m, R.p(0, 0.45), -R.n)              # s da face = -s do referencial
+    q = [(-s, z) for s, z in ASA[::-1]]
+    vao = b.arco(0, 745.0, 1.5, 3.0)
+    g = Pg([(q[0][0], 745.4), (q[-1][0], 745.4)] + q[::-1]).difference(vao)
+    f.extrudir(g, -1.65, 0.0, ALV, tras=True)
+    f.extrudir(shapely.LineString(q).buffer(0.1, cap_style="flat", join_style="mitre"), -1.72, 0.06, CAN, tras=True)
+    ss = [-18.3, -4.2, 4.2, 18.3]
+    for a, c in ((ss[0], ss[1]), (ss[2], ss[3])):  # cordão e talude de baixo
+        f.bloco(a, c, 749.65, 749.97, -0.05, 0.17, CAN)
+    m.face([f.p(-18.3, 740.6, 0.75), f.p(18.3, 740.6, 0.75), f.p(18.3, 745.4, 0.0), f.p(-18.3, 745.4, 0.0)], ALV)
+    for sg in (-1, 1):
+        t = [f.p(sg * 18.3, 740.6, 0.75), f.p(sg * 18.3, 745.4, 0.0), f.p(sg * 18.3, 740.6, -1.6)], [f.p(sg * 18.3, 745.4, 0.0), f.p(sg * 18.3, 745.4, -1.6), f.p(sg * 18.3, 740.6, -1.6)]
+        for x in t:
+            m.face(x if sg < 0 else x[::-1], ALV)
+    # frente para a vila: empena baixa, arco, janelas gradeadas
+    fv, L = b.Face.entre(m, R.p(RS0, TF), R.p(RS1, TF))
+    o = -RS0
+    zt = [(0, 752.5), (o, 754.4), (L, 752.7)]
+    jan = [shapely.box(o + s - w / 2, z, o + s + w / 2, z + h) for s, z, w, h in ((-7.9, 747.45, 1.0, 1.35), (6.1, 749.95, 1.05, 1.5), (6.1, 747.2, 1.05, 1.45))]
+    arc = b.arco(o - 0.2, 745.2, 1.3, 2.45 + 0.6)
+    pano = Pg([(0, 744.9), (L, 744.9)] + zt[::-1]).difference(arc)
+    fv.parede(pano, [dict(g=g, prof=0.45, fundo=SOM) for g in jan], CAN)
+    fv.extrudir(pano, -1.05, -0.5, CAN, tras=True, frente=False)
+    for a, c in zip(shapely.get_coordinates(arc), shapely.get_coordinates(arc)[1:]):
+        m.face([fv.p(*a, -1.05), fv.p(*c, -1.05), fv.p(*c, 0.0), fv.p(*a, 0.0)], CAN)
+    for g in jan:
+        fv.moldura(g, 0.2, 0.0, 0.05)
+        fv.grade(g, -0.1)
+    fv.moldura(b.arco(o - 0.2, 745.8, 1.3, 2.45), 0.42, 0.0, 0.05, base=False)
+    m.face([fv.p(s, z, d) for s, z, d in ((0, 752.5, 0), (o, 754.4, 0), (o, 754.4, -1.05), (0, 752.5, -1.05))], CAN)
+    m.face([fv.p(s, z, d) for s, z, d in ((o, 754.4, 0), (L, 752.7, 0), (L, 752.7, -1.05), (o, 754.4, -1.05))], CAN)
+    # recanto de nascente, mais recuado, e os lados do corpo
+    fr, L2 = b.Face.entre(m, R.p(RS1, TW), R.p(RS2, TW))
+    fresta = shapely.box(1.5, 748.0, 1.65, 748.8)
+    fr.parede(shapely.box(0, 745.0, L2, 752.65), [dict(g=fresta, prof=0.5, fundo=SOM)], CAN)
+    fr.bloco(0, L2, 751.0, 752.65, -0.9, -0.01, CAN)
+    for p, q, z0, zz in (((RS1, TF), (RS1, TW), 745.0, (752.7, 752.7)), ((RS2, TW), (RS2, 12.2), 746.0, (751.42, 751.42)),
+                         ((RS0, 2.1), (RS0, TF - 1.0), 746.0, (751.38, 751.38)), ((RS0, TF - 1.0), (RS0, TF), 744.9, (752.5, 752.5))):
+        fa, La = b.Face.entre(m, R.p(*p), R.p(*q))
+        fa.parede(Pg([(0, z0), (La, z0), (La, zz[1]), (0, zz[0])]), (), CAN)
+        if zz[0] < 752:
+            fa.bloco(0, La, zz[0] - 0.2, zz[0] + 0.03, -0.35, 0.08, CAN)
+    m.face([(*R.p(RS1, TW - 0.9), 751.7), (*R.p(RS1, TF - 1.05), 751.7), (*R.p(RS1, TF - 1.05), 752.7), (*R.p(RS1, TW - 0.9), 752.7)], CAN)
+    # cobertura lajeada
+    lim = Pg([(RS0, 2.1), (12.2, 2.1), (12.2, 12.2), (RS2, 12.2), (RS2, TW - 0.9), (RS1, TW - 0.9), (RS1, TF - 1.05), (RS0, TF - 1.05)])
+    for (s0, _), (s1, _) in zip(RA, RA[1:]):
+        for g in shapely.get_parts(shapely.box(s0, 0, s1, 30).intersection(lim)):
+            if g.geom_type != "Polygon" or g.area < 0.01:
+                continue
+            b.tampo(m, R.poly(shapely.get_coordinates(g)[:-1]), lambda x, y: zra(R.st(x, y)[0]), LAJ)
+    # escadaria larga que sobe do revelim para o lajeado (F22, F25)
+    b.degraus(m, R.p(16.9, 7.15), R.p(12.2, 7.15), 10.1, 9, 749.75, 751.9, 747.6)
+    m.prisma([R.p(16.35, 12.25), R.p(17.0, 12.25), R.p(17.0, 19.2), R.p(16.35, 19.2)], 745.6, [751.0, 750.7, 748.0, 748.2], ALV)
+    m.prisma([R.p(16.35, 19.2), R.p(17.6, 19.2), R.p(17.6, 20.3), R.p(16.35, 20.3)], 745.6, 747.5, ALV)
+    for s0, t0, z in ((-16.8, 18.8, 747.3), (-15.5, 18.6, 748.3)):   # muro em degraus a poente da frente (F22)
+        m.prisma([R.p(s0, t0), R.p(s0 + 1.35, t0), R.p(s0 + 1.35, t0 + 0.8), R.p(s0, t0 + 0.8)], 745.4, z, ALV)
+    # chaminé de granito, lanternim de vidro e aço corten e o cone
+    from .sao_francisco import _chamine
+    _chamine(m, R.p(6.75, 2.95), R.u, 1.2, 1.2, 752.4, 755.55)
+    lanternim(m)
+    c, n = R.p(-8.0, 15.5), 10
+    zb = float(zra(-8.0)) - 0.05
+    m.cilindro(c, 0.42, zb, zb + 2.0, COR, k=n, r1=0.02)
+    # guarita de chão com telhado em pirâmide (F23)
+    c, la = R.p(7.2, TF + 0.62), 1.25
+    fg = b.Face(m, R.p(7.2, TF + 1.25), R.n)
+    z0 = 745.88
+    fg.parede(shapely.box(-la / 2, z0 - 0.4, la / 2, z0 + 2.15), [dict(g=shapely.box(-0.1, z0 + 1.35, 0.1, z0 + 1.65), prof=0.12, fundo=SOM)], CAN)
+    for sg in (-1, 1):
+        fl, Lb = b.Face.entre(m, *((R.p(7.2 - la / 2, TF), R.p(7.2 - la / 2, TF + 1.25)) if sg < 0 else (R.p(7.2 + la / 2, TF + 1.25), R.p(7.2 + la / 2, TF))))
+        g = shapely.box(0, z0 - 0.4, Lb, z0 + 2.15)
+        vs = [dict(g=b.arco(Lb / 2, z0, 0.33, 1.45), prof=0.8, fundo=SOM)] if sg < 0 else [dict(g=shapely.box(Lb / 2 - 0.1, z0 + 1.35, Lb / 2 + 0.1, z0 + 1.65), prof=0.12, fundo=SOM)]
+        fl.parede(g, vs, CAN)
+    m.caixa(c, R.u, la + 0.16, 1.4, z0 + 2.15, z0 + 2.27, CAN)
+    K.piramide(m, c, R.u, la + 0.12, z0 + 2.27, z0 + 3.3, CAN, lado1=0.05)
+    b.objeto(m, "Porta_Santo_Antonio_Revelim", "portas_santo_antonio", "Portas", uv=2.5)
+    return len(m.f)
+
+
+def lanternim(m):
+    """Lanternim: caixa alongada de vidro com o telhado de aço corten inclinado (F24, F25)."""
+    s0, s1, t0, t1 = -1.5, 2.5, 11.1, 12.1
+    z0, zm, z1 = 753.25, 754.75, 755.45
+    e = 0.35
+    base_ = [(s0, t0), (s1, t0), (s1, t1), (s0, t1)]
+    meio = [(s0 + e * 0.65, t0 + 0.1), (s1 - e * 0.65, t0 + 0.1), (s1 - e * 0.65, t1 - 0.1), (s0 + e * 0.65, t1 - 0.1)]
+    alto = [(s0 + e, t0 + 0.25), (s1 - e, t0 + 0.25), (s1 - e, t1 - 0.25), (s0 + e, t1 - 0.25)]
+    P = lambda q, z: [(*R.p(*c), z) for c in q]
+    A0, A1, A2 = P(base_, z0), P(meio, zm), P(alto, z1)
+    for i in range(4):
+        j = (i + 1) % 4
+        m.face([A0[i], A0[j], A1[j], A1[i]], VID if i in (0, 2) else COR)
+        m.face([A1[i], A1[j], A2[j], A2[i]], COR)
+    m.face(A2, COR)
+    fv, L = b.Face.entre(m, R.p(s0, t1), R.p(s1, t1))
+    for k in range(6):
+        s = 0.05 + (L - 0.1) * k / 5
+        x = e * 0.65 * (1 - 2 * k / 5)
+        m.face([fv.p(s - 0.04, z0, 0.03), fv.p(s + 0.04, z0, 0.03), fv.p(s + 0.04 + x, zm, -0.07), fv.p(s - 0.04 + x, zm, -0.07)], COR)
+
+
+def pontes():
+    m = K.Malha()
+    b.ponte(m, PA.pts(PA_E), PA.pts(PA_D), zpa, 744.4, guarda=0.78)
+    b.ponte(m, PR.pts(PR_E), PR.pts(PR_D), zpr, 740.4, guarda=0.82)
+    b.objeto(m, "Pontes_Santo_Antonio", "pontes", "Portas", uv=2.5)
+    for nome, loc, e, d in (("ponte_santo_antonio", PA, PA_E, PA_D), ("ponte_santo_antonio_revelim", PR, PR_E, PR_D)):
+        b.evitar(loc.poly(e + d[::-1]).buffer(1.2))
+        K.MEDIDAS[nome] = {"comprimento": e[-1][1], "largura": round(d[0][0] - e[0][0], 1), "arcos": 0}
+    return len(m.f)
+
+
+def construir():
+    n = vila() + revelim() + pontes()
+    for loc, q in ((A, _corpo_a()), (R, _corpo_r())):
+        b.evitar(loc.poly(q).buffer(1.2))
+    b.evitar(A.poly([(-14, -33), (6, -33), (6, 0), (-14, 0)]))
+    b.evitar(A.poly([(-9, 1), (13, 1), (13, 30), (-9, 30)]))
+    b.evitar(Pg(JARDIM).buffer(1.5))
+    print("  Santo António:", n, "faces")
