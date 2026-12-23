@@ -81,7 +81,13 @@ def _deg_adro(i):
 
 ADRO_L = box(_deg_adro(N_ADR - 1)[0], _deg_adro(N_ADR - 1)[2], -13.1, 2.6)
 ESC_SOL_L = box(-4.75, -18.85, 7.1, PS[2])
-OBRA_PL = _mundo(PLANTA_L.union(ESC_SOL_L).union(ADRO_L))    # tudo o que é obra da Sé, em coordenadas do mundo
+N_NAS = 23                                                   # escadaria pública a nascente (se01, se07; LiDAR: 40,35 a 36,5 m)
+NAS_V0, NAS_P, NAS_Z, NAS_H = -8.2, 0.395, 40.35, 0.167      # v do degrau de cima, passo, cota e espelho
+NAS_L = shapely.Polygon([(39.75, NAS_V0), (49.9, NAS_V0), (49.9, NAS_V0 - N_NAS * NAS_P), (40.55, NAS_V0 - N_NAS * NAS_P)])
+PALMEIRAS = [(8.5, 29.6, 6.2, 2.7), (8.1, 24.1, 5.6, 2.5), (0.9, 37.0, 8.4, 3.0), (1.3, 30.3, 6.6, 2.7), (-4.7, 27.8, 5.0, 2.2), (1.6, 25.2, 5.8, 2.4)]      # u, v, altura, copa: se16 e ortofoto
+PILARETES = [(-15.6, 13.3), (-16.3, 11.4), (-16.9, 9.3), (-17.6, 6.6), (-18.5, 3.9), (-19.6, 1.0), (-20.8, -1.9), (-22.0, -4.7), (-22.9, -7.4), (-23.4, -9.9), (-23.0, -12.3), (-21.6, -14.1),
+             (-19.9, -14.9), (-18.2, -15.8)]                 # se40
+OBRA_PL = _mundo(PLANTA_L.union(ESC_SOL_L).union(ADRO_L).union(NAS_L.buffer(0.5)))    # tudo o que é obra da Sé, em coordenadas do mundo
 PLANTA_PL = _mundo(PLANTA_L)
 
 
@@ -99,9 +105,19 @@ def calcada():
         shapely.Polygon([(-16, 9), (-16, 14), (-7, 19.5), (34, 20), (36.4, 14), (36, 9)])]))
 
 
+def praca():
+    """Praça a norte: lajeado claro e rosado (se16, se37 e ortofoto)."""
+    return _mundo(shapely.Polygon([(-5.4, 18.9), (-8.5, 20.6), (-5.6, 23.5), (-5.2, 28.0), (-4.0, 28.6), (-4.0, 32.0), (0.0, 34.0), (0.5, 38.5), (3.4, 38.6), (6.0, 37.5), (10.0, 35.0), (12.4, 31.0),
+                                   (13.2, 28.0), (19.5, 29.0), (20.2, 24.5), (22.5, 19.6), (16.0, 19.0)]))
+
+
+def palmeiras():
+    return [(*xy(u, v), h, r) for u, v, h, r in PALMEIRAS]
+
+
 def nos_terreno(passo=0.5):
     """Nós a mais na malha do chão junto às escadarias, onde ele muda depressa."""
-    g = _mundo(shapely.union_all([ADRO_L.buffer(1.2), ESC_SOL_L.buffer(1.2)]).difference(PLANTA_L))
+    g = _mundo(shapely.union_all([ADRO_L.buffer(1.2), ESC_SOL_L.buffer(1.2), NAS_L.buffer(1.2)]).difference(PLANTA_L))
     x0, y0, x1, y1 = g.bounds
     X, Y = np.meshgrid(np.arange(x0, x1, passo), np.arange(y0, y1, passo))
     l_ = shapely.contains_xy(g, X, Y)
@@ -119,7 +135,9 @@ def terreno(X, Y, Z):
             k = np.maximum(np.maximum(-19.95 - u, -11.2 - v), 0) / 0.36
             z = 37.72 - 0.165 * np.ceil(k)
         Z = np.where(l_, np.minimum(Z, z), Z)
-    return Z
+    l_ = shapely.contains_xy(_mundo(NAS_L.buffer(-0.3)), X, Y)
+    v = -(X - O[0]) * _S + (Y - O[1]) * _C
+    return np.where(l_, np.minimum(Z, NAS_Z - NAS_H * np.ceil(np.clip((NAS_V0 - v) / NAS_P + 0.5, 0, 99)) - 0.35), Z)
 
 
 # ---------------------------------------------------------------- peças
@@ -285,13 +303,18 @@ def circulo(sc, zc, rx, rz=None, k=24):
 FIADA = 0.32       # altura das fiadas do grés da cabeceira e dos cunhais: os dentes da malha caem nas juntas da textura
 
 
-def dentes(s0, sg, z0, z1, a, b, h=FIADA):
+def dentes(s0, sg, z0, z1, a, b, h=FIADA, solto=False):
     """Cunhal em dentes: silhares alternados de comprimento a e b (com folga pedra a pedra), a contar da aresta s0 para o lado
     sg, em fiadas acertadas pela grelha da textura."""
     k0, k1 = int(round(z0 / h)), int(round(z1 / h))
     q = []
+    rng = np.random.default_rng(int(abs(s0 * 97 + z0 * 13) + 500 * (sg > 0)))
+    longo, resta = False, 0
     for k in range(k0, k1):
-        w = (a if k % 2 else b) + 0.10 * math.sin(k * 2.7 + s0)
+        if resta == 0:                                        # um silhar comprido vale às vezes duas fiadas (se37)
+            longo, resta = not longo, 2 if solto and rng.random() < 0.35 else 1
+        resta -= 1
+        w = (b if longo else a) * (1 + rng.uniform(-0.22, 0.22) * (1.0 if solto else 0.5))
         q.append(box(min(s0, s0 + sg * w), max(k * h, z0) if k > k0 else z0, max(s0, s0 + sg * w), (k + 1) * h + 1e-6 if k < k1 - 1 else z1))
     return shapely.union_all(q)
 
@@ -448,10 +471,10 @@ def portal(m):
     # arquivoltas: cada ordem entra 26 cm e estreita 35 cm; toro na aresta de cada uma
     for i in range(5):
         a, b = cont[i], cont[i + 1]
-        tunel(m, F.pts(a, D[i]), F.pts(a, D[i + 1]), G, "se_degrau")
+        tunel(m, F.pts(a, D[i]), F.pts(a, D[i + 1]), L, "se_degrau")
         for k in range(1, len(a)):
             j = (k + 1) % len(a)
-            face_n(m, [F.p(*a[k], D[i + 1]), F.p(*a[j], D[i + 1]), F.p(*b[j], D[i + 1]), F.p(*b[k], D[i + 1])], F.n3, G)
+            face_n(m, [F.p(*a[k], D[i + 1]), F.p(*a[j], D[i + 1]), F.p(*b[j], D[i + 1]), F.p(*b[k], D[i + 1])], F.n3, L)
         lin = linha_quebrada(SC, H[i] - 0.055, ZI + 0.08, AP[i] - ZI - 0.14, K)
         tubo(m, F.pts(lin, D[i] - 0.02), 0.075, L)
         lin = linha_quebrada(SC, H[i] - 0.20, ZI + 0.08, AP[i] - ZI - 0.30, K)
@@ -467,7 +490,7 @@ def portal(m):
             c = F.p(s, 0, d)[:2]
             caixa(m, [(c[0] - 0.15, c[1] - 0.15), (c[0] + 0.15, c[1] - 0.15), (c[0] + 0.15, c[1] + 0.15), (c[0] - 0.15, c[1] + 0.15)], ZS - 0.02, ZS + 0.42, G)
             torno(m, c, [(0.145, ZS + 0.42), (0.145, ZS + 0.48), (0.105, ZS + 0.54), (0.125, ZS + 0.60), (0.09, ZS + 0.64)], L, 10, topo=False)
-            torno(m, c, [(0.088, ZS + 0.62), (0.082, ZI - 0.48)], "se_calcario_azul" if (i < 4 and sg > 0) else "se_calcario", 10, topo=False)
+            torno(m, c, [(0.088, ZS + 0.62), (0.082, ZI - 0.48)], ("se_calcario_azul" if i < 4 else L) if sg > 0 else L, 10, topo=False)
             torno(m, c, [(0.115, ZI - 0.50), (0.115, ZI - 0.45), (0.09, ZI - 0.43), (0.12, ZI - 0.30), (0.17, ZI - 0.16), (0.155, ZI - 0.12), (0.19, ZI - 0.05)], L, 8,
                   fundo=True, rot=math.pi / 8)
         for i in range(0, 6):                                  # ábaco: uma laje por ordem
@@ -485,7 +508,8 @@ def portal(m):
             for c in range(3):
                 q = box(a + c * w + 0.05, z0, a + (c + 1) * w - 0.05, z1).intersection(porta.buffer(-0.07))
                 if q.area > 0.02:
-                    placa(m, F, q, D[5], D[5] + 0.035, "se_madeira")
+                    placa(m, F, q.buffer(0.018, join_style="mitre"), D[5], D[5] + 0.004, "se_madeira_esc")
+                    placa(m, F, q, D[5] + 0.004, D[5] + 0.035, "se_madeira")
     rec(m, F, SC - 0.03, SC + 0.03, ZS, 44.55, D[5], D[5] + 0.05, "se_madeira_esc")
     placa(m, F, box(SC - 1.6, 42.78, SC + 1.6, 42.90).intersection(porta), D[5], D[5] + 0.05, "se_madeira_esc")
     caixa_uv(m, -14.35, -13.2, SC - 1.6, SC + 1.6, 39.6, ZS, "se_degrau")
@@ -496,10 +520,10 @@ def portal(m):
         a, b = sorted((fora_v, b0 if v0 < 0 else b1))
         caixa_uv(m, -14.6, FO_U + 0.01, a, b, 36.2, ZI, G)
         # moldura da imposta
-        caixa_uv(m, -14.82, FO_U + 0.01, min(v0, v1) - (0.08 if v0 < 0 else -0.0), max(v0, v1) + (0.08 if v0 > 0 else 0.0), ZI - 0.02, ZI + 0.12, L)
+        caixa_uv(m, -14.82, FO_U + 0.01, min(v0, v1) - (0.08 if v0 < 0 else -0.0), max(v0, v1) + (0.08 if v0 > 0 else 0.0), ZI - 0.02, ZI + 0.12, "se_gres_escuro")
     # varandim sobre cachorros
-    caixa_uv(m, -14.72, FO_U + 0.01, b0 - 0.12, b1 + 0.12, 46.95, 47.14, L, fundo=True)
-    caixa_uv(m, -14.95, FO_U + 0.01, -4.25, 3.38, 47.02, 47.30, L, fundo=True)
+    caixa_uv(m, -14.72, FO_U + 0.01, b0 - 0.12, b1 + 0.12, 46.95, 47.14, "se_gres_escuro", fundo=True)
+    caixa_uv(m, -14.95, FO_U + 0.01, -4.25, 3.38, 47.02, 47.30, "se_gres_escuro", fundo=True)
     for v in np.linspace(-4.05, 3.18, 11):
         q = [(-14.93, 47.02), (-14.93, 46.86), (-14.80, 46.62), (-14.58, 46.62), (-14.58, 47.02)]
         P = Face((0, v - 0.12), (1, v - 0.12), (0, -1))
@@ -509,9 +533,9 @@ def portal(m):
     for v0, v1, v2, v3 in ((-5.15, -3.55, -4.98, -3.62), (2.72, 4.25, 2.78, 4.08)):
         caixa_uv(m, -14.45, FO_U + 0.01, v0, v1, 47.13, 50.55, G)
         loft(m, [quad(-14.57, FO_U + 0.01, v0 - 0.12, v1 + 0.12, 50.55), quad(-14.57, FO_U + 0.01, v0 - 0.12, v1 + 0.12, 50.66),
-                 quad(-14.20, FO_U + 0.01, v2, v3, 50.95)], G, fundo=True)
+                 quad(-14.20, FO_U + 0.01, v2, v3, 50.95)], "se_gres_escuro", fundo=True)
         caixa_uv(m, -14.20, -12.75, v2, v3, 50.9, 55.35, G)
-        loft(m, [quad(-14.32, -12.63, v2 - 0.12, v3 + 0.12, 55.35), quad(-14.32, -12.63, v2 - 0.12, v3 + 0.12, 55.52)], G, fundo=True)
+        loft(m, [quad(-14.32, -12.63, v2 - 0.12, v3 + 0.12, 55.35), quad(-14.32, -12.63, v2 - 0.12, v3 + 0.12, 55.52)], "se_gres_escuro", fundo=True)
         c = ((v2 + v3) / 2)
         uc = -13.75
         # pináculo: pirâmide com uma fiada de cogulhos bojudos em cada aresta e bola achatada no topo
@@ -619,6 +643,7 @@ def torre(m):
         g = shapely.Polygon(cont)
         placa(m, F, g.buffer(0.09, quad_segs=2), 0.0, 0.012, "se_calcario")
         placa(m, F, g, 0.012, 0.018, "se_gres_cunhal" if z == 0 else "se_gres_portal")
+    placa(m, fc("S", 3.55), shapely.Polygon([(-3.05, 49.0), (-2.82, 48.9), (-2.78, 50.0), (-2.90, 50.6), (-3.02, 50.4)]), 0.0, 0.012, "se_calcario")
     F = fc("O", 3.72)
     placa(m, F, shapely.Polygon([(2.5, 37.0), (3.6, 37.0), (3.58, 38.6), (3.3, 38.9), (3.1, 39.5), (2.8, 39.1), (2.55, 39.2)]), 0.0, 0.010, "se_calcario")
     # andar dos relógios
@@ -673,13 +698,13 @@ def torre(m):
             (3.68, 1.56, 59.60), (3.74, 1.62, 59.64), (3.74, 1.62, 59.70)], V)
     laje(m, box(cx - 3.52, cy - 3.52, cx + 3.52, cy + 3.52), 59.58, 59.68, C)
     # ático e cúpula em sino, lanternim, figura e cruz
-    torno(m, TS_C, [(3.02, 59.66, 24), (3.02, 60.22, 24), (2.78, 60.34, 12), (2.46, 60.52, 7), (2.22, 60.78, 4.6), (2.06, 61.10, 3.8), (1.88, 61.50, 3.4), (1.66, 61.92, 3.1),
-                     (1.38, 62.34, 2.8), (1.06, 62.68, 2.6), (0.80, 62.88, 2.5), (0.72, 63.0, 2.5)], C, 40)
-    torno(m, TS_C, [(0.72, 62.98), (0.64, 63.12), (0.60, 63.70), (0.66, 63.74), (0.66, 63.80)], C, 8, rot=math.pi / 8)
+    torno(m, TS_C, [(3.02, 59.66, 24), (3.02, 60.22, 24), (2.78, 60.34, 12), (2.46, 60.52, 7), (2.22, 60.78, 4.6), (2.10, 61.10, 3.8), (1.97, 61.50, 3.4), (1.79, 61.92, 3.1),
+                     (1.55, 62.32, 2.8), (1.20, 62.66, 2.6), (0.88, 62.88, 2.5), (0.72, 63.0, 2.5)], "se_cal_velha", 40)
+    torno(m, TS_C, [(0.72, 62.98), (0.64, 63.12), (0.60, 63.70), (0.66, 63.74), (0.66, 63.80)], "se_cal_velha", 8, rot=math.pi / 8)
     torno(m, TS_C, [(0.72, 63.78), (0.72, 63.86), (0.62, 63.88), (0.55, 64.04), (0.36, 64.16), (0.12, 64.2)], V, 14, fundo=True)
     for n in "OESN":                                             # óculos ovais das quatro faces da cúpula
         F = fc(n, 0.0)
-        zs, rs = (60.52, 60.78, 61.10, 61.50, 61.92), (2.46, 2.22, 2.06, 1.88, 1.66)
+        zs, rs = (60.52, 60.78, 61.10, 61.50, 61.92), (2.46, 2.22, 2.10, 1.97, 1.79)
         an = np.linspace(0, 2 * math.pi, 24, endpoint=False)
         L = [[(0.0 + rx * math.cos(t), 61.02 + rz * math.sin(t)) for t in an] for rx, rz in ((0.60, 0.42), (0.46, 0.28))]
         P3 = lambda q, e: F.p(q[0], q[1], float(np.interp(q[1], zs, rs)) + e)      # noqa: E731, B023
@@ -860,14 +885,14 @@ def transepto(m):
     # face sul: empena, janelão tapado pelo vitral, soco de grés e cunhal nascente
     F = _tr_face(SO, SE, (0, -1), 0)
     c0 = arco_quebrado(16.1, 2.0, 43.9, 51.7, 53.5, 14)
-    zon = [(degraus([(SO[0], 47.0), (16, 47.4), (SE[0], 48.0)], 36.0), G), (dentes(SE[0], -1, 47.0, 56.3, 0.95, 1.5), G), (box(20, 56.29, 22, 57), G)]
+    zon = [(degraus([(SO[0], 47.0), (16, 47.4), (SE[0], 48.0)], 36.0), G), (dentes(SE[0], -1, 47.0, 56.3, 0.95, 1.5, solto=True), G), (box(20, 56.29, 22, 57), G)]
     parede(m, F, [(SO[0], 36.2), (SE[0], 36.2), (SE[0], ze), (uc_s, zc - 0.1), (SO[0], ze)], [c0], zon)
     janela_gotica(m, F, 16.1, 2.0, 1.2, 43.9, 51.7, 53.5, 0.5, 0.75, "se_gres_portal", aro=0.3)
     # face norte: empena, faixa vertical de grés, porta tapada
     F = _tr_face(NO, NE, (0, 1), 0)
     porta = arco_redondo(14.75, 1.15, 40.7, 42.4, k=8)
     zon = [(degraus([(NO[0], 48.4), (11.0, 48.0), (11.4, 46.3), (14.5, 46.8), (17, 47.2), (19.6, 47.2), (NE[0], 47.6)], 36.0), G),
-           (dentes(16.2, -1, 46.6, 51.6, 0.35, 0.75).union(dentes(16.19, 1, 46.6, 51.6, 0.40, 0.70)), G), (dentes(NE[0], -1, 47.0, 56.4, 0.8, 1.35), G)]
+           (dentes(16.2, -1, 46.6, 49.6, 0.50, 0.85, solto=True).union(dentes(16.19, 1, 46.6, 49.6, 0.45, 0.75, solto=True)).union(dentes(16.2, -1, 49.6, 51.9, 0.22, 0.42, solto=True)).union(dentes(16.19, 1, 49.6, 51.9, 0.22, 0.38, solto=True)), G), (dentes(NE[0], -1, 47.0, 56.4, 1.0, 1.6, solto=True), G)]
     parede(m, F, [(NO[0], 36.2), (NE[0], 36.2), (NE[0], ze), (uc_n, zc - 0.1), (NO[0], ze)], [porta], zon)
     tunel(m, F.pts(porta), F.pts(porta, -0.12), G)
     parede(m, F, porta, mat="se_cal", d=-0.12)
@@ -879,7 +904,7 @@ def transepto(m):
     # face nascente, por cima da abside e dos absidíolos
     F = _tr_face(SE, NE, (1, 0), 1)
     zon = [(degraus([(SE[1], 48.4), (-12.0, 49.0), (-10.7, 49.9), (-10.6, 50.6), (10.4, 50.6), (10.8, 49.9), (11.6, 48.4), (13.0, 47.4), (NE[1], 47.2)], 36.0), G),
-           (dentes(SE[1], 1, 48.0, 56.4, 0.75, 1.3), G), (dentes(NE[1], -1, 47.0, 56.4, 0.8, 1.45), G)]
+           (dentes(SE[1], 1, 48.0, 56.4, 0.80, 1.3, solto=True), G), (dentes(NE[1], -1, 47.0, 56.4, 1.0, 1.6, solto=True), G)]
     parede(m, F, ret(SE[1], NE[1], 36.2, ze), [], zon)
     rec(m, F, SE[1], AS[2], 36.2, 41.3, 0.0, 0.12, G)
     Fs = _tr_face(SO, SE, (0, -1), 0)
@@ -1164,7 +1189,7 @@ def porta_sol(m):
         rec(m, T, sc + s - 0.02, sc + s + 0.02, 47.75, 48.9, -0.25, -0.21, "se_madeira")
     rec(m, T, sc - 0.6, sc + 0.6, 48.42, 48.46, -0.25, -0.21, "se_madeira")
     pf = shapely.Polygon(perf)
-    placa(m, T, shapely.LineString(np.asarray(perf)[1:-1]).buffer(0.07, cap_style="flat").intersection(pf), 0.0, 0.03, V)      # filete vinho do recorte
+    placa(m, T, shapely.LineString(np.asarray(perf)[1:-1]).buffer(0.03, cap_style="flat").intersection(pf), 0.0, 0.03, V)      # filete vinho do recorte
     for sg in (-1, 1):                                        # e o seu enrolamento, ligado à curva da base
         q = curva([(-2.66, 47.60), (-2.50, 47.53), (-2.34, 47.56), (-2.21, 47.68), (-2.18, 47.86), (-2.26, 47.98), (-2.38, 47.96), (-2.40, 47.86)], k=4)
         placa(m, T, shapely.LineString([(sc - sg * a, z) for a, z in q]).buffer(0.042, cap_style="flat").union(shapely.Point(sc - sg * 2.36, 47.87).buffer(0.085, 4)), 0.0, 0.035, V)
@@ -1217,14 +1242,23 @@ def porta_sol(m):
         # grinalda de folhas ao longo do ombro e enrolamento de baixo
         G = curva([(-1.44, 44.62), (-1.12, 44.70), (-0.86, 44.86), (-0.72, 45.10), (-0.70, 45.30)], k=4)
         g = shapely.LineString(G)
+        placa(m, F, shapely.LineString([(sc - sg * p[0], p[1]) for p in G]).buffer(0.11), 0.10, 0.106, "se_calcario_f")
         for i in range(9):
             p = g.interpolate((i + 0.5) / 9, normalized=True)
-            placa(m, F, circulo(sc - sg * p.x, p.y, 0.075, k=7), 0.10, 0.16, K)
+            q = g.interpolate((i + 0.5) / 9 + 0.01, normalized=True)
+            t = np.array([q.x - p.x, q.y - p.y]) / math.hypot(q.x - p.x, q.y - p.y)
+            f = np.array([p.x, p.y])
+            w = np.array([-t[1], t[0]])
+            for lado in (-1, 1):                              # folha aberta para os dois lados do talo
+                placa(m, F, M([f - t * 0.06, f + w * lado * 0.085 + t * 0.02, f + w * lado * 0.075 + t * 0.075, f + t * 0.05]), 0.10, 0.165, K)
         for (x0, z0, x1, z1, r0) in ((-1.76, 43.62, -1.60, 43.05, 0.085), (-1.74, 41.30, -1.90, 40.35, 0.075)):
+            placa(m, F, shapely.LineString([(sc - sg * x0, z0), (sc - sg * x1, z1)]).buffer(0.10).intersection(shapely.Polygon(M([*dentro_p, *fora])).buffer(0)), 0.10, 0.106, "se_calcario_f")
             for i in range(6):
                 t = i / 5
                 placa(m, F, circulo(sc - sg * (x0 + (x1 - x0) * t), z0 + (z1 - z0) * t, r0 * (1 - 0.35 * t), k=7), 0.10, 0.17, K)
         # conchas dos cantos e das pilastras
+        for x_, z_, r_, d_ in ((1.27, 44.10, 0.22, 0.10), (1.29, 41.44, 0.17, 0.10), (1.34, 40.66, 0.24, 0.21), (1.29, 42.71, 0.17, 0.10)):
+            placa(m, F, circulo(sc - sg * x_, z_, r_ * 0.95, r_ * 1.1, k=14), d_, d_ + 0.006, "se_calcario_f")
         concha(m, F, sc - sg * 1.27, 44.20, 0.21, 0.10, 0.17, K, k=4, abre=2.3)
         concha(m, F, sc - sg * 1.29, 41.36, 0.16, 0.10, 0.17, K, k=4, abre=3.0, para=1)
         concha(m, F, sc - sg * 1.34, 40.82, 0.24, 0.21, 0.28, K, k=4, abre=2.2)
@@ -1237,6 +1271,8 @@ def porta_sol(m):
             placa(m, F, M([*q, *[(a_ * (1.0 if z_ > -0.1 else 0.93), b_ - 0.10) for a_, b_ in q[::-1]]]), 0.0, d_, K)
         placa(m, F, M([*[(a_, b_ - 0.2) for a_, b_ in corn], *corn_b]), 0.0, 0.16, K)
     # medalhão: cartela oval com folhagem, e cartela pequena por baixo
+    placa(m, F, circulo(sc, 45.06, 0.80, 0.43, k=24), 0.10, 0.106, "se_calcario_f")
+    placa(m, F, circulo(sc, 44.66, 0.40, 0.13, k=16), 0.10, 0.107, "se_calcario_f")
     placa(m, F, circulo(sc, 45.08, 0.27, 0.33, k=20), 0.10, 0.16, K)
     placa(m, F, circulo(sc, 45.08, 0.18, 0.23, k=16), 0.16, 0.20, K)
     for a in np.linspace(0, 2 * math.pi, 14, endpoint=False):
@@ -1253,10 +1289,12 @@ def porta_sol(m):
         a, b = sorted((sc + sg * 0.10, sc + sg * 0.94))
         for z0, z1 in ((40.10, 40.90), (41.02, 41.78), (41.90, 42.72), (43.10, 44.2)):
             g = box(a, z0, b, z1).intersection(pv)
-            placa(m, F, g, -0.32, -0.285, "se_madeira")
-            placa(m, F, g.buffer(-0.12), -0.285, -0.26, "se_madeira")
-    rec(m, F, sc - 0.05, sc + 0.05, 39.95, 44.2, -0.32, -0.27, "se_madeira_esc")
-    rec(m, F, sc - 1.0, sc + 1.0, 42.80, 42.98, -0.32, -0.27, "se_madeira_esc")
+            placa(m, F, g.buffer(-0.02), -0.32, -0.314, "se_madeira_esc")
+            placa(m, F, g.buffer(-0.05), -0.314, -0.285, "se_madeira")
+            placa(m, F, g.buffer(-0.10), -0.285, -0.279, "se_madeira_esc")
+            placa(m, F, g.buffer(-0.125), -0.279, -0.255, "se_madeira")
+    rec(m, F, sc - 0.05, sc + 0.05, 39.95, 44.2, -0.32, -0.27, "se_madeira")
+    rec(m, F, sc - 1.0, sc + 1.0, 42.80, 42.98, -0.32, -0.265, "se_madeira")
     rec(m, F, 5.30, 6.08, 42.38, 42.92, 0.0, 0.03, "se_madeira_esc")       # placa de bronze
     rec(m, F, 5.40, 6.16, 40.52, 41.48, 0.0, 0.08, "se_ferro")             # vitrina de avisos
     rec(m, F, 5.47, 6.09, 40.60, 41.40, 0.08, 0.085, "se_relogio")
@@ -1292,6 +1330,38 @@ def anexos_norte(m):
     fiada_beirado(m, N_(11.25), -4.6, -0.25, zi(11.48) - 0.08, 0.23)
 
 
+def adro(m, ch):
+    """À volta da Sé: pilaretes a poente, bancos da praça a norte e a escadaria pública a nascente com o murete caiado."""
+    c = lambda u, v: float(ch(*xy(u, v)))      # noqa: E731
+    for u, v in PILARETES:
+        z = c(u, v)
+        torno(m, (u, v), [(0.055, z - 0.2), (0.055, z + 0.92), (0.045, z + 0.95)], "se_pilarete", 8)
+    for pl in ([(9.6, 19.7), (16.3, 19.7), (16.3, 20.2), (9.6, 20.2)], [(-6.0, 21.4), (-0.2, 21.9), (-0.2, 22.4), (-6.0, 21.9)], [(-2.3, 26.9), (-0.6, 26.9), (-0.6, 27.5), (-2.3, 27.5)],
+               [(-2.3, 25.6), (-0.6, 25.6), (-0.6, 26.2), (-2.3, 26.2)], [(-4.3, 30.2), (-3.2, 30.2), (-3.2, 30.8), (-4.3, 30.8)], [(15.2, 27.1), (19.3, 28.4), (19.1, 28.9), (15.0, 27.6)],
+               [(13.9, 26.9), (15.0, 26.7), (14.0, 30.8), (13.0, 30.4)]):
+        z = [c(*p) for p in pl]
+        caixa(m, pl, min(z) - 0.2, max(z) + 0.42, "se_banco")
+    for i in range(N_NAS + 1):
+        v1, z = NAS_V0 - NAS_P * i, NAS_Z - NAS_H * i
+        a, b = 39.75 + 0.8 * i / N_NAS, 49.9
+        caixa_uv(m, a, b, v1 - (NAS_P if i < N_NAS else 0.6), v1 + (0.02 if i else 0.5), z - 0.5, z, "se_degrau")
+    linha = [(39.05, -4.0, 41.0), (39.45, -6.6, 40.98), (39.70, -8.0, 40.92), (39.80, -9.4, 40.42), (39.98, -11.0, 39.78), (40.15, -12.6, 39.16), (40.32, -14.2, 38.58), (40.48, -15.8, 37.90), (40.56, -16.9, 37.45)]
+    w = 0.29
+    S = []
+    for i, (u, v, zt) in enumerate(linha):
+        a, b = np.array(linha[max(i - 1, 0)][:2]), np.array(linha[min(i + 1, len(linha) - 1)][:2])
+        n = np.array([-(b - a)[1], (b - a)[0]]) / np.linalg.norm(b - a)
+        zb = min(c(u - 0.5, v), c(u, v)) - 0.5
+        S.append([(*(np.array([u, v]) + n * k), z) for k, z in ((-w, zb), (-w, zt - 0.16), (-w * 0.6, zt - 0.03), (0, zt), (w * 0.6, zt - 0.03), (w, zt - 0.16), (w, zb))])
+    for a, b in zip(S[:-1], S[1:]):
+        ce = np.mean([*a, *b], 0)
+        for k in range(6):
+            q = [a[k], a[k + 1], b[k + 1], b[k]]
+            face_n(m, q, np.mean(q, 0) - ce + np.array([0, 0, 0.0 if k in (0, 5) else 5.0]), "se_cal")
+    for q, sg in ((S[0], 1), (S[-1], -1)):
+        face_n(m, q, (0, sg, 0), "se_cal")
+
+
 # ---------------------------------------------------------------- materiais e construção
 
 CORES = {   # os lisos; os que têm textura vêm de se_texturas.py
@@ -1299,7 +1369,7 @@ CORES = {   # os lisos; os que têm textura vêm de se_texturas.py
     "se_vitral": (0.25, 0.265, 0.27), "se_sombra": (0.10, 0.085, 0.075), "se_bronze": (0.30, 0.31, 0.26), "se_verde": (0.10, 0.27, 0.21), "se_relogio": (0.80, 0.77, 0.66),
     "se_relogio_aro": (0.30, 0.27, 0.22), "se_pilarete": (0.30, 0.31, 0.32), "se_banco": (0.86, 0.78, 0.70)}
 COM_TEXTURA = ("se_cal", "se_cal_fachada", "se_cal_torre", "se_gres_portal", "se_gres_portal_b", "se_gres_moldura", "se_gres_cab", "se_gres_cab_b", "se_gres_cunhal", "se_vinho",
-               "se_telha", "se_telha_velha", "se_madeira", "se_calcario", "se_degrau")
+               "se_telha", "se_telha_velha", "se_madeira", "se_calcario", "se_calcario_f", "se_gres_escuro", "se_cal_velha", "se_degrau")
 
 
 def materiais(material, px=lambda n: n):
@@ -1310,17 +1380,17 @@ def materiais(material, px=lambda n: n):
 
 
 OBJETOS = {"se_fachada": (fachada, portal, escadaria_portal), "se_torre_sineira": (torre,), "se_torreao": (torreao,), "se_naves": (naves, corpos_sul, anexos_norte),
-           "se_transepto": (transepto,), "se_cabeceira": (abside, absidiolos), "se_porta_sol": (porta_sol,)}
+           "se_transepto": (transepto,), "se_cabeceira": (abside, absidiolos), "se_porta_sol": (porta_sol,), "se_adro": (adro,)}
 
 
-def construir(Malha, grupo, elemento="se"):
+def construir(Malha, grupo, chao, elemento="se"):
     """Constrói a Sé no grupo dado; devolve as medidas para o JSON."""
     from kit.telhas import METROS_TELHA, uv_pendente
     n = 0
     for nome, fs in OBJETOS.items():
         m = Malha([*CORES, *COM_TEXTURA])
         for f in fs:
-            f(Loc(m))
+            f(Loc(m), chao) if f is adro else f(Loc(m))
         usados = sorted(set(m.m))
         m.mats = [m.mats[i] for i in usados]
         m.m = [usados.index(i) for i in m.m]

@@ -19,31 +19,33 @@ FIADA = 0.32
 _lin, _passo = TXT._lin, TXT._passo
 
 COR = {   # albedo sRGB, acertado na vitrina contra as medianas das fotografias (condicoes.json, M03–M08)
-    "cal": (0.965, 0.965, 0.955), "portal": (0.74, 0.50, 0.32), "portal_junta": (0.80, 0.64, 0.47), "cab": (0.50, 0.33, 0.26), "cab_junta": (0.52, 0.42, 0.33),
+    "cal": (0.965, 0.965, 0.955), "portal": (0.74, 0.50, 0.32), "portal_junta": (0.52, 0.36, 0.24), "cab": (0.50, 0.33, 0.26), "cab_junta": (0.40, 0.30, 0.24),
     "cunhal": (0.45, 0.23, 0.17), "cunhal_junta": (0.62, 0.47, 0.36), "vinho": (0.52, 0.33, 0.27), "telha": (0.72, 0.36, 0.25), "telha_velha": (0.50, 0.38, 0.29),
     "madeira": (0.36, 0.14, 0.09), "calcario": (0.80, 0.72, 0.58), "degrau": (0.74, 0.65, 0.53)}
 
 
-def _linhas(metros, comp, semente):
+def _linhas(metros, comp, semente, varia=0.0):
+    """Fiadas de 0,32 m; com `varia`, cada par de fiadas reparte os seus 0,64 m de forma desigual (cabeceira, se01 e se06)."""
     rng = np.random.default_rng(semente)
-    out = []
-    for _ in range(int(round(metros / FIADA))):
+    out, h0 = [], FIADA
+    for k in range(int(round(metros / FIADA))):
+        h0 = FIADA * (1 + rng.uniform(-varia, varia)) if k % 2 == 0 else 2 * FIADA - h0
         c = []
         while metros - sum(c) > comp[1] + comp[0]:
             c.append(float(rng.uniform(*comp)))
         r = metros - sum(c)
         c += [r] if r <= comp[1] else [r * 0.45, r * 0.55]
         j = int(rng.integers(len(c)))
-        out.append((FIADA, c[j:] + c[:j]))
+        out.append((h0, c[j:] + c[:j]))
     return out
 
 
-def silhares(n, metros, cor, junta, comp, cores, semente, desvio=0.10, junta_m=0.012, rude=0.35, sujo=0.0):
+def silhares(n, metros, cor, junta, comp, cores, semente, desvio=0.10, junta_m=0.012, rude=0.35, sujo=0.0, varia=0.0):
     """Silhares com a cor sorteada por pedra: cores = [(cor sRGB, peso)]. sujo: manchas escuras largas da humidade."""
     tin = []
     for c, p in cores:
         tin += [tuple(_lin(c) / _lin(cor))] * p
-    t, a = TXT._silhares(n, metros, _linhas(metros, comp, semente), cor, junta, junta_m, desvio, semente, gasto=0.018, grao=0.9, tintas=tin, rude=rude)
+    t, a = TXT._silhares(n, metros, _linhas(metros, comp, semente, varia), cor, junta, junta_m, desvio, semente, gasto=0.014, grao=0.7, tintas=tin, rude=rude)
     if sujo:
         s = _passo(_fbm_periodico(n, semente + 31, base=3, oit=5), 0.52, 0.72)[..., None]
         t = np.clip(t, 0, 1) ** 2.2 * (1 - sujo * s * np.array([0.92, 0.95, 0.95]))
@@ -56,7 +58,7 @@ def cal(n, metros, cor, semente=301):
     a, b, f = (_fbm_periodico(n, semente + k, base=max(2, int(metros * q)), oit=o) for k, q, o in ((0, 0.4, 5), (1, 1.5, 4), (2, 6, 4)))
     t = _lin(cor) * (1 - 0.10 * _passo(a, 0.48, 0.75) - 0.06 * (b - 0.5))[..., None]
     c = 0.6 * f + 0.4 * b
-    m = _passo(c, np.quantile(c, 0.992), np.quantile(c, 0.998))[..., None]
+    m = _passo(c, np.quantile(c, 0.9985), np.quantile(c, 0.9998))[..., None]
     return np.clip(t * (1 - m) + _lin((0.72, 0.62, 0.48)) * m, 0, 1) ** (1 / 2.2)
 
 
@@ -78,7 +80,7 @@ def cal_pintada(quadro, pxm, cor, faixas, falhas, semente):
         k = (zt - Z) / comp
         ds = S - s - 0.25 * (ond - 0.5) * np.clip(k, 0, 1)
         q = np.exp(-(ds / (mw * (1.0 - 0.45 * np.clip(k, 0, 1)))) ** 2) * _passo(k, -0.01, 0.02) * (1 - _passo(k, 0.35, 1.0))
-        q = np.clip(q * forca * (0.35 + 1.0 * fio) * (0.55 + 0.9 * media), 0, 0.92)[..., None]
+        q = np.clip(q * forca * (0.35 + 1.0 * fio) * (0.55 + 0.9 * media) * (0.45 + 1.1 * _passo(0.5 * fina + 0.5 * media, 0.44, 0.58)), 0, 0.92)[..., None]
         t = t * (1 - q) + _lin(c) * q
     c = 0.55 * media + 0.45 * fina                                   # falhas do reboco, de bordo picado
     lim = np.quantile(c, 0.9965)
@@ -115,27 +117,35 @@ def criar(px, quadro_f, quadro_t):
 
     C = COR
     pedra("se_gres_portal", silhares(px(1024), 5.12, C["portal"], C["portal_junta"], (0.40, 0.72),
-                                     [((0.74, 0.50, 0.32), 5), ((0.79, 0.57, 0.38), 3), ((0.68, 0.42, 0.27), 3), ((0.72, 0.47, 0.35), 2), ((0.62, 0.42, 0.29), 1)], 311, 0.07), 5.12)
+                                     [((0.74, 0.50, 0.32), 5), ((0.79, 0.57, 0.38), 3), ((0.68, 0.42, 0.27), 3), ((0.72, 0.47, 0.35), 2), ((0.62, 0.42, 0.29), 1)], 311, 0.06, junta_m=0.010, rude=0.18), 5.12, forca=0.4)
     pedra("se_gres_cab", silhares(px(1536), 7.68, C["cab"], C["cab_junta"], (0.38, 0.85),
-                                  [((0.41, 0.21, 0.17), 5), ((0.46, 0.27, 0.21), 3), ((0.58, 0.41, 0.28), 4), ((0.65, 0.49, 0.33), 3), ((0.50, 0.35, 0.26), 3), ((0.33, 0.20, 0.17), 2)],
-                                  317, 0.10, rude=0.5, sujo=0.42), 7.68)
+                                  [((0.42, 0.25, 0.20), 5), ((0.46, 0.29, 0.23), 4), ((0.54, 0.39, 0.29), 4), ((0.60, 0.46, 0.33), 3), ((0.50, 0.35, 0.27), 4), ((0.36, 0.23, 0.19), 2)],
+                                  317, 0.08, junta_m=0.010, rude=0.35, sujo=0.45, varia=0.28), 7.68, forca=0.55)
     pedra("se_gres_cunhal", silhares(px(512), 2.56, C["cunhal"], C["cunhal_junta"], (0.50, 0.95),
-                                     [((0.45, 0.23, 0.17), 4), ((0.40, 0.20, 0.16), 2), ((0.52, 0.29, 0.20), 2), ((0.56, 0.37, 0.25), 1)], 323, 0.10, rude=0.5), 2.56)
+                                     [((0.45, 0.23, 0.17), 4), ((0.40, 0.20, 0.16), 2), ((0.52, 0.29, 0.20), 2), ((0.56, 0.37, 0.25), 1)], 323, 0.08, rude=0.35), 2.56, forca=0.55)
     # molduras, colunelos e aduelas: a mesma pedra sem juntas
     for nome, c, s in (("se_gres_moldura", tuple(0.94 * v for v in C["portal"]), 331), ("se_gres_portal_b", (0.68, 0.43, 0.27), 332), ("se_gres_cab_b", (0.58, 0.41, 0.28), 333),
-                       ("se_calcario", C["calcario"], 334)):
+                       ("se_calcario", C["calcario"], 334), ("se_calcario_f", tuple(v * k for v, k in zip(C["calcario"], (0.83, 0.80, 0.74))), 335),
+                       ("se_gres_escuro", (0.42, 0.31, 0.22), 336)):
         t, a = TXT.pedra_lisa(px(256), c, semente=s)
+        t = (0.45 * t + 0.55 * ndi.gaussian_filter(t, (6, 6, 0), mode="wrap")) if "calcario" in nome else t      # o calcário tem o grão muito mais fino
         material(nome, (1, 1, 1), 0.92, imagem(nome, t), normal=imagem(nome + "_n", normais(a, 1.0)), forca=0.5, escala=2.0 / 1.5)
     t, a = TXT._silhares(px(512), 2.56, _linhas(2.56, (0.7, 1.3), 341), C["degrau"], (0.50, 0.43, 0.35), 0.010, 0.06, 341, gasto=0.02, grao=0.8)
     material("se_degrau", (1, 1, 1), 0.95, imagem("se_degrau", t), normal=imagem("se_degrau_n", normais(a[::2, ::2], 2.0)), forca=0.5, escala=2.0 / 2.56)
     material("se_cal", (1, 1, 1), 0.92, imagem("se_cal", cal(px(512), 8.0, C["cal"])), escala=2.0 / 8.0)
+    # cal velha da cúpula, com líquen e humidade (se39)
+    n = px(512)
+    t = cal(n, 8.0, C["cal"], 305)
+    a, b = _fbm_periodico(n, 306, base=5, oit=6), _fbm_periodico(n, 307, base=26, oit=4)
+    q = (0.75 * _passo(0.6 * a + 0.4 * b, 0.47, 0.62))[..., None]
+    material("se_cal_velha", (1, 1, 1), 0.95, imagem("se_cal_velha", (_lin(t) * (1 - q) + _lin((0.62, 0.56, 0.44)) * (0.7 + 0.6 * b)[..., None] * q) ** (1 / 2.2)), escala=2.0 / 8.0)
     material("se_cal_fachada", (1, 1, 1), 0.92, imagem("se_cal_fachada", cal_pintada(quadro_f, 60 if px(4) == 4 else 15, C["cal"], FAIXAS_F, FALHAS_F, 351)))
     material("se_cal_torre", (1, 1, 1), 0.92, imagem("se_cal_torre", cal_pintada(quadro_t, 70 if px(4) == 4 else 16, C["cal"], FAIXAS_T, FALHAS_T, 361)))
     # pintura vinho gasta: manchas de tom e lascas claras
     n = px(512)
     a, b = _fbm_periodico(n, 371, base=2, oit=5), _fbm_periodico(n, 372, base=20, oit=3)
     q = 0.5 * a + 0.5 * b
-    m = _passo(q, np.quantile(q, 0.994), np.quantile(q, 0.999))[..., None]
+    m = _passo(q, np.quantile(q, 0.9990), np.quantile(q, 0.9999))[..., None]
     t = _lin(C["vinho"]) * (0.86 + 0.28 * a + 0.10 * (b - 0.5))[..., None]
     material("se_vinho", (1, 1, 1), 0.88, imagem("se_vinho", np.clip(t * (1 - m) + _lin((0.72, 0.58, 0.45)) * m, 0, 1) ** (1 / 2.2)), escala=2.0 / 4.0)
     # madeira pintada: veio vertical
