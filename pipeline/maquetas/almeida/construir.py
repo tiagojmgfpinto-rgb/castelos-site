@@ -2159,73 +2159,6 @@ def torre_relogio(m):
     return np.array([c + (-3.3, -3.3), c + (3.3, -3.3), c + (3.3, 3.3), c + (-3.3, 3.3)])
 
 
-def quartel(m):
-    """Quartel das Esquadras (fotografia de D. Perez, Commons, e Street View de 10 nov. dos dois lados): corpo
-    comprido de dois pisos, paredes caiadas, soco, cunhais e cornija de granito, telhado de quatro águas de telha
-    velha, escura no ortofotomapa, com chaminés; no rés-do-chão dos DOIS lados compridos (Terreiro do Poço do
-    Rancho a noroeste e Rua da Muralha a sudeste) uma arcaria de arcos plenos sobre pilares de granito, com uma
-    porta verde ao fundo de cada arco, e por cima uma faixa de duas fiadas de granito; janelas pequenas no
-    andar. Planta do OSM (105,5 x 14,6 m); beiral a c. 752,2 m e cumeeira a 755,8 m (MDS). O número de arcos
-    (22 por lado), as janelas e as chaminés são contados por estimativa."""
-    A, B, C, D = (np.array(p) for p in ((92.4, -135.2), (100.6, -147.3), (12.9, -206.0), (4.7, -193.9)))
-    z0 = 743.9 - ZREF
-    ze = z0 + 8.3
-    base = np.array([D, C, B, A])
-    m.prisma(base, z0 - 1.0, ze, CAL, topo=False)
-    m.prisma(np.array([p + unit(p - base.mean(0)) * 0.1 for p in base]), z0 - 1.0, z0 + 0.3, CAN, topo=False)
-    for p in base:  # cunhais
-        k = unit(p - base.mean(0))
-        m.caixa(p - k * 0.25, B - A if np.allclose(p, A) or np.allclose(p, B) else A - D, 0.7, 0.7, z0 + 0.3, ze, CAN)
-    m.prisma(np.array([p + unit(p - base.mean(0)) * 0.3 for p in base]), ze - 0.3, ze, CAN)
-    telhado_4aguas(m, base, ze, inclinacao=26, mat=TELQ, beiral=0.35)
-    L = float(np.hypot(*(A - D)))
-    W = float(np.hypot(*(B - A)))
-    ax = unit(A - D)
-    nw = np.array([-ax[1], ax[0]])
-    if nw @ (D - C) < 0:
-        nw = -nw
-    passo, nar = 4.2, 22
-    s0 = (L - passo * nar) / 2
-    hn = 2.3  # impostas a c. 2,3 m e arcos plenos de 2,8 m de vão (Street View)
-    for lado_, o_ in ((-nw, C), (nw, D)):
-        Qa = Quadro(m, o_, lado_)
-        sg = 1 if Qa.t @ ax > 0 else -1
-        for k in range(nar):
-            sc = sg * (s0 + passo * (k + 0.5))
-            _vao_desloc(Qa, sc, 2.8, z0, hn, 0.012, CAL)  # fundo caiado da galeria
-            porta_igreja(Qa, sc, z0 + 0.15, 0.95, 2.0, moldura=0.18, arco=False, d=0.02)
-            Qa.arco_sz(sc, 1.4, 1.75, z0 + hn, 0.0, 0.12, CAN, k=10, aduelas=True)
-        for k in range(nar + 1):
-            sp = sg * (s0 + passo * k)
-            Qa.bloco(sp - 0.7, sp + 0.7, z0, z0 + hn, 0.0, 0.16, CAN)
-            Qa.bloco(sp - 0.78, sp + 0.78, z0 + hn - 0.15, z0 + hn, 0.0, 0.2, CAN)  # impostas
-        sa, sb = sorted((sg * (s0 - 0.7), sg * (L - s0 + 0.7)))
-        Qa.bloco(sa, sb, z0 + 3.9, z0 + 4.8, 0.0, 0.18, CAN)  # faixa de duas fiadas sobre a arcaria
-        for k in range(nar):  # janelas pequenas do andar, uma por arco
-            janela(Qa, sg * (s0 + passo * (k + 0.5)), z0 + 5.6, 0.75, 0.85, arco=False)
-    # chaminés de granito só na água noroeste (Street View do Terreiro; a fotografia do lado sudeste não as mostra)
-    for k in range(11):
-        q = (D + C) / 2 + ax * (s0 + passo * (2 * k + 1)) + nw * (W * 0.22)
-        m.caixa(q, ax, 0.7, 0.7, ze + W * 0.25 * math.tan(math.radians(26)), ze + 0.5 * W * math.tan(math.radians(26)) + 0.4, CAN)
-    m.caixa((A + B) / 2 - ax * 1.2, ax, 0.9, 0.9, ze + 1.0, ze + 0.5 * W * math.tan(math.radians(26)) + 0.8, CAN)  # a do topo
-    # topo nordeste (fotografia de D. Perez): brasão no alto e escadaria de granito em V encostada à empena,
-    # dois lanços que sobem do meio para os cantos até ao nível da faixa sobre a arcaria
-    Qn = Quadro(m, (A + B) / 2, ax)
-    Qn.escudo(0.0, z0 + 5.9, 1.0, 1.2, 0.0, 0.2, CAN)
-    n_deg, alto = 20, 4.4
-    larg = (W / 2 - 0.4) / n_deg
-    for sgn in (-1, 1):
-        for i in range(n_deg):
-            sa_, sb_ = sorted((sgn * (0.6 + i * larg), sgn * (0.6 + (i + 1) * larg)))
-            Qn.bloco(sa_, sb_, z0 - 1.0, z0 + (i + 1) * alto / n_deg, 0.0, 2.2, CAN)
-        for i in range(n_deg):  # guarda de cantaria por fora, em degraus
-            sa_, sb_ = sorted((sgn * (0.6 + i * larg), sgn * (0.6 + (i + 1) * larg)))
-            Qn.bloco(sa_, sb_, z0 + (i + 1) * alto / n_deg, z0 + (i + 1) * alto / n_deg + 0.9, 1.95, 2.2, CAN)
-    Qn.bloco(-0.6, 0.6, z0 - 1.0, z0 + 0.15, 0.0, 3.4, CAN)  # degraus de arranque ao meio
-    Qn.bloco(-2.2, 2.2, z0 - 1.0, z0 + 0.15, 2.2, 3.4, CAN)
-    return base
-
-
 def castelo(m):
     """Restos do castelo medieval no meio da praça (OSM, ortoimagem e relevo do MDT): as bases de três torres
     redondas nos cantos norte, este e oeste, que o relevo mostra como anéis de pedra a 2–3 m acima do fosso
@@ -2239,7 +2172,7 @@ def castelo(m):
 
 
 IGREJAS = [("Igreja_Matriz", "igreja_matriz", igreja_matriz), ("Igreja_Misericordia", "igreja_misericordia", igreja_misericordia),
-           ("Torre_do_Relogio", "torre_relogio", torre_relogio), ("Quartel_das_Esquadras", "quartel_esquadras", quartel),
+           ("Torre_do_Relogio", "torre_relogio", torre_relogio),
            ("Castelo", "castelo", castelo)]
 # vistas de conferência dos monumentos (nome, azimute da câmara, elevação, distância, alvo, cota do alvo), do lado
 # de onde foram tiradas as fotografias de referência
@@ -2273,9 +2206,9 @@ def igrejas():
 # ================================================================ peças da 0.9 (pecas/)
 
 pb.ligar(globals())
-from pecas import canhoneiras, casamatas, santo_antonio, sao_francisco  # noqa: E402
+from pecas import canhoneiras, casamatas, santo_antonio, sao_francisco, quartel  # noqa: E402
 
-PECAS = [canhoneiras, casamatas, sao_francisco, santo_antonio]
+PECAS = [canhoneiras, casamatas, sao_francisco, santo_antonio, quartel]
 
 # ================================================================ cena
 
