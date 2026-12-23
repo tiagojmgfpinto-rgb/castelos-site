@@ -96,13 +96,14 @@ def _f(z):
     return z if callable(z) else (lambda x, y: z)
 
 
-def tampo(m, g, z, mat):
+def tampo(m, g, z, mat, baixo=False):
     """Superfície horizontal ou inclinada: z número ou função z(x, y)."""
     zf = _f(z)
     for t in triangulos(g):
         if (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) < 0:
             t = t[::-1]
-        m.face([(x, y, zf(x, y)) for x, y in t], mat)
+        m.fixas[len(m.f)] = (0, 0, -1 if baixo else 1)
+        m.face([(x, y, zf(x, y)) for x, y in (t[::-1] if baixo else t)], mat)
 
 
 def lados(m, g, z0, z1, mat):
@@ -118,7 +119,7 @@ def solido(m, g, z0, z1, mat, topo=None, fundo=False):
     lados(m, g, z0, z1, mat)
     tampo(m, g, z1, mat if topo is None else topo)
     if fundo:
-        tampo(m, g, z0, mat)
+        tampo(m, g, z0, mat, baixo=True)
 
 
 def tira(pts, esq, dir_):

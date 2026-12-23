@@ -127,7 +127,7 @@ def solo_limpo(naturais, tapar, n):
     e /= e.reshape(-1, 3).mean(0)
     i = (np.arange(n) / (n / L * 8.0) * 1024).astype(int) % 1024
     gr = ndi.gaussian_filter(e, (0.9, 0.9, 0))[np.ix_(i, i)]
-    base = base * (0.5 + 0.5 * np.clip(gr, 0.35, 2.0)) * np.clip(det, 0.75, 1.35)[..., None] ** 0.8
+    base = base * (0.72 + 0.28 * np.clip(gr, 0.35, 2.0)) * np.clip(det, 0.75, 1.35)[..., None] ** 0.8
     return np.clip(base, 0, 1) ** (1 / 2.2), np.zeros((8, 8))
 
 

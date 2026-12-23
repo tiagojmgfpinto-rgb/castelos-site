@@ -205,6 +205,7 @@ def vila():
         g = [q[0], q[1], (q[1][0] + para[0], q[1][1] + para[1]), (q[0][0] + para[0], q[0][1] + para[1])]
         z1 = [zt[0], zt[1], zt[1], zt[0]]
         P = [A.p(*c) for c in g]
+        m.fixas[len(m.f)] = (0, 0, 1)
         m.face([(*p, z) for p, z in zip(P, z1)], CAN)
         zi = [float(zag(c[0])) - 0.3 for c in g]
         for i in (1, 2, 3):

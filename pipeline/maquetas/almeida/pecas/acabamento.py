@@ -194,7 +194,7 @@ def com_liquen(t, r, frac, semente, forca=0.85, cel=26, cor=("#a06a1c", "#8f7a2c
     m = ruido_p(n, cel, semente, 5)
     v = ndi.uniform_filter1d(ruido_p(n, cel, semente + 1, 3), n // 28, axis=0, mode="wrap")
     fino = ruido_p(n, 150, semente + 2, 3)
-    a = quantil(m * 0.45 + v * 0.9 + zona * 1.0 + fino * 0.45, frac, 0.05)
+    a = quantil(m * 0.45 + v * 0.9 + zona * 0.6 + fino * 0.45, frac, 0.05)
     a = np.clip(a * (0.45 + 1.1 * fino), 0, 1) * forca
     T = lin(t)
     k = quantil(ruido_p(n, 7, semente + 3, 3), 0.45, 0.2)[..., None]
@@ -209,7 +209,12 @@ QUENTE = [("#b0a48c", 0.40), ("#bdb29c", 0.25), ("#a99775", 0.22), ("#a19c90", 0
 
 
 def img_muralha():
-    return silharia(2048, [0.45] * 14, 6.3, (0.5, 1.1), 9, GRANITO, desvio=0.14)
+    # de longe não se pode ler a repetição de 6,3 m: tiram-se as manchas maiores do que dois silhares (ficam as do vértice)
+    t, r = silharia(2048, [0.45] * 14, 6.3, (0.5, 1.1), 9, GRANITO, desvio=0.14)
+    T = lin(t)
+    larga = ndi.gaussian_filter(T, (230, 230, 0), mode="wrap")
+    larga = larga + 0.6 * (ndi.gaussian_filter(T, (120, 120, 0), mode="wrap") - larga)
+    return np.clip(T * T.mean((0, 1)) / larga, 0, 1) ** (1 / 2.2), r
 
 
 def img_muralha_l():

@@ -377,7 +377,7 @@ class Malha:
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         for f_ in bm.faces:
-            if f_[cam].length_squared > 0.5 and f_.normal.dot(f_[cam]) < 0:
+            if (f_[cam].length_squared > 0.5 and f_.normal.dot(f_[cam]) < 0) or (nome == "Escarpas" and f_.normal.z < -0.7):      # nas escarpas nada olha para baixo
                 f_.normal_flip()
         bm.faces.layers.float_vector.remove(cam)
         bm.to_mesh(me)
@@ -778,7 +778,12 @@ def escarpa(e, m, mq):
     alto = hm > 5.0
     # Nas cortinas e baluartes altos o cordão fica a meia altura do pano, com o parapeito de alvenaria vertical por
     # cima (fotografias das portas de São Francisco e de Santo António); nos muros mais baixos, 1,1 m abaixo do topo.
-    zc = topo - np.where(h > 7.0, np.clip(0.46 * h, PARAPEITO, 5.2), PARAPEITO if alto else 0.0)
+    # A distância ao topo alisa-se ao longo do pano (c. 12 m): sem isso o cordão fazia um V onde o fosso baixa um pouco.
+    desce = np.where(h > 7.0, np.clip(0.46 * h, PARAPEITO, 5.2), PARAPEITO if alto else 0.0)
+    sl_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    peso_ = np.gradient(sl_) if len(sl_) > 1 else np.ones(1)
+    nuc_ = np.exp(-0.5 * ((sl_[:, None] - sl_[None]) / 8.0) ** 2) * np.maximum(peso_, 1e-3)[None]
+    zc = topo - (nuc_ @ desce) / nuc_.sum(1)
     # Na cortina das Portas de Santo António o cordão corre à altura das impostas do arco (image 18, revisão do perito):
     # baixa-se até 35 m da porta e volta à regra geral aos 60 m.
     g_ = PORTAS["sa_dentro"]
@@ -1016,14 +1021,14 @@ def construir_terreno():
     classes["terra"] = shapely.union_all([classes.pop(k, shapely.Polygon()) for k in ("terra", "saibro", "rocha")])
     if pb.CHAO:
         classes = chao.aplicar(classes, [(c_, g_, "") for c_, g_ in pb.CHAO], CONTORNO)
-    # ilhas de menos de 8 m² no meio da calçada, do alcatrão ou das lajes são erros da classificação
+    # ilhas pequenas no meio da calçada, do alcatrão ou das lajes são erros da classificação
     for k_ in ("calcada", "asfalto", "lajeado"):
         g_ = shapely.union_all(classes[k_]) if isinstance(classes[k_], list) else classes[k_]
-        ilhas = [shapely.Polygon(r_) for p_ in shapely.get_parts(g_) if p_.geom_type == "Polygon" for r_ in p_.interiors if shapely.Polygon(r_).area < 8.0]
+        ilhas = [shapely.Polygon(r_) for p_ in shapely.get_parts(g_) if p_.geom_type == "Polygon" for r_ in p_.interiors if shapely.Polygon(r_).area < (45.0 if k_ == "calcada" else 8.0)]
         if ilhas:
             ilhas = shapely.union_all(ilhas)
             classes = {n_: (c_.union(ilhas) if n_ == k_ else c_.difference(ilhas)) for n_, c_ in classes.items()}
-    soltos = shapely.union_all([p_ for p_ in shapely.get_parts(classes["asfalto"]) if p_.area < 60.0 and p_.distance(classes["calcada"]) < 0.3])
+    soltos = shapely.union_all([p_ for p_ in shapely.get_parts(classes["asfalto"]) if p_.area < 400.0 and math.hypot(*p_.centroid.coords[0]) < 230])
     if not soltos.is_empty:
         classes["asfalto"], classes["calcada"] = classes["asfalto"].difference(soltos), classes["calcada"].union(soltos)
     densos = [np.array(pb.PONTOS, float).reshape(-1, 2)]
@@ -1328,6 +1333,7 @@ def porta_nova(Q, sole):
     laje(-r - 0.45, r + 0.45, omb, omb + 0.5, ALV_)
     Q.bloco(-r - 0.12, r + 0.12, sole + omb - 0.12, sole + omb + 0.02, -0.05, 0.12, FER_)
     laje(-r - 0.05, r + 0.05, -0.3, 0.01, C_, mais=1.3)
+    Q.bloco(-r - 0.5, r + 0.5, sole - 0.3, sole + 0.01, -0.2, 0.9, C_)      # soleira, por cima do buraco do terreno
     m_.objeto("Pavimento_Passagem_Porta_Nova", "porta_nova", MAT_PORTA, GRUPOS["Portas"], uv=2.5)
     Q.bt = bt0
     return omb
@@ -2223,7 +2229,7 @@ material("cantaria", (1, 1, 1), 0.88, imagem("cantaria", TEX_CANT), normal=NRM_C
 material("cantaria_lisa", (0.70, 0.68, 0.63), 0.88)
 material("relva", (0.47, 0.52, 0.30), 0.97, imagem("grao_relva", textura_grao() * np.array([0.47, 0.52, 0.30])))
 material("sombra", (0.08, 0.075, 0.07), 1.0)
-material("cal", (0.93, 0.92, 0.88), 0.85)
+material("cal", (1.0, 0.995, 0.975), 0.85)      # reboco caiado: M03 medido na vitrina
 material("ocre", (0.90, 0.82, 0.60), 0.85)  # reboco creme-amarelado desbotado (Torre do Relógio, fotografia)
 material("rosa", (0.88, 0.76, 0.70), 0.85)
 # granito acinzentado-rosado das pilastras e cornijas da Torre do Relógio (fotografias de Hovallef e D. Perez)
