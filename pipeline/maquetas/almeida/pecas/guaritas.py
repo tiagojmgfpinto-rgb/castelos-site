@@ -40,7 +40,7 @@ def construir():
     m = K.Malha()
     for (x, y, z), f in zip(LISTA, FRENTE):
         z0 = z - FUSTE - 0.26 - RAIO
-        b.guarita(m, (x, y), z0, f, r=RAIO, h=FUSTE, bola=False, raiz=0.65)
+        b.guarita(m, (x, y), z0, f, r=RAIO, h=FUSTE, bola=False, raiz=-0.35 if (x, y) == (186.9, -274.9) else 0.65)
         K.GUARITAS.append((np.array((x, y)), f, z0, z0 + 1.1))
     b.objeto(m, "Guaritas", "guaritas", "Guaritas", uv=2.0)
     K.MEDIDAS["guaritas"] = len(LISTA)

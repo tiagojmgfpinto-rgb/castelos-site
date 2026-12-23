@@ -20,7 +20,7 @@ from .base import K
 MANSOS = [(131.0, -237.5, 9.0, 5.3), (143.0, -234.0, 10.0, 6.0)]      # x, y, altura, raio (nuvem e sombra na ortofoto)
 CRUZ = shapely.Polygon([(100, -265), (190, -285), (200, -188), (150, -195), (105, -250)])
 JARDIM = shapely.box(84, -172, 140, -96)
-CEDRO = (110.6, -133.4, 11.4, 3.4)     # o cedro da ponta do Quartel (F27), com a posição afinada pela fotografia
+CEDRO = (110.0, -137.2, 11.4, 5.9)     # o cedro da ponta do Quartel (F27): posição, altura e copa da nuvem
 CORES = {"mansos": (0.28, 0.34, 0.16), "cruz": (0.37, 0.28, 0.19), "persistentes": (0.27, 0.32, 0.18), "caducas": (0.42, 0.36, 0.25), "ciprestes": (0.21, 0.27, 0.16), "cedro": (0.24, 0.30, 0.20)}
 
 

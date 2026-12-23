@@ -194,7 +194,7 @@ def com_liquen(t, r, frac, semente, forca=0.85, cel=26, cor=("#a06a1c", "#8f7a2c
     m = ruido_p(n, cel, semente, 5)
     v = ndi.uniform_filter1d(ruido_p(n, cel, semente + 1, 3), n // 28, axis=0, mode="wrap")
     fino = ruido_p(n, 150, semente + 2, 3)
-    a = quantil(m * 0.45 + v * 0.9 + zona * 0.45 + fino * 0.35, frac, 0.05)
+    a = quantil(m * 0.45 + v * 0.9 + zona * 1.0 + fino * 0.45, frac, 0.05)
     a = np.clip(a * (0.45 + 1.1 * fino), 0, 1) * forca
     T = lin(t)
     k = quantil(ruido_p(n, 7, semente + 3, 3), 0.45, 0.2)[..., None]
@@ -213,7 +213,7 @@ def img_muralha():
 
 
 def img_muralha_l():
-    return com_liquen(*_brutas("muralha"), 0.17, 40, cel=30)
+    return com_liquen(*_brutas("muralha"), 0.20, 40, cel=34, forca=0.92)
 
 
 def img_cantaria():
@@ -322,7 +322,7 @@ def imagens(nome):
 ACABADOS = {
     # muralhas (M01)
     "alvenaria": ("muralha", "#aca695", 0.95, "pano"), "alvenaria_liquen": ("muralha_l", "#aca695", 0.95, "pano"),
-    "cordao": ("bloco_l", "#a3957a", 0.95, "manchas"), "cordao_liquen": ("bloco_l", "#a5873f", 0.95, "manchas"), "capa_pedra": ("bloco_l", "#a39b88", 0.95, "manchas"), "capa_muralha": ("bloco_l", "#a69d88", 0.95, "manchas"),
+    "cordao": ("bloco_l", "#a3957a", 0.95, "manchas"), "cordao_liquen": ("bloco_l", "#9d8a58", 0.95, "manchas"), "capa_pedra": ("bloco_l", "#a39b88", 0.95, "manchas"), "capa_muralha": ("bloco_l", "#a69d88", 0.95, "manchas"),
     "cunhal": ("pedra", "#b0a996", 0.93, "manchas"), "guarita_pedra": ("cantaria_l", "#a79f8c", 0.93, "manchas"),
     # portas (M02)
     "frontispicio": ("cantaria", "#b0a48e", 0.92, "manchas"), "frontispicio_liquen": ("cantaria_l", "#b0a48e", 0.92, "manchas"),
@@ -352,11 +352,13 @@ def tom(regra, P, N):
             d = np.minimum(d, np.sqrt(((P - (c + [0, 0, 1.6])) ** 2).sum(1)))
         f = 0.04 + 0.62 * np.exp(-np.maximum(d - 0.8, 0) / 1.3)
         return t * f[:, None]
+    if regra in ("manchas", "pedras"):
+        t = t * (1 + (np.clip(N[:, 0] * 0.35 + N[:, 1] * 0.93, 0, 1) * (np.abs(N[:, 2]) < 0.6))[:, None] * np.array([0.20, 0.21, 0.24]))
     if regra == "pano":         # líquen e terra por zonas, pés mais escuros e esverdeados, faces a norte mais cinzentas
         o = np.clip((fbm(q[0] / 15, q[1] / 6, 1.0, 43) - 0.48) / 0.16, 0, 1)[:, None]
         sombra = np.clip(N[:, 0] * 0.35 + N[:, 1] * 0.93, 0, 1)[:, None]
         t = t * (1 - 0.35 * o) + t * np.array([1.12, 0.97, 0.72]) * 0.35 * o
-        t = t * (1 + sombra * np.array([0.10, 0.12, 0.16]))       # faces a norte: mais cinzentas, mas não mais escuras
+        t = t * (1 + sombra * np.array([0.24, 0.26, 0.31]))       # faces a norte: mais cinzentas, mas não mais escuras
         pe = np.clip(1 - (P[:, 2] - K.cota_t(P[:, 0], P[:, 1]) - 0.2) / (1.2 + 1.6 * media), 0, 1) * (np.abs(N[:, 2]) < 0.6)
         t = t * (1 - pe[:, None] * np.array([0.30, 0.24, 0.36]))
     return t

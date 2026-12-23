@@ -135,7 +135,7 @@ def vestir_solo(obs, classes, n=4096):
     """Um só material (chao_solo) nas classes naturais e chao_encosta nas faces a mais de 40°."""
     nat = shapely.union_all([classes[k] for k in NATURAIS if k in classes])
     arv = [shapely.Point(x, y).buffer(float(np.clip(r, 1, 6.5)) + 0.7, quad_segs=3) for x, y, _, _, r in K.LID["arvores"]]
-    esc = [shapely.LineString(d["xy"]).buffer(2.0) for d in K.ESC_DADOS]
+    esc = [shapely.LineString(d["xy"] + d["nr"] * (np.asarray(d["a"])[:, None] - 1.0)).buffer(2.8).union(shapely.LineString(d["xy"]).buffer(2.0)) for d in K.ESC_DADOS]
     casas = [shapely.Polygon(K.geom(f)).buffer(2.0) for f in K.F["edificios"] if f["geometria"]["type"] == "Polygon"]
     tapar = shapely.union_all(arv + esc + casas + [g.buffer(1.0) for g in b.BURACOS])
     chave = ["solo", n, inspect.getsource(solo_limpo), PAL, CLARO, [(round(g.area, 1), c, w) for g, c, w in TINTAS], round(nat.area, 1), round(tapar.area, 1), ORTO.stat().st_size]

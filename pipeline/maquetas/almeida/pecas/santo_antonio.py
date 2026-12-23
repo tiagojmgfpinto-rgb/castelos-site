@@ -230,8 +230,8 @@ def vila():
     P = [GP - NG * (TUNEL - 0.05), GP - NG * 5.4, A.p(0.4, -25.8), A.p(0, -18), A.p(0, TC - 0.85)]
     d = np.concatenate([[0], np.cumsum([np.linalg.norm(q - p) for p, q in zip(P, P[1:])])])
     z = 749.40 + (752.44 - 749.40) * d / d[-1]
-    b.tunel(PASSAGEM[0], [(*p, zz) for p, zz in zip(P, z)], RE, 2.55, bocas=(-1,))
-    _boca(m, GP - NG * (TUNEL - 0.05), NG, 1.65, 2.9, 749.40, RE, 2.55)
+    b.tunel(PASSAGEM[0], [(*p, zz) for p, zz in zip(P, z)], RE, 2.55, bocas=())
+    _boca(PASSAGEM[0], GP - NG * (TUNEL - 0.05), NG, 1.65, 2.9, 749.40, RE, 2.55)
     b.tampo(m, A.poly([(-RE, TC - 0.95), (RE, TC - 0.95), (RE, TC + 0.4), (-RE, TC + 0.4)]), 752.47, TCH)
     for tt in np.arange(TC + 0.1, 25.5, 1.4):     # faixa central de lajes (T09)
         c = A.pts([(-0.45, tt), (0.45, tt), (0.45, tt + 1.36), (-0.45, tt + 1.36)])
@@ -250,7 +250,7 @@ def vila():
     q = K.densificar(np.array([g[-1], g[0], g[1]]), 2.0)
     b.murete(m, q, 0.22, zc(q) - 0.4, zc(q) + 0.12, CAN)
     q = K.densificar(g[1:], 1.8)
-    for i in range(len(q) - 1):
+    for i in range(0, len(q) - 1, 2):      # F19: pedras soltas, com intervalos
         p = [q[i], q[i] + (q[i + 1] - q[i]) * 0.8]
         b.murete(m, p, 0.42, zc(p) - 0.4, zc(p) + 0.17, CAN)
     q = K.densificar(A.pts([(SB + 0.1, TRR + 0.1), (SB + 0.1, 13.0), (S1 - 1.0, 13.0), (S1 - 0.4, TRR + 0.2)]), 2.0)

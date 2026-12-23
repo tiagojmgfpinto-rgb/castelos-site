@@ -290,6 +290,7 @@ class Malha:
 
     def __init__(self):
         self.v, self.f, self.m = [], [], []
+        self.fixas = {}   # face -> normal certa (panos com vãos e tampos: o recálculo das normais do Blender virava algumas)
         self.uv = {}      # face -> UV em metros por vértice (panos corridos e peças redondas); as outras usam uv_mundo
 
     def face(self, pts, mat=0, uv=None):
@@ -369,8 +370,16 @@ class Malha:
             cor.data.foreach_set("uv", q.ravel())
         bm = bmesh.new()
         bm.from_mesh(me)
+        cam = bm.faces.layers.float_vector.new("fixa")
+        bm.faces.ensure_lookup_table()
+        for i, n_ in self.fixas.items():
+            bm.faces[i][cam] = n_
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        for f_ in bm.faces:
+            if f_[cam].length_squared > 0.5 and f_.normal.dot(f_[cam]) < 0:
+                f_.normal_flip()
+        bm.faces.layers.float_vector.remove(cam)
         bm.to_mesh(me)
         bm.free()
         if liso:
@@ -740,7 +749,7 @@ def vaos(lin, topo, pe, a, fim):
         # a face de fora e, nas passagens com saída, a escarpa de dentro onde o túnel sai (Porta Nova)
         alvos = [(0.0, d_["soleira"] - ZREF)]
         if v.get("saida"):
-            alvos.append((-v["tunel"] - 3.0, d_["soleira"] - ZREF + v.get("sobe", 0.0)))
+            alvos.append((-19.0 if v.get("reto") else -v["tunel"] - 3.0, d_["soleira"] - ZREF + v.get("sobe", 0.0)))
         for alvo, sole in alvos:
             lin, topo, pe, a, fim, zbot = _vao(lin, topo, pe, a, fim, zbot, d_, v, alvo, sole)
     return lin, topo, pe, a, fim, zbot
@@ -788,6 +797,9 @@ def escarpa(e, m, mq):
     # líquen laranja: troços de c. 3 m x 1,6 m com a mesma silharia e as manchas, mais ao pé da capa e do cordão (F42, F44, G-009)
     meio_ = (lin[1:] + lin[:-1]) / 2
     pe_ = (pe[1:] + pe[:-1]) / 2 + 0.5
+    tm_ = np.diff(lin, axis=0)
+    fora_ = meio_ + np.column_stack([tm_[:, 1], -tm_[:, 0]]) / np.maximum(np.linalg.norm(tm_, axis=1), 1e-6)[:, None] * 2.4
+    pe_ = np.maximum(pe_, np.array([float(cota(*q_)) for q_ in fora_]) - ZREF + 0.3) if len(meio_) else pe_
     def pedra(alto_, nivel, zt_):
         v_ = fbm(meio_[:, 0] / 9 + 31 * nivel, meio_[:, 1] / 9 + 17 * nivel, 1.0, 71)
         ok_ = (zt_[1:] + zt_[:-1]) / 2 > pe_      # a faixa enterrada do pé fica sem líquen
@@ -799,6 +811,7 @@ def escarpa(e, m, mq):
         return [(o0 + (o1 - o0) * k, z0 + (z1 - z0) * k) for k in f_], [pedra(lim[1] if j == nr_ - 1 else lim[0], j, z0 + (z1 - z0) * f_[j]) for j in range(nr_)]
     if tem_cordao:
         rc = 0.17 + 0.09 * wg      # na porta de Santo António o cordão tem c. 0,5 m (F09)
+        zc_, zc = zc, np.where(np.isfinite(zbot), np.maximum(zc, zbot + rc + 0.06), zc)      # não cruza o vão do arco (V08)
         p0_ = (a + bt * (zc - rc - zf), zf)
         q_, m_ = face_(*p0_, a, zc - rc, (0.62, 0.53))
         perfil = [p0_] + q_ + [
@@ -814,6 +827,7 @@ def escarpa(e, m, mq):
         else:
             perfil += [(a - 0.9, topo)]
             mats += [4]
+        zc = zc_
     else:
         p0_ = (a + bt * (topo - zf), zf)
         q_, m_ = face_(*p0_, a, topo - 0.2, (0.63, 0.52))
@@ -821,10 +835,20 @@ def escarpa(e, m, mq):
         mats = m_ + [4, 4, 4]
     # nos muros estreitos o maciço fica abaixo do chão da calçada, que é o terreno medido (lajeado contínuo)
     baixa = np.where(T < 2.9, 0.5, 0.15 + 0.8 * np.clip((23.0 - np.hypot(*(lin - np.array(g_["ponto"])).T)) / 2.0, 0, 1))
-    perfil += [(a - 0.9, topo - baixa), (a - T, topo - baixa), (a - T, zf)]
+    perfil += [(a - 0.9, topo - baixa), (a - T, topo - baixa - np.where(T < 2.9, 0.0, 0.35)), (a - T, zf)]
     # nos muros estreitos (calçadas sobre o fosso) o alto é lajeado, não terrapleno com erva
     mats += [4, 4, 0] if float(np.median(T)) < 2.5 else [2, 2, 0]
     varrer(m, lin, perfil, mats)
+    if e["id"][:4] == "e016":      # cunhal agudo do revelim da Cruz: fecha o triângulo que a faixa de relva deixa atrás da capa
+        i_ = int(np.argmin(np.hypot(*(lin - (197.68, -192.21)).T)))
+        n0_, n1_ = (np.array([v_[1], -v_[0]]) / np.linalg.norm(v_) for v_ in (lin[i_] - lin[i_ - 1], lin[i_ + 1] - lin[i_]))
+        bi_ = unit(n0_ + n1_)
+        c_ = lin[i_] + bi_ * (a[i_] - 0.66) / max(0.35, float(bi_ @ n0_))
+        k0_, k1_ = max(i_ - 2, 0), min(i_ + 2, len(lin) - 1)
+        p0_, p1_ = lin[k0_] + n0_ * (a[k0_] - 0.66), lin[k1_] + n1_ * (a[k1_] - 0.66)
+        q_ = [(*c_, topo[i_] - 0.1), (*p0_, topo[k0_] - 0.1), (*((p0_ + p1_) / 2), (topo[k0_] + topo[k1_]) / 2 - 0.12), (*p1_, topo[k1_] - 0.1)]
+        ar_ = sum(q_[x_][0] * q_[(x_ + 1) % 4][1] - q_[(x_ + 1) % 4][0] * q_[x_][1] for x_ in range(4))
+        m.face(q_ if ar_ > 0 else q_[::-1], 2)
     topo = topo_
     # dados densificados para o terreno: afastamento da aresta, talude, topo, pé (por 0,5 m)
     seg = np.linalg.norm(np.diff(lin, axis=0), axis=1)
@@ -932,13 +956,22 @@ def construir_terreno():
         # alturas não faz túneis, por isso o salto do chão para o terrapleno tem de ficar na frontaria.
         Ff = face_porta(next(d_ for d_ in PORTAS.values() if np.allclose(d_["ponto"], p0)))
         ddF = -((Xs - Ff[0]) * n_[0] + (Ys - Ff[1]) * n_[1])
-        coberto_ = dentro_p & (ddF > 0.35) & (dd_ < L_ - 0.5) & (Zs < vtop + 0.6)
+        fim_ = L_ - 0.5
+        if reto_:      # Porta Nova: a passagem acaba na face de dentro da cortina, que corre enviesada
+            tq_ = np.array([-n_[1], n_[0]])
+            fim_ = FUNDO_PN[0] + FUNDO_PN[1] * ((Xs - p0[0]) * tq_[0] + (Ys - p0[1]) * tq_[1]) - 0.2
+        coberto_ = dentro_p & (ddF > 0.35) & (dd_ < fim_) & (Zs < vtop + 0.6)
         Zs[coberto_] = vtop[coberto_] + 0.6
         # e o degrau entre o chão e o terrapleno, logo atrás da frontaria, sai da malha (fica tapado por cima
         # pela escarpa e pela frontaria); senão tapava o vão
         t_ = np.array([n_[1], -n_[0]])
         w_ = r_ + 0.2
         BURACOS.append(np.array([Ff + t_ * w_ + n_ * 0.6, Ff - t_ * w_ + n_ * 0.6, Ff - t_ * w_ - n_ * 1.6, Ff + t_ * w_ - n_ * 1.6]))
+        if reto_:
+            c_ = lambda s_, d_: np.array(p0) + tq_ * s_ - n_ * (FUNDO_PN[0] + FUNDO_PN[1] * s_ + d_)
+            BURACOS.append(np.array([c_(-w_, -0.9), c_(w_, -0.9), c_(w_, 0.75), c_(-w_, 0.75)]))
+            baixa_ = dentro_p & (dd_ >= fim_) & (Zs < vtop + 3.0)
+            Zs[baixa_] = chao_[baixa_] - 0.05
         baixa_ = dentro_p & (Zs < vtop)
         Zs[baixa_] = np.minimum(Zs[baixa_], chao_[baixa_] - 0.05)
     # Casas da guarda: o MDT por baixo delas é interpolado (rampa do fundo do fosso até ao terrapleno) e
@@ -982,6 +1015,13 @@ def construir_terreno():
     classes["terra"] = shapely.union_all([classes.pop(k, shapely.Polygon()) for k in ("terra", "saibro", "rocha")])
     if pb.CHAO:
         classes = chao.aplicar(classes, [(c_, g_, "") for c_, g_ in pb.CHAO], CONTORNO)
+    # ilhas de menos de 8 m² no meio da calçada, do alcatrão ou das lajes são erros da classificação
+    for k_ in ("calcada", "asfalto", "lajeado"):
+        g_ = shapely.union_all(classes[k_]) if isinstance(classes[k_], list) else classes[k_]
+        ilhas = [shapely.Polygon(r_) for p_ in shapely.get_parts(g_) if p_.geom_type == "Polygon" for r_ in p_.interiors if shapely.Polygon(r_).area < 8.0]
+        if ilhas:
+            ilhas = shapely.union_all(ilhas)
+            classes = {n_: (c_.union(ilhas) if n_ == k_ else c_.difference(ilhas)) for n_, c_ in classes.items()}
     densos = [np.array(pb.PONTOS, float).reshape(-1, 2)]
     if pb.DENSOS:
         gd = shapely.union_all(pb.DENSOS)
@@ -1265,11 +1305,12 @@ def porta_nova(Q, sole):
     sobe = v["sobe"]
     fim = lambda s_: -FUNDO_PN[0] - FUNDO_PN[1] * s_
     zs = lambda s_, d: sole + sobe * float(np.clip(-d / -fim(s_), 0, 1))
-    def laje(s0, s1, h0, h1, mat):
+    def laje(s0, s1, h0, h1, mat, mais=0.0):
         nd = 6
+        f_ = lambda s_: fim(s_) - mais
         for k in range(nd):
-            da = [0.05 + (fim(s_) - 0.05) * k / nd for s_ in (s0, s1)]
-            db = [0.05 + (fim(s_) - 0.05) * (k + 1) / nd for s_ in (s0, s1)]
+            da = [-0.08 + (f_(s_) + 0.08) * k / nd for s_ in (s0, s1)]
+            db = [-0.08 + (f_(s_) + 0.08) * (k + 1) / nd for s_ in (s0, s1)]
             q = [(s0, db[0]), (s1, db[1]), (s1, da[1]), (s0, da[0])]
             pts = [Q.p(s_, 0, d_)[:2] for s_, d_ in q]
             ord_ = 1 if area(np.array(pts)) > 0 else -1
@@ -1282,7 +1323,7 @@ def porta_nova(Q, sole):
         Q.bloco(a_, b_, sole, sole + omb, -0.05, 0.12, FER_)  # aro de aço
     laje(-r - 0.45, r + 0.45, omb, omb + 0.5, ALV_)
     Q.bloco(-r - 0.12, r + 0.12, sole + omb - 0.12, sole + omb + 0.02, -0.05, 0.12, FER_)
-    laje(-r - 0.05, r + 0.05, -0.3, 0.01, C_)
+    laje(-r - 0.05, r + 0.05, -0.3, 0.01, C_, mais=1.3)
     m_.objeto("Pavimento_Passagem_Porta_Nova", "porta_nova", MAT_PORTA, GRUPOS["Portas"], uv=2.5)
     Q.bt = bt0
     return omb
@@ -1306,7 +1347,7 @@ PORTAS = {
                     vao=dict(r=1.32, omb=2.3, tunel=16.9, sobe=0.47, saida=True)),
     # Porta Nova: a estrada (OSM "Porta Nova") passa por baixo do terrapleno, de 738,6 por fora a 740,2 por dentro (MDT)
     "porta_nova": dict(ponto=(169.4, 171.6), normal=(0.47, 0.883), estilo=porta_nova, elemento="porta_nova",
-                       fixo=True, largura=4.6, soleira=738.6, vao=dict(r=2.3, omb=4.0, tunel=16.0, sobe=1.4, reto=True, saida=True)),
+                       fixo=True, largura=4.6, soleira=738.6, vao=dict(r=2.3, omb=4.0, tunel=20.0, sobe=1.4, reto=True, saida=True)),
 }
 PONTOS_PORTA = {}
 PONTOS_TOPO = {}      # topo da muralha em cada porta

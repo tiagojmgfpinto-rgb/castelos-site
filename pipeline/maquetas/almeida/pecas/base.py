@@ -102,6 +102,7 @@ def tampo(m, g, z, mat):
     for t in triangulos(g):
         if (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) < 0:
             t = t[::-1]
+        m.fixas[len(m.f)] = (0, 0, 1)
         m.face([(x, y, zf(x, y)) for x, y in t], mat)
 
 
@@ -205,6 +206,7 @@ class Face:
         for v in vaos:
             g = g.difference(v["g"])
         for t in triangulos(g):
+            self.m.fixas[len(self.m.f)] = (*self.n, 0)
             self.m.face([self.p(s, z, d) for s, z in t], mat)
         for v in vaos:
             pr = v.get("prof", 0.35)
@@ -213,6 +215,7 @@ class Face:
                     self.m.face([self.p(*p, d - pr), self.p(*q, d - pr), self.p(*q, d), self.p(*p, d)], v.get("lado", CAN))
             if v.get("fundo") is not None:
                 for t in triangulos(v["g"]):
+                    self.m.fixas[len(self.m.f)] = (*self.n, 0)
                     self.m.face([self.p(s, z, d - pr) for s, z in t], v["fundo"])
 
     def moldura(self, g, larg, d0, d1, mat=CAN, base=True):
