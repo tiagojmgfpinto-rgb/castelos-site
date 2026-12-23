@@ -593,12 +593,12 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 96395
+   "faces": 96210
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 180100,
- "edificios_vila": 558,
+ "terreno_triangulos": 180070,
+ "edificios_vila": 551,
  "arvores": 452,
  "arvores_info": {
   "recinto": {
@@ -618,6 +618,12 @@
    "retiradas": 6,
    "encolhidas": 12,
    "triangulos": 5916
+  },
+  "praca": {
+   "plantadas": 31,
+   "retiradas": 0,
+   "encolhidas": 12,
+   "triangulos": 5394
   }
  },
  "alcacova": {

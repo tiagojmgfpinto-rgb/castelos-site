@@ -86,6 +86,7 @@ N_NAS = 23                                                   # escadaria públic
 NAS_V0, NAS_P, NAS_Z, NAS_H = -8.2, 0.395, 40.35, 0.167      # v do degrau de cima, passo, cota e espelho
 NAS_L = shapely.Polygon([(39.75, NAS_V0), (49.9, NAS_V0), (49.9, NAS_V0 - N_NAS * NAS_P), (40.55, NAS_V0 - N_NAS * NAS_P)])
 PALMEIRAS = [(8.5, 29.6, 6.2, 2.7), (8.1, 24.1, 5.6, 2.5), (0.9, 37.0, 8.4, 3.0), (1.3, 30.3, 6.6, 2.7), (-4.7, 27.8, 5.0, 2.2), (1.6, 25.2, 5.8, 2.4)]      # u, v, altura, copa: se16 e ortofoto
+ARCO = [(6.1, 49.3), (10.7, 45.0), (14.6, 42.9), (18.6, 38.9), (22.4, 34.9), (28.6, 28.8), (32.1, 25.7), (34.6, 21.8), (36.1, 16.4), (36.6, 13.0), (37.4, 7.0), (38.4, 0.0), (38.9, -3.6)]   # muro branco da rua (ortofoto, cerca090)
 PRACA = [(-8.6, 19.2), (22.5, 19.2), (20.2, 24.5), (19.3, 28.9), (13.2, 28.2), (12.0, 31.0), (9.4, 34.6), (5.8, 37.2), (3.4, 39.2), (-1.5, 39.2), (-4.0, 34.0), (-5.6, 28.5)]
 PILARETES = [(-15.6, 13.3), (-16.3, 11.4), (-16.9, 9.3), (-17.6, 6.6), (-18.5, 3.9), (-19.6, 1.0), (-20.8, -1.9), (-22.0, -4.7), (-22.9, -7.4), (-23.4, -9.9), (-23.0, -12.3), (-21.6, -14.1),
              (-19.9, -14.9), (-18.2, -15.8)]                 # se40
@@ -111,6 +112,11 @@ def calcada():
 def praca():
     """Praça a norte: lajeado claro e rosado (se16, se37 e ortofoto)."""
     return _mundo(shapely.Polygon(PRACA))
+
+
+def talude():
+    """Encosta com árvores por cima do muro branco da rua, entre ela e a rua do castelo (ortofoto, cerca090)."""
+    return _mundo(shapely.LineString(curva(ARCO, k=4)).buffer(5.0, single_sided=True))
 
 
 def arbustos():
@@ -1375,7 +1381,18 @@ def adro(m, ch):
         a, b = 39.75 + 0.8 * i / N_NAS, 49.9
         caixa_uv(m, a, b, v1 - (NAS_P if i < N_NAS else 0.6), v1 + (0.02 if i else 0.5), z - 0.5, z, "se_degrau")
     linha = [(39.05, -4.0, 41.0), (39.45, -6.6, 40.98), (39.70, -8.0, 40.92), (39.80, -9.4, 40.42), (39.98, -11.0, 39.78), (40.15, -12.6, 39.16), (40.32, -14.2, 38.58), (40.48, -15.8, 37.90), (40.56, -16.9, 37.45)]
-    w = 0.29
+    muro_caiado(m, linha, 0.29, c)
+    arco = curva(ARCO, k=4)
+    arco = np.array([shapely.LineString(arco).interpolate(q).coords[0] for q in np.arange(0, shapely.LineString(arco).length, 1.2)])
+    t = np.gradient(arco, axis=0)
+    n = np.stack([-t[:, 1], t[:, 0]], 1) / np.linalg.norm(t, axis=1)[:, None]
+    rua, cima = (np.array([c(*p) for p in arco + n * e]) for e in (-1.2, 1.0))
+    topo = ndi.gaussian_filter1d(np.clip(cima + 0.35, rua + 0.9, rua + 3.2), 2.0)
+    muro_caiado(m, [(*p, z) for p, z in zip(arco, topo)], 0.22, c)
+
+
+def muro_caiado(m, linha, w, c):
+    """Muro caiado de topo boleado ao longo de [(u, v, cota do topo)], com o pé enterrado."""
     S = []
     for i, (u, v, zt) in enumerate(linha):
         a, b = np.array(linha[max(i - 1, 0)][:2]), np.array(linha[min(i + 1, len(linha) - 1)][:2])
