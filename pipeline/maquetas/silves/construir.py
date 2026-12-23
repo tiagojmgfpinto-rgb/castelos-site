@@ -419,7 +419,7 @@ material("calcada", (0.66, 0.64, 0.60), 0.95)
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)        # a vila: um só cinzento
 material("base", (0.33, 0.24, 0.19), 0.95)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)
-SE.materiais(material)
+SE.materiais(material, px)
 
 MEDIDAS = {}
 

@@ -612,6 +612,15 @@ def torre(m):
                     torno(m, p, [(0.03, z - 0.2), (r * 0.8, z - 0.08), (r, z + 0.04), (0.04, z + 0.12)], V, 6, fundo=True)
     cantos([(3.80, 1.55, 52.78), (3.86, 1.62, 52.90), (3.95, 1.75, 53.0), (3.95, 1.75, 53.12), (4.06, 1.92, 53.2), (4.06, 1.92, 53.32)], V)
     laje(m, box(cx - 3.57, cy - 3.57, cx + 3.57, cy + 3.57), 53.2, 53.32, C)
+    # falhas da pintura das pilastras, com a pedra à vista (se40)
+    F = fc("O", 3.55)
+    for cont, z in (([(-3.44, 41.3), (-2.92, 41.25), (-2.86, 42.0), (-2.72, 42.7), (-2.66, 43.9), (-2.78, 44.8), (-3.30, 44.95), (-3.46, 44.6), (-3.40, 43.2)], 0),
+                    ([(2.66, 47.05), (3.42, 46.95), (3.46, 48.4), (3.36, 49.2), (2.86, 49.3), (2.70, 48.6)], 1)):
+        g = shapely.Polygon(cont)
+        placa(m, F, g.buffer(0.09, quad_segs=2), 0.0, 0.012, "se_calcario")
+        placa(m, F, g, 0.012, 0.018, "se_gres_cunhal" if z == 0 else "se_gres_portal")
+    F = fc("O", 3.72)
+    placa(m, F, shapely.Polygon([(2.5, 37.0), (3.6, 37.0), (3.58, 38.6), (3.3, 38.9), (3.1, 39.5), (2.8, 39.1), (2.55, 39.2)]), 0.0, 0.010, "se_calcario")
     # andar dos relógios
     h = 3.13
     for n in "OESN":
@@ -1131,9 +1140,10 @@ def porta_sol(m):
     rec(m, F, 0.72, 6.26, 47.04, 47.24, 0.0, 0.16, C)
     rec(m, F, 0.72, 6.26, 47.24, 47.42, 0.0, 0.28, C)
     laje(m, box(u0 - 0.1, vf, u1 + 0.1, vf + 0.6), 47.30, 47.42, C)
-    # frontão recortado (metade de poente; a outra é o espelho)
-    meio = [(-2.62, 47.4), (-2.74, 47.62), (-2.78, 47.92), (-2.66, 48.2), (-2.42, 48.36), (-2.05, 48.38), (-1.74, 48.52), (-1.56, 48.8), (-1.46, 49.12), (-1.50, 49.36), (-1.42, 49.38),
-            (-1.28, 49.12), (-1.02, 49.02), (-0.72, 49.10), (-0.60, 49.34), (-0.70, 49.62), (-0.66, 49.72), (-0.42, 49.72), (0.0, 49.98)]
+    # frontão recortado (metade de poente; a outra é o espelho): curvas contínuas entre os bicos, medidas na se44
+    meio = curva([(-2.46, 47.42), (-2.66, 47.60), (-2.84, 47.90), (-2.86, 48.20), (-2.66, 48.46), (-2.34, 48.56), (-1.95, 48.66), (-1.70, 48.92), (-1.60, 49.20), (-1.68, 49.36), (-1.57, 49.38),
+                  (-1.46, 49.13), (-1.28, 49.06), (-1.00, 49.11), (-0.72, 49.30), (-0.66, 49.58), (-0.74, 49.62), (-0.74, 49.74), (-0.46, 49.75), (-0.30, 49.90), (0.0, 50.02)],
+                 (9, 10, 16, 17, 18), k=5)
     perf = [(sc + s, z) for s, z in meio] + [(sc - s, z) for s, z in meio[-2::-1]]
     T = Face((0, vf + 0.05), (1, vf + 0.05), (0, -1))
     tri = shapely.union_all([shapely.Point(sc + a * 0.33, 48.32 + b * 0.30).buffer(0.30, 5) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]).union(box(sc - 0.3, 48.05, sc + 0.3, 48.6))
@@ -1153,15 +1163,21 @@ def porta_sol(m):
     for s in (-0.2, 0.2):
         rec(m, T, sc + s - 0.02, sc + s + 0.02, 47.75, 48.9, -0.25, -0.21, "se_madeira")
     rec(m, T, sc - 0.6, sc + 0.6, 48.42, 48.46, -0.25, -0.21, "se_madeira")
-    for sg in (-1, 1):
-        espiral(m, T, sc + sg * 2.36, 47.80, 0.30, 0.0, 0.03, sg, voltas=1.1, esp=0.07)
+    pf = shapely.Polygon(perf)
+    placa(m, T, shapely.LineString(np.asarray(perf)[1:-1]).buffer(0.07, cap_style="flat").intersection(pf), 0.0, 0.03, V)      # filete vinho do recorte
+    for sg in (-1, 1):                                        # e o seu enrolamento, ligado à curva da base
+        q = curva([(-2.66, 47.60), (-2.50, 47.53), (-2.34, 47.56), (-2.21, 47.68), (-2.18, 47.86), (-2.26, 47.98), (-2.38, 47.96), (-2.40, 47.86)], k=4)
+        placa(m, T, shapely.LineString([(sc - sg * a, z) for a, z in q]).buffer(0.042, cap_style="flat").union(shapely.Point(sc - sg * 2.36, 47.87).buffer(0.085, 4)), 0.0, 0.035, V)
     # remate com cornija dupla, pedestal e cruz de ferro
-    for z, w, d in ((49.60, 0.80, 0.14), (49.98, 0.88, 0.22)):
-        q = [(-w, z), (-w * 0.62, z), (-w * 0.42, z - 0.02), (0, z + 0.26), (w * 0.42, z - 0.02), (w * 0.62, z), (w, z)]
+    for z, w, d in ((49.64, 0.82, 0.14), (50.06, 0.90, 0.24)):
+        q = [(-w, z), (-w * 0.62, z), (-w * 0.42, z - 0.02), (0, z + 0.30), (w * 0.42, z - 0.02), (w * 0.62, z), (w, z)]
         placa(m, T, [(sc + a, b) for a, b in q] + [(sc + a, b + 0.11) for a, b in q[::-1]], -0.55, d, V)
-    placa(m, T, [(sc - 0.78, 49.7), (sc + 0.78, 49.7), (sc + 0.8, 50.0), (sc + 0.35, 50.0), (sc, 50.24), (sc - 0.35, 50.0), (sc - 0.8, 50.0)], -0.5, 0.10, C)
-    loft(m, [quad(sc - 0.42, sc + 0.42, vf - 0.05, vf + 0.45, 50.08), quad(sc - 0.30, sc + 0.30, vf + 0.0, vf + 0.40, 50.30), quad(sc - 0.18, sc + 0.18, vf + 0.05, vf + 0.35, 50.58)], C)
-    cruz(m, T, sc, 50.5, 52.3, -0.15, r=0.028, braco=0.52, raios=True)
+    placa(m, T, [(sc - 0.78, 49.74), (sc + 0.78, 49.74), (sc + 0.8, 50.08), (sc + 0.35, 50.08), (sc, 50.34), (sc - 0.35, 50.08), (sc - 0.8, 50.08)], -0.5, 0.10, C)
+    loft(m, [quad(sc - 0.66, sc + 0.66, vf - 0.05, vf + 0.45, 50.14), quad(sc - 0.60, sc + 0.60, vf - 0.05, vf + 0.45, 50.32), quad(sc - 0.34, sc + 0.34, vf + 0.0, vf + 0.40, 50.50), quad(sc - 0.26, sc + 0.26, vf + 0.05, vf + 0.35, 50.78)], C)
+    cruz(m, T, sc, 50.7, 52.35, -0.15, r=0.028, braco=0.52, raios=True)
+    for sg in (-1, 1):                                        # enrolamentos de ferro no pé da cruz
+        q = curva([(0.03, 51.22), (0.22, 51.10), (0.30, 50.96), (0.44, 50.94), (0.46, 50.80), (0.36, 50.78)], k=4)
+        placa(m, T, shapely.LineString([(sc + sg * a, z) for a, z in q]).buffer(0.016), -0.165, -0.135, "se_ferro")
     # fogaréus sobre as pilastras
     for s in (0.24, 6.62):
         c = (s, vf + 0.12)
@@ -1170,30 +1186,67 @@ def porta_sol(m):
         torno(m, c, [(0.18, 48.06), (0.40, 48.46), (0.42, 48.50)], C, 4, rot=math.pi / 4, fundo=True)
         torno(m, c, [(0.44, 48.48), (0.44, 48.55), (0.16, 48.60), (0.15, 48.72)], V, 4, rot=math.pi / 4, fundo=True)
         torno(m, c, [(0.15, 48.70), (0.13, 48.84), (0.03, 48.96)], C, 8)
-    # portal rococó de calcário
+    # portal rococó de calcário: contornos medidos na se44 (metade; a outra é o espelho)
     tunel(m, F.pts(vao), F.pts(vao, -0.32), K)
     parede(m, F, vao, mat="se_madeira", d=-0.32)
-    lado = [(-1.0, 39.95), (-1.0, 44.0), (-0.82, 44.13), (-0.5, 44.24), (0, 44.28)]
-    fora = [(0, 45.80), (-0.42, 45.55), (-0.62, 45.36), (-0.70, 45.08), (-0.84, 44.84), (-1.22, 44.74), (-1.40, 44.70), (-1.42, 44.10), (-1.36, 43.75), (-1.46, 43.5), (-1.34, 43.3), (-1.32, 41.6),
-            (-1.42, 41.4), (-1.52, 41.1), (-1.60, 40.6), (-1.92, 40.1), (-1.98, 39.95)]
-    mold = [(sc + s, z) for s, z in lado + fora] + []
-    mold2 = [(sc - s, z) for s, z in lado + fora]
-    for q in (mold, mold2):
-        placa(m, F, q, 0.0, 0.10, K)
+    dentro_p = [(-1.0, 39.95), (-1.0, 44.0), (-0.82, 44.13), (-0.5, 44.24), (0, 44.28)]
+    fora = curva([(0, 45.86), (-0.34, 45.62), (-0.66, 45.46), (-0.84, 45.38), (-0.84, 45.22), (-0.92, 44.98), (-1.10, 44.81), (-1.38, 44.73), (-1.62, 44.72), (-1.87, 44.22), (-1.86, 43.94),
+                  (-1.72, 43.82), (-1.70, 43.72), (-1.82, 43.60), (-1.80, 43.42), (-1.66, 43.24), (-1.58, 43.08), (-1.56, 41.55), (-1.70, 41.38), (-1.80, 41.15), (-1.80, 40.67), (-1.87, 40.38),
+                  (-2.0, 40.12), (-2.04, 39.95)], (3, 8, 9, 10, 12, 16, 17), k=4)
+    corn = curva([(0, 46.14), (-0.30, 45.92), (-0.62, 45.80), (-1.09, 45.77)], k=4)
+    corn_b = curva([(-0.88, 45.44), (-0.62, 45.50), (-0.32, 45.64), (0, 45.88)], k=4)
+    arq = curva([(-1.24, 44.02), (-1.0, 44.16), (-0.86, 44.34), (-0.5, 44.46), (0, 44.52)], (1, 2), k=4)
     for sg in (-1, 1):
-        rec(m, F, sc + sg * 1.03, sc + sg * 1.30, 41.3, 44.0, 0.10, 0.15, K)
-        rec(m, F, sc + sg * 0.99, sc + sg * 1.36, 39.95, 41.25, 0.10, 0.20, K)
-        q = [(-1.30, 44.62), (-1.58, 44.46), (-1.82, 44.40), (-1.90, 44.46), (-1.70, 44.62), (-1.62, 44.86), (-1.56, 45.10), (-1.40, 45.16), (-1.30, 45.02), (-1.36, 44.92), (-1.42, 44.86), (-1.24, 44.80),
-             (-0.95, 44.92), (-0.86, 44.82)]
-        placa(m, F, [(sc - sg * s, z) for s, z in q], 0.0, 0.22, K)
-        for z, r in ((43.55, 0.14), (42.35, 0.12), (41.0, 0.16)):
-            placa(m, F, circulo(sc + sg * 1.17, z, r, r * 1.25, k=9), 0.10, 0.22, K)
-    q = [(-0.98, 45.82), (-0.70, 45.74), (-0.42, 45.78), (0, 46.10), (0.42, 45.78), (0.70, 45.74), (0.98, 45.82), (0.98, 45.94), (0.66, 45.92), (0.42, 45.96), (0, 46.30), (-0.42, 45.96), (-0.66, 45.92),
-         (-0.98, 45.94)]
-    placa(m, F, [(sc + s, z) for s, z in q], 0.0, 0.34, K)
-    placa(m, F, [(sc + s, z) for s, z in ((-0.72, 45.3), (0.72, 45.3), (0.8, 45.8), (0.42, 45.8), (0, 46.12), (-0.42, 45.8), (-0.8, 45.8))], 0.0, 0.14, K)
-    placa(m, F, circulo(sc, 45.12, 0.34, 0.42, k=14), 0.10, 0.19, K)
-    placa(m, F, circulo(sc, 44.62, 0.30, 0.12, k=12), 0.10, 0.18, K)
+        M = lambda q: [(sc - sg * a, z) for a, z in q]      # noqa: E731, B023
+        placa(m, F, M([*dentro_p, *fora]), 0.0, 0.10, K)
+        # moldura junto ao vão, com o arco, e painel da pilastra
+        placa(m, F, shapely.LineString(M([(-1.055, 41.2), (-1.055, 43.98), (-0.85, 44.18), (-0.5, 44.30), (0, 44.34)])).buffer(0.05, cap_style="flat", join_style="mitre"), 0.10, 0.17, K)
+        placa(m, F, shapely.LineString(M([(-1.50, 41.6), (-1.50, 43.9), *arq])).buffer(0.028, cap_style="flat", join_style="mitre"), 0.10, 0.145, K)
+        # pedestal da pilastra com capa e almofada
+        a, b = sorted((sc - sg * 1.02, sc - sg * 1.66))
+        rec(m, F, a, b, 39.95, 40.98, 0.10, 0.21, K)
+        rec(m, F, a - 0.03, b + 0.03, 40.98, 41.16, 0.10, 0.25, K)
+        rec(m, F, a - 0.04, b + 0.04, 39.95, 40.14, 0.10, 0.26, K)
+        placa(m, F, box(a + 0.07, 40.22, b - 0.07, 40.92).difference(box(a + 0.11, 40.26, b - 0.11, 40.88)), 0.21, 0.235, K)
+        # voluta do ombro: o listel nasce na pilastra, sobe e enrola-se para dentro, ligado à moldura
+        lis = curva([(-2.10, 44.42), (-1.97, 44.56), (-1.89, 44.78), (-1.86, 44.98), (-1.77, 45.09), (-1.64, 45.11), (-1.54, 45.02), (-1.52, 44.90), (-1.58, 44.80), (-1.67, 44.80), (-1.70, 44.87),
+                     (-1.66, 44.92)], k=4)
+        placa(m, F, shapely.LineString(M(lis)).buffer(0.052, cap_style="round", quad_segs=3), 0.0, 0.27, K)
+        placa(m, F, M([(-2.08, 44.36), (-1.97, 44.52), (-1.88, 44.78), (-1.84, 45.0), (-1.62, 45.08), (-1.52, 44.92), (-1.55, 44.74), (-1.38, 44.72), (-1.62, 44.50), (-1.86, 44.24)]), 0.0, 0.17, K)
+        placa(m, F, circulo(sc - sg * 1.655, 44.88, 0.075, k=10), 0.17, 0.30, K)
+        # grinalda de folhas ao longo do ombro e enrolamento de baixo
+        G = curva([(-1.44, 44.62), (-1.12, 44.70), (-0.86, 44.86), (-0.72, 45.10), (-0.70, 45.30)], k=4)
+        g = shapely.LineString(G)
+        for i in range(9):
+            p = g.interpolate((i + 0.5) / 9, normalized=True)
+            placa(m, F, circulo(sc - sg * p.x, p.y, 0.075, k=7), 0.10, 0.16, K)
+        for (x0, z0, x1, z1, r0) in ((-1.76, 43.62, -1.60, 43.05, 0.085), (-1.74, 41.30, -1.90, 40.35, 0.075)):
+            for i in range(6):
+                t = i / 5
+                placa(m, F, circulo(sc - sg * (x0 + (x1 - x0) * t), z0 + (z1 - z0) * t, r0 * (1 - 0.35 * t), k=7), 0.10, 0.17, K)
+        # conchas dos cantos e das pilastras
+        concha(m, F, sc - sg * 1.27, 44.20, 0.21, 0.10, 0.17, K, k=4, abre=2.3)
+        concha(m, F, sc - sg * 1.29, 41.36, 0.16, 0.10, 0.17, K, k=4, abre=3.0, para=1)
+        concha(m, F, sc - sg * 1.34, 40.82, 0.24, 0.21, 0.28, K, k=4, abre=2.2)
+        placa(m, F, M([(-1.40, 40.62), (-1.28, 40.62), (-1.34, 40.34)]), 0.21, 0.26, K)
+        for dz, r in ((0.10, 0.07), (0.0, 0.10), (-0.12, 0.07)):
+            placa(m, F, circulo(sc - sg * 1.29, 42.72 + dz, r, k=8), 0.10, 0.16, K)
+        # cornija do remate, em bico, com três ressaltos
+        for z_, d_ in ((0.0, 0.40), (-0.08, 0.32), (-0.17, 0.22)):
+            q = [(a_, b_ + z_) for a_, b_ in corn]
+            placa(m, F, M([*q, *[(a_ * (1.0 if z_ > -0.1 else 0.93), b_ - 0.10) for a_, b_ in q[::-1]]]), 0.0, d_, K)
+        placa(m, F, M([*[(a_, b_ - 0.2) for a_, b_ in corn], *corn_b]), 0.0, 0.16, K)
+    # medalhão: cartela oval com folhagem, e cartela pequena por baixo
+    placa(m, F, circulo(sc, 45.08, 0.27, 0.33, k=20), 0.10, 0.16, K)
+    placa(m, F, circulo(sc, 45.08, 0.18, 0.23, k=16), 0.16, 0.20, K)
+    for a in np.linspace(0, 2 * math.pi, 14, endpoint=False):
+        placa(m, F, circulo(sc + 0.29 * math.cos(a), 45.08 + 0.35 * math.sin(a), 0.055, k=6), 0.10, 0.18, K)
+    for sg in (-1, 1):
+        for i in range(4):
+            placa(m, F, circulo(sc + sg * (0.40 + 0.09 * i), 45.02 + 0.035 * i, 0.06 - 0.007 * i, 0.045, k=6), 0.10, 0.15, K)
+    placa(m, F, circulo(sc, 44.66, 0.27, 0.085, k=14), 0.10, 0.16, K)
+    for sg in (-1, 1):
+        placa(m, F, circulo(sc + sg * 0.27, 44.66, 0.07, k=7), 0.10, 0.15, K)
     # folhas da porta com almofadas
     pv = shapely.Polygon(vao).buffer(-0.06)
     for sg in (-1, 1):
@@ -1215,11 +1268,11 @@ def porta_sol(m):
     for i in range(n):
         a = -0.2 - (4.45) * (i + 1) / n
         caixa_uv(m, a, -0.2, -18.35, vf + 0.02, 36.2 if i == n - 1 else zp - h * (i + 1) - 0.3, zp - h * (i + 1), "se_degrau")
-    g = [(-4.75, 36.2), (u1, 36.2), (u1, 40.33), (-0.15, 40.33), (-4.35, 38.32), (-4.75, 38.32)]
+    g = [(-4.75, 36.2), (u1, 36.2), (u1, 39.90), (0.10, 39.90), (-0.30, 40.22), (-4.35, 38.32), (-4.75, 38.32)]
     P = S_(-18.75)
     placa(m, P, g, -0.42, 0.0, C)
     face_n(m, [P.p(s, z, -0.42) for s, z in g], (0, 1, 0), C)
-    cap = [(-4.82, 38.32), (-4.33, 38.32), (-0.14, 40.33), (u1, 40.33)]
+    cap = [(-4.82, 38.32), (-4.33, 38.32), (-0.30, 40.22), (0.10, 39.90), (u1, 39.90)]
     cordao(m, P, cap, -0.48, 0.06, 0.13, "se_degrau")
 
 
@@ -1241,17 +1294,19 @@ def anexos_norte(m):
 
 # ---------------------------------------------------------------- materiais e construção
 
-CORES = {   # albedo (sRGB) de partida; o acabamento acerta-os na vitrina
-    "se_cal": (0.90, 0.90, 0.88), "se_gres_portal": (0.72, 0.50, 0.33), "se_gres_portal_b": (0.66, 0.43, 0.28), "se_gres_cab": (0.52, 0.34, 0.26), "se_gres_cab_b": (0.60, 0.43, 0.32),
-    "se_gres_cunhal": (0.50, 0.27, 0.20), "se_vinho": (0.52, 0.33, 0.27), "se_telha": (0.72, 0.36, 0.25), "se_telha_velha": (0.55, 0.44, 0.36), "se_beirado": (0.84, 0.76, 0.70),
-    "se_madeira": (0.36, 0.14, 0.09), "se_madeira_esc": (0.24, 0.10, 0.07), "se_calcario": (0.78, 0.72, 0.60), "se_calcario_azul": (0.66, 0.68, 0.70), "se_degrau": (0.74, 0.67, 0.56),
-    "se_ferro": (0.14, 0.13, 0.13), "se_vidro": (0.16, 0.18, 0.20), "se_vitral": (0.13, 0.15, 0.17), "se_sombra": (0.07, 0.06, 0.05), "se_bronze": (0.30, 0.31, 0.26), "se_verde": (0.10, 0.27, 0.21),
-    "se_relogio": (0.74, 0.72, 0.62), "se_relogio_aro": (0.30, 0.27, 0.22)}
+CORES = {   # os lisos; os que têm textura vêm de se_texturas.py
+    "se_beirado": (0.90, 0.83, 0.77), "se_madeira_esc": (0.26, 0.11, 0.08), "se_calcario_azul": (0.70, 0.72, 0.74), "se_ferro": (0.14, 0.13, 0.13), "se_vidro": (0.27, 0.30, 0.33),
+    "se_vitral": (0.25, 0.265, 0.27), "se_sombra": (0.10, 0.085, 0.075), "se_bronze": (0.30, 0.31, 0.26), "se_verde": (0.10, 0.27, 0.21), "se_relogio": (0.80, 0.77, 0.66),
+    "se_relogio_aro": (0.30, 0.27, 0.22), "se_pilarete": (0.30, 0.31, 0.32), "se_banco": (0.86, 0.78, 0.70)}
+COM_TEXTURA = ("se_cal", "se_cal_fachada", "se_cal_torre", "se_gres_portal", "se_gres_portal_b", "se_gres_moldura", "se_gres_cab", "se_gres_cab_b", "se_gres_cunhal", "se_vinho",
+               "se_telha", "se_telha_velha", "se_madeira", "se_calcario", "se_degrau")
 
 
-def materiais(material):
+def materiais(material, px=lambda n: n):
+    import se_texturas
     for n, c in CORES.items():
         material(n, c, 0.35 if n in ("se_vidro", "se_vitral") else 0.9)
+    se_texturas.criar(px, QUADRO_F, QUADRO_T)
 
 
 OBJETOS = {"se_fachada": (fachada, portal, escadaria_portal), "se_torre_sineira": (torre,), "se_torreao": (torreao,), "se_naves": (naves, corpos_sul, anexos_norte),
@@ -1263,7 +1318,7 @@ def construir(Malha, grupo, elemento="se"):
     from kit.telhas import METROS_TELHA, uv_pendente
     n = 0
     for nome, fs in OBJETOS.items():
-        m = Malha(list(CORES))
+        m = Malha([*CORES, *COM_TEXTURA])
         for f in fs:
             f(Loc(m))
         usados = sorted(set(m.m))
