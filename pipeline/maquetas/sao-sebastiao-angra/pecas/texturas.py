@@ -96,7 +96,7 @@ def _pedras(h, w, alto, comp, sem, pa=.27, pc=.36):
 
 
 @_guardar
-def pano(cor, n=2048, alto=10.0, sem=5, reboco=0.0, limpo=0.0):
+def pano(cor, n=2048, alto=10.0, sem=5, reboco=0.0, limpo=0.0, cal=0.0):
     """Pano das fotos 43, 44, 46 e 47 (2 n x n px = 20 x 10 m): alvenaria de basalto castanho-azeitona, com a argamassa clara a
     cobrir mais ou menos as pedras conforme a zona, líquen em pintas de 2 a 20 cm e escorrências a pique."""
     h, w, comp = n, 2 * n, 2 * alto
@@ -129,6 +129,11 @@ def pano(cor, n=2048, alto=10.0, sem=5, reboco=0.0, limpo=0.0):
     # crosta escura (musgo seco) nas zonas húmidas
     neg = np.clip(.16 * medio - .25 * zona + .35 * fio + .30 * fino - .30 - limpo, 0, 1)
     L = L * (1 - neg[..., None] * np.array([.42, .44, .55]))
+    # cal e líquen branco (foto 43): crosta quase branca sobre a argamassa, de bordo rasgado; o meio das pedras fica à vista
+    if cal:
+        k = .15 * zona + .22 * medio + .60 * fino + .55 * pinta + .35 * po + .40 * fio2 + 2.4 * (m - .75)
+        k = np.clip((k - np.quantile(k, 1 - cal)) / .35, 0, 1)[..., None] * .85
+        L = L * (1 - k) + (hexa("#e4ded0") ** 2.2 * (gp ** .6 * (1 + .05 * po))[..., None]) * k
     # líquen: pintas com bordo quebrado, mais juntas onde há argamassa
     li = pinta + .55 * po + .45 * medio + .35 * fino + .25 * zona + .5 * m
     a = np.clip((li - 1.7) / .7, 0, 1) * .45

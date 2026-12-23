@@ -9,7 +9,9 @@ Por omissão mede o GLB publicado (public/maquetas/...), descodificado: a compre
 2. Raios pelo eixo do Portão de Armas: têm de ir da ponte ao recinto sem tocar em nada.
 3. Diferença entre a cota da maqueta e o MDS (só para ler; as árvores e os carros do LiDAR contam como diferença).
 4. Raios horizontais pelas portas das duas guaritas.
-Sai com código 1 se 1, 2 ou 4 falharem.
+5. Chão do recinto dentro dos muros: distância de cada triângulo à face de fora dos muros à sua cota, e raios horizontais de fora para
+   dentro, em todo o perímetro, que não podem bater primeiro no chão.
+Sai com código 1 se 1, 2, 4 ou 5 falharem.
 """
 import hashlib
 import subprocess
@@ -51,6 +53,48 @@ def ler(glb):
         N += [nome] * len(f)
         k += len(v)
     return trimesh.Trimesh(np.vstack(V), np.vstack(F), process=False), np.array(N)
+
+
+def chao_nos_muros(m, nome):
+    """Devolve quantos triângulos do chão do recinto passam a face de fora e quantos raios de fora batem primeiro nele."""
+    import shapely
+    sys.path[:0] = [str(AQUI), str(AQUI.parents[1])]
+    from pecas.planta import CONTORNO, V
+    a, b = V["M1"], V["M2"]
+    u = (b - a) / np.linalg.norm(b - a)
+    n = np.array([-u[1], u[0]])
+    L = np.linalg.norm(b - a)
+    # nos merlões do sul, acima da berma (25 m), a face de fora recua de 0,5 a 0,9 m (muralhas.merloes)
+    berma = shapely.Polygon([a + n * 3, b + u * .3 + n * 3, b + u * .3 - n * .9, a - n * .5])
+    dentro = CONTORNO.difference(berma)
+    k = np.char.startswith(nome, "Chao_recinto")
+    T = shapely.polygons(m.triangles[k][:, :, :2])
+    cota = m.triangles[k][:, :, 2].max(1)
+    fora = np.where(cota > 24.8, ~shapely.covers(dentro, T), ~shapely.covers(CONTORNO, T))
+    perto = shapely.distance(shapely.boundary(dentro), T).min()
+    og, di = [], []
+    c = np.array(CONTORNO.exterior.coords)
+    for p, q in zip(c[:-1], c[1:]):
+        w = (q - p) / np.linalg.norm(q - p)
+        e = np.array([-w[1], w[0]])
+        if CONTORNO.contains(shapely.Point((p + q) / 2 + e * .05)):
+            e = -e
+        for s in np.arange(.05, np.linalg.norm(q - p), .10):
+            if CONTORNO.distance(shapely.Point(p + w * s + e * 3)) < 1.6:      # canto reentrante: o raio nascia dentro do talude vizinho
+                continue
+            for z in np.arange(24.0, 27.0, .02):
+                og.append([*(p + w * s + e * 3), z])
+                di.append([*-e, 0])
+    t = m.ray.intersects_first(np.array(og), np.array(di))
+    i = np.flatnonzero((t >= 0) & k[t])
+    # pelas portas e canhoneiras vê-se o chão lá dentro: só conta o que sai na espessura do muro (até 1,1 m da magistral)
+    v = 0
+    if len(i):
+        loc, r, _ = m.ray.intersects_location(np.array(og)[i], np.array(di)[i], multiple_hits=False)
+        v = int((np.linalg.norm(loc - np.array(og)[i][r], axis=1) < 3 + 1.1).sum())
+    print(f"chão do recinto: {k.sum()} triângulos, {int(fora.sum())} para fora da face exterior dos muros (o mais próximo fica a {perto:.2f} m para dentro); "
+          f"{len(og)} raios de fora, {v} batem primeiro no chão à espessura do muro")
+    return int(fora.sum()) + v
 
 
 def main():
@@ -96,6 +140,7 @@ def main():
         mal = {int(i) for i, q_ in zip(ri, loc) if np.linalg.norm(q_ - og[i]) < 2.7}
         presas += len(mal)
         print(f"guarita {k}: vão de 0,65 x 1,5 m com {len(og)} raios, {len(mal)} tapados", sorted({str(nome[tr[j]]) for j in range(len(ri)) if int(ri[j]) in mal and np.linalg.norm(loc[j] - og[ri[j]]) < 2.7}))
+    sai = chao_nos_muros(m, nome)
     dif = z - mds
     F = np.full(X.shape, np.nan)
     F[d] = dif
@@ -108,7 +153,7 @@ def main():
         plt.xticks(range(-110, 115, 10)), plt.yticks(range(-130, 95, 10)), plt.grid(alpha=.3), plt.tight_layout()
         plt.xlim(-60, 65), plt.ylim(-110, 65)
         fig.savefig(sys.argv[sys.argv.index("--mapa") + 1], dpi=75)
-    sys.exit(1 if mau.any() or toca or presas else 0)
+    sys.exit(1 if mau.any() or toca or presas or sai else 0)
 
 
 if __name__ == "__main__":

@@ -57,7 +57,7 @@ def main():
 
     SAIDA.mkdir(exist_ok=True)
     bruto = SAIDA / ("rascunho.glb" if RASCUNHO else "sao-sebastiao-angra-bruto.glb")
-    bpy.ops.export_scene.gltf(filepath=str(bruto), export_format="GLB", export_yup=True, export_extras=True, export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=str(bruto), export_format="GLB", export_yup=True, export_extras=True, export_apply=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
     if not RASCUNHO:
         SITE.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(bruto), str(SITE), "--quantize-position", "16", "--quantization-volume", "scene", "--quantize-texcoord", "15", "--quantize-normal", "8"], check=True)

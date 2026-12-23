@@ -71,10 +71,57 @@ def _pe(p, sA, sB):
     return np.array(zs)
 
 
+PES = {}        # cota do pé nos dois extremos de cada pano (com a folga enterrada)
+CLARO, ESCURO, NEUTRO = np.array([1.0, 1.0, 1.0]), np.array([.25, .22, .14]), (.60, .58, .53)
+PORTAO_S = 18.5
+
+
+def onda(x, z, sem):
+    """Ruído suave e sem repetição, em metros (média 0, c. -1 a 1)."""
+    r = np.random.default_rng(sem)
+    return sum(a * math.sin(2 * math.pi * (x * math.cos(d) / lx + z * math.sin(d) / lz) + f)
+               for a, lx, lz, d, f in zip((.5, .45, .4, .35, .3), (11, 7.3, 5.1, 3.9, 2.9), (5, 4.1, 3.4, 2.8, 2.3), r.uniform(-1.2, 1.2, 5), r.uniform(0, 6.3, 5)))
+
+
+def zona(p, s, z):
+    """Cor da pedra por zonas (fotos 43, 44 e 47): cal e líquen claros a meia altura; parapeito, pé e canto do portão escuros."""
+    zA, zB = PES[p.nome]
+    pe = zA + (zB - zA) * s / p.L + .8
+    h = z - p.zc(s)
+    f = (z - pe) / max(p.zc(s) - pe, 1.0)
+    S = p.s0 + s
+    k = .98 - .92 * min(1, abs(f - .62) / .62) ** 1.7 if h < 0 else .20 + .10 * min(h, 1.5)
+    if p.nome == "cortina_n":
+        k *= .72                            # à sombra e mais suja (foto 47)
+    k = min(max(k + .42 * onda(S, z, 5), 0), 1)
+    c = ESCURO + (CLARO - ESCURO) * k
+    if p.nome == "cortina_n":           # pé quase preto junto ao portão
+        g = min(max((30.3 + .5 * onda(S, z, 8) - z) / 1.6, 0), 1) * min(max((9.5 - abs(s - PORTAO_S)) / 3, 0), 1)
+        c = c * (1 - .70 * g)
+    return tuple(float(x) for x in c)
+
+
+def malha_zonas(o, p, g, ponto, n, mat="alvenaria_zonas", passo=1.0):
+    """Face plana g, em (s, z), aos quadrados de 1 m para levar a cor por zonas. As linhas de nível são as mesmas em todos os panos, para
+    as arestas comuns terem os mesmos vértices."""
+    s0, z0, s1, z1 = g.bounds
+    for i in range(math.floor(s0 / passo), math.ceil(s1 / passo)):
+        for j in range(math.floor(z0 / passo), math.ceil(z1 / passo)):
+            c = g.intersection(shapely.box(i * passo, j * passo, (i + 1) * passo, (j + 1) * passo))
+            for q in partes(c):
+                if q.buffer(-5e-4).is_empty:          # lasca de menos de 1 mm entre a aresta e a quadrícula
+                    continue
+                simples = not q.interiors and q.convex_hull.area - q.area < 1e-7
+                for t in [q] if simples else shapely.constrained_delaunay_triangles(q).geoms:
+                    k = list(t.exterior.coords)[:-1]
+                    o.face([ponto(s, z) for s, z in k], mat, n, [(s + p.s0, z) for s, z in k], [zona(p, s, z) for s, z in k])
+
+
 def construir(m):
     escarpa = {e: m(f"Muralha_pano_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
     cord = {e: m(f"Muralha_cordao_{e}", "Muralhas", e, True) for e in ("frente_terra", "muralha_mar")}
     para = {e: m(f"Muralha_parapeito_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
+    escarpa["frente_terra"].cor0 = para["frente_terra"].cor0 = NEUTRO
     cap = {e: m(f"Muralha_capeamento_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
     cunh = {e: m(f"Cunhais_{e}", "Muralhas", e) for e in ("frente_terra", "muralha_mar")}
 
@@ -112,6 +159,7 @@ def construir(m):
         q = PAN[i + 1]
         z = min(zpe[p.nome][1], zpe[q.nome][0])
         zpe[p.nome][1] = zpe[q.nome][0] = max(z, -2.0)
+    PES.update(zpe)
     for i, p in enumerate(PAN):
         ant = PAN[i - 1] if i else None
         seg = PAN[i + 1] if i + 1 < n else None
@@ -120,13 +168,18 @@ def construir(m):
         b0 = np.array([*p.B, p.cord[1]])
         a1 = aresta(ant, p, zA) if ant else p.fora(0, zA)
         b1 = aresta(p, seg, zB) if seg else p.fora(p.L, zB)
-        mat = "alvenaria" if p.el == "frente_terra" else "alvenaria_mar"
+        mat = "alvenaria_zonas" if p.el == "frente_terra" else "alvenaria_mar"
         e = escarpa[p.el]
         nn = (*p.n, p.k)
 
         def uv(*q, p=p):              # imagem em (s, z), igual no pano e no parapeito
             return [(float((k[:2] - p.A) @ p.u) + p.s0, float(k[2])) for k in q]
-        if p.nome in FUROS:           # pano com vãos: a mesma face, recortada em (s, z) no plano do talude
+        if p.el == "frente_terra":
+            q = Polygon([(float((k[:2] - p.A) @ p.u), k[2]) for k in (a0, b0, b1, a1)])
+            for g in FUROS.get(p.nome, []):
+                q = q.difference(g)
+            malha_zonas(e, p, q, p.fora, nn)
+        elif p.nome in FUROS:         # pano com vãos: a mesma face, recortada em (s, z) no plano do talude
             q = Polygon([(float((k[:2] - p.A) @ p.u), k[2]) for k in (a0, b0, b1, a1)])
             for g in FUROS[p.nome]:
                 q = q.difference(g)
@@ -182,7 +235,7 @@ def construir(m):
             k = INICIO[p.nome]
             meio = Polygon([p.A + p.u * a + p.n * b for a, b in ((k, 2), (99, 2), (99, -5), (k, -5))])
             corpo, coroa = corpo.intersection(meio), coroa.intersection(meio)
-        mat = "alvenaria_parapeito" if p.el == "frente_terra" else "alvenaria_mar"
+        mat = "alvenaria_zonas" if p.el == "frente_terra" else "alvenaria_mar"
         o = para[p.el]
         # as duas faces compridas são polígonos inteiros em (s, z), com os entalhes recortados (sem costuras no pano)
         deg = DEGRAU.get(p.nome)
@@ -201,6 +254,9 @@ def construir(m):
                 if q_.length > 1e-3:
                     ss = [float((np.array(c) - p.A) @ p.u) for c in (q_.bounds[:2], q_.bounds[2:], (q_.bounds[0], q_.bounds[3]), (q_.bounds[2], q_.bounds[1])) if q_.distance(Point(c)) < .01]
                     g = g.difference(ret(min(ss), max(ss), GUARITAS[NAS_GUARITAS[p.nome]][2] - .04, 60))
+            if p.el == "frente_terra" and lado == 0:
+                malha_zonas(o, p, g, lambda s, z, p=p: np.array([*(p.A + p.u * s), z]), (*p.n, 0))
+                continue
             for t in [t for q_ in partes(g) for t in shapely.constrained_delaunay_triangles(q_).geoms]:
                 o.face([(*(p.A + p.u * s + p.n * lado), z) for s, z in list(t.exterior.coords)[:-1]], "alvenaria_rampa" if lado and p.nome in ("rampa", "gola_so") else mat, (*(p.n * (1 if lado == 0 else -1)), 0),
                        [(s + p.s0, z) for s, z in list(t.exterior.coords)[:-1]])
@@ -220,6 +276,7 @@ def construir(m):
                 so=lambda c, n: abs(n[0] * p.n[0] + n[1] * p.n[1]) < .97)
         cap[p.el].prisma(coroa, mais(zt, -.2), zt, "capeamento", fundo=True)
     blocos_negros(m, zpe)
+    pedras_portao(m)
     escorrencias(m)
     merloes(para["muralha_mar"], cap["muralha_mar"])
 
@@ -254,42 +311,85 @@ def i_bat(p, q):
     return {p.nome, q.nome} == {"face_s", "poente_s"}
 
 
+def bloco(o, p, r, s, zz, w, h, e, gira, mat="bloco_negro"):
+    """Pedra angulosa e achatada, metida no pano: quadrilátero torto com um ou dois cantos partidos e a face quase plana."""
+    nz = np.array([*p.n, p.k]) / math.hypot(1, p.k)
+    cantos = [np.array([a * w * r.uniform(.78, 1.12), b * h * r.uniform(.72, 1.15)]) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    parte = set(r.permutation(4)[:r.integers(1, 4)])
+    P = []
+    for i, c in enumerate(cantos):
+        if i in parte:
+            a, b = cantos[i - 1], cantos[(i + 1) % 4]
+            P += [c + (a - c) * r.uniform(.2, .42), c + (b - c) * r.uniform(.2, .42)]
+        else:
+            P.append(c)
+    P = np.array(P) @ np.array([[math.cos(gira), math.sin(gira)], [-math.sin(gira), math.cos(gira)]])
+    N, tx, ty = len(P), r.uniform(-.09, .09), r.uniform(-.10, .06)
+
+    def anel(k, f):
+        return [p.fora(s + a * k, zz + b * k) + nz * (f + (tx * a + ty * b if f > 0 else 0)) for a, b in P]
+    an = [anel(1.0, -.04), anel(.94, e * .72), anel(.80, e)]
+    cen = sum(an[0]) / N
+    o.face(an[-1], mat, nz)
+    for u, v in zip(an[:-1], an[1:]):
+        for i in range(N):
+            j = (i + 1) % N
+            for q in ([u[i], u[j], v[j]], [u[i], v[j], v[i]]):
+                o.face(q, mat, (u[i] + u[j]) / 2 - cen + nz * .08)
+
+
 def blocos_negros(m, zpe):
-    """Baluartes NO e NE: pedras negras roladas, umas mais salientes do que outras (fotos 43, 44 e 46). O empreiteiro largou-as a
-    olho: cada uma sai da sua fiada e do seu lugar, faltam muitas e há zonas mais cheias. No NE são mais raras (foto 10)."""
+    """Baluartes NO e NE: pedras negras angulosas, pouco salientes (fotos 43, 44 e 46). O empreiteiro largou-as a olho: cada uma sai da sua
+    fiada e do seu lugar e faltam muitas. Na face poente do NO juntam-se do lado da cortina, em baixo; no NE são raras (foto 10)."""
     r = np.random.default_rng(21)
-    for nome, dens in (("face_no_o", .74), ("face_no_n", .74), ("flanco_no_n", .74), ("flanco_ne", .42), ("face_ne", .36)):
+    for nome, dens in (("face_no_o", .78), ("face_no_n", .32), ("flanco_no_n", .40), ("flanco_ne", .28), ("face_ne", .24)):
         p = POR[nome]
         o = m(f"Muralha_blocos_{nome}", "Muralhas", p.el, True)
-        nz = np.array([*p.n, p.k]) / math.hypot(1, p.k)
         f1, f2 = r.uniform(0, 6.3, 2)
+        alto = p.cord[0] - min(zpe[nome])
         postas = []
         for z in np.arange(p.cord[0] - .8, min(zpe[nome]), -.54):
             for s in np.arange(1.3 + r.uniform(0, .6), p.L - 1.2, .60):
-                s, zz = s + r.uniform(-.24, .24), z + p.g * s + r.uniform(-.21, .21)
+                s, zz = s + r.uniform(-.24, .24), z + p.g * s + r.uniform(-.17, .17)
                 q = p.fora(s, zz)
-                grupo_ = .22 * (math.sin(s * .62 + f1) + math.sin(z * .9 + s * .35 + f2))
-                if r.random() > dens + grupo_ or zz < terreno.z(*(q[:2] + p.n * .1)) + .25 or zz > p.zc(s) - .5 or s < 1.2 or s > p.L - 1.2:
+                d = dens + .20 * (math.sin(s * .62 + f1) + math.sin(z * .9 + s * .35 + f2)) * dens / .74
+                if nome == "face_no_o":
+                    d *= .16 + .84 / (1 + math.exp((s - 8.5 - 2.5 * (p.zc(s) - zz) / alto) / 1.8))
+                if r.random() > d or zz < terreno.z(*(q[:2] + p.n * .1)) + .25 or zz > p.zc(s) - .5 or s < 1.2 or s > p.L - 1.2:
                     continue
-                w = r.uniform(.10, .21) * (1 if r.random() < .8 else .75)
-                h, e, gira = w * r.uniform(.68, 1.0), .03 + .07 * r.random() ** 2.2, r.normal(0, .3)
-                if any(math.hypot(s - a, zz - b) < .92 * (w + c) for a, b, c in postas):
+                w = r.uniform(.12, .22) * (1 if r.random() < .8 else .75)
+                h = w * r.uniform(.55, .90)
+                if any(math.hypot(s - a, zz - b) < 1.05 * (w + c) for a, b, c in postas):
                     continue
                 postas.append((s, zz, w))
-                N = int(r.integers(8, 11))
-                t = np.arange(N) * 2 * math.pi / N + r.uniform(-.16, .16, N)
-                f = 1 + .11 * np.cos(2 * t + r.uniform(0, 6)) + .09 * np.cos(3 * t + r.uniform(0, 6)) + r.uniform(-.07, .07, N)
+                bloco(o, p, r, s, zz, w, h, r.uniform(.018, .05), r.normal(0, .16))
 
-                def anel(k, fora_):
-                    x, y = k * w * f * np.cos(t), k * h * f * np.sin(t)
-                    return [p.fora(s + a * math.cos(gira) - b * math.sin(gira), zz + a * math.sin(gira) + b * math.cos(gira)) + nz * fora_ for a, b in zip(x, y)]
-                an = [anel(1.0, -.02), anel(.93, e * .55), anel(.72, e * .90), anel(.36, e)]
-                cen = sum(an[0]) / N
-                o.face(an[-1], "bloco_negro", nz)
-                for u, v in zip(an[:-1], an[1:]):
-                    for i in range(N):
-                        j = (i + 1) % N
-                        o.face([u[i], u[j], v[j], v[i]], "bloco_negro", (u[i] + u[j]) / 2 - cen + nz * .08)
+
+# o que está pregado na cortina junto ao portão (s, z): placas e faixa da Pousada
+LIVRE = [(-2.3, -1.6, 28.8, 29.3), (1.6, 3.05, 28.6, 29.25), (3.6, 4.35, 27.2, 31.4)]
+
+
+def pedras_portao(m):
+    """Pé da cortina norte, dos dois lados do portão (foto 47): pedras grandes de basalto que se leem na sombra."""
+    from .vegetacao import ERVAS_PORTAO
+    p = POR["cortina_n"]
+    r = np.random.default_rng(47)
+    o = m("Muralha_pedras_portao", "Muralhas", p.el, True)
+    o.cor0 = (.215, .21, .195)            # um pouco mais claras do que o pano à volta
+    postas = []
+    for _ in range(900):
+        s, z = PORTAO_S + r.choice((-1, 1)) * r.uniform(1.75, 7.5), r.uniform(25.5, 30.0)
+        w = r.uniform(.10, .24)
+        h = w * r.uniform(.55, .85)
+        q = p.fora(s, z)
+        if z - h < terreno.z(*(q[:2] + p.n * .1)) + .1 or any(math.hypot(s - a, z - b) < 1.12 * (w + c) for a, b, c in postas):
+            continue
+        if any(a - w < PORTAO_S - s < b + w and c - h < z < d + h for a, b, c, d in LIVRE) or any(math.hypot(s - a, z - b) < w + c * .6 for a, b, c in ERVAS_PORTAO):
+            continue
+        if r.random() < (z - 27.8) / 1.9:
+            continue
+        postas.append((s, z, w))
+        bloco(o, p, r, s, z, w, h, r.uniform(.010, .022), r.normal(0, .2), "alvenaria_zonas")
 
 
 def escorrencias(m):

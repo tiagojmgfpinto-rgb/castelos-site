@@ -8,6 +8,7 @@ from kit import chao as kchao
 from . import pousada, terreno
 from .geo import *  # noqa: F403
 from .pisos import ALTO, TERRACO, r
+from .muralhas import POR
 from .planta import CONTORNO, V
 
 # ---------------------------------------------------------------- traçado
@@ -53,6 +54,13 @@ CUBOS = [(tuple(np.array(p) + ACERTO), a, b) for p, a, b in CUBOS]
 PILAR = (-9.9, -17.3)
 
 
+def sem_merloes(dom):
+    """O chão acaba dentro do maciço dos merlões a sul: a face de fora deles recua até 0,9 m da magistral e o chão, que está mais alto
+    do que a berma, saía por ela."""
+    p = POR["mar_sul"]
+    return dom.difference(Polygon([p.A + p.u * s + p.n * t for s, t in ((-.05, 3), (p.L + .6, 3), (p.L + .6, -1.6), (p.L - .5, -2.9), (.35, -2.9), (.35, -1.2), (-.05, -1.1))]))
+
+
 def classes():
     """Polígonos disjuntos das classes do chão baixo do recinto."""
     dom = CONTORNO.buffer(-.45, join_style="mitre").difference(ALTO.buffer(-.25)).difference(TERRACO.buffer(-.25))
@@ -91,6 +99,8 @@ def z(x, y):
 
 def construir(m, el="recinto"):
     dom, c = classes()
+    dom = sem_merloes(dom)
+    c = {k: g.intersection(dom) for k, g in c.items()}
     g = m("Chao_recinto", "Recinto", el)
     for nome, (Vv, F) in kchao.malhas_adaptativas(c, terreno.XS, terreno.YS, Zr, dom, tol=.05, nivel_max=4, segmento=3.0, alisar=0).items():
         for f in F:

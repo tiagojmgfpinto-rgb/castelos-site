@@ -1,6 +1,6 @@
 # Maqueta 3D do Forte de São Sebastião, Angra do Heroísmo (estado atual)
 
-Versão 1.0 (23 dez. 2026), feita de raiz com o sistema de `pipeline/sistema/`; nada vem das versões 0.x. Está na **volta 2**: a lista da revisão 1 (pedra, guaritas, terceira varanda, buracos, portão, costa e bateria).
+Versão 1.0 (23 dez. 2026), feita de raiz com o sistema de `pipeline/sistema/`; nada vem das versões 0.x. Fechou na **volta 3**: a volta 2 fez a lista da revisão 1 (pedra, guaritas, terceira varanda, buracos, portão, costa e bateria), e três arranjos finais: chão recolhido para dentro dos merlões do sul, pala do bloco norte e pedra dos panos.
 
 Gerada por código, à escala 1:1. Origem num ponto do recinto (38,651886 N, 27,211995 W; PTRA08 / UTM 26N 481553,4; 4278168,5), x para este, y para norte; no visor, −z é o norte. As cotas são altitudes. Base redonda com centro em (0; −20) e raio de 114 m; mar a 0,63 m.
 
@@ -13,10 +13,10 @@ python pipeline/maquetas/sao-sebastiao-angra/lidar.py NUVEM.laz MDE.tif
 python pipeline/maquetas/sao-sebastiao-angra/construir.py --rascunho
 # 3. maqueta do site, c. 20 s -> public/maquetas/sao-sebastiao-angra/sao-sebastiao-angra.glb (Draco e WebP)
 python pipeline/maquetas/sao-sebastiao-angra/construir.py
-# 4. no GLB publicado, descodificado: chão sem buracos (raios verticais a cada 25 cm), portão livre e portas das guaritas
+# 4. no GLB publicado, descodificado: chão sem buracos (raios verticais a cada 25 cm) e dentro dos muros, portão livre e portas das guaritas
 python pipeline/maquetas/sao-sebastiao-angra/verificar_chao.py
 # 5. construção, comprovações, vitrina e láminas da volta
-python pipeline/sistema/volta.py sao-sebastiao-angra --volta 2
+python pipeline/sistema/volta.py sao-sebastiao-angra --volta 3
 ```
 
 Os ficheiros de `dados/` estão no repositório; `saida/` não.
@@ -51,7 +51,8 @@ Os ficheiros de `dados/` estão no repositório; `saida/` não.
 - **Cores.** O albedo escrito em `materiais.py` é mais escuro e saturado do que o alvo, porque a luz do visor (AgX) aclara e desbota. Mede-se sempre na vitrina, nas caixas do `condicoes.json`.
 - **Imagens.** A UV vai em metros (`geo.uv_metros`): nas paredes corre com a horizontal e a cota; no pano e no parapeito, com a distância corrida desde o primeiro pano (`Pano.s0`), para não haver costuras. As linhas da imagem invertem-se antes de entrar no Blender.
 - **Pedra.** `texturas.pano` desenha 20 × 10 m a 5 mm por píxel: pedras irregulares de c. 0,35 × 0,25 m, argamassa que as cobre mais ou menos conforme a zona, líquen em pintas de 2 a 10 cm e escorrências a pique. O contraste a 1–2 m tem de ficar baixo: é ele que, a 60 m, faz ler o pano como camuflado. A mesma imagem serve vários materiais (`PARTILHA`), cada um com o seu tom.
-- **Pedras negras.** Sólidos soltos (`muralhas.blocos_negros`), deslocados e com falhas ao acaso; em grelha leem-se logo como padrão.
+- **Zonas da pedra.** Na frente de terra, o pano e o parapeito vão aos quadrados de 1 m com cor por vértice (`muralhas.zona`), que multiplica a imagem: claro a meia altura, escuro no parapeito, no pé e junto ao portão, sem repetição. As linhas de nível são comuns aos panos vizinhos, para não abrir frestas. A cal quase branca está na imagem (`cal`).
+- **Pedras negras.** Pedras angulosas e achatadas, metidas no pano (`muralhas.blocos_negros`), mais juntas do lado da cortina na face poente do NO, deslocadas e com falhas ao acaso; em grelha leem-se logo como padrão.
 - **Compressão.** O Draco quantiza cada malha à parte e abre frestas entre peças do chão. `construir.py` usa 16 bits com `--quantization-volume scene`; não tirar.
 - **Adarve do mar.** Roxo, como na aérea 01 (a mais recente e a única a pique). A foto 40, mais antiga e oblíqua, mostra-o como lajeado claro.
 - **Terreno.** Só fora do forte: MDT suavizado e recortado pelo pé das muralhas, dividido em classes (relva, terra, estrada, passeio, rocha, água).

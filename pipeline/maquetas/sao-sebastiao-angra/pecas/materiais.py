@@ -12,7 +12,7 @@ from .geo import MATS, METROS, PENDENTE, RODAR, bpy
 
 LISOS = {
     "vidro_claro": ("#8fb2bf", 0.12), "caixilho": ("#efece4", 0.6), "caixilho_metal": ("#6a6e70", 0.5), "porta_verde": ("#0f5a44", 0.55),
-    "metal": ("#6a6e70", 0.45), "corten": ("#6e4636", 0.85), "pala_cinza": ("#5f5d59", 0.8), "caixilho_verde": ("#22352a", 0.5), "placa_bronze": ("#36584e", 0.5), "vao_escuro": ("#1d1a17", 0.95), "caixilho_alu": ("#8d9294", 0.4), "vidro_guarda": ("#a9c6cc", 0.08), "pilar": ("#5a5350", 0.6), "interior": ("#5b5348", 0.95), 
+    "metal": ("#6a6e70", 0.45), "corten": ("#6e4636", 0.85), "pala_cinza": ("#5f5d59", 0.8), "pala_sombra": ("#383633", 0.9), "caixilho_verde": ("#22352a", 0.5), "placa_bronze": ("#36584e", 0.5), "vao_escuro": ("#1d1a17", 0.95), "caixilho_alu": ("#8d9294", 0.4), "vidro_guarda": ("#a9c6cc", 0.08), "pilar": ("#5a5350", 0.6), "interior": ("#5b5348", 0.95), 
     "agua_piscina": ("#1b7f8f", 0.08), "revest_piscina": ("#4f9fa8", 0.6), "tinta": ("#e8e8e4", 0.8), "faixa_pousada": ("#b9bfc6", 0.6),
     "base": ("#4a4640", 0.9), "envolvente": ("#b4b4b1", 0.95), "envolvente_topo": ("#9d9d9a", 0.95), "tronco": ("#5b4a3a", 1.0),
     "mobiliario": ("#66788a", 0.7), "mobiliario_claro": ("#e6e6e2", 0.7), "bronze": ("#7a6a44", 0.45), "letra": ("#ffffff", 0.7),
@@ -25,7 +25,7 @@ OPACO = {"vidro_guarda": .38}
 # nome: (função que dá (cor, altura), metros que a imagem cobre (lado, ou largura e altura), rugosidade, força da normal, cor ou None)
 # Com cor, a imagem é partilhada (primeiro elemento de PARTILHA) e o material multiplica-a para chegar a esse tom.
 PANO, REBOCO, CUNHAL, MP = "#aca491", "#b9b6ab", "#94866f", (20.0, 10.0)
-PARTILHA = {k: ("pano", PANO) for k in ("alvenaria", "alvenaria_parapeito", "alvenaria_int", "alvenaria_mar", "bateria")}
+PARTILHA = {k: ("pano", PANO) for k in ("alvenaria", "alvenaria_parapeito", "alvenaria_int", "alvenaria_mar", "bateria", "alvenaria_zonas")}
 PARTILHA.update({k: ("rochedo", "#4a5052") for k in ("rochedo", "rochedo_medio", "rochedo_claro")})
 PARTILHA.update({k: ("reboco", REBOCO) for k in ("reboco_gola", "alvenaria_sineira", "alvenaria_rampa", "bateria_int")})
 PARTILHA.update({k: ("cunhal", CUNHAL) for k in ("cunhal", "cunhal_escuro", "cunhal_torrado")})
@@ -35,10 +35,11 @@ _reboco = lambda: tx.pano(REBOCO, n=1024, sem=45, reboco=3.4, limpo=.4)  # noqa:
 _rochedo = lambda: tx.foto("rock_face", "#4a5052", metros=4.7, contraste=1.0, saturacao=.2, variacao=.2)  # noqa: E731
 _cape = lambda: tx.foto("lichen_rock", "#7e7666", n=1024, metros=5.0, metros_foto=1.7, contraste=.42, saturacao=.12, mosaico=1.4, semente=9, liquen=.16, liquen_cor=(.66, .62, .48))  # noqa: E731
 IMAGENS = {
-    "alvenaria": (lambda: tx.pano(PANO), MP, .95, .8, "#8d846e"),
-    "alvenaria_parapeito": (lambda: tx.pano(PANO), MP, .95, .8, "#786e59"),      # mais húmido e escuro por cima do cordão (fotos 43 e 44)
-    "alvenaria_int": (lambda: tx.pano(PANO), MP, .95, .8, "#857c6c"),
-    "alvenaria_mar": (lambda: tx.pano(PANO), MP, .95, .8, "#80776a"),
+    "alvenaria": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#8d846e"),
+    "alvenaria_parapeito": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#786e59"),      # mais húmido e escuro por cima do cordão (fotos 43 e 44)
+    "alvenaria_zonas": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#aca28c"),      # panos e parapeitos da frente de terra: a cor por vértice escurece-a por zonas (muralhas.zona)
+    "alvenaria_int": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#857c6c"),
+    "alvenaria_mar": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#80776a"),
     "alvenaria_sineira": (_reboco, MP, .95, .45, "#60574a"),
     "alvenaria_rampa": (_reboco, MP, .95, .45, "#5a5245"),
     "reboco_gola": (_reboco, MP, .95, .4, REBOCO),
@@ -48,7 +49,7 @@ IMAGENS = {
     "fundo_armas": (lambda: tx.foto("lichen_rock", "#6d6456", n=512, metros=2.0, metros_foto=1.0, contraste=.8, saturacao=.4, semente=14), 2.0, .94, .5, None),
     "abobada_sombra": (lambda: tx.foto("worn_plaster_wall", "#5c4632", n=256, metros=4.0, contraste=.25, saturacao=.1), 4.0, .95, .25, None),
     "escorrido": (lambda: tx.escorrido(), (8.0, 2.6), 1.0, 0, None),
-    "bateria": (lambda: tx.pano(PANO), MP, .95, .8, "#80745e"),
+    "bateria": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#80745e"),
     "bloco_negro": (lambda: tx.foto("rock_face", "#524b3f", metros=2.4, contraste=1.2, liquen=.22, liquen_cor=(.62, .59, .52)), 2.4, .95, .8, None),
     "cunhal": (_cunhal, 4.0, .92, .7, "#8f8069"),
     "cunhal_escuro": (_cunhal, 4.0, .92, .7, "#7e735f"),

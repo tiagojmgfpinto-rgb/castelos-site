@@ -202,13 +202,27 @@ def bloco_norte(m):
     envidracado(v, a, a + u * (L - 1.5), 26.85, 29.33, 3, "vidro_ceu", mont=.08, caix="caixilho_alu", reflexo=.6)
     o.prisma(faixa([a, a + u * (L - 1.5)], -.12, .3), 29.33, 29.9, "branco", fundo=True)
     o.prisma(faixa([a + u * (L - 1.5), b + u * .1], -.42, .3), 26.0, 29.9, "branco")
-    # pala do terraço: chapa fina cinzenta, a cair para fora, sobre consolas
-    pala = Polygon([(-27.40, 14.83), (-23.40, 13.73), (-18.00, 15.48), (-17.20, 14.63), (-22.50, 12.43), (-27.00, 13.38)])
-    zp = plano((-27.4, 14.83, 29.78), (-18.0, 15.48, 29.78), (-22.5, 12.43, 29.5))
-    o.prisma(pala, mais(zp, -.05), zp, "pala_cinza", fundo=True)
-    for a in ((-26.80, 13.68), (-24.40, 13.08), (-22.45, 12.56), (-19.50, 13.88), (-17.70, 14.58)):
-        q = (a[0] - .1, a[1] + 1.35)
-        o.tubo([(*a, zp(*a) - .07), (*q, zp(*q) - .07)], .04, "metal", 6)
+    # pala do terraço: laje cinzenta com frente direita de 19 cm, sempre à mesma cota, e por baixo escura; as consolas ficam na espessura
+    fr_ = [np.array(k) for k in ((-27.00, 13.38), (-22.50, 12.43), (-17.20, 14.63))]
+    tr_ = [np.array(k) for k in ((-27.40, 14.83), (-23.40, 13.73), (-18.00, 15.48))]
+    zf0, zt0, e = 29.70, 29.80, .19
+    pl = m("Bloco_norte_pala", "Pousada", EL)
+    for i in range(2):
+        q = [(*fr_[i], zf0), (*fr_[i + 1], zf0), (*tr_[i + 1], zt0), (*tr_[i], zt0)]
+        b = [(x, y, z - e) for x, y, z in q]
+        for a_, b_, c_ in ((0, 1, 2), (0, 2, 3)):
+            pl.face([q[a_], q[b_], q[c_]], "pala_cinza", (0, 0, 1))
+            pl.face([b[a_], b[b_], b[c_]], "pala_sombra", (0, 0, -1))
+        for a_, b_ in ((0, 1), (2, 3)):
+            u_ = unit(np.array(q[b_][:2]) - q[a_][:2])
+            pl.face([q[a_], q[b_], b[b_], b[a_]], "pala_cinza", (*dir_(u_), 0))
+        a_, b_ = ((3, 0), (1, 2))[i]
+        u_ = unit(np.array(q[b_][:2]) - q[a_][:2])
+        pl.face([q[a_], q[b_], b[b_], b[a_]], "pala_cinza", (*dir_(u_), 0))
+    for k, s_ in ((0, .1), (0, .5), (0, .93), (1, .4), (1, .88)):
+        a = tr_[k] + (tr_[k + 1] - tr_[k]) * s_
+        n_ = esq(unit(tr_[k + 1] - tr_[k]))
+        pl.prisma(caixa(a + n_ * .35, n_, .9, .07), 29.66, 29.74, "pala_sombra", fundo=True)
 
     # andar recuado: aletas, três varandas, frente branca, janela grande de canto
     fr = [np.array(p) for p in ((-27.3, 20.43), (-19.1, 19.28))]

@@ -156,8 +156,9 @@ class Malha:
     def __init__(self, nome, grupo, elemento=None, liso=False):
         self.nome, self.grupo, self.elemento, self.liso = nome, grupo, elemento, liso
         self.v, self.f, self.m, self.uv = [], [], [], []
+        self.c, self.cor0 = [], None      # cor por vértice (linear), que multiplica a imagem; cor0 liga-a e é a das faces de alvenaria sem cor própria
 
-    def face(self, pts, mat, n=None, uv=None):
+    def face(self, pts, mat, n=None, uv=None, cor=None):
         """`uv`: coordenadas da imagem em metros, uma por ponto; por omissão, a projeção da face (ver `uv_metros`)."""
         P = [np.asarray(p, float) for p in pts]
         k = [i for i, p in enumerate(P) if np.linalg.norm(p - P[i - 1]) > 1e-4]
@@ -166,6 +167,8 @@ class Malha:
             return
         if uv is not None:
             uv = [uv[i] for i in k]
+        if cor is not None:
+            cor = [cor[i] for i in k]
         if n is not None:
             nn = np.zeros(3)
             for i in range(1, len(Q) - 1):
@@ -175,8 +178,10 @@ class Malha:
             if nn @ np.asarray(n, float) < 0:
                 Q = Q[::-1]
                 uv = uv[::-1] if uv is not None else None
+                cor = cor[::-1] if cor is not None else None
         b = len(self.v)
         self.v += [tuple(p) for p in Q]
+        self.c += [tuple(k) for k in cor] if cor is not None else [self.cor0 if self.cor0 and mat.startswith("alvenaria_zonas") else (1, 1, 1)] * len(Q)
         self.f.append(tuple(range(b, b + len(Q))))
         self.m.append(mat)
         self.uv.append(uv_metros(Q, mat) if uv is None else [tuple(q) for q in uv])
@@ -341,8 +346,9 @@ class Malha:
         V = np.round(np.array(self.v), 4)
         uniq, inv = np.unique(V, axis=0, return_inverse=True)
         inv = inv.ravel()
-        faces, mats, uvs = [], [], []
-        for f, m, uv in zip(self.f, self.m, self.uv):
+        faces, mats, uvs, cores = [], [], [], []
+        ini = np.cumsum([0] + [len(f) for f in self.f])
+        for f, m, uv, i0 in zip(self.f, self.m, self.uv, ini):
             g = [int(inv[i]) for i in f]
             k = [i for i, q in enumerate(g) if q != g[i - 1]]
             g = [g[i] for i in k]
@@ -352,6 +358,7 @@ class Malha:
                 e = METROS.get(m, 1.0)
                 eu, ev = e if isinstance(e, tuple) else (e, e)
                 uvs += [(uv[i][0] / eu, uv[i][1] / ev) for i in k]
+                cores += [(*self.c[i0 + i], 1.0) for i in k]
         nomes = sorted(set(mats))
         me = bpy.data.meshes.new(self.nome)
         me.from_pydata([tuple(p) for p in uniq], [], faces)
@@ -359,6 +366,8 @@ class Malha:
             me.materials.append(MATS[m])
         me.polygons.foreach_set("material_index", [nomes.index(m) for m in mats])
         me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(uvs, np.float32).ravel())
+        if self.cor0:
+            me.color_attributes.new("Cor", "FLOAT_COLOR", "CORNER").data.foreach_set("color", np.array(cores, np.float32).ravel())
         if me.validate():
             print('  malha corrigida (faces repetidas):', self.nome, len(faces), '->', len(me.polygons))
         me.update()
