@@ -41,7 +41,7 @@ from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
 from kit.silhares import textura_silhares  # noqa: E402
 from kit import chao, chao_blender, passagens  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pecas import arq, guaritas as pecas_guaritas  # noqa: E402  (volta 1: peças de arquitetura)
+from pecas import arq, guaritas as pecas_guaritas, igrejas as pecas_igrejas, portas as pecas_portas, en202 as pecas_en202  # noqa: E402  (volta 1: peças de arquitetura)
 from kit.arquitetura import _vao_desloc, altura_telhado, barra, cupula, faixa_inclinada, guardas_corredor, oitavado, porta_tunel, telhado_4aguas, telhado_generico  # noqa: E402
 
 # Chão por classes (kit/chao.py, dados/chao.json, método "metro a metro" de novembro de 2026): cor média de cada
@@ -913,20 +913,14 @@ def construir_terreno():
             zz[plano] = sole_ - 0.03
     zr[sel] = zz
     Z = zr.reshape(Z.shape)
+    Z = pecas_portas.terreno(X, Y, Z)
     ZTER[:] = [Z]
-    # por cima das passagens das portas o terreno sai onde ficaria abaixo da abóbada (revisão de 13 nov.)
-    BURACO = passagens_terreno(X, Y, Z)
 
     # O chão já não é o ortofotomapa drapeado como textura (método "metro a metro", 25 nov. 2026): cada classe
     # (asfalto, calçada, saibro, terra, relva, erva, mato, rocha, leito do rio) é um objeto com material nítido, a partir
     # dos polígonos de dados/chao.json (chao.py: cor do LiDAR + classes + correções). Para 46 ha a malha é adaptativa
     # (uma só triangulação restrita: pontos a 8 m no plano e a 0,5 m nas escarpas e nos taludes, fronteiras exatas).
-    from rasterio import features
-    from rasterio.transform import Affine
-    buracos = shapely.union_all([shapely.geometry.shape(g) for g, v in features.shapes(
-        BURACO.astype(np.uint8), mask=BURACO, transform=Affine(LPASSO, 0, LXS[0], 0, LPASSO, LYS[0])) if v == 1]) \
-        if BURACO.any() else shapely.Polygon()
-    dominio = CONTORNO.difference(buracos)
+    dominio = CONTORNO.difference(pecas_portas.recortes())
     classes = chao.ler(AQUI / "dados" / "chao.json")
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio)
     obs = chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
@@ -1367,6 +1361,7 @@ PORTAS = {
 }
 
 
+pecas_portas.ajustar(PORTAS, ESC)  # posições medidas e panos direitos junto às portas (pecas/portas.py)
 PONTOS_PORTA = {}
 PARES = {"porta_rosal": "porta_rosal_dentro", "porta_rosal_dentro": "porta_rosal"}
 BOCA = 2.0  # boca de cada face, antes da galeria que a liga à outra
@@ -2339,18 +2334,29 @@ MEDIDAS["passadico"] = round(n_pass, 1)
 
 PROPRIOS = set()  # plantas do OSM que são modeladas à parte (igrejas, capelas)
 EVITAR = []       # plantas onde não vão casas nem árvores
-if "portas" in globals():
-    print("portas…")
-    portas()
-if GUAR_EXTRA:
-    m = arq.Peca()
-    for c, bis, zc, topo in GUAR_EXTRA:
-        pecas_guaritas.guarita(m, c, bis, zc, ponta=True)
-    m.objeto("Guarita_Rosal", "porta_rosal", GRUPOS["Guaritas"])
+print("portas…")
+
+
+def quadro_medido(pid):
+    PONTOS_PORTA[pid] = quadro_porta(PORTAS[pid])
+    return PONTOS_PORTA[pid]
+
+
+def por_pecas(modulo, pai, *mais):
+    """Constrói um módulo de pecas/ e guarda as zonas onde não vão casas nem árvores."""
+    for el_, zonas in modulo.construir(pai, *mais).items():
+        EVITAR.extend(np.array(z_, float) for z_ in zonas)
+        MEDIDAS[el_] = {"faces": sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH" and o.get("elemento") == el_)}
+
+
+por_pecas(pecas_portas, GRUPOS["Portas"], GRUPOS["Guaritas"], quadro_medido)
+for pid, (_f, _n, sole_, topo_, _c) in PONTOS_PORTA.items():
+    MEDIDAS[pid].update(soleira=sole_ + ZREF, topo_muralha=topo_ + ZREF)
 print("rio…")
 construir_rio()
 print("igrejas e ponte…")
-igrejas()
+por_pecas(pecas_igrejas, GRUPOS["Igrejas"])
+por_pecas(pecas_en202, GRUPOS["Portas"])
 
 print("casario…")
 m = Malha()
@@ -2460,7 +2466,7 @@ MEDIDAS.setdefault("ancoras", {})
 # empena, muralhas num baluarte da Coroada, guaritas na guarita mais próxima dele, vila no centro
 for pid_ in ("porta_rosal", "porta_salvaterra"):
     if pid_ in PONTOS_PORTA:
-        F0_, n_, sole_ = PONTOS_PORTA[pid_]
+        F0_, n_, sole_ = PONTOS_PORTA[pid_][:3]
         MEDIDAS["ancoras"][pid_] = [round(float(F0_[0] + n_[0] * 2), 1), round(float(sole_ + ZREF + 12), 1), round(-float(F0_[1] + n_[1] * 2), 1)]
 for el_, (x_, y_, z_) in {"igreja_matriz": (10.5, 109.5, 56.0), "igreja_misericordia": (-78.5, 37.5, 50.0),
                          "ponte_en202": (-62.0, -129.0, 40.0)}.items():
@@ -2566,7 +2572,7 @@ if "--vistas" in sys.argv:
     # a Matriz abre para uma rua estreita (c. 8 m, ortofotomapa): vista de perto e grande angular, como a fotografia
     # (a câmara fica dentro das casas do outro lado da rua: perto=4 corta-as, como se a fotografia fosse da rua)
     VISTAS_EXTRA.append((("i_matriz" + SUF, 289, 7, 11.0), dict(lente=15, alvo_xy=(9.5, 116.5), alvo_z=40.5, perto=4.5)))
-    for pid_, (F0_, n_, sole_) in PONTOS_PORTA.items():  # uma vista de frente, um pouco de lado, para cada porta
+    for pid_, (F0_, n_, sole_, *_) in PONTOS_PORTA.items():  # uma vista de frente, um pouco de lado, para cada porta
         az_ = math.degrees(math.atan2(n_[0], n_[1])) + 25
         VISTAS_EXTRA.append(((f"p_{pid_}{SUF}", az_, 22, 40), dict(lente=35, alvo_xy=tuple(F0_), alvo_z=sole_ + 4)))
     vista("capa", 18, 30, 1250, lente=50, res=(1280, 800), destino=SAIDA / "capa.jpg", alvo_xy=(-40, 30), alvo_z=30)  # do lado do rio

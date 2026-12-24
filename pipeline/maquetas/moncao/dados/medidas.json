@@ -1,14 +1,14 @@
 {
  "escarpas": {
-  "panos": 143,
-  "comprimento": 6228.6,
+  "panos": 144,
+  "comprimento": 6168.3,
   "altura_p50": 6.4,
   "altura_p90": 10.0,
   "altura_max": 19.0
  },
- "guaritas": 24,
+ "guaritas": 22,
  "terreno_terraplenos": {
-  "celulas_planas": 7603
+  "celulas_planas": 7600
  },
  "chao": {
   "agua": {
@@ -20,12 +20,12 @@
    "triangulos": 18627
   },
   "calcada": {
-   "area_m2": 126355.2,
-   "triangulos": 119373
+   "area_m2": 126372.6,
+   "triangulos": 118928
   },
   "saibro": {
    "area_m2": 43067.3,
-   "triangulos": 42202
+   "triangulos": 42191
   },
   "terra": {
    "area_m2": 7260.0,
@@ -37,74 +37,54 @@
   },
   "relva": {
    "area_m2": 66151.3,
-   "triangulos": 106812
+   "triangulos": 106849
   },
   "erva": {
    "area_m2": 65334.4,
-   "triangulos": 88625
+   "triangulos": 88633
   },
   "mato": {
    "area_m2": 106475.4,
-   "triangulos": 139241
+   "triangulos": 139348
   }
  },
  "terreno": {
-  "vertices": 310946,
-  "triangulos": 525034,
+  "vertices": 310772,
+  "triangulos": 524730,
   "area_ha": 45.9
  },
  "passadico": 356.9,
  "porta_rosal": {
+  "faces": 3095,
   "soleira": 30.9,
-  "topo_muralha": 40.3,
-  "altura_frontaria": 8.4,
-  "ponte": 0.0
- },
- "porta_rosal_dentro": {
-  "soleira": 32.0,
-  "topo_muralha": 42.4,
-  "altura_frontaria": 10.4,
-  "ponte": 0.0
+  "topo_muralha": 40.3
  },
  "porta_salvaterra": {
-  "soleira": 33.0,
-  "topo_muralha": 39.0,
-  "altura_frontaria": 6.8,
-  "ponte": 0.0
+  "faces": 2779
  },
- "galeria_rosal": 16.8,
  "rio": {
   "nivel": 3.0,
   "area_ha": 2.6,
   "triangulos": 39999
  },
  "igreja_matriz": {
-  "adro": 34.6,
-  "cumeeira": 45.7,
-  "torre": 52.6,
-  "faces": 4493
+  "faces": 13649
  },
  "igreja_misericordia": {
-  "largo": 33.3,
-  "cumeeira": 45.2,
-  "frontao": 47.4,
-  "faces": 2135
+  "faces": 8957
  },
  "ponte_en202": {
-  "estrada": 27.5,
-  "tabuleiro": 33.9,
-  "vao": 16.5,
-  "faces": 2562
+  "faces": 3288
  },
  "vila": {
-  "edificios": 477,
-  "do_osm": 428,
+  "edificios": 475,
+  "do_osm": 426,
   "do_lidar": 49,
-  "medidos": 957,
+  "medidos": 953,
   "recusas": {
    "fora": 524,
-   "evitar": 22,
-   "escarpa": 63
+   "evitar": 27,
+   "escarpa": 62
   }
  },
  "vegetacao": {
@@ -114,14 +94,9 @@
  },
  "ancoras": {
   "porta_rosal": [
-   -354.1,
+   -352.8,
    42.9,
-   -82.2
-  ],
-  "porta_salvaterra": [
-   -233.9,
-   45.0,
-   -202.3
+   -79.8
   ],
   "igreja_matriz": [
    10.5,

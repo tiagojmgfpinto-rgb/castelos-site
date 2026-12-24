@@ -622,7 +622,7 @@ def construir(pai):
     plantas = {}
     for nome, el, fn in (("Igreja_Matriz", "igreja_matriz", matriz), ("Igreja_Misericordia", "igreja_misericordia", misericordia)):
         p = Peca()
-        plantas[el] = fn(p)
+        plantas[el] = [np.asarray(fn(p), float)[:, :2]]
         p.objeto(nome, el, pai)
         ELEMENTOS[el] = len(p.f)
     return plantas
