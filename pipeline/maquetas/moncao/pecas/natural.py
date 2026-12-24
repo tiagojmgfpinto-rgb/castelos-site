@@ -2,7 +2,7 @@
 import numpy as np
 import shapely
 
-from .base import K, ler, un
+from .base import DADOS, K, ler, un
 from . import pracas
 
 M = ler("muralhas.json")
@@ -24,13 +24,35 @@ TERRAPLENOS = shapely.union_all([shapely.make_valid(shapely.Polygon(p)) for p in
     linha("SO"),
     linha("O", 0, 5) + linha("Oi")[::-1], linha("Oi") + [(-279, -21), (-298, -5), (-310, 24)],
     linha("Eb") + [(230, 33), (254, 26)], linha("NE") + linha("N", 1, 3)[::-1],
+    linha("N", 39, 46) + [(-302, 45), (-304, 52), (-312, 64), (-322, 76), (-329, 88), (-332.4, 97.8), (-349.7, 103.5), (-362, 108), (-392, 126)],  # Rosal
+    [(-48.4, -128), (54.4, -160.9), (89, -162), (89, -148), (-45, -114)],                # faixa por trás da cortina sul
     linha("N", 27, 32), linha("N", 0, 2) + linha("Ni"),
     linha("E") + [(300, 0)],
 )]).buffer(0)
 ENCOSTA_N = shapely.Polygon([(-104, 192), (-50, 168), (-13, 180), (5, 170), (57, 152), (85, 143), (90, 150), (90, 235), (-104, 245)])
 SAIBRO = shapely.Point(125, -185).buffer(15.0)          # terreiro redondo do baluarte S
 OBRA_S = shapely.Polygon([(-352, -46), (-290, -65), (-264, -46), (-243, -66), (-250, -90), (-300, -95), (-350, -80)])  # terraplenagem de 2025
-PASSADICO_AFASTA = 1.0
+PARQUE_ROSAL = shapely.Polygon([(-411, 110), (-399.5, 118.5), (-355.8, 86.5), (-350.3, 82), (-324, 51), (-333, 43), (-358, 48), (-364, 60), (-380, 73), (-405, 92)])
+ILHA_ROSAL = shapely.Polygon([(-360, 56), (-355, 61), (-348, 58), (-347, 47), (-336, 42.5), (-346, 41), (-357, 46)]).buffer(-1).buffer(1)
+EN202 = shapely.Polygon([(-71.5, -152), (-55, -152), (-53.5, -138), (-53.6, -112), (-69.5, -112), (-70.0, -138)])
+ENCOSTA = shapely.Polygon([(-330, 215), (-150, 206), (-108, 190), (-45, 164), (60, 152), (125, 135), (190, 230), (190, 300), (-330, 330)])
+
+
+def carreiros(chao):
+    """Caminhos de terra do lado do rio, com 2,6 m, sem o passadiço (que é de madeira)."""
+    import math
+    cfg = __import__("json").loads((DADOS.parents[3] / "src" / "data" / "maquetas" / "moncao.json").read_text())["origem"]
+    kx = 111320 * math.cos(math.radians(cfg["lat"]))
+    ls = []
+    for f in ler("fontes.json")["caminhos"]:
+        if f["classe"] in ("track", "path", "footway", "service", "unclassified") and f["geometria"]["type"] == "LineString":
+            g = shapely.LineString([((x - cfg["lon"]) * kx, (y - cfg["lat"]) * 110574) for x, y in f["geometria"]["coordinates"]])
+            xs = [p[0] for p in g.coords]
+            madeira = f["classe"] in ("path", "footway") and g.intersection(ENCOSTA_N).length > 0.6 * g.length and min(xs) > -125 and max(xs) < 105
+            if not madeira and g.length > 5:
+                ls.append(g.intersection(ENCOSTA).buffer(1.3))
+    return shapely.union_all(ls)
+
 
 
 def rotulo(cl, d_max=12.0):
@@ -54,7 +76,7 @@ def passadico(encosta):
         xs = np.array(ln.coords)[:, 0]
         if xs.min() < -125 or xs.max() > 105:
             continue
-        for g in shapely.get_parts(ln.difference(muro.buffer(1.6))):  # o tabuleiro não entra na muralha
+        for g in shapely.get_parts(ln.difference(muro.buffer(1.6)).difference(INTRAMUROS.buffer(-1))):  # o tabuleiro não entra na muralha
             if g.length < 3:
                 continue
             q = K.densificar(np.array(g.coords), 1.5)
@@ -87,10 +109,14 @@ def correcoes(chao):
         ("erva", rotulo, "junto às muralhas o declive é do pano, não da rocha"),
         ("relva", chao.pela_classe(ENCOSTA_N, "saibro", "rocha", "terra", "calcada", "erva"), "encosta norte: relva entre os socalcos e o passadiço"),
         ("relva", chao.pela_classe(TERRAPLENOS.union(ESPORAO), "erva", "saibro", "rocha", "terra", "calcada"), "terraplenos dos baluartes e esporão: relvado aparado (ortofoto 2025)"),
+        ("calcada", PARQUE_ROSAL, "largo e estacionamento em frente à Porta do Rosal"), ("relva", ILHA_ROSAL, "canteiro do largo do Rosal"),
+        ("saibro", carreiros(chao), "carreiro da encosta norte e caminho do rio (OSM, visto na ortofoto)"),
+        ("asfalto", EN202, "EN202 no corte da muralha, debaixo da ponte"),
         ("saibro", SAIBRO, "terreiro redondo do baluarte sul"),
         ("terra", OBRA_S.difference(shapely.make_valid(shapely.Polygon(linha("O", 0, 5) + [(-279, -20)]))), "terraplenagem a sul do baluarte poente (obra de 2025): terra lisa"),
         ("calcada", P.MIOLO, "Praça Deu-la-Deu: calçada portuguesa"),
         ("relva", shapely.union_all(P.RELVADOS), "relvados da Praça Deu-la-Deu"),
+        ("calcada", P.POENTE.buffer(9.0), "à volta da praça a poente é rua, não jardim"),
         ("lajeado", P.POENTE, "praça a poente: lajeado claro"),
         ("relva", shapely.union_all(P.CANT_RELVA), "canteiros relvados da praça a poente"),
         ("terra", shapely.union_all(P.CANT_TERRA), "canteiros de arbustos da praça a poente"),

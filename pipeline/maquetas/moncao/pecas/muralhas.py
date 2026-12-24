@@ -10,7 +10,7 @@ import math
 import numpy as np
 import shapely
 
-from .base import K, ler, un
+from .base import K, ler, objeto, un
 
 DADOS = ler("muralhas.json")
 ALV, CAN, REL = 0, 1, 2
@@ -190,9 +190,10 @@ def _varre(m, g, ss, qual, zb, tampa0, tampa1):
     for A, B in zip(aneis[:-1], aneis[1:]):
         for j in range(len(A) - 1):
             m.face([A[j], B[j], B[j + 1], A[j + 1]], mats[j])
-    for t, R in ((tampa0, aneis[0]), (tampa1, aneis[-1])):
-        if t:
-            m.face(R, ALV)
+    if tampa0:
+        m.face(aneis[0], ALV)
+    if tampa1:
+        m.face(aneis[-1][::-1], ALV)
     return aneis
 
 
@@ -250,7 +251,7 @@ def construir(portas):
                     prf = _perfil(g, s, -1e9)
                     A = _pontos(g, s, prf[0], "a" if s == 0 else "b")
                     B = _pontos(g, s, [("c", -min(g["w"], 1.0) if g["tipo"] != "livre" else -ESPESSURA_LIVRE, z) for z in (prf[0][-1][2], prf[0][0][2])], "a" if s == 0 else "b")
-                    alvo.face(A + B, ALV)
+                    alvo.face(A + B if s == 0 else (A + B)[::-1], ALV)
         if g["tipo"] == "grade":
             _gradeamento(mg, g)
     # cunhais de silhares alternados nos ângulos salientes com cordão
@@ -277,15 +278,15 @@ def construir(portas):
                 (a0, a1), (b0, b1) = q
                 f = [(*a0, z), (*a1, z), (*b1, zt), (*b0, zt)]
                 t = [(p[0] + n3[0], p[1] + n3[1], p[2]) for p in f]
-                mq.face(f, 0)
-                mq.face([f[3], f[2], t[2], t[3]], 0)
-                mq.face([f[0], f[1], t[1], t[0]], 0)
-                mq.face([f[1], f[2], t[2], t[1]], 0)
-    gr = K.GRUPOS["Muralhas"]
-    m.objeto("Escarpas", "escarpas", ["alvenaria", "cantaria", "relva"], gr, uv=4.0)
-    ms.objeto("Socalcos", "escarpas", ["socalco", "socalco_capa"], gr, uv=4.0)
-    mq.objeto("Cunhais", "escarpas", ["cantaria"], gr, uv=3.0)
-    mg.objeto("Gradeamento_norte", "escarpas", ["cantaria", "ferro"], gr, uv=2.0)
+                for face, dir_ in ((f, (*gg["nr"], 0)), ([f[3], f[2], t[2], t[3]], (0, 0, 1)), ([f[0], f[1], t[1], t[0]], (0, 0, -1)),
+                                   ([f[1], f[2], t[2], t[1]], (*(gg["u"] * sg), 0))):
+                    q3 = np.array(face)
+                    nf = np.cross(q3[1] - q3[0], q3[2] - q3[1])
+                    mq.face(face if nf @ np.array(dir_, float) > 0 else face[::-1], 0)
+    objeto(m, "Escarpas", "escarpas", ["alvenaria", "cantaria", "relva"], "Muralhas")
+    objeto(ms, "Socalcos", "escarpas", ["socalco", "socalco_capa"], "Muralhas")
+    objeto(mq, "Cunhais", "escarpas", ["cantaria"], "Muralhas", uv=3.0)
+    mg.objeto("Gradeamento_norte", "escarpas", ["cantaria", "ferro"], K.GRUPOS["Muralhas"], uv=2.0)
     return {k: round(v, 1) for k, v in comp.items()}
 
 

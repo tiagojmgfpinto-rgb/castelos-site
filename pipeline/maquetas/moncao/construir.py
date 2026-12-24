@@ -646,7 +646,9 @@ def chao_das_portas(X, Y, Z):
             t = np.clip((-d - muralhas.ESPESSURA_LIVRE - 0.6) / 9.0, 0, 1)
             Z = np.where(p, (sole - 0.03) * (1 - t) + Z * t, Z)
         if pid == "porta_rosal_dentro":  # o terrapleno encosta ao pano de dentro
-            Z = np.where((s < 9.0) & (d < -0.35) & (d > -4.5), np.maximum(Z, 41.5), Z)
+            Z = np.where((s < 9.0) & (d < -0.35) & (d > -4.5) & ((s > 2.0) | (d < -1.6)), np.maximum(Z, 41.5), Z)
+        if pid != "porta_salvaterra":  # a boca do túnel, até onde o buraco do terreno começa
+            Z = np.where((s < 1.7) & (d <= 0) & (d > -1.5), sole - 0.03, Z)
     return Z
 
 
@@ -1193,6 +1195,9 @@ def passagens_terreno(X, Y, Z):
         f_ = fecho(tid.rstrip("+"))
         if tid.endswith("+"):
             f_ = max(f_, fecho(PARES[tid[:-1]]))
+        if tid == "porta_salvaterra":  # muro solto: o chão da passagem é o próprio terreno
+            BORDA[tid] = []
+            continue
         b_, BORDA[tid] = passagens.buraco(X, Y, Z, A, B, za, zb, f_, u0=1.0 if not tid.endswith("+") else -0.3)
         bur |= b_
     return bur
@@ -2088,14 +2093,16 @@ print("vegetação…")
 pg_shp = shapely.union_all([shapely.Polygon(p).buffer(1.0) for p in pegadas] + [shapely.Polygon(z).buffer(1.5) for z in EVITAR])
 n_arv = 0
 OBRA = Obra()  # nenhuma copa entra em muros, casas ou igrejas (auditoria de novembro de 2026: 31 entravam)
-for x, y, topo, _, r in LID["arvores"]:
+ARV_PRACA = [(x, y, None, 0, 3.0) for x, y in pracas.ARVORES]  # filas da Praça Deu-la-Deu (drone): 7 m, copa de 3 m
+_miolo = pracas.MIOLO.union(pracas.POENTE).union(shapely.Point(pracas.ROTUNDA).buffer(9.0))
+for x, y, topo, _, r in [a for a in LID["arvores"] if not _miolo.contains(shapely.Point(a[0], a[1]))] + ARV_PRACA:
     x, y = float(x), float(y)
     if not CONTORNO.contains(shapely.Point(x, y).buffer(2.0)):
         continue
-    if arv_esc.query([x, y])[0] < 2.5 or pg_shp.contains(shapely.Point(x, y)):
+    if arv_esc.query([x, y])[0] < 2.5 or (topo is not None and pg_shp.contains(shapely.Point(x, y))):
         continue
     z = float(cota_t(x, y))
-    h = float(topo) - ZREF - z
+    h = float(topo) - ZREF - z if topo is not None else 7.5
     if h < 2.5:
         continue
     r = float(np.clip(r, 1.0, 6.5))
@@ -2145,6 +2152,11 @@ if GUARITAS:
 MEDIDAS["ancoras"]["rio"] = [150.0, 10.0, -275.0]
 MEDIDAS["ancoras"]["vila"] = ancora(-60, 60, 18.0)
 (AQUI / "saida").mkdir(exist_ok=True)
+# eixos das passagens (x, y, chão) para o verificar_chao.py
+_eixos = [[[*map(float, TUN["porta_salvaterra"]["quadro"][0]), 33.0], [*map(float, TROCOS[[t[0] for t in TROCOS].index("porta_salvaterra")][2]), 33.0]]]
+_r, _d = TUN["porta_rosal"], TUN["porta_rosal_dentro"]
+_eixos.append([[*map(float, _r["quadro"][0]), 30.85], [*map(float, _r["fim_xy"]), 30.85], [*map(float, _d["fim_xy"]), 32.0], [*map(float, _d["quadro"][0]), 32.0]])
+(AQUI / "saida" / "passagens.json").write_text(json.dumps(_eixos))
 MEDIDAS["texturas_foto"] = fontes_fotos()  # créditos das fotos de pedra e telha
 if not RASCUNHO:
     (AQUI / "dados" / "medidas.json").write_text(json.dumps(_arred(MEDIDAS), ensure_ascii=False, indent=1))
