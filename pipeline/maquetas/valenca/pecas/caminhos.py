@@ -5,7 +5,7 @@ import numpy as np
 import shapely
 import shapely.ops
 
-from . import base as b
+from . import base as b, campo
 from .base import K, ALV, CAN, CAP, FER, GTA, GUA
 
 # bordas de fora, da porta para longe: (id, linha, lado do fosso: 1 = à direita de quem se afasta da porta)
@@ -68,7 +68,8 @@ def preparar():
         b.nivelar(g, f, 0.0)
         for ladoP, sg in (("O", 1), ("E", -1)):
             # o degrau para o fosso cabe todo na grossura da guarda
-            b.PONTOS += [tuple(p) for p in K.densificar(K.desvio(np.array(o[ladoP], float), sg * 0.05), 0.5)]
+            L = K.densificar(np.array(o[ladoP], float), 1.0)
+            campo.barreira(k + ladoP, *(K.desvio(L, sg * x) for x in (e - 0.12, e * 0.5, 0.06)))
         larga = tabuleiro(o, e - 0.12)
         b.PONTOS += [tuple(p) for p in shapely.get_coordinates(tabuleiro(o, e).segmentize(0.8))]
         b.CHAO.append(("calcada", larga))

@@ -1,0 +1,239 @@
+"""O relevo da volta 2 (G16, G21): um só campo de cotas, liso, com as muralhas como barreiras.
+
+A 0.8 da volta 1 somava ao MDT regras locais (o chão a mergulhar debaixo do maciço, faixas de terra cosidas, rampas dos cortes):
+onde duas regras se encontravam ficavam bicos, lâminas e fossos triangulares. Aqui:
+
+1. cada pano, guarda ou remate do caminho coberto é uma BARREIRA: uma linha a meio da grossura da capa. A vizinhança de uma
+   célula nunca passa por cima dela, por isso o lado da praça e o lado do fosso são duas superfícies independentes;
+2. o MDT junto às faces (onde os 50 cm misturam o alto e o pé), nos rasgos das canhoneiras e debaixo das guaritas não conta: enche-se
+   a partir do terreno são do mesmo lado, ao longo do pano;
+3. os merlões sobem à cota da crista, o campo alisa-se e nenhum declive junto às obras passa de c. 40° (limite por relaxação: metade
+   sobe, metade desce);
+4. junto à capa a terra nunca passa da cota dela e sobe suavemente para dentro (perfil: capa, subida suave, topo, descida).
+
+Na malha, cada barreira é uma tira (`faixa`) entre duas arestas obrigatórias escondidas na grossura da capa: a de dentro com a
+cota da praça, a de fora com a do fosso. Os rasgos têm as suas arestas dentro da grossura dos muros."""
+import hashlib
+
+import numpy as np
+import shapely
+from scipy import ndimage as ndi
+from scipy.spatial import cKDTree
+
+from . import base as b
+from .base import K
+
+BARREIRAS = []             # dict(id, dentro, meio, fora): polilinhas com os mesmos nós
+C = {}                     # o campo calculado
+TAN = 0.36                 # desnível máximo entre células de 0,5 m junto às obras (36° no eixo, c. 45° na diagonal)
+
+
+def barreira(eid, dentro, meio, fora):
+    BARREIRAS.append(dict(id=eid, dentro=np.asarray(dentro, float), meio=np.asarray(meio, float), fora=np.asarray(fora, float)))
+
+
+def _ligar_pontas(linhas, dmax=1.8):
+    """Prolonga as pontas soltas até à barreira mais próxima: por uma fenda de palmo entre dois panos o campo não passa."""
+    out = []
+    arv = shapely.STRtree([shapely.LineString(q) for q in linhas])
+    for i, q in enumerate(linhas):
+        dm = 3.4 if BARREIRAS[i]["id"][:4] in ("coro", "meio", "reve") else dmax      # as guardas acabam na face, em talude
+        for p, v in ((q[0], q[1]), (q[-1], q[-2])):
+            pt = shapely.Point(p)
+            c = [(float(arv.geometries[j].distance(pt)), j) for j in arv.query(pt.buffer(dm)) if j != i]
+            c = [x for x in c if x[0] < dm]
+            if c:
+                d, j = min(c)
+                if d > 1e-3:
+                    s = shapely.shortest_line(pt, arv.geometries[j])
+                    a, e = np.array(s.coords)
+                    out.append(np.array([a, e + (e - a) / max(d, 1e-9) * 0.02]))
+    return out
+
+
+def _cortes(segs, xs, ys):
+    """Ligações da grelha cortadas pelos segmentos: (horizontais [ny, nx-1], verticais [ny-1, nx])."""
+    h = xs[1] - xs[0]
+    H, V = np.zeros((len(ys), len(xs) - 1), bool), np.zeros((len(ys) - 1, len(xs)), bool)
+    for (x0, y0), (x1, y1) in segs:
+        a, c = sorted((y0, y1))
+        r = np.arange(int(np.ceil((a - ys[0]) / h)), int(np.floor((c - ys[0]) / h)) + 1)
+        if len(r) and y1 != y0:
+            x = x0 + (x1 - x0) * (ys[0] + r * h - y0) / (y1 - y0)
+            H[r, np.floor((x - xs[0]) / h).astype(int)] = True
+        a, c = sorted((x0, x1))
+        k = np.arange(int(np.ceil((a - xs[0]) / h)), int(np.floor((c - xs[0]) / h)) + 1)
+        if len(k) and x1 != x0:
+            y = y0 + (y1 - y0) * (xs[0] + k * h - x0) / (x1 - x0)
+            V[np.floor((y - ys[0]) / h).astype(int), k] = True
+    return H, V
+
+
+def _vizinhos(Z, lh, lv, peso):
+    """(soma pesada, soma dos pesos) dos quatro vizinhos por ligações abertas."""
+    s, w = np.zeros_like(Z), np.zeros_like(Z)
+    P = Z * peso
+    s[:, :-1] += P[:, 1:] * lh
+    w[:, :-1] += peso[:, 1:] * lh
+    s[:, 1:] += P[:, :-1] * lh
+    w[:, 1:] += peso[:, :-1] * lh
+    s[:-1] += P[1:] * lv
+    w[:-1] += peso[1:] * lv
+    s[1:] += P[:-1] * lv
+    w[1:] += peso[:-1] * lv
+    return s, w
+
+
+def _limitar(Z, lh, lv, Mh, Mv, livre, n):
+    for _ in range(n):
+        d = Z[:, 1:] - Z[:, :-1]
+        e = (np.maximum(d - Mh, 0) + np.minimum(d + Mh, 0)) * lh
+        A = np.zeros_like(Z)
+        A[:, :-1] += e
+        A[:, 1:] -= e
+        d = Z[1:] - Z[:-1]
+        e = (np.maximum(d - Mv, 0) + np.minimum(d + Mv, 0)) * lv
+        A[:-1] += e
+        A[1:] -= e
+        Z += 0.24 * A * livre
+    return Z
+
+
+def _alisar(Z, lh, lv, w, livre, n):
+    um = np.ones_like(Z)
+    for _ in range(n):
+        s, p = _vizinhos(Z, lh, lv, um)
+        Z += (s / np.maximum(p, 1e-6) - Z) * np.where(p > 0, 0.6, 0) * w * livre
+    return Z
+
+
+def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
+    """Enche C: Z (grelha), linhas das barreiras e a árvore delas. `faixa(x, y)` dá a escarpa mais próxima e o afastamento."""
+    xs, ys = K.LXS, K.LYS
+    linhas = [q["meio"] for q in BARREIRAS]
+    linhas += _ligar_pontas(linhas)
+    segs = np.concatenate([np.stack([q[:-1], q[1:]], 1) for q in linhas])
+    segs = segs[np.linalg.norm(segs[:, 1] - segs[:, 0], axis=1) > 1e-6]
+    C["segs"] = shapely.STRtree(shapely.linestrings(segs))
+    dens = np.vstack([K.densificar(np.asarray(q), 0.25) for q in linhas])
+    C["arv"] = cKDTree(dens)
+    X, Y = np.meshgrid(xs, ys)
+    x, y = X.ravel(), Y.ravel()
+    Z0 = np.asarray(MDT, float).ravel().copy()
+    k, d, ok = faixa(x, y)
+    a, pf, topo, pe, oc, muro = (F[c][k] for c in ("a", "pf", "topo", "pe", "oc", "muro"))
+    # onde o MDT não presta: a face espalhada, de um lado e do outro
+    mau = ok & np.where(muro, (d > -0.9) & (d < pf + 1.4), (d > a - 1.0) & (d < pf + 0.8))
+    Z0 = np.where(ok & ~muro & (d > a) & (d < pf + 5), np.minimum(Z0, pe + 0.1 + 0.5 * np.maximum(d - pf - 0.5, 0)), Z0)
+    q = np.column_stack([x, y])
+    mau |= cKDTree(guaritas).query(q, distance_upper_bound=1.5)[0] < 1.5
+    dc, kc = coroas["arv"].query(q, distance_upper_bound=0.45) if coroas else (np.full(len(x), np.inf), None)
+    mau |= dc < 0.45
+    tr = merloes["corte"](x, y)
+    mau |= tr
+    zf = Z0
+    for f in edicoes:
+        zf = f(x, y, zf)
+    fx = np.zeros(len(x), bool)
+    arvf = shapely.STRtree(fixos)
+    fx[np.unique(arvf.query(shapely.points(q), predicate="intersects")[0])] = True
+    zp, mp = merloes["plataforma"](x, y)
+    mp &= ~(ok & (d > a - 0.9)) & ~fx
+    zf = np.where(mp, zp, zf)
+    fx |= mp
+    mau &= ~fx
+    sh = MDT.shape
+    chave = hashlib.md5(b"".join(np.ascontiguousarray(v).tobytes() for v in (zf, mau, fx, segs, topo)) + open(__file__, "rb").read()).hexdigest()[:16]
+    caches.mkdir(parents=True, exist_ok=True)
+    fc = caches / f"campo-{chave}.npz"
+    lh, lv = (~v for v in _cortes(segs, xs, ys))
+    C["lh"], C["lv"] = lh, lv
+    if fc.exists():
+        C["Z"] = np.load(fc)["Z"].astype(float)
+        return
+    lh, lv = lh.astype(np.float32), lv.astype(np.float32)
+    Z, bom, fx = zf.reshape(sh).astype(np.float32), (~mau).reshape(sh), fx.reshape(sh)
+    # encher: em ondas a partir das células sãs do mesmo lado, depois a membrana (Laplace) só nas cheias
+    P = bom.astype(np.float32)
+    Z = np.where(bom, Z, 0).astype(np.float32)
+    for _ in range(60):
+        s, w = _vizinhos(Z, lh, lv, P)
+        novo = (P == 0) & (w > 0)
+        if not novo.any():
+            break
+        Z[novo] = s[novo] / w[novo]
+        P[novo] = 1
+    print("  campo: células sem terreno do mesmo lado:", int((P == 0).sum()))
+    Z = np.where(P == 0, zf.reshape(sh), Z).astype(np.float32)
+    Z = _alisar(Z, lh, lv, np.float32(1.6), (~bom).astype(np.float32), 80)
+    # os merlões à cota da crista
+    Z = merloes["subir"](x, y, Z.ravel().astype(float)).reshape(sh).astype(np.float32)
+    teto = np.where(ok & ~muro & (d < a - 0.2) & (d > a - 4.0), topo - 0.05 + 0.55 * np.maximum(oc - d, 0), np.inf).reshape(sh)
+    ch = merloes["coroa"](x, y).reshape(sh)              # chão por cima do fecho dos túneis
+    teto = np.maximum(teto, ch).astype(np.float32)
+    dist = C["arv"].query(q, distance_upper_bound=20)[0].reshape(sh)
+    perto = np.clip((13 - dist) / 4, 0, 1)
+    lim = np.where(perto > 0, TAN + (1 - perto) * 0.2, TAN + 0.2).astype(np.float32)
+    Mh, Mv = np.maximum(lim[:, 1:], lim[:, :-1]), np.maximum(lim[1:], lim[:-1])
+    livre = (~fx).astype(np.float32)
+    w = (0.35 + 0.65 * perto).astype(np.float32)
+    for n1, n2 in ((160, 5), (120, 4), (120, 3), (150, 0)):
+        Z = np.minimum(np.maximum(Z, ch), teto)
+        Z = _limitar(Z, lh, lv, Mh, Mv, livre, n1)
+        Z = _alisar(Z, lh, lv, w, livre, n2)
+    Z = np.minimum(np.maximum(Z, ch), teto)
+    C["Z"] = Z.astype(float)
+    np.savez_compressed(fc, Z=Z)
+
+
+def cota(x, y):
+    """Campo nos pontos (x, y): bilinear longe das barreiras; junto delas, plano de mínimos quadrados só com as células que se
+    veem do ponto sem atravessar uma barreira."""
+    x, y = np.asarray(x, float).ravel(), np.asarray(y, float).ravel()
+    Z = C["Z"]
+    z = K.amostra(Z, x, y).copy()
+    i = np.nonzero(C["arv"].query(np.column_stack([x, y]), distance_upper_bound=0.95)[0] < 0.95)[0]
+    for lote in np.array_split(i, max(1, len(i) // 20000)):
+        if len(lote):
+            z[lote] = _plano(x[lote], y[lote], Z, z[lote])
+    return z
+
+
+def _plano(x, y, Z, z0, raio=2):
+    h = K.LXS[1] - K.LXS[0]
+    c0, r0 = np.floor((x - K.LXS[0]) / h).astype(int), np.floor((y - K.LYS[0]) / h).astype(int)
+    v = np.arange(1 - raio, raio + 1)
+    dr, dc = (t.ravel() for t in np.meshgrid(v, v, indexing="ij"))
+    r, c = np.clip(r0[:, None] + dr, 0, Z.shape[0] - 1), np.clip(c0[:, None] + dc, 0, Z.shape[1] - 1)
+    px, py = K.LXS[c] - x[:, None], K.LYS[r] - y[:, None]
+    n, m = px.shape
+    A = np.broadcast_to(np.stack([x, y], 1)[:, None], (n, m, 2)).reshape(-1, 2)
+    B = A + np.stack([px, py], -1).reshape(-1, 2)
+    tapa = np.zeros(n * m, bool)
+    tapa[np.unique(C["segs"].query(shapely.linestrings(np.stack([A, B], 1)), predicate="intersects")[0])] = True
+    w = np.exp(-(px ** 2 + py ** 2) / (2 * 0.5 ** 2)) * ~tapa.reshape(n, m)
+    f = Z[r, c]
+    so = w.sum(1) < 1e-4
+    M = np.stack([np.ones_like(px), px, py], -1)
+    G = np.einsum("nk,nki,nkj->nij", w, M, M) + np.diag([1e-9, 2e-2, 2e-2])
+    zm = (w * f).sum(1) / np.maximum(w.sum(1), 1e-9)
+    R = np.einsum("nk,nki,nk->ni", w, M, f - zm[:, None])
+    s = np.linalg.solve(G, R[..., None])[:, 0, 0]
+    C["sos"] = C.get("sos", 0) + int(so.sum())
+    if so.any() and raio < 4:
+        zm = zm.copy()
+        zm[so] = _plano(x[so], y[so], Z, z0[so], raio + 2)
+        s[so] = 0
+    elif so.any():
+        zm, s = np.where(so, z0, zm), np.where(so, 0, s)
+    return zm + np.clip(s, -0.5, 0.5)
+
+
+def tiras():
+    """A faixa escondida na grossura das capas e das guardas."""
+    t = []
+    for q in BARREIRAS:
+        i, o = q["dentro"], q["fora"]
+        t += [shapely.Polygon([i[k], i[k + 1], o[k + 1], o[k]]) for k in range(len(i) - 1) if np.linalg.norm(i[k + 1] - i[k]) + np.linalg.norm(o[k + 1] - o[k]) > 2e-3]
+    t = shapely.make_valid(np.array(t, dtype=object))
+    return shapely.union_all([p for g in t[shapely.area(t) > 1e-5] for p in shapely.get_parts(g) if p.geom_type == "Polygon"], grid_size=0.001)

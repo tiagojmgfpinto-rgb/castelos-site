@@ -86,6 +86,20 @@ def furos():
             b.nivelar(loc.poly([(-h, -5.0), (h, -5.0), (h, -0.9), (-h, -0.9)]), z - 0.03, 0.4, so_baixar=True)
 
 
+def fechos(x, y):
+    """Cota mínima da terra por cima do fecho de cada túnel, logo atrás do pano (-inf fora daí)."""
+    from . import escarpas
+    z = np.full(len(x), -np.inf)
+    for ch, (o, n, _) in FRONT.items():
+        v = VAOS[ch]
+        if v.get("solto"):
+            continue
+        s, t = b.Loc(o, n).st(x, y)
+        pr = escarpas.PANO_BOCA[ch]["prof"]
+        z[(np.abs(s) < v["r"] + 0.7) & (t < -pr + 0.1) & (t > -pr - 2.5)] = v["p"][2] + v["omb"] + v["r"] + 0.2
+    return z
+
+
 # ---------------------------------------------------------------- peças comuns
 
 

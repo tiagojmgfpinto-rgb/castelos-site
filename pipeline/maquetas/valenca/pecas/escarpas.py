@@ -15,7 +15,7 @@ from scipy.spatial import cKDTree
 from kit.geometria import angulos, unit
 
 from . import base as b
-from . import pedra
+from . import campo, pedra
 from .base import K, ALV, CAP, COD, CUN, PAR, MIN, SOL
 
 DADOS = Path(__file__).resolve().parents[1] / "dados"
@@ -24,7 +24,6 @@ ESC, NOVAS = [], set()     # NOVAS: contraescarpas e muros sem cordão
 FAIXAS = []                # dados densificados para o terreno, as canhoneiras e as guaritas
 PANO_BOCA = {}             # (passagem, ponta) -> plano do pano na boca do túnel
 CH = ("topo", "pe", "aresta", "fim")
-TERRA = 1.9                # largura do maciço atrás da aresta
 
 
 def troco(e, i0, i1, **k):
@@ -420,7 +419,7 @@ def _meio(lin):
 
 
 def escarpa(e, m, mq):
-    from . import canhoneiras, casamatas
+    from . import canhoneiras
     lin = np.array(e["linha"], float)
     cord = np.array([np.nan if v is None else v for v in e.get("cordao", [None] * len(lin))], float)
     topo, pe, fim = (np.array(e[k], float) for k in ("topo", "pe", "fim"))
@@ -466,28 +465,24 @@ def escarpa(e, m, mq):
     dl = espaco_livre(lin, e["id"])
     estreito = np.isfinite(dl)
     a = np.where(estreito, np.maximum(a, -(dl / 2 - 0.6)), a)
-    larg = np.where(estreito, np.clip(a + dl / 2 + 0.2, 0.8, TERRA), TERRA)
-    # no terraço da Coroada o lajeado encosta à capa, sem faixa de terra
-    larg = np.where(shapely.contains_xy(casamatas.TERRACO.buffer(2.6), lin[:, 0], lin[:, 1]), 0.4, larg)
     # o pé segue a nuvem 1,6 m à frente da face (até 0,6 m acima e 3 m abaixo do traçado): sem frestas por baixo do pano
     pf = a + bt * (zc - pe)
     fr = lin + nr * (pf + 1.4)[:, None]
     pn = np.clip(K.cota(fr[:, 0], fr[:, 1]), pe - 3.0, pe + 0.6)
     pn = np.where(np.isfinite(sole), sole, pn)
     zf = np.maximum(np.minimum(pe, pn) - 1.0, zbot)
-    # atrás da capa, a cota medida; a pique (muro solto) quando o chão de dentro fica mais de 0,8 m abaixo
-    ob = np.maximum(a - larg, -np.maximum(lim, 0.25))
-    q = lin + nr * (ob - 0.35)[:, None]
-    zi = np.clip(K.cota(q[:, 0], q[:, 1]), np.minimum(pe, topo) - 0.2, topo + 1.3)
+    # a face de trás da capa desce abaixo da terra que segura (que é do campo.py)
+    oc = np.maximum(a - 0.62, np.minimum(a - 0.12, -lim))
+    q = lin + nr * (oc - 1.0)[:, None]
+    zi = np.clip(K.cota(q[:, 0], q[:, 1]), np.minimum(pe, topo) - 0.2, topo)
     topo_ = topo
     fundos = e["id"].startswith("e015")            # Gaviarra: merlões de alvenaria, com os rasgos abertos até ao cordão (V10)
     topo = canhoneiras.entalhe(lin, topo, zc + (0.22 if fundos else 0.35), 1.2 if fundos else 0.75)
-    zi = np.minimum(zi, canhoneiras.limite(q[:, 0], q[:, 1]))
-    zi = np.maximum(zi, np.where(np.isfinite(zbot) & ~livre, zbot + 0.1, -np.inf))
-    solto = zi < topo_ - 0.8
-    zb = np.where(solto, zi, np.minimum(topo - 0.06, np.maximum(zi, topo - 0.35)))
-    oc = np.maximum(a - 0.62, np.minimum(a - 0.12, -lim))
-    ob = np.minimum(ob, oc - 0.05)
+    zb = np.minimum(topo - 0.9, zi - 1.0)
+    se = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    zb = np.where(np.minimum(se, se[-1] - se) < 6, np.minimum(zb, pe - 0.5), zb)
+    zb = np.maximum(zb, np.where(np.isfinite(zbot) & ~livre, zbot + 0.02, -np.inf))
+    campo.barreira(e["id"], *(K.desvio(lin, -o) for o in (oc + 0.03, (oc + a) / 2, a - 0.07)))
     com = not (e["id"] in NOVAS or e.get("sem_cordao")) and hm > 3.4
     zcv = np.where(np.isfinite(zbot), np.maximum(zc, zbot + 0.25), zc)
     if com:
@@ -507,13 +502,10 @@ def escarpa(e, m, mq):
     perfil += [(oc, topo), (oc, np.where(livre, np.maximum(zb, zbot), zb))]
     mats += [CAP, MIN]
     varrer(m, lin, perfil, mats, zc=zcv if com else topo)
-    # a faixa de terra (vai para o chão, com o material do solo) tem costas até 1,6 m abaixo, para fechar
-    zbot = np.where(np.isfinite(zbot) & ~livre, zbot, -1e3)
-    fundo = np.maximum(np.minimum(zb, zi) - 1.6, zbot + 0.02)
     for ch in bocas:
         k = PANO_BOCA[ch]
         i = k["i"]
-        k.update(a=float(a[i]), bt=float(bt[i]), zt=float((zcv if com else topo)[i] - (rc if com else 0.2)), ob=float(ob[i]), zi=float(zi[i]), topo=float(topo_[i]))
+        k.update(a=float(a[i]), bt=float(bt[i]), zt=float((zcv if com else topo)[i] - (rc if com else 0.2)), ob=float(oc[i]) + 0.03, topo=float(topo_[i]))
     # dados densificados (0,25 m) para o terreno
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
     ss = np.unique(np.concatenate([np.arange(0, s[-1], 0.25), s]))
@@ -528,22 +520,7 @@ def escarpa(e, m, mq):
     fimd = np.zeros(len(ss), bool)
     fimd[[0, -1]] = True
     FAIXAS.append(dict(id=e["id"], xy=np.column_stack([f(lin[:, 0]), f(lin[:, 1])]), nr=n_, a=f(a), pf=f(a + bt * (zc - pn)), topo=f(topo_), pe=f(pn), zc=f(zc),
-                       ob=f(ob), fim=fimd, alto=alto, s=ss, cordao=com))
-    # a faixa de terra, com um nó a cada 55 cm: são os mesmos nós que o terreno recebe na aresta de trás (terreno.coser_faixas)
-    j = np.unique(np.concatenate([np.searchsorted(ss, np.arange(0.2, s[-1], 0.55)), np.searchsorted(ss, s)]))
-    j = j[j < len(ss)]
-    j = j[np.concatenate([[True], np.diff(ss[j]) > 0.012])]
-    # junto a um cunhal agudo, um nó recuado passava para lá da bissetriz e saía pela outra face
-    cabe = np.ones(len(j), bool)
-    ang = angulos(lin)
-    for i in np.nonzero(ang > 12)[0]:
-        x = np.abs(ss[j] - s[i])
-        cabe &= (x < 0.012) | (x * math.tan((math.pi - math.radians(float(ang[i]))) / 2) > -f(ob)[j] - 0.02)
-    cabe[[0, -1]] = True
-    j = j[cabe]
-    if e["id"] == "gN":
-        j = j[ss[j] < s[-1] - 0.8]                    # a ponta encosta ao portal da Gaviarra: a terra saía pela face
-    K.TERRAPLENO.append([f(v)[j] if np.ndim(v) == 1 else np.column_stack([f(v[:, 0]), f(v[:, 1])])[j] for v in (lin, oc, zb, ob, zi, fundo, zbot)])
+                       oc=f(oc), fim=fimd, alto=alto, s=ss, cordao=com))
     # cunhais: silhares alternados assentes na face, 4 cm salientes
     ang = angulos(lin)
     for i in np.nonzero(ang > 20)[0]:
@@ -574,7 +551,6 @@ def escarpa(e, m, mq):
 def construir():
     from . import caminhos
     m, mq = K.Malha(), K.Malha()
-    K.TERRAPLENO = []
     for e in ESC:
         escarpa(e, m, mq)
     m.so_cima = True
@@ -590,7 +566,7 @@ def construir():
         f = np.zeros(len(q), bool)
         f[[0, -1]] = True
         k = np.ones(len(q))
-        FAIXAS.append(dict(id=eid, xy=q, nr=np.column_stack([t[:, 1], -t[:, 0]]) * lado, a=k * 0, pf=k * 0.3, topo=k * topo, pe=z, zc=k * topo, ob=k * -1.2,
+        FAIXAS.append(dict(id=eid, xy=q, nr=np.column_stack([t[:, 1], -t[:, 0]]) * lado, a=k * 0, pf=k * 0.3, topo=k * topo, pe=z, zc=k * topo, oc=k * 0,
                            fim=f, alto=False, s=s, cordao=False, muro=True))
     al = np.concatenate([d["topo"] - d["pe"] for d in FAIXAS])
     comp = float(sum(np.linalg.norm(np.diff(np.array(e["linha"]), axis=0), axis=1).sum() for e in ESC))

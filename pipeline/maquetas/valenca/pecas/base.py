@@ -26,6 +26,7 @@ class Contexto:
 
 K = Contexto()
 EDICOES, BURACOS, CHAO, PONTOS = [], [], [], []
+FIXOS = []      # polígonos de cota imposta: o alisamento do campo não lhes toca (campo.py)
 PORTAO = []
 PASSAGENS = []  # eixos (x, y, z do chão) dos túneis, para o verificar_chao.py
 
@@ -306,6 +307,9 @@ def nivelar(poly, z, margem=0.0, so_baixar=False, so_subir=False):
     """Pede ao terreno a cota z (número ou função z(x, y)) dentro do polígono, com transição de `margem` metros."""
     g = shapely.Polygon(poly) if not hasattr(poly, "geom_type") else poly
     x0, y0, x1, y1 = g.buffer(margem + 0.01).bounds
+    from . import campo
+    if not (so_baixar or so_subir):
+        FIXOS.append(g)
 
     def f(x, y, zz):
         k = np.nonzero((x >= x0) & (x <= x1) & (y >= y0) & (y <= y1))[0]
@@ -314,6 +318,11 @@ def nivelar(poly, z, margem=0.0, so_baixar=False, so_subir=False):
         d = shapely.distance(g, shapely.points(x[k], y[k]))
         p = np.clip(1 - d / margem, 0, 1) if margem > 0 else (d <= 1e-6).astype(float)
         novo = zz[k] * (1 - p) + (z(x[k], y[k]) if callable(z) else z) * p
+        # a transição não atravessa uma muralha
+        t = np.nonzero((p > 0) & (d > 1e-6))[0]
+        if len(t) and "segs" in campo.C:
+            ln = shapely.shortest_line(shapely.points(x[k[t]], y[k[t]]), g)
+            p[t[np.unique(campo.C["segs"].query(ln, predicate="intersects")[0])]] = 0
         if so_baixar:
             novo = np.minimum(novo, zz[k])
         if so_subir:

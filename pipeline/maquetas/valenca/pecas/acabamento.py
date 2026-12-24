@@ -209,57 +209,32 @@ def coser_nos(P, F, tol=0.012, dz=0.12):
     return F, orig
 
 
-def solo_natural(pecas, terraplenos, cortes=()):
-    """As classes naturais e as faixas de terra atrás das capas num só objeto: `chao_solo` (planta) e `chao_encosta` nas
-    faces a mais de 40° do lado de fora das muralhas, com a UV ao longo da encosta."""
+def solo_natural(pecas, cortes=()):
+    """As classes naturais num só objeto: `chao_solo` (planta) e `chao_encosta` nas faces a mais de 40° do lado de fora das
+    muralhas, com a UV ao longo da encosta."""
     V, F, n0 = [], [], 0
-    liso = []                    # os cortes das canhoneiras e as faixas de terra levam sempre o solo: sem riscas de outra cor
+    liso = []                    # os rasgos das canhoneiras e as faixas escondidas levam sempre o solo: sem riscas de outra cor
     for i, (v, f) in enumerate(pecas):
         liso.append(np.full(len(f), i in cortes))
         V.append(np.asarray(v, float)), F.append(np.asarray(f) + n0)
         n0 += len(v)
-    n_chao = n0
-    for lin, oc, zb, ob, zi, fundo, _ in terraplenos:
-        k = len(lin)
-        A = np.column_stack([K.desvio(lin, -np.asarray(oc)), zb])
-        B = np.column_stack([K.desvio(lin, -np.asarray(ob)), zi])
-        C = np.column_stack([B[:, :2], fundo])
-        V += [A, B, C]
-        i = np.arange(k - 1)
-        # o traçado corre com o exterior à direita: (A = capa, B = dentro) vira-se para cima
-        a0, a1, b0, b1, c0, c1 = n0 + i, n0 + i + 1, n0 + k + i, n0 + k + i + 1, n0 + 2 * k + i, n0 + 2 * k + i + 1
-        F += [np.stack(t, 1) for t in ((a0, a1, b1), (a0, b1, b0), (b0, b1, c1), (b0, c1, c0))]
-        n0 += 3 * k
-    liso.append(np.ones(sum(map(len, F)) - sum(map(len, liso)), bool))
-    saia = np.concatenate([np.full(len(f), n >= len(pecas) and (n - len(pecas)) % 4 > 1) for n, f in enumerate(F)])
     V, F, liso = np.vstack(V), np.vstack(F), np.concatenate(liso)
     # vértices iguais (bordos entre classes) unem-se
     u, inv = np.unique(np.round(V * 500).astype(np.int64), axis=0, return_inverse=True)
     P = np.zeros((len(u), 3))
     P[inv.ravel()[::-1]] = V[::-1]              # fica a posição do chão (a mesma das calçadas), não a da faixa
-    solo_ = np.zeros(len(u), bool)
-    solo_[inv.ravel()[:n_chao]] = True
     F = inv.ravel()[F]
     # os que ficaram a milímetros um do outro (o mesmo ponto lido de duas peças) também
     pr = cKDTree(P).query_pairs(0.0035, output_type="ndarray")
     _, g = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(P), len(P))), directed=False)
-    o = np.lexsort((~solo_, g))
+    o = np.argsort(g, kind="stable")
     um = o[np.unique(g[o], return_index=True)[1]]
     P, F = P[um], g[F]
     bom = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
-    F, liso, saia = F[bom], liso[bom], saia[bom]
+    F, liso = F[bom], liso[bom]
     nf = len(F)
-    G, orig = coser_nos(P, F[~saia])
-    # a saia das faixas só fica onde a aresta de trás não se coseu ao chão: rente a uma costura cintilava em pontos escuros
-    S = F[saia]
-    ch = lambda e: np.sort(e, 1)[:, 0].astype(np.int64) * len(P) + np.sort(e, 1)[:, 1]  # noqa: E731
-    cs, n_ = np.unique(ch(np.concatenate([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]])), return_counts=True)
-    solta = set(cs[n_ == 1].tolist())
-    print(f"  faixas de terra: {np.isin(ch(S[:, [0, 1]])[::2], cs[n_ == 1]).mean():.1%} das arestas de trás por coser")
-    topo = {tuple(e) for e, k in zip(S[:, [0, 1]].tolist(), ch(S[:, [0, 1]]).tolist()) if k in solta}
-    ab, ps = {a for a, _ in topo}, {q for e in topo for q in e}
-    S = S[[(a, b_) in topo or (a in ab and b_ not in ps) for a, b_ in S[:, [0, 1]].tolist()]]
-    F, liso = np.vstack([G, S]), np.concatenate([liso[~saia][orig], np.ones(len(S), bool)])
+    F, orig = coser_nos(P, F)
+    liso = liso[orig]
     um = np.sort(np.unique(np.sort(F, 1), axis=0, return_index=True)[1])          # triângulos repetidos ou desfeitos pela união
     um = um[(F[um, 0] != F[um, 1]) & (F[um, 1] != F[um, 2]) & (F[um, 0] != F[um, 2])]
     F, liso = F[um], liso[um]
