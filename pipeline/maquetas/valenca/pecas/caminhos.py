@@ -99,8 +99,8 @@ def preparar():
             b.CHAO.append(("passeio", fx))
         b.evitar(larga.buffer(0.5))
     # a rua chega calçada e direita ao muro da contraescarpa, a sul da alminha (MDT: 72,4 a 72,7 até ao muro)
-    rua = shapely.Polygon([(64.0, -101.5), (67.2, -102.6), (68.0, -104.4), (72.0, -108.7), (76.2, -112.4), (73.6, -115.2), (66.0, -109.5), (63.0, -105.0)])
-    b.nivelar(rua, lambda x, y: 72.38 + 0.022 * np.clip(-102 - np.asarray(y, float), 0, 14), 1.2)
+    rua = shapely.Polygon([(64.0, -101.5), (66.7, -102.6), (67.2, -104.5), (71.1, -109.1), (75.4, -112.9), (73.6, -115.2), (66.0, -109.5), (63.0, -105.0)])
+    b.nivelar(rua, lambda x, y: 72.38 + 0.022 * np.clip(-102 - np.asarray(y, float), 0, 14), 0.9)
     b.CHAO.append(("calcada", rua))
     # caminho fundo da Gaviarra: calçada de c. 4 m entre os dois muros
     cam = shapely.LineString([(71.9, 318.1), (69.6, 316.5), (65.6, 317.6), (58.6, 323.2), (52.4, 328.2)])
@@ -118,7 +118,9 @@ def preparar():
             q = shapely.get_coordinates(shapely.line_interpolate_point(muro, shapely.line_locate_point(muro, pt)))
             alto = np.interp(q[:, 0], [51.0, 56.0, 60.0, 66.3, 73.2], [46.75, 46.95, 47.4, 47.8, 47.9])
             z = z.copy()
-            z[d] = np.where(z[d] < alto + 2.5, alto - 0.04 + 0.32 * np.maximum(shapely.distance(muro, pt) - 0.3, 0), z[d])
+            dd = shapely.distance(muro, pt)
+            p = np.clip((4.3 - dd) / 2.5, 0, 1)                      # a desaparecer no terreno medido
+            z[d] = np.where(z[d] < alto + 2.5, z[d] * (1 - p) + p * (alto - 0.04 + 0.32 * np.maximum(dd - 0.3, 0)), z[d])
         return z
     b.EDICOES.append(encosta)
     b.CHAO.append(("erva", fundo))

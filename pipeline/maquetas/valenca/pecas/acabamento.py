@@ -312,7 +312,7 @@ def forro():
         k = np.nonzero(np.hypot(*(c[:, :2] - p.o).T) < p.um + 2)[0]
         u, w = p.uw(c[k, 0], c[k, 1])
         rasgo[k] |= (u > -0.9) & (u < p.um + 1.3) & (np.abs(w - p.h(u) - 0.16) < 0.45)
-    k = np.nonzero((np.abs(n[:, 2]) < math.cos(math.radians(59))) & (ar > 1e-5) & ((campo.C["arv"].query(c[:, :2])[0] < 1.3) | rasgo))[0]
+    k = np.nonzero((np.abs(n[:, 2]) < math.cos(math.radians(59))) & (ar > 1e-5) & ((campo.C["arv"].query(c[:, :2])[0] < 1.9) | rasgo))[0]
     k = k[ve_ceu(trimesh.Trimesh(np.vstack(Vs), np.vstack(Fs), process=False), T[k], n[k], 1)]
     m = K.Malha()
     for i in k:

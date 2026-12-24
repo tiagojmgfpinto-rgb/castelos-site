@@ -332,9 +332,9 @@ def tons_pano(p, s, abaixo, pe, tipo):
     c = l_[:, None] * (1 + quente[:, None] * np.array([0.09, 0.0, -0.12]))
     if tipo == "face":
         # escorrência escura sob o cordão: largura, força e comprimento irregulares
-        f = np.clip((ruido(s, s * 0, 1.35, 10) - 0.42) * 3.2, 0, 1) * (0.35 + 0.65 * ruido(s, s * 0, 13.0, 12))
-        L = 1.2 + 7.5 * ruido(s, s * 0, 2.1, 11) ** 1.4
-        q = 0.58 * f * np.clip(1 - np.maximum(abaixo, 0) / L, 0, 1)
+        f = np.clip((ruido(s, s * 0, 1.8, 10) - 0.44) * 4.0, 0, 1) * (0.50 + 0.50 * ruido(s, s * 0, 13.0, 12))
+        L = 2.0 + 8.0 * ruido(s, s * 0, 2.3, 11) ** 1.3
+        q = 0.62 * f * np.clip(1.15 - np.maximum(abaixo, 0) / L, 0, 1)
         c *= (1 - q)[:, None] * (1 - q[:, None] * np.array([0.05, 0.0, -0.05]))
         # humidade e musgo no pé
         m = np.clip(1 - np.maximum(pe, 0) / (0.7 + 2.2 * ruido(s, s * 0, 4.0, 13)), 0, 1) * (0.35 + 0.65 * ruido(s, s * 0, 6.0, 14))

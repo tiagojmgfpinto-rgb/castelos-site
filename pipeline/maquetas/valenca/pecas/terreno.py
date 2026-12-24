@@ -82,7 +82,8 @@ def relevo(x, y):
     z = np.where(den, np.minimum(z, F["topo"][k] - 0.05 + 0.55 * np.maximum(F["oc"][k] - d, 0)), z)
     # e onde quase lá chega sobe à face dela no último palmo: sem rego entre a capa e a terra
     t, dd = F["topo"][k] - 0.03, np.maximum(F["oc"][k] - d, 0)
-    z = np.where(den & (z > t - 0.9) & (z < t), z + (t - z) * np.clip(1 - dd / np.maximum(0.9, 1.5 * (t - z)), 0, 1), z)
+    lim = np.where(cKDTree([p.o for p in canhoneiras.PECAS]).query(np.column_stack([x, y]))[0] < 14, 0.9, 0.45)      # nos merlões; as ruas têm peito
+    z = np.where(den & (z > t - lim) & (z < t), z + (t - z) * np.clip(1 - dd / np.maximum(0.9, 1.5 * (t - z)), 0, 1), z)
     return canhoneiras.rasgar(x, y, z)
 
 

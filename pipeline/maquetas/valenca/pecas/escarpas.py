@@ -599,6 +599,35 @@ def remates():
     """Onde a ponta de um pano fica a menos de 1,8 m da obra vizinha e o chão tem cotas diferentes dos dois lados, o maciço fecha-se
     em alvenaria até ao outro pano: a terra não fica cortada a pique na fenda."""
     from . import terreno
+    # silhares dos cunhais que ficaram debaixo da terra (o chão só se conhece agora) saem
+    import bmesh
+    import bpy
+    ob = bpy.data.objects["Cunhais"]
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    vistos, ilhas = set(), []
+    for v in bm.verts:
+        if v in vistos:
+            continue
+        ilha, pilha = [], [v]
+        vistos.add(v)
+        while pilha:
+            w = pilha.pop()
+            ilha.append(w)
+            for a_ in w.link_edges:
+                o = a_.other_vert(w)
+                if o not in vistos:
+                    vistos.add(o), pilha.append(o)
+        ilhas.append(ilha)
+    P = [np.array([w.co[:] for w in i]) for i in ilhas]
+    alto = np.array([p[:, 2].max() for p in P])
+    n = np.array([len(p) for p in P])
+    q = np.vstack(P)
+    ent = np.nonzero(alto < np.maximum.reduceat(terreno.relevo(q[:, 0], q[:, 1]), np.concatenate([[0], np.cumsum(n)[:-1]])) - 0.05)[0]
+    bmesh.ops.delete(bm, geom=[w for i in ent for w in ilhas[i]], context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
+    print("  silhares enterrados retirados:", len(ent), "de", len(ilhas))
     m, feitos = K.Malha(), []
     for a, e in campo.LIGACOES:
         u = unit(e - a)

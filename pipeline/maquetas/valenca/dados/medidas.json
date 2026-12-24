@@ -113,7 +113,7 @@
     -1.5,
     -0.7
    ],
-   "baixou": 0.1,
+   "baixou": 0.0,
    "max": 0.9
   },
   "e016": {
@@ -121,7 +121,7 @@
     -2.0,
     -0.4
    ],
-   "baixou": 0.3,
+   "baixou": 0.2,
    "max": 0.9
   },
   "e018": {
@@ -129,7 +129,7 @@
     -1.0,
     -0.7
    ],
-   "baixou": 0.0,
+   "baixou": -0.4,
    "max": 0.0
   },
   "e020": {
@@ -145,7 +145,7 @@
     -2.0,
     -0.2
    ],
-   "baixou": 0.0,
+   "baixou": -0.0,
    "max": 0.1
   },
   "e022": {
@@ -257,7 +257,7 @@
     -2.0,
     -1.1
    ],
-   "baixou": 2.5,
+   "baixou": 2.4,
    "max": 3.9
   },
   "e040": {
@@ -513,7 +513,7 @@
     -2.0,
     -0.9
    ],
-   "baixou": 0.3,
+   "baixou": 0.2,
    "max": 1.3
   },
   "e077": {
@@ -673,7 +673,7 @@
     -2.0,
     -0.9
    ],
-   "baixou": 1.1,
+   "baixou": 1.0,
    "max": 1.7
   },
   "n013": {
@@ -721,7 +721,7 @@
     -2.0,
     -0.9
    ],
-   "baixou": 1.0,
+   "baixou": 0.2,
    "max": 2.5
   },
   "n021": {
@@ -849,7 +849,7 @@
     -2.0,
     -0.9
    ],
-   "baixou": 0.9,
+   "baixou": 0.6,
    "max": 1.9
   },
   "n041": {
@@ -889,7 +889,7 @@
     -2.0,
     -0.9
    ],
-   "baixou": 0.0,
+   "baixou": -0.0,
    "max": 1.0
   },
   "e001": {
@@ -911,10 +911,10 @@
  },
  "escarpas": {
   "panos": 112,
-  "comprimento": 8706.7,
-  "altura_p50": 5.3,
-  "altura_p90": 11.0,
-  "altura_max": 16.4
+  "comprimento": 8707.7,
+  "altura_p50": 5.5,
+  "altura_p90": 11.2,
+  "altura_max": 18.6
  },
  "igreja_anjos": {
   "triangulos": 8271
@@ -992,12 +992,12 @@
   ],
   "escarpas": [
    -40.0,
-   87.5,
+   87.6,
    300.0
   ],
   "guaritas": [
    11.5,
-   75.7,
+   75.9,
    409.4
   ],
   "vila": [
@@ -1007,81 +1007,77 @@
   ]
  },
  "terreno": {
-  "triangulos": 582916,
+  "triangulos": 640731,
   "area_ha": 60.8,
   "buracos": 13
  },
  "chao": {
   "agua": {
    "area_m2": 904.5,
-   "triangulos": 546
+   "triangulos": 512
   },
   "lajeado": {
-   "area_m2": 836.3,
-   "triangulos": 1033
+   "area_m2": 823.1,
+   "triangulos": 1038
   },
   "calcada": {
-   "area_m2": 95109.7,
-   "triangulos": 61293
+   "area_m2": 95194.9,
+   "triangulos": 55898
   },
   "asfalto": {
-   "area_m2": 37083.5,
-   "triangulos": 15468
+   "area_m2": 37042.8,
+   "triangulos": 15167
   },
   "balastro": {
    "area_m2": 1296.3,
-   "triangulos": 909
+   "triangulos": 723
   },
   "saibro": {
-   "area_m2": 11796.1,
-   "triangulos": 2952
+   "area_m2": 11792.1,
+   "triangulos": 3217
   },
   "relva": {
-   "area_m2": 41075.5,
-   "triangulos": 37020
+   "area_m2": 40986.3,
+   "triangulos": 40661
   },
   "terra": {
-   "area_m2": 11800.5,
-   "triangulos": 6741
+   "area_m2": 11795.6,
+   "triangulos": 7661
   },
   "mato": {
-   "area_m2": 97420.0,
-   "triangulos": 63297
+   "area_m2": 97347.5,
+   "triangulos": 50376
   },
   "erva": {
-   "area_m2": 314037.7,
-   "triangulos": 316263
-  },
-  "canhoneira2": {
-   "area_m2": 789.2,
-   "triangulos": 7692
+   "area_m2": 312259.1,
+   "triangulos": 390781
   },
   "canhoneira1": {
-   "area_m2": 1055.1,
-   "triangulos": 9592
+   "area_m2": 378.9,
+   "triangulos": 5957
   },
   "canhoneira0": {
-   "area_m2": 2436.3,
-   "triangulos": 14978
+   "area_m2": 2450.6,
+   "triangulos": 21554
   },
   "plataforma": {
    "area_m2": 617.5,
-   "triangulos": 1123
+   "triangulos": 2402
   },
   "passeio": {
-   "area_m2": 76.3,
-   "triangulos": 774
+   "area_m2": 93.5,
+   "triangulos": 737
   },
   "terraco": {
-   "area_m2": 388.5,
-   "triangulos": 861
+   "area_m2": 399.3,
+   "triangulos": 993
   },
   "faixa": {
-   "area_m2": 2563.7,
-   "triangulos": 42374
+   "area_m2": 5904.9,
+   "triangulos": 43054
   }
  },
- "guarda_caminho_m": 1260,
+ "guarda_caminho_m": 1233,
  "portas": {
   "coroada_fora": {
    "eixo": [
@@ -1254,7 +1250,7 @@
   }
  },
  "terraco_coroada": {
-  "area_m2": 389.7
+  "area_m2": 399.3
  },
  "canhoneiras": {
   "Baluarte do Socorro": 6,
@@ -2123,6 +2119,398 @@
    76.8
   ]
  },
+ "remates": [
+  [
+   -5.3,
+   -324.9,
+   4.0
+  ],
+  [
+   0.8,
+   -355.5,
+   3.0
+  ],
+  [
+   -1.6,
+   -324.2,
+   3.8
+  ],
+  [
+   12.0,
+   -356.9,
+   1.8
+  ],
+  [
+   72.0,
+   -75.1,
+   3.6
+  ],
+  [
+   61.4,
+   -99.1,
+   4.4
+  ],
+  [
+   75.8,
+   -76.5,
+   3.5
+  ],
+  [
+   67.4,
+   -103.5,
+   4.1
+  ],
+  [
+   -12.3,
+   -387.3,
+   1.1
+  ],
+  [
+   -19.8,
+   -395.7,
+   1.6
+  ],
+  [
+   -9.3,
+   -389.9,
+   2.4
+  ],
+  [
+   -15.7,
+   -397.9,
+   1.8
+  ],
+  [
+   156.5,
+   80.0,
+   9.6
+  ],
+  [
+   -33.9,
+   293.6,
+   8.5
+  ],
+  [
+   157.3,
+   79.0,
+   6.9
+  ],
+  [
+   -64.8,
+   244.9,
+   8.0
+  ],
+  [
+   -104.8,
+   -252.1,
+   3.2
+  ],
+  [
+   11.6,
+   -79.2,
+   3.6
+  ],
+  [
+   133.5,
+   343.3,
+   7.9
+  ],
+  [
+   91.0,
+   -365.3,
+   2.7
+  ],
+  [
+   21.3,
+   -412.1,
+   2.4
+  ],
+  [
+   156.4,
+   80.5,
+   11.6
+  ],
+  [
+   -63.7,
+   245.3,
+   14.1
+  ],
+  [
+   -77.7,
+   296.5,
+   1.6
+  ],
+  [
+   -19.8,
+   -395.7,
+   1.6
+  ],
+  [
+   -24.2,
+   344.3,
+   2.2
+  ],
+  [
+   -50.4,
+   98.3,
+   1.2
+  ],
+  [
+   125.4,
+   364.6,
+   2.7
+  ],
+  [
+   -32.3,
+   -70.3,
+   0.9
+  ],
+  [
+   -45.3,
+   -332.6,
+   1.6
+  ],
+  [
+   39.0,
+   -315.6,
+   2.3
+  ],
+  [
+   -33.7,
+   293.6,
+   8.6
+  ],
+  [
+   -143.4,
+   -188.2,
+   2.6
+  ],
+  [
+   -121.3,
+   -178.2,
+   2.3
+  ],
+  [
+   145.8,
+   -8.6,
+   0.7
+  ],
+  [
+   -167.1,
+   -309.2,
+   1.6
+  ],
+  [
+   36.3,
+   313.5,
+   1.3
+  ],
+  [
+   -160.8,
+   -341.8,
+   3.5
+  ],
+  [
+   -134.8,
+   -288.2,
+   4.6
+  ],
+  [
+   -157.3,
+   -358.3,
+   4.0
+  ],
+  [
+   -142.0,
+   -359.2,
+   4.2
+  ],
+  [
+   -43.2,
+   -86.0,
+   2.2
+  ],
+  [
+   -179.4,
+   -280.7,
+   4.6
+  ],
+  [
+   -185.3,
+   -288.9,
+   4.4
+  ],
+  [
+   8.6,
+   76.6,
+   9.3
+  ],
+  [
+   -165.9,
+   -358.4,
+   0.6
+  ],
+  [
+   91.0,
+   -365.3,
+   2.7
+  ],
+  [
+   -160.8,
+   -341.8,
+   3.5
+  ],
+  [
+   -143.4,
+   -188.2,
+   2.6
+  ],
+  [
+   21.3,
+   -412.1,
+   2.4
+  ],
+  [
+   -15.7,
+   -397.9,
+   1.8
+  ],
+  [
+   -185.3,
+   -288.9,
+   4.4
+  ],
+  [
+   39.0,
+   -315.6,
+   2.3
+  ],
+  [
+   -179.4,
+   -280.7,
+   4.5
+  ],
+  [
+   -45.3,
+   -332.4,
+   1.6
+  ],
+  [
+   -104.8,
+   -252.1,
+   3.2
+  ],
+  [
+   -121.4,
+   -178.2,
+   2.3
+  ],
+  [
+   -6.7,
+   158.3,
+   0.8
+  ],
+  [
+   -43.2,
+   -86.0,
+   2.2
+  ],
+  [
+   -32.2,
+   -70.0,
+   2.3
+  ],
+  [
+   -142.1,
+   -359.2,
+   4.2
+  ],
+  [
+   -6.7,
+   158.2,
+   0.9
+  ],
+  [
+   125.4,
+   364.6,
+   2.7
+  ],
+  [
+   -134.8,
+   -288.2,
+   4.6
+  ],
+  [
+   -157.3,
+   -358.3,
+   4.0
+  ],
+  [
+   -24.1,
+   344.4,
+   2.2
+  ],
+  [
+   61.4,
+   -99.1,
+   4.4
+  ],
+  [
+   67.4,
+   -103.5,
+   4.1
+  ],
+  [
+   0.8,
+   -355.5,
+   3.0
+  ],
+  [
+   -64.8,
+   244.9,
+   8.0
+  ],
+  [
+   54.0,
+   331.5,
+   2.1
+  ],
+  [
+   73.7,
+   314.0,
+   1.1
+  ],
+  [
+   50.3,
+   324.4,
+   0.4
+  ],
+  [
+   53.8,
+   331.6,
+   1.1
+  ],
+  [
+   70.0,
+   319.5,
+   2.8
+  ],
+  [
+   50.3,
+   324.4,
+   0.4
+  ],
+  [
+   1.5,
+   333.5,
+   9.7
+  ],
+  [
+   49.2,
+   323.6,
+   8.2
+  ]
+ ],
  "guaritas_fr": {
   "G01": [
    -0.4,
@@ -2362,7 +2750,7 @@
   "G17": [
    -5.8,
    -78.4,
-   71.0,
+   71.3,
    0.6
   ],
   "G18": [
@@ -2473,7 +2861,7 @@
   "do_osm": 127,
   "do_lidar": 43,
   "envolvente": 17,
-  "medidos": 570,
+  "medidos": 571,
   "recusas": {
    "fora": 6,
    "evitar": 37,
@@ -2483,17 +2871,123 @@
  "vegetacao": {
   "retiradas": {
    "obra": 0,
-   "muro": 28,
-   "baixa": 5,
+   "muro": 27,
+   "baixa": 14,
    "bordo": 0
   },
-  "folhosa": 622,
+  "folhosa": 620,
   "platano": 381,
-  "pinheiro": 309,
+  "pinheiro": 311,
   "oliveira": 3,
-  "mata": 1473,
-  "arvores": 2788,
-  "triangulos": 542903
+  "mata": 1465,
+  "arvores": 2780,
+  "triangulos": 541890
+ },
+ "forro": {
+  "faces": 265,
+  "area_m2": 164.6
+ },
+ "escarpas_subidas": {
+  "e004": {
+   "m": 32.2,
+   "mediana": 1.2,
+   "max": 2.9
+  },
+  "e005": {
+   "m": 23.8,
+   "mediana": 1.5,
+   "max": 1.7
+  },
+  "e011": {
+   "m": 2.7,
+   "mediana": 1.0,
+   "max": 0.6
+  },
+  "e014": {
+   "m": 47.3,
+   "mediana": 1.6,
+   "max": 2.6
+  },
+  "e016": {
+   "m": 17.4,
+   "mediana": 1.6,
+   "max": 2.0
+  },
+  "e018": {
+   "m": 53.9,
+   "mediana": 1.5,
+   "max": 2.3
+  },
+  "e021": {
+   "m": 37.8,
+   "mediana": 2.0,
+   "max": 2.9
+  },
+  "e025": {
+   "m": 32.0,
+   "mediana": 1.7,
+   "max": 2.2
+  },
+  "e026": {
+   "m": 18.1,
+   "mediana": 2.0,
+   "max": 2.6
+  },
+  "e029": {
+   "m": 17.9,
+   "mediana": 1.1,
+   "max": 1.4
+  },
+  "e032": {
+   "m": 50.8,
+   "mediana": 1.5,
+   "max": 2.5
+  },
+  "e039": {
+   "m": 2.6,
+   "mediana": 0.6,
+   "max": -0.8
+  },
+  "e075": {
+   "m": 142.9,
+   "mediana": 1.8,
+   "max": 2.2
+  },
+  "n000": {
+   "m": 68.0,
+   "mediana": 2.7,
+   "max": 4.2
+  },
+  "n020": {
+   "m": 19.7,
+   "mediana": 1.5,
+   "max": 1.7
+  },
+  "n033": {
+   "m": 64.2,
+   "mediana": 4.5,
+   "max": 7.9
+  },
+  "n040": {
+   "m": 5.2,
+   "mediana": 1.1,
+   "max": 0.6
+  },
+  "e000": {
+   "m": 40.6,
+   "mediana": 1.5,
+   "max": 1.9
+  },
+  "e000r": {
+   "m": 159.9,
+   "mediana": 2.0,
+   "max": 3.6
+  },
+  "e001": {
+   "m": 118.7,
+   "mediana": 1.0,
+   "max": 3.5
+  }
  },
  "texturas_foto": {
   "dark_wooden_planks": {
@@ -2522,6 +3016,19 @@
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
   },
+  "rustic_stone_wall": {
+   "titulo": "Rustic Stone Wall",
+   "autores": [
+    "Dimitrios Savva"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/rustic_stone_wall",
+   "metros": [
+    1.5,
+    1.5
+   ],
+   "uso": "alvenaria rústica de pedras arredondadas com argamassa"
+  },
   "square_cobblestone": {
    "titulo": "Square Cobblestone",
    "autores": [
@@ -2537,35 +3044,37 @@
   }
  },
  "triangulos_por_objeto": {
-  "arvores_folhosa": 161576,
-  "arvores_mata": 164485,
+  "arvores_folhosa": 161056,
+  "arvores_mata": 163592,
   "arvores_oliveira": 780,
-  "arvores_pinheiro": 74006,
+  "arvores_pinheiro": 74486,
   "arvores_platano": 114176,
-  "arvores_troncos": 27880,
+  "arvores_troncos": 27800,
   "Base": 4320,
   "Calcada_Coroada": 1600,
-  "Calcada_Meio": 893,
-  "Caminho_coberto": 5294,
-  "Canhoneiras": 11324,
+  "Calcada_Meio": 935,
+  "Caminho_coberto": 5148,
+  "Canhoneiras": 19268,
   "Capela_Bom_Jesus": 7234,
   "Capela_Senhor_do_Encontro": 1099,
   "Casamatas_Sol": 2532,
   "Casario": 11387,
-  "Chao_agua": 546,
-  "Chao_asfalto": 15468,
-  "Chao_balastro": 909,
-  "Chao_calcada": 61293,
-  "Chao_lajeado": 1033,
-  "Chao_passeio": 774,
-  "Chao_plataforma": 1123,
-  "Chao_saibro": 2952,
-  "Chao_solo": 536358,
-  "Chao_terraco": 861,
-  "Cunhais": 27184,
-  "Escarpas": 173034,
+  "Chao_agua": 512,
+  "Chao_asfalto": 15167,
+  "Chao_balastro": 723,
+  "Chao_calcada": 55898,
+  "Chao_lajeado": 1038,
+  "Chao_passeio": 737,
+  "Chao_plataforma": 2402,
+  "Chao_saibro": 3217,
+  "Chao_solo": 557787,
+  "Chao_terraco": 993,
+  "Cunhais": 25912,
+  "Escarpas": 297116,
+  "Escarpas_forro": 265,
+  "Escarpas_remates": 3120,
   "Estatua_Sao_Teotonio": 568,
-  "Guaritas": 19992,
+  "Guaritas": 21624,
   "Igreja_Misericordia": 7426,
   "Igreja_Santa_Maria_dos_Anjos": 8271,
   "Igreja_Santo_Estevao": 15857,

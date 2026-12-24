@@ -49,7 +49,7 @@
     "O terreno é o MDT de 50 cm numa malha adaptativa, com o chão em classes nítidas no estado de agosto; o estaleiro de 2025 na frente poente da Coroada não está representado. Dentro da vila as ruas são todas calçada, sem confirmação rua a rua. As árvores estão nas posições e alturas da nuvem, com forma e espécie esquemáticas. A base é um círculo de 440 m de raio: a cidade nova e quase todo o rio Minho ficam de fora."
   ],
   "distancia": 1050,
-  "detalheChao": { "forca": 1.0, "escalas": [1.3, 4.6], "fade": [70, 280] },
+  "detalheChao": { "forca": 1.5, "escalas": [1.2, 4.1], "fade": [70, 280] },
   "sol": [
     160,
     220,
