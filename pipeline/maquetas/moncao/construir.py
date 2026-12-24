@@ -40,7 +40,9 @@ from kit.cena import Obra, arvore_modelo  # noqa: E402
 from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
 from kit.silhares import textura_silhares  # noqa: E402
 from kit import chao, chao_blender, passagens  # noqa: E402
-from kit.arquitetura import _vao_desloc, altura_telhado, barra, cupula, faixa_inclinada, guardas_corredor, guarita, oitavado, porta_tunel, telhado_4aguas, telhado_generico  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pecas import arq, guaritas as pecas_guaritas  # noqa: E402  (volta 1: peças de arquitetura)
+from kit.arquitetura import _vao_desloc, altura_telhado, barra, cupula, faixa_inclinada, guardas_corredor, oitavado, porta_tunel, telhado_4aguas, telhado_generico  # noqa: E402
 
 # Chão por classes (kit/chao.py, dados/chao.json, método "metro a metro" de novembro de 2026): cor média de cada
 # classe pelo ortofotomapa e pelas fotografias. Granito cinzento-claro nas ruas da vila, asfalto cinzento nas de fora,
@@ -2220,6 +2222,8 @@ material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
 material("base", (0.33, 0.26, 0.20), 0.95)
 material("rio", (1, 1, 1), 0.1, None, vcor=True, normal=imagem("ondas_normal", normais(textura_ondas(), 1.2)), forca=0.3)
 material("arvore", (1, 1, 1), 0.9, None, vcor=True)
+arq.ligar(globals())  # materiais e ferramentas das peças de arquitetura (pecas/)
+arq.materiais()
 
 MEDIDAS = {}
 
@@ -2294,10 +2298,10 @@ MEDIDAS["escarpas"] = {"panos": len(ESC), "comprimento": float(sum(e["compriment
                        "altura_max": float(alturas.max())}
 
 print("guaritas…", len(GUARITAS))
-m = Malha()
+m = arq.Peca()
 for c, bis, zc, topo in GUARITAS:
-    guarita(m, c, bis, zc, topo, janelas=True, gomos=True, remate="escalonado")
-m.objeto("Guaritas", "guaritas", ["cantaria_lisa", "cantaria", "sombra"], GRUPOS["Guaritas"], uv=2.0)
+    pecas_guaritas.guarita(m, c, bis, zc)
+m.objeto("Guaritas", "guaritas", GRUPOS["Guaritas"])
 MEDIDAS["guaritas"] = len(GUARITAS)
 
 print("terreno…")
@@ -2339,10 +2343,10 @@ if "portas" in globals():
     print("portas…")
     portas()
 if GUAR_EXTRA:
-    m = Malha()
+    m = arq.Peca()
     for c, bis, zc, topo in GUAR_EXTRA:
-        guarita(m, c, bis, zc, topo, janelas=True, gomos=True, remate="escalonado")
-    m.objeto("Guarita_Rosal", "porta_rosal", ["cantaria_lisa", "cantaria", "sombra"], GRUPOS["Guaritas"], uv=2.0)
+        pecas_guaritas.guarita(m, c, bis, zc, ponta=True)
+    m.objeto("Guarita_Rosal", "porta_rosal", GRUPOS["Guaritas"])
 print("rio…")
 construir_rio()
 print("igrejas e ponte…")
