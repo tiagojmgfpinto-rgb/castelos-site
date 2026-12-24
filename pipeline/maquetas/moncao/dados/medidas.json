@@ -1,127 +1,124 @@
 {
  "escarpas": {
-  "panos": 143,
-  "comprimento": 6228.6,
-  "altura_p50": 6.4,
-  "altura_p90": 10.0,
-  "altura_max": 19.0
+  "panos": 188,
+  "comprimento": 3405.6,
+  "por_tipo": {
+   "baluarte": 1459.8,
+   "grade": 130.1,
+   "livre": 17.8,
+   "sem": 717.4,
+   "socalco": 1083.0,
+   "escarpa2": 821.4,
+   "grosso": 259.1,
+   "ponta": 109.4
+  },
+  "altura_p50": 5.7,
+  "altura_p90": 8.9,
+  "altura_max": 14.1
  },
- "guaritas": 24,
- "terreno_terraplenos": {
-  "celulas_planas": 7603
- },
+ "guaritas": 15,
  "chao": {
   "agua": {
-   "area_m2": 24514.7,
-   "triangulos": 5096
+   "area_m2": 79148.6,
+   "triangulos": 12736
   },
   "asfalto": {
-   "area_m2": 18991.2,
-   "triangulos": 18627
+   "area_m2": 57816.0,
+   "triangulos": 38269
   },
   "calcada": {
-   "area_m2": 126355.2,
-   "triangulos": 119373
+   "area_m2": 144180.7,
+   "triangulos": 86331
+  },
+  "lajeado": {
+   "area_m2": 2663.0,
+   "triangulos": 1921
   },
   "saibro": {
-   "area_m2": 43067.3,
-   "triangulos": 42202
+   "area_m2": 6319.3,
+   "triangulos": 4955
   },
   "terra": {
-   "area_m2": 7260.0,
-   "triangulos": 2046
-  },
-  "rocha": {
-   "area_m2": 1118.4,
-   "triangulos": 3012
+   "area_m2": 3879.4,
+   "triangulos": 3330
   },
   "relva": {
-   "area_m2": 66151.3,
-   "triangulos": 106812
+   "area_m2": 383681.8,
+   "triangulos": 380371
   },
-  "erva": {
-   "area_m2": 65334.4,
-   "triangulos": 88625
+  "mosaico": {
+   "area_m2": 1243.1,
+   "triangulos": 515
   },
-  "mato": {
-   "area_m2": 106475.4,
-   "triangulos": 139241
+  "adro": {
+   "area_m2": 332.5,
+   "triangulos": 82
   }
  },
  "terreno": {
-  "vertices": 310946,
-  "triangulos": 525034,
-  "area_ha": 45.9
+  "vertices": 302338,
+  "triangulos": 528510,
+  "area_ha": 67.9
  },
- "passadico": 356.9,
+ "passadico": 306.3,
  "porta_rosal": {
+  "faces": 4362,
   "soleira": 30.9,
-  "topo_muralha": 40.3,
-  "altura_frontaria": 8.4,
-  "ponte": 0.0
- },
- "porta_rosal_dentro": {
-  "soleira": 32.0,
-  "topo_muralha": 42.4,
-  "altura_frontaria": 10.4,
-  "ponte": 0.0
+  "topo_muralha": 40.3
  },
  "porta_salvaterra": {
+  "faces": 2867,
   "soleira": 33.0,
-  "topo_muralha": 39.0,
-  "altura_frontaria": 6.8,
-  "ponte": 0.0
+  "topo_muralha": 39.0
  },
- "galeria_rosal": 16.8,
  "rio": {
   "nivel": 3.0,
-  "area_ha": 2.6,
+  "area_ha": 8.3,
   "triangulos": 39999
  },
  "igreja_matriz": {
-  "adro": 34.6,
-  "cumeeira": 45.7,
-  "torre": 52.6,
-  "faces": 4493
+  "faces": 13143
  },
  "igreja_misericordia": {
-  "largo": 33.3,
-  "cumeeira": 45.2,
-  "frontao": 47.4,
-  "faces": 2135
+  "faces": 8957
  },
  "ponte_en202": {
-  "estrada": 27.5,
-  "tabuleiro": 33.9,
-  "vao": 16.5,
-  "faces": 2562
+  "faces": 2936
  },
  "vila": {
-  "edificios": 477,
-  "do_osm": 428,
-  "do_lidar": 49,
-  "medidos": 957,
+  "edificios": 579,
+  "do_osm": 491,
+  "do_lidar": 88,
+  "medidos": 1464,
   "recusas": {
-   "fora": 524,
-   "evitar": 22,
-   "escarpa": 63
-  }
+   "fora": 409,
+   "evitar": 29,
+   "escarpa": 1
+  },
+  "sem_apoio": 82
  },
  "vegetacao": {
-  "arvores": 1633,
-  "encolhidas": 115,
-  "retiradas": 45
+  "arvores": 2169,
+  "triangulos": 499390,
+  "retiradas": 31,
+  "galiza_pela_ortofoto": 170,
+  "silvas_do_rio": 167,
+  "persistentes": 1226,
+  "caducas": 338,
+  "mata": 620,
+  "laranja": 8,
+  "oliva": 8
  },
  "ancoras": {
   "porta_rosal": [
-   -354.1,
+   -352.8,
    42.9,
-   -82.2
+   -79.8
   ],
   "porta_salvaterra": [
-   -233.9,
+   -235.3,
    45.0,
-   -202.3
+   -202.2
   ],
   "igreja_matriz": [
    10.5,
@@ -144,9 +141,9 @@
    230.0
   ],
   "guaritas": [
-   188.7,
-   47.5,
-   224.9
+   299.0,
+   48.2,
+   194.6
   ],
   "rio": [
    150.0,
