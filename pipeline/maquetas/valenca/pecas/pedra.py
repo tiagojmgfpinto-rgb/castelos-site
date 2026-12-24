@@ -1,9 +1,7 @@
-"""Pedra das muralhas de Valença (G18, L06): alvenaria irregular desenhada pedra a pedra, sem quadrícula.
+"""Pedra das muralhas de Valença (G18, L06): alvenaria irregular de uma fotografia cosida, sem quadrícula.
 
-As fotografias (porta_coroada.png, porta-meio-sul.jpg, drones) mostram pedras de 30-60 x 20-35 cm mais ou menos em fiadas,
-com juntas fundas de 1 a 3 cm, erva em algumas e líquen branco em pintas de 2 a 5 cm. Cada pedra é uma célula de Voronoi
-de sementes em fiadas desencontradas, com um pedaço próprio do granito rock_01 da Poly Haven (CC0). A imagem cobre 12 x 6 m
-e não tem manchas maiores do que uma pedra: a variação larga (pano a pano, escorrências, topos claros) vai na cor por
+As fotografias (porta_coroada.png, porta-meio-sul.jpg, drones) mostram blocos de 30-60 x 20-35 cm toscamente aparelhados, em
+fiadas irregulares, com juntas finas de terra, erva em algumas e líquen branco em pintas. A imagem cobre 9 x 4,5 m e não tem manchas maiores do que uma pedra: a variação larga (pano a pano, escorrências, topos claros) vai na cor por
 vértice (`tons_pano`), que nunca se repete.
 """
 import math
@@ -64,8 +62,105 @@ def pintas(ny, nx, mp, num_m2, raio, semente, zonas=None):
     return M
 
 
-def alvenaria(nx=2048, ny=1024, mx=12.0, my=6.0, fiada=0.275, comp=0.46, junta=(0.008, 0.026), paleta=None, desvio=0.17, erva=0.07, liquen=19.0, bossa=0.5, solta=False, semente=71):
-    """(cor sRGB, relevo) de média neutra 0,5 linear; a cor média põe-se no material."""
+def colcha(tid, nx, ny, mp, metros, lado=0.95, borda=0.24, semente=5, cand=600):
+    """Colcha de Efros e Freeman: recortes de uma fotografia de `metros` de lado cosidos pelo caminho de menor diferença, que
+    segue as juntas, num toro ny x nx. Devolve (cor linear, relevo 0-1)."""
+    fotos.USADAS.add(tid)
+    r = np.random.default_rng(semente)
+    n = int(round(metros * mp))
+    c = np.asarray(Image.open(fotos.PASTA / f"{tid}_cor.jpg").convert("RGB").resize((n, n), Image.LANCZOS), np.float32) / 255
+    h = np.asarray(Image.open(fotos.PASTA / f"{tid}_relevo.png").convert("L").resize((n, n), Image.LANCZOS), np.float32)
+    A = np.dstack([c ** 2.2, (h - h.min()) / np.ptp(h)])
+    w, q = int(borda * mp), int(lado * mp)
+    gx, gy = int(round(nx / (q - w))), int(round(ny / (q - w)))
+    qx, qy = int(math.ceil(nx / gx)) + w, int(math.ceil(ny / gy)) + w
+    O, M = np.zeros((ny, nx, 4), np.float32), np.zeros((ny, nx), bool)
+    pes = np.array([1.5, 1.5, 1.5, 0.35], np.float32)
+    I, J = np.mgrid[0:qy, 0:qx]
+
+    def corte(e):
+        D = e.copy()
+        for i in range(1, len(D)):
+            a = np.pad(D[i - 1], 1, constant_values=1e9)
+            D[i] += np.minimum(np.minimum(a[:-2], a[1:-1]), a[2:])
+        k = np.empty(len(D), int)
+        k[-1] = D[-1].argmin()
+        for i in range(len(D) - 2, -1, -1):
+            lo = max(k[i + 1] - 1, 0)
+            k[i] = lo + D[i, lo:k[i + 1] + 2].argmin()
+        return k
+    for y in (np.arange(gy) * ny / gy).round().astype(int):
+        for x in (np.arange(gx) * nx / gx).round().astype(int):
+            iy, ix = np.ix_((np.arange(qy) + y) % ny, (np.arange(qx) + x) % nx)
+            V, m = O[iy, ix], M[iy, ix]
+            pts = np.argwhere(m)
+            ab = r.integers(0, n, (cand, 2))
+            if len(pts):
+                pts = pts[r.integers(len(pts), size=900)]
+                alvo = V[pts[:, 0], pts[:, 1]]
+                ab = ab[np.argmin([(((A[(a + pts[:, 0]) % n, (b + pts[:, 1]) % n] - alvo) * pes) ** 2).sum() for a, b in ab])]
+            else:
+                ab = ab[0]
+            N = A[np.ix_((np.arange(qy) + ab[0]) % n, (np.arange(qx) + ab[1]) % n)]
+            E = (((N - V) * pes) ** 2).sum(-1) * m
+            K = np.ones((qy, qx), bool)
+            if m[qy // 2, :w // 2].all():
+                K &= J >= corte(E[:, :w])[:, None]
+            if m[qy // 2, -w // 2:].all():
+                K &= J < qx - corte(E[:, ::-1][:, :w])[:, None]
+            if m[:w // 2, qx // 2].all():
+                K &= I >= corte(E[:w].T)[None]
+            if m[-w // 2:, qx // 2].all():
+                K &= I < qy - corte(E[::-1][:w].T)[None]
+            K |= ~m
+            V[K] = N[K]
+            O[iy, ix], M[iy, ix] = V, True
+    return O[..., :3].astype(float), O[..., 3].astype(float)
+
+
+def alvenaria(nx=2048, ny=1024, mx=9.0, my=4.5, metros=2.1, croma=0.30, contraste=0.85, erva=0.08, liquen=5.0, semente=71):
+    """Alvenaria das escarpas a partir da fotografia rustic_stone_wall da Poly Haven (CC0): blocos toscamente aparelhados de
+    20-60 x 20-30 cm em fiadas irregulares, juntas finas de terra, pouco relevo; a cor puxada ao granito queimado das fotos.
+    Devolve (cor sRGB, relevo) de média neutra."""
+    mp = nx / mx
+    C, h = colcha("rustic_stone_wall", nx, ny, mp, metros, semente=semente)
+    # fiadas menos direitas: a imagem ondula até 8 cm, em ondas de 0,5 a 1 m
+    wx, wy = (ruido_p(ny, nx, int(my * 1.6), int(mx * 1.3), semente + k, 1) - 0.5 for k in (21, 22))
+    iy, ix = np.mgrid[0:ny, 0:nx].astype(float)
+    onde = [(iy + wy * 0.17 * mp) % ny, (ix + wx * 0.15 * mp) % nx]
+    C = np.dstack([ndi.map_coordinates(C[..., k], onde, order=1, mode="grid-wrap") for k in range(3)])
+    h = ndi.map_coordinates(h, onde, order=1, mode="grid-wrap")
+    L = C @ LUM
+    local = ndi.gaussian_filter(L, 0.30 * mp, mode="wrap")
+    tom = np.clip(L / local, 0.3, 1.9) ** contraste * np.clip(local / L.mean(), 0.6, 1.5) ** 0.6
+    q = C / np.maximum(L[..., None], 1e-4)
+    q = q / q.reshape(-1, 3).mean(0)
+    q = np.clip(q, 0.6, 1.6) ** croma
+    T = tom[..., None] * q * lin(hexa("#79706a")) / lin(hexa("#79706a")).mean()
+    # pedra a pedra o granito varia de cinzento a castanho, em manchas do tamanho de uma ou duas pedras
+    v = ruido_p(ny, nx, int(my * 3), int(mx * 2), semente + 1, 2) - 0.5
+    u = ruido_p(ny, nx, int(my * 3), int(mx * 2), semente + 2, 2) - 0.5
+    T *= np.exp(1.1 * v)[..., None] * (1 + u[..., None] * np.array([0.36, 0.0, -0.34]))
+    g = _granito(mp)[0]
+    T *= np.clip(np.tile(g, (ny // g.shape[0] + 1, nx // g.shape[1] + 1))[:ny, :nx], 0.4, 1.7)[..., None] ** 0.55       # grão do granito
+    hh = h - ndi.gaussian_filter(h, 0.22 * mp, mode="wrap")
+    j = np.clip((np.quantile(hh, 0.14) - hh) / (0.6 * hh.std()), 0, 1)                  # juntas: o fundo do relevo da fotografia
+    med = T.reshape(-1, 3).mean(0)
+    arg = 0.60 + 1.40 * ruido_p(ny, nx, int(my * 3), int(mx * 3), semente + 5, 4)          # argamassa de terra, lavada aqui e ali
+    T = T * (1 - 0.72 * j[..., None]) + med * np.array([1.16, 1.02, 0.80]) * (arg * 0.72 * j)[..., None]
+    mg = np.clip((ruido_p(ny, nx, int(my * 1.5), int(mx * 1.5), semente + 11, 4) - (0.70 - erva)) / 0.10, 0, 1) * np.clip(ndi.gaussian_filter(j, 1.3, mode="wrap") * 2.2, 0, 1)
+    vd = med * np.array([0.72, 0.74, 0.30]) * (0.6 + 0.8 * ruido_p(ny, nx, int(my * 14), int(mx * 14), semente + 12, 2))[..., None]
+    T = T * (1 - 0.75 * mg[..., None]) + vd * 0.75 * mg[..., None]
+    zona = np.clip((ruido_p(ny, nx, int(my * 1.2), int(mx * 1.2), semente + 8, 3) - 0.46) * 5.0, 0.03, 1)
+    m = pintas(ny, nx, mp, liquen * 2.4, (0.010, 0.060), semente + 9, zona) * (1 - 0.7 * j) * np.clip(0.4 + 0.8 * tom, 0, 1)
+    T = T * (1 - 0.78 * m[..., None]) + med * np.array([2.5, 2.6, 2.75]) * 0.78 * m[..., None] * np.clip(tom, 0.7, 1.3)[..., None]
+    T = T * T.mean((0, 1)) / ndi.gaussian_filter(T, (0.9 * mp, 0.9 * mp, 0), mode="wrap")
+    return srgb(T / T.reshape(-1, 3).mean(0) * 0.36), ndi.gaussian_filter(h, 0.6, mode="wrap")
+
+
+def pedra_solta(nx=2048, ny=1024, mx=12.0, my=6.0, fiada=0.275, comp=0.46, junta=(0.008, 0.026), paleta=None, desvio=0.17, erva=0.07, liquen=19.0, bossa=0.5, solta=True, semente=71):
+    """Pedra solta arredondada dos muros do caminho fundo da Gaviarra (V10): células de Voronoi em fiadas desencontradas, cada
+    uma com o seu pedaço do granito rock_01. (cor sRGB, relevo) de média neutra 0,5 linear; a cor média põe-se no material."""
     r = np.random.default_rng(semente)
     mp = nx / mx
     paleta = paleta or [("#7a7066", .36), ("#716d68", .24), ("#7d7064", .20), ("#8a8276", .10), ("#66594e", .10)]

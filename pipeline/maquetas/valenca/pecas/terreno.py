@@ -82,7 +82,7 @@ def relevo(x, y):
     z = np.where(den, np.minimum(z, F["topo"][k] - 0.05 + 0.55 * np.maximum(F["oc"][k] - d, 0)), z)
     # e onde quase lá chega sobe à face dela no último palmo: sem rego entre a capa e a terra
     t, dd = F["topo"][k] - 0.03, np.maximum(F["oc"][k] - d, 0)
-    z = np.where(den & (z > t - 0.45) & (z < t), z + (t - z) * np.clip(1 - dd / 0.9, 0, 1), z)
+    z = np.where(den & (z > t - 0.9) & (z < t), z + (t - z) * np.clip(1 - dd / np.maximum(0.9, 1.5 * (t - z)), 0, 1), z)
     return canhoneiras.rasgar(x, y, z)
 
 
@@ -206,6 +206,106 @@ def guarda_caminho():
     print("  remate do caminho coberto:", round(tot), "m")
 
 
+def limar(V, F, m=1.05, n=120):
+    """Última lima, nó a nó: nas arestas do chão à vista (sem as escondidas na grossura dos muros) o declive não passa de 46°;
+    o que sobra reparte-se pelos dois nós. As cotas impostas (soleiras, adros, plataformas) não mexem."""
+    E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0)
+    L = np.linalg.norm(V[E[:, 0], :2] - V[E[:, 1], :2], axis=1)
+    fixo = np.zeros(len(V), bool)
+    fixo[np.unique(shapely.STRtree(b.FIXOS).query(shapely.points(V[:, :2]), predicate="intersects")[0])] = True
+    z, z0 = V[:, 2].copy(), V[:, 2]
+    pa, pb = np.where(fixo[E[:, 0]], 0.0, 1.0), np.where(fixo[E[:, 1]], 0.0, 1.0)
+    soma = np.maximum(pa + pb, 1e-9)
+    # e nas faces estreitas o mesmo para o nó contra o pé dele na aresta comprida
+    T = V[F][:, :, :2]
+    La = np.linalg.norm(np.roll(T, -2, 1) - np.roll(T, -1, 1), axis=2)
+    i, j = np.arange(len(F)), La.argmax(1)
+    q, a, c_ = F[i, j], F[i, (j + 1) % 3], F[i, (j + 2) % 3]
+    Lc = np.maximum(La[i, j], 1e-9)
+    t = np.clip(((V[q, :2] - V[a, :2]) * (V[c_, :2] - V[a, :2])).sum(1) / Lc ** 2, 0, 1)
+    dp = np.linalg.norm(V[q, :2] - V[a, :2] - (V[c_, :2] - V[a, :2]) * t[:, None], axis=1)
+    pq, pp = np.where(fixo[q], 0.0, 1.0), np.where(fixo[a] | fixo[c_], 0.0, 1.0)
+    for _ in range(n):
+        d = z[E[:, 0]] - z[E[:, 1]]
+        ex = np.sign(d) * np.maximum(np.abs(d) - m * L - 0.01, 0) * (pa + pb > 0)
+        k = np.nonzero(ex)[0]
+        if not len(k):
+            break
+        s, c = np.zeros(len(V)), np.zeros(len(V))
+        np.add.at(s, E[k, 0], -ex[k] * pa[k] / soma[k]), np.add.at(s, E[k, 1], ex[k] * pb[k] / soma[k])
+        np.add.at(c, E[k, 0], 1), np.add.at(c, E[k, 1], 1)
+        d = z[q] - z[a] * (1 - t) - z[c_] * t
+        ex = np.sign(d) * np.maximum(np.abs(d) - 1.2 * dp - 0.02, 0) * (pq + pp > 0)
+        k2 = np.nonzero(ex)[0]
+        w = ex[k2] / np.maximum(pq[k2] + pp[k2], 1e-9)
+        for no, val in ((q, -w * pq[k2]), (a, w * pp[k2]), (c_, w * pp[k2])):
+            np.add.at(s, no[k2], val), np.add.at(c, no[k2], 1)
+        z += s / np.maximum(c, 1)
+    print(f"  lima: {(np.abs(z - z0) > 0.01).sum()} nós mexidos, {(np.abs(z - z0) > 0.3).sum()} mais de 0,3 m; máx. {np.abs(z - z0).max():.2f} m; arestas ainda a mais: {len(k)}")
+    return np.column_stack([V[:, :2], z])
+
+
+def sem_lascas(pecas):
+    """Triângulos sem área em planta (três nós quase em linha, com cotas diferentes) liam-se como dentes a pique. Troca-se a aresta
+    comprida: o triângulo do outro lado dela passa a dois, com o nó do meio; na orla da base a lasca só sai."""
+    ks = list(pecas)
+    V = np.vstack([pecas[k][0] for k in ks])
+    n0 = np.cumsum([0] + [len(pecas[k][0]) for k in ks])
+    F = np.vstack([pecas[k][1] + n for k, n in zip(ks, n0)])
+    cl = np.concatenate([np.full(len(pecas[k][1]), i) for i, k in enumerate(ks)])
+    _, pri, inv = np.unique(np.round(V[:, :2] * 500).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    V, F, tot = V[pri], inv.ravel()[F], 0
+    for _ in range(6):
+        T = V[F][:, :, :2]
+        L = np.linalg.norm(np.roll(T, -2, 1) - np.roll(T, -1, 1), axis=2)            # aresta oposta a cada vértice
+        ar = np.abs((T[:, 1, 0] - T[:, 0, 0]) * (T[:, 2, 1] - T[:, 0, 1]) - (T[:, 1, 1] - T[:, 0, 1]) * (T[:, 2, 0] - T[:, 0, 0]))
+        m = L.argmax(1)
+        i = np.arange(len(F))
+        alt = ar / np.maximum(L[i, m], 1e-9)                                       # altura em planta
+        lasca = (alt < 0.04) & (np.ptp(V[F][:, :, 2], axis=1) > np.maximum(1.5 * alt, 0.02))
+        k = np.nonzero(lasca)[0]
+        if not len(k):
+            break
+        ares = {}
+        for f in np.unique(np.concatenate([np.nonzero(np.isin(F, F[k]).sum(1) >= 2)[0]])):
+            for a, c in ((0, 1), (1, 2), (2, 0)):
+                ares.setdefault((min(F[f, a], F[f, c]), max(F[f, a], F[f, c])), []).append(int(f))
+        fora, novos, usados = [], [], set()
+        for f in k:
+            q, a, c = F[f, m[f]], F[f, (m[f] + 1) % 3], F[f, (m[f] + 2) % 3]
+            viz = [g for g in ares.get((min(a, c), max(a, c)), []) if g != f]
+            if f in usados or (viz and viz[0] in usados):
+                continue
+            if not viz:
+                if np.hypot(*(V[F[f], :2] - CENTRO).T).min() > RAIO - 0.6:
+                    fora.append(f), usados.add(f)
+                continue
+            g = viz[0]
+            t = list(F[g])
+            novos += [([q if v == a else v for v in t], cl[g]), ([q if v == c else v for v in t], cl[g])]
+            fora += [f, g]
+            usados |= {f, g}
+        if not fora:
+            break
+        tot += len(fora)
+        fica = np.ones(len(F), bool)
+        fica[fora] = False
+        F, cl = F[fica], cl[fica]
+        if novos:
+            F, cl = np.vstack([F, [t for t, _ in novos]]), np.concatenate([cl, [c for _, c in novos]])
+        F_ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
+        F, cl = F[F_ok], cl[F_ok]
+    print("  lascas do chão desfeitas:", tot)
+    V = limar(V, F[~np.isin(cl, [i for i, k in enumerate(ks) if k.startswith(("faixa", "canhoneira"))])])
+    out = {}
+    for i, k in enumerate(ks):
+        f = F[cl == i]
+        if len(f):
+            u, inv = np.unique(f, return_inverse=True)
+            out[k] = (V[u], inv.reshape(-1, 3))
+    return out
+
+
 def construir():
     from . import canhoneiras
     from .guaritas import LISTA
@@ -240,6 +340,7 @@ def construir():
     pecas = chao.malhas_adaptativas(classes, K.LXS, K.LYS, Z, dominio, tol=0.40 if K.RASCUNHO else 0.28, nivel_max=5, segmento=2.0, pontos_extra=pts)
     for V, _ in pecas.values():
         V[:, 2] = relevo(V[:, 0], V[:, 1])
+    pecas = sem_lascas(pecas)
     K.ZTER[:] = [Z]
     pav = {k: v for k, v in pecas.items() if k not in NATURAIS + LAJES}
     acabamento.lajes({k: pecas[k] for k in LAJES if k in pecas})

@@ -75,7 +75,7 @@ def furos():
         r = v["r"]
         prof = float((o - np.array(k["q"])) @ n) - k["ob"]       # da face à aresta de trás do maciço
         dentro = 6.0 if v.get("solto") else prof - 0.02
-        b.BURACOS.append(loc.poly([(-r - 0.25, -dentro if not v.get("solto") else -1.0), (r + 0.25, -dentro if not v.get("solto") else -1.0), (r + 0.25, -0.05), (-r - 0.25, -0.05)]))
+        b.BURACOS.append(loc.poly([(-r - 0.25, -dentro if not v.get("solto") else -0.7), (r + 0.25, -dentro if not v.get("solto") else -0.7), (r + 0.25, -0.05), (-r - 0.25, -0.05)]))
         k["prof"] = prof
         if ch in (("coroada", "fora"), ("meio", "fora"), ("revelim", "fora"), ("revelim_gaviarra", "fora")):
             continue                 # aí o chão é a calçada (caminhos.py) ou o fosso, 3 m mais abaixo

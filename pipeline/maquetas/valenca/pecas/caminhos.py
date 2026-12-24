@@ -83,7 +83,7 @@ def preparar():
         b.nivelar(g, f, 0.0)
         for ladoP, sg in (("O", 1), ("E", -1)):
             # o degrau para o fosso cabe todo na grossura da guarda
-            L = K.densificar(np.array(o[ladoP], float), 1.0)
+            L = np.array(shapely.segmentize(shapely.LineString(o[ladoP]), 1.0).coords)
             campo.barreira(k + ladoP, *(K.desvio(L, sg * x) for x in (e - 0.12, e * 0.5, 0.06)))
         larga = tabuleiro(o, e - 0.12)
         b.PONTOS += [tuple(p) for p in shapely.get_coordinates(tabuleiro(o, e).segmentize(0.8))]
@@ -109,7 +109,7 @@ def preparar():
 def guarda(m, ln, k, o, sg, balaustres):
     """Muro do fosso até à guarda, seguido, com capa; junto à porta da Coroada, 4 m de balaústres entre soco e corrimão."""
     e = o["esp"]
-    q = K.densificar(np.array(ln, float), 2.0)
+    q = np.array(shapely.segmentize(shapely.LineString(ln), 2.0).coords)        # com os cantos da borda, como no terreno
     eixo = K.desvio(q, sg * e / 2)
     zt = ZT[k](eixo[:, 0], eixo[:, 1])
     fr = K.desvio(q, -sg * 0.9)

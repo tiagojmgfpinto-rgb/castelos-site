@@ -58,8 +58,8 @@ def foto(nome, tid, n, metros, forca, **kw):
 
 # material: (imagem, cor média sRGB com a luz do visor já descontada, rugosidade)
 IMAGENS = {     # nome: (função, metros em u e v, força do relevo, argumentos)
-    "alvenaria": (pedra.alvenaria, (12.0, 6.0), 5.0, {}),
-    "solta": (pedra.alvenaria, (5.0, 5.0), 7.0, dict(nx=1024, ny=1024, mx=5.0, my=5.0, fiada=0.24, comp=0.30, junta=(0.02, 0.05), solta=True, liquen=9.0, erva=0.05, semente=5)),
+    "alvenaria": (pedra.alvenaria, (9.0, 4.5), 5.0, {}),
+    "solta": (pedra.pedra_solta, (5.0, 5.0), 7.0, dict(nx=1024, ny=1024, mx=5.0, my=5.0, fiada=0.24, comp=0.30, junta=(0.02, 0.05), solta=True, liquen=9.0, erva=0.05, semente=5)),
     "lavrada": (pedra.lavrada, (4.0, 4.0), 3.0, {}),
     "lisa": (pedra.lavrada, (3.0, 3.0), 3.0, dict(n=512, m=3.0, fiadas=False, liquen=16.0, sujo=0.55, semente=95)),
     "lajedo": (pedra.lajedo, (4.0, 4.0), 3.0, {}),
@@ -253,6 +253,13 @@ def solo_natural(pecas, cortes=()):
     nr /= np.maximum(np.linalg.norm(nr, axis=1), 1e-12)[:, None]
     pique = np.abs(nr[:, 2]) < math.cos(math.radians(50))
     ing = pique & ~liso
+    # a textura de encosta só em taludes a sério (mais de 6 m² seguidos): uma face solta lia-se como remendo
+    k = np.nonzero(ing)[0]
+    if len(k):
+        from verificar_agulhas import grupos
+        g = grupos(q[k].mean(1), 1.0)
+        a = np.linalg.norm(np.cross(q[k, 1] - q[k, 0], q[k, 2] - q[k, 0]), axis=1) / 2
+        ing[k[np.bincount(g, a)[g] < 6.0]] = False
     t = _solo_img()
     material("chao_solo", (1, 1, 1), 0.97, imagem("chao_solo", t[::-1]))
     te = guardar(["encosta", 512], lambda: solo.textura_erva_fina(512, 8.0, 19))[0]

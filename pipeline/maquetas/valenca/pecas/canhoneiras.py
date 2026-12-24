@@ -215,7 +215,7 @@ def rasgar(x, y, z):
         if not len(k):
             continue
         u, w = p.uw(x[k], y[k])
-        s = (u > -0.49) & (u < p.um + 1.2) & (w < p.h(u) + 0.16)
+        s = (u > -0.60) & (u < p.um + 1.2) & (w < p.h(u) + 0.16)
         fd = p.fundo(u) + 0.6 * np.maximum(u - p.um - 0.6, 0)
         z[k[s]] = np.minimum(z[k[s]], fd[s])
         # onde o muro acaba antes da aresta (encontra outro pano ou outro rasgo), a terra desce para o corte em talude
@@ -223,7 +223,12 @@ def rasgar(x, y, z):
         fim = np.where(lado < 0, *p.fim)
         s = (u > 0) & (u < p.um + 1.2) & (w >= p.h(u) + 0.16) & (w < p.h(u) + 3) & (fim < p.um - 0.3)
         z[k[s]] = np.minimum(z[k[s]], fd[s] + 0.93 * np.hypot(w[s] - p.h(u[s]), np.maximum(fim[s] - u[s], 0) * 1.3))
-        if p.obra in LAJEADAS:
+        if p.obra not in LAJEADAS:
+            # atrás da garganta a terra sobe em talude para os lados e para o terrapleno: sem degrau na boca do corte
+            d = np.hypot(np.maximum(-0.6 - u, 0), 1.6 * np.maximum(w - p.h0 - 0.16, 0))
+            s = (u <= -0.6) & (u > -3.4) & (d < 2.6)
+            z[k[s]] = np.minimum(z[k[s]], p.pz + 0.06 + 0.70 * d[s])
+        else:
             # à volta da plataforma a terra sobe ou desce em talude (43°), sem degrau e sem passar para lá de uma muralha
             d = np.hypot(np.maximum(np.maximum(-3.85 - u, u + 0.41), 0), np.maximum(w - 1.75, 0))
             s = np.nonzero((d < 4) & ((w > p.h(u) + 0.10) | (u < -0.41)))[0]
@@ -257,6 +262,18 @@ def fins():
     for p in PECAS:
         us = np.linspace(-0.5, p.um + 0.9, 60)
         p.fim = [min(_ate(p, sg * (p.h(us) + x), us, arv, F) for x in (0.0, 0.32)) for sg in (-1, 1)]
+    # dois rasgos que se encontram à frente abrem um no outro: cada muro acaba onde entra no corte do vizinho
+    for p in PECAS:
+        us = np.linspace(0.0, p.um + 0.9, 60)
+        for i, sg in enumerate((-1, 1)):
+            q = np.array([p.p(u, sg * (p.h(u) + 0.16)) for u in us])
+            for v in PECAS:
+                if v is p or np.hypot(*(v.o - p.o)) > 14:
+                    continue
+                u, w = v.uw(q[:, 0], q[:, 1])
+                den = (u > 0) & (u < v.um + 0.9) & (w < v.h(u) - 0.05)
+                if den.any():
+                    p.fim[i] = min(p.fim[i], max(float(us[int(den.argmax())]), 0.3))
 
 
 def muros(m, p, arv, F, terreno):
@@ -267,7 +284,7 @@ def muros(m, p, arv, F, terreno):
     P = lambda i, w, z: (*p.p(u[i], w), z)  # noqa: E731
     for sg in (-1, 1):
         fim = p.fim[int(sg > 0)]
-        u = np.array([-0.62, 0.1, *np.linspace(0.1, fim, 5)[1:]]) if fim > 0.6 else np.array([-0.62, max(fim, 0.1)])
+        u = np.array([-0.62, 0.1, *np.linspace(0.1, fim, 9)[1:]]) if fim > 0.6 else np.array([-0.62, max(fim, 0.1)])
         h = p.h(u)
         z0, z1 = p.fundo(u) - 0.45, np.maximum(p.alto(np.maximum(u, 0.1)), p.fundo(u) + 0.22) + 0.05
         # nunca acima da terra que seguram: o alto do muro acompanha o merlão por trás dele (na Gaviarra os merlões são de

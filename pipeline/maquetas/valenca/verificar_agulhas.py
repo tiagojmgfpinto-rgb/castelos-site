@@ -5,7 +5,7 @@
 Só contam as faces do chão QUE SE VEEM: a tira escondida na grossura das capas e dos muros não conta (dela não
 se chega ao céu em nenhuma de 40 direções). Três provas:
   1. pique: faces de terra com mais de 60° (fora dos rasgos, cujas paredes são muros de pedra);
-  2. agulha: triângulos com altura > 0,5 m e base < 0,6 m, com mais de 45°;
+  2. agulha: triângulos com altura > 0,5 m e base < 0,6 m, com mais de 45° e a mais de 25° do chão à volta;
   3. bico: vértices do chão > 0,3 m acima de todos os vizinhos da malha, a menos de 4 m de uma obra.
 E, para as escarpas, raios horizontais de fora para dentro a 35, 60 e 85 % da altura de cada pano: quantos batem primeiro no chão.
 Sai com código 1 se as três primeiras não derem zero."""
@@ -74,7 +74,13 @@ def main():
     a_vista = lambda k: k[ve_ceu(mt, T[k], n[k])] if len(k) else k  # noqa: E731
     res = {}
     res["pique"] = a_vista(np.nonzero((sobra > 60) & (alt > 0.12))[0])
-    res["agulha"] = a_vista(np.nonzero((alt > 0.5) & (base < 0.6) & (sobra > 45))[0])
+    # uma agulha destoa do que a rodeia: a normal dela desvia-se mais de 25° da média do chão a menos de 1,5 m (um triângulo
+    # estreito num talude liso não é agulha)
+    c_ = T.mean(1)
+    k = np.nonzero((alt > 0.5) & (base < 0.6) & (sobra > 45))[0]
+    arv, up = cKDTree(c_), n * np.where(n[:, 2:] < 0, -1, 1)
+    desv = np.array([np.degrees(np.arccos(np.clip(up[i] @ (s_ := (up[j] * ar[j][:, None]).sum(0)) / np.linalg.norm(s_), -1, 1))) for i, j in zip(k, arv.query_ball_point(c_[k], 1.5))])
+    res["agulha"] = a_vista(k[desv > 25] if len(k) else k)
     # bicos
     E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
     E = np.concatenate([E, E[:, ::-1]])

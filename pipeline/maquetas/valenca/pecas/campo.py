@@ -40,7 +40,7 @@ def _ligar_pontas(linhas, dmax=1.8):
     out = []
     arv = shapely.STRtree([shapely.LineString(q) for q in linhas])
     for i, q in enumerate(linhas):
-        dm = 3.4 if BARREIRAS[i]["id"][:4] in ("coro", "meio", "reve") else dmax      # as guardas acabam na face, em talude
+        dm = 3.4 if BARREIRAS[i]["id"][:4] in ("coro", "meio", "reve", "e015") else dmax      # as guardas acabam na face, em talude
         for p, v in ((q[0], q[1]), (q[-1], q[-2])):
             pt = shapely.Point(p)
             c = [(float(arv.geometries[j].distance(pt)), j) for j in arv.query(pt.buffer(dm)) if j != i]
@@ -61,6 +61,11 @@ def ligar():
     linhas = [q["meio"] for q in BARREIRAS]
     LIGACOES.clear()
     _ligar_pontas(linhas)
+    # na Gaviarra o flanco da porta (e015) toca primeiro no muro do caminho; falta fechá-lo contra a cortina (e004), senão a
+    # bateria escorre para o caminho fundo e destapa o túnel
+    q = {x["id"]: x["meio"] for x in BARREIRAS}
+    p = shapely.Point(q["e015"][0])
+    LIGACOES.append((q["e015"][0], np.array(shapely.shortest_line(p, shapely.LineString(q["e004"])).coords[1])))
     for a, e in LIGACOES:
         u = (e - a) / np.linalg.norm(e - a)
         L = np.array([a - u * 0.25, (a + e) / 2, e + u * 0.15])

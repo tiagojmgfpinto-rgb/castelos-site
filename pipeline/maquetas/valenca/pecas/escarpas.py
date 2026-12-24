@@ -483,7 +483,9 @@ def escarpa(e, m, mq):
     fr = lin + nr * (pf + 1.4)[:, None]
     pn = np.clip(K.cota(fr[:, 0], fr[:, 1]), pe - 3.0, pe + 0.6)
     pn = np.where(np.isfinite(sole), sole, pn)
-    zf = np.maximum(np.minimum(pe, pn) - 1.0, zbot)
+    # o fundo da face vai abaixo do ponto mais baixo do chão até 2,4 m à frente (no Socorro o fosso cai 8 m mesmo ao pé)
+    baixo = np.min([K.cota(*(lin + nr * (pf + t)[:, None]).T) for t in (0.6, 1.4, 2.4)], axis=0)
+    zf = np.maximum(np.minimum(np.minimum(pe, pn), np.clip(baixo, pe - 9.0, None)) - 1.0, zbot)
     # a face de trás da capa desce abaixo da terra que segura (que é do campo.py)
     oc = np.maximum(a - 0.62, np.minimum(a - 0.12, -lim))
     q = lin + nr * (oc - 1.0)[:, None]
