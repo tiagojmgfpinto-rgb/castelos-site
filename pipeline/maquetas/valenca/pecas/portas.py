@@ -86,6 +86,20 @@ def furos():
             b.nivelar(loc.poly([(-h, -5.0), (h, -5.0), (h, -0.9), (-h, -0.9)]), z - 0.03, 0.4, so_baixar=True)
 
 
+def adros():
+    """Calçada plana até à soleira por dentro das portas e à frente das casamatas do Sol (sem faixa de terra)."""
+    lado = 1 if b.Loc(*FRONT[("sol", "dentro")][:2]).u @ np.array([0.5, 0.866]) > 0 else -1
+    for ch, s0, s1, t1, dz in ((("coroada", "dentro"), -4.4, 4.4, 8.2, 0.0), (("meio", "dentro"), -4.0, 4.0, 3.8, -0.045), (("revelim_gaviarra", "dentro"), -2.4, 2.4, 8.2, -0.01),
+                               (("sol", "dentro"), -5.0, 24.2, 5.4, 0.03)):
+        o, n, _ = FRONT[ch]
+        loc = b.Loc(o, n)
+        s0, s1 = sorted((s0 * lado, s1 * lado)) if ch[0] == "sol" else (s0, s1)
+        g = loc.poly([(s0, -0.06), (s1, -0.06), (s1, t1), (s0, t1)])
+        b.nivelar(g, b.interp_t(loc, [0.0, 20.0], [VAOS[ch]["p"][2] - 0.03, VAOS[ch]["p"][2] - 0.03 + 20 * dz]), 1.2)
+        b.CHAO.append(("calcada", g))
+        b.PONTOS.extend(tuple(p) for p in shapely.get_coordinates(g.segmentize(1.5)))
+
+
 def fechos(x, y):
     """Cota mínima da terra por cima do fecho de cada túnel, logo atrás do pano (-inf fora daí)."""
     from . import escarpas

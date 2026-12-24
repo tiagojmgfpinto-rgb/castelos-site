@@ -363,6 +363,7 @@ caminhos.preparar()
 casamatas.preparar()
 escarpas.construir()
 portas.furos()
+portas.adros()
 
 passo("igrejas e estátua")
 os.environ.setdefault("IGREJAS_CACHE", str(AQUI / "saida" / "cache" / "igrejas"))
@@ -380,7 +381,7 @@ terreno.construir()
 terreno.guarda_caminho()
 if SO_CAMPO:
     import pickle
-    pickle.dump(dict(C={k: v for k, v in terreno.campo.C.items() if k in ("Z", "maus")}, B=terreno.campo.BARREIRAS), open(AQUI / "saida" / "campo.pkl", "wb"))
+    pickle.dump(dict(C={k: v for k, v in terreno.campo.C.items() if k in ("Z", "maus")}, B=terreno.campo.BARREIRAS, FX=escarpas.FAIXAS, AF=escarpas.AFINS, SU=escarpas.SUBIDAS, LG=terreno.campo.LIGACOES, FRONT=portas.FRONT, VAOS=portas.VAOS, CHAO=pb.CHAO), open(AQUI / "saida" / "campo.pkl", "wb"))
     passo("fim")
     os._exit(0)
 
@@ -389,6 +390,7 @@ portas.construir()
 caminhos.construir()
 casamatas.construir()
 canhoneiras.construir()
+escarpas.remates()
 guaritas.construir()
 (AQUI / "saida").mkdir(exist_ok=True)
 (AQUI / "saida" / "passagens.json").write_text(json.dumps(pb.PASSAGENS))
@@ -421,6 +423,7 @@ def ancora(x, y, acima=2.0):
 
 
 passo("acabamento e placas")
+acabamento.forro()
 acabamento.vestir_tudo()
 from kit import polyhaven  # noqa: E402
 print("  Poly Haven:", polyhaven.aplicar(excluir={"chao_calcada"}))        # essa já é da Poly Haven (acabamento.cubos)
@@ -432,6 +435,7 @@ A["escarpas"] = ancora(-40, -300, 14.0)
 g_ = min(GUARITAS, key=lambda g: np.hypot(g[0][0] - 60, g[0][1] + 395))[0]
 A["guaritas"] = [round(float(g_[0]), 1), round(float(cota_t(*g_)) + 9, 1), round(-float(g_[1]), 1)]
 A["vila"] = ancora(55, 200, 16.0)
+MEDIDAS["escarpas_subidas"] = {k: v for k, v in escarpas.SUBIDAS.items() if v["m"] > 0}
 MEDIDAS["texturas_foto"] = fontes_fotos()  # créditos das fotos de pedra e telha
 MEDIDAS["triangulos_por_objeto"] = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH"}
 (AQUI / ("saida/medidas-rascunho.json" if RASCUNHO else "dados/medidas.json")).write_text(json.dumps(_arred(MEDIDAS), ensure_ascii=False, indent=1))
@@ -449,7 +453,10 @@ opcoes = dict(
 props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
 bpy.ops.export_scene.gltf(**{k: v for k, v in opcoes.items() if k in props})
 print("GLB:", glb, round(glb.stat().st_size / 1e6, 2), "MB")
-if not RASCUNHO:
+if RASCUNHO:       # a vitrina não abre GLB com mais de c. 80 MB
+    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", "--quantize-position", "16", "--quantization-volume", "scene",
+                    "--quantize-texcoord", "16", "--quantize-normal", "8", str(glb), str(glb.with_name("valenca-ver.glb"))], check=True, stdout=subprocess.DEVNULL)
+else:
     final = SAIDA / "valenca.glb"
     # 16 bits numa grelha comum a toda a cena, para as classes de chão não abrirem frestas entre si (Almeida 0.9)
     subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", "--quantize-position", "16", "--quantization-volume", "scene",

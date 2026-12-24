@@ -32,6 +32,9 @@ def barreira(eid, dentro, meio, fora):
     BARREIRAS.append(dict(id=eid, dentro=np.asarray(dentro, float), meio=np.asarray(meio, float), fora=np.asarray(fora, float)))
 
 
+LIGACOES = []              # (ponta, encontro): troços curtos de muro que fecham as fendas entre panos (escarpas.remates)
+
+
 def _ligar_pontas(linhas, dmax=1.8):
     """Prolonga as pontas soltas até à barreira mais próxima: por uma fenda de palmo entre dois panos o campo não passa."""
     out = []
@@ -48,7 +51,20 @@ def _ligar_pontas(linhas, dmax=1.8):
                     s = shapely.shortest_line(pt, arv.geometries[j])
                     a, e = np.array(s.coords)
                     out.append(np.array([a, e + (e - a) / max(d, 1e-9) * 0.02]))
+                    if d > 0.12:
+                        LIGACOES.append((a, e))
     return out
+
+
+def ligar():
+    """As ligações passam a barreiras com grossura (o degrau do chão esconde-se no remate de alvenaria). Corre antes das tiras."""
+    linhas = [q["meio"] for q in BARREIRAS]
+    LIGACOES.clear()
+    _ligar_pontas(linhas)
+    for a, e in LIGACOES:
+        u = (e - a) / np.linalg.norm(e - a)
+        L = np.array([a - u * 0.25, (a + e) / 2, e + u * 0.15])
+        barreira("liga", *(K.desvio(L, x) for x in (0.18, 0.0, -0.18)))
 
 
 def _cortes(segs, xs, ys):
@@ -118,7 +134,7 @@ def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
     """Enche C: Z (grelha), linhas das barreiras e a árvore delas. `faixa(x, y)` dá a escarpa mais próxima e o afastamento."""
     xs, ys = K.LXS, K.LYS
     linhas = [q["meio"] for q in BARREIRAS]
-    linhas += _ligar_pontas(linhas)
+    linhas += [np.array(q) for q in _ligar_pontas([q["meio"] for q in BARREIRAS if q["id"] != "liga"])] if not LIGACOES else []
     segs = np.concatenate([np.stack([q[:-1], q[1:]], 1) for q in linhas])
     segs = segs[np.linalg.norm(segs[:, 1] - segs[:, 0], axis=1) > 1e-6]
     C["segs"] = shapely.STRtree(shapely.linestrings(segs))

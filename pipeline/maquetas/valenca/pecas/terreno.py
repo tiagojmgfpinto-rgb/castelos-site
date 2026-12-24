@@ -210,7 +210,9 @@ def construir():
     from . import canhoneiras
     from .guaritas import LISTA
     _juntar()
+    canhoneiras.fins()
     coroas = linhas_caminho()
+    campo.ligar()
     tiras = campo.tiras()
     casamatas.assentar(tiras)
     campo.calcular(ZB, lambda x, y: faixa(x, y), F, [degrau] + b.EDICOES, b.FIXOS,

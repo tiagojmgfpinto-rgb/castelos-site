@@ -12,9 +12,24 @@ from .base import K, ALV, CAN, CAP, FER, GTA, GUA
 COROADA = dict(
     O=[(-5.35, -326.1), (-5.05, -331.2), (-4.1, -336.8), (-1.7, -345.6), (0.6, -355.3)],
     E=[(-1.05, -325.3), (-0.55, -329.6), (1.9, -332.4), (4.4, -337.8), (7.6, -346.6), (10.9, -356.6)], soleira=73.45, guarda=0.95, esp=0.55)
+
+
+def corrida(q, fixo=1.2, sig=2.4):
+    """Borda sem cotovelos: os pontos da nuvem alisados ao longo da linha (pontas fixas, o primeiro troço a direito)."""
+    q = np.array(shapely.segmentize(shapely.LineString(q), 0.4).coords)
+    q = np.array([shapely.LineString(q).interpolate(d).coords[0] for d in np.linspace(0, shapely.LineString(q).length, 90)])
+    h = shapely.LineString(q).length / 89
+    n = int(3 * sig / h)
+    k = np.exp(-0.5 * (np.arange(-n, n + 1) * h / sig) ** 2)
+    e = np.vstack([2 * q[0] - q[n:0:-1], q, 2 * q[-1] - q[-2:-n - 2:-1]])          # prolongada por simetria: as pontas não encolhem
+    s = np.column_stack([np.convolve(e[:, i], k / k.sum(), "valid") for i in (0, 1)])
+    return [tuple(p) for p in s[np.unique(np.linspace(0, 89, 18).round().astype(int))]]
+
+
+# bordas lidas na nuvem (degrau de 72 para 68): a calçada alarga logo a seguir à porta, em curva seguida (V09)
 MEIO = dict(
-    O=[(71.6, -75.4), (71.2, -79.0), (65.9, -84.9), (61.0, -98.9)],
-    E=[(75.9, -76.9), (75.5, -78.4), (74.6, -81.6), (74.3, -85.6), (71.0, -93.6), (68.3, -100.3), (68.5, -104.0)], soleira=71.8, guarda=0.8, esp=0.5)
+    O=corrida([(71.6, -75.4), (71.3, -78.6), (69.4, -81.6), (67.2, -84.4), (65.4, -87.6), (63.6, -92.2), (61.0, -98.9)]),
+    E=corrida([(75.9, -76.9), (75.2, -79.6), (74.8, -83.0), (74.1, -86.0), (72.9, -89.2), (70.5, -95.0), (68.2, -101.2), (67.6, -103.2)]), soleira=71.8, guarda=0.8, esp=0.5)
 _n, _t = np.array([-0.66, -0.75]), np.array([0.75, -0.66])
 _o = np.array([-11.2, -389.1])          # eixo da porta na face do pano
 REVELIM = dict(O=[tuple(_o - _t * 2.2 + _n * d) for d in (-0.5, 5.0, 10.5)], E=[tuple(_o + _t * 2.2 + _n * d) for d in (-0.5, 5.0, 9.2)], soleira=69.9, guarda=1.0, esp=0.45)
@@ -78,6 +93,8 @@ def preparar():
             W, E = shapely.LineString(o["O"]), shapely.LineString(o["E"])
             fx = W.buffer(e + 1.45).union(E.buffer(e + 1.45)).intersection(larga).difference(ln.buffer(1.0))
             fx = shapely.union_all([p for p in shapely.get_parts(fx) if p.area > 1.5])
+            # e uma terceira faixa de lajes, de c. 0,6 m, no eixo
+            fx = fx.union(ln.buffer(0.32, cap_style="flat").intersection(larga))
             PASSEIO[:] = [ln]
             b.CHAO.append(("passeio", fx))
         b.evitar(larga.buffer(0.5))
@@ -127,7 +144,8 @@ def guarda(m, ln, k, o, sg, balaustres):
 def alminha(m):
     """Nicho de granito com grade sobre a guarda nascente da calçada do Meio. Posição pela fotografia: as duas guaritas do
     fundo são G30 e G20, o que põe o olho e o nicho junto a (68,3, -101,5)."""
-    c = np.array([68.28, -101.6])
+    E = shapely.LineString(MEIO["E"])
+    c = np.array(E.interpolate(E.project(shapely.Point(68.28, -101.6))).coords[0]) + np.array([-0.2, 0.05])
     n = b.un((-0.96, 0.28))
     z = float(ZT["meio"](*c)) + MEIO["guarda"] - 0.02
     f = b.Face(m, c + n * 0.25 + np.array([0.24, 0]), n)

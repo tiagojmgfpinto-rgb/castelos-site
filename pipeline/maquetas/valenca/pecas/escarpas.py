@@ -323,6 +323,7 @@ def _nos(lin, arrs, novos):
 
 
 AFINS = {}
+SUBIDAS = {}              # panos que subiram até ao terrapleno da nuvem (motivo no autoexame)
 MANUAIS = {"gS", "gN", "e024", "e033"}       # refeitos à mão em acertar()
 
 
@@ -366,6 +367,18 @@ def afinar(eid, lin, topo, a, pe):
     dif = np.where(tp < 5.0, 0.0, np.clip(dif, 0, None))
     peso = np.exp(-0.5 * ((s[:, None] - s[None, :]) / 2.2) ** 2)
     novo_t = topo - np.where(tp < 3.5, 0.0, peso @ dif / peso.sum(1))
+    # e onde a nuvem mostra o pano a pique até um terrapleno mais alto do que a capa, o pano sobe até ele (o traçado não muda):
+    # a 0.7 tinha aí o alto 0,7 a 4 m curto e a terra caía a pique atrás da capa
+    alto_n = np.median(np.array([K.cota(*(lin + nr * o).T) for o in (-1.5, -2.0, -2.5)]), axis=0)
+    falta = np.where(bom & (tp > 6.0), np.clip(alto_n - 0.25 - novo_t, 0, None), 0.0)
+    falta = np.where(falta > 0.55, falta, 0.0)
+    if falta.max() > 0:
+        # mediana ao longo do pano (sem os merlões soltos) e entradas em rampa
+        viz = [j[np.argsort(np.abs(s[j] - s[i]))[:3]] for i in range(n)]
+        fm = np.array([np.median(falta[v]) if np.abs(s[v] - s[i]).min() < 6 else 0.0 for i, v in enumerate(viz)])
+        fm = np.where(tp > 6.0, fm, 0.0)
+        novo_t = novo_t + peso @ fm / peso.sum(1)
+        SUBIDAS[eid] = dict(m=round(float(s[fm > 0].max() - s[fm > 0].min()), 1) if (fm > 0).any() else 0.0, mediana=round(float(np.median(fm[fm > 0])), 2) if (fm > 0).any() else 0.0, max=round(float((novo_t - topo).max()), 2))
     AFINS[eid] = dict(aresta=[round(float(np.median(a)), 2), round(float(np.median(novo_a)), 2)], baixou=round(float(np.median(topo - novo_t)), 2), max=round(float((topo - novo_t).max()), 2))
     return novo_t, novo_a
 
@@ -572,3 +585,24 @@ def construir():
     comp = float(sum(np.linalg.norm(np.diff(np.array(e["linha"]), axis=0), axis=1).sum() for e in ESC))
     K.MEDIDAS["escarpas_afinadas"] = AFINS
     K.MEDIDAS["escarpas"] = {"panos": len(ESC), "comprimento": comp, "altura_p50": float(np.median(al)), "altura_p90": float(np.percentile(al, 90)), "altura_max": float(al.max())}
+
+
+def remates():
+    """Onde a ponta de um pano fica a menos de 1,8 m da obra vizinha e o chão tem cotas diferentes dos dois lados, o maciço fecha-se
+    em alvenaria até ao outro pano: a terra não fica cortada a pique na fenda."""
+    from . import terreno
+    m, feitos = K.Malha(), []
+    for a, e in campo.LIGACOES:
+        u = unit(e - a)
+        w = np.array([-u[1], u[0]])
+        L = np.array([a - u * 0.25, (a + e) / 2, e + u * 0.15])
+        z = np.array([terreno.relevo(*(L + w * t).T) for t in (-0.45, -0.24, 0.24, 0.45)])
+        lo, hi = z.min(0), z.max(0)
+        if (hi - lo).max() < 0.4:
+            continue
+        b.murete(m, L, 0.5, lo - 0.6, np.maximum(hi, lo) + 0.06, ALV, capa=CAP, sal=0.02, hcapa=0.18)
+        feitos.append([round(float(v), 1) for v in (*L[1], (hi - lo).max())])
+    if m.f:
+        b.objeto(m, "Escarpas_remates", "escarpas", "Muralhas")
+    K.MEDIDAS["remates"] = feitos
+    print("  remates entre panos:", len(feitos))

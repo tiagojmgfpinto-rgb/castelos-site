@@ -15,7 +15,7 @@ RAIZ = AQUI.parents[2]
 
 
 def vistas():
-    med = json.loads((AQUI / "saida" / "medidas-rascunho.json").read_text())
+    med = json.loads((AQUI / ("saida/medidas-rascunho.json" if "rascunho" in sys.argv[1] or "ver" in sys.argv[1] else "dados/medidas.json")).read_text())
     V = {"guaritas": [], "canhoneiras": [], "chao": []}
     # x, y (norte), z -> visor (x, z, -y)
     c = lambda x, y, z: [round(float(x), 2), round(float(z), 2), round(float(-y), 2)]  # noqa: E731
@@ -65,6 +65,14 @@ def main():
             x, y, z = map(float, k.split(",")[:3])
             for a in (0.6, 2.7, 4.8):
                 lista.append(dict(id=f"{x:.0f} {y:.0f} {'abc'[int(a > 2) + int(a > 4)]}", pos=[x + 6 * math.cos(a), z + 4, -y - 6 * math.sin(a)], alvo=[x, z, -y], fov=50, w=600, h=450))
+    if "--agulhas" in sys.argv:                            # os sítios do verificar_agulhas.py (--json), vistos de frente
+        i = sys.argv.index("--agulhas")
+        L = json.loads(Path(sys.argv[i + 1]).read_text())["normais"]
+        a, b_ = (int(v) for v in sys.argv[i + 2].split("-"))
+        lista = []
+        for j, (_, x, y, z, nx, ny, nz) in enumerate([v for v in L if v[0] == "pique"][a:b_]):
+            h = max(math.hypot(nx, ny), 1e-6)
+            lista.append(dict(id=f"{a + j} ({x:.0f} {y:.0f} {z:.0f})", pos=[x + 7 * nx / h + 2 * ny / h, z + 4.5, -(y + 7 * ny / h - 2 * nx / h)], alvo=[x, z, -y], fov=50, w=600, h=450))
     S = Path(saida)
     S.mkdir(parents=True, exist_ok=True)
     pr = []

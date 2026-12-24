@@ -12,7 +12,7 @@ import numpy as np
 import shapely
 from scipy.spatial import cKDTree
 
-from . import base as b
+from . import base as b, campo
 from .base import K, CNH
 
 DADOS = json.loads((Path(__file__).resolve().parents[1] / "dados" / "canhoneiras.json").read_text())
@@ -162,6 +162,11 @@ def preparar():
         b.CHAO.append((f"canhoneira{k}", shapely.union_all([a[k] for a in an])))
     if plats:
         b.CHAO.append(("plataforma", shapely.union_all(plats)))
+        for p in PECAS:
+            if p.obra in LAJEADAS:
+                r = shapely.Polygon([p.p(-3.85, -1.75), p.p(-0.41, -1.75), p.p(-0.41, 1.75), p.p(-3.85, 1.75)])
+                for t in (0.0, 0.8, 1.7):
+                    b.PONTOS += [tuple(q) for q in shapely.get_coordinates(r.buffer(t).segmentize(0.8))]
 
 
 @_so_perto
@@ -211,10 +216,26 @@ def rasgar(x, y, z):
             continue
         u, w = p.uw(x[k], y[k])
         s = (u > -0.49) & (u < p.um + 1.2) & (w < p.h(u) + 0.16)
-        z[k[s]] = np.minimum(z[k[s]], p.fundo(u[s]) + 0.6 * np.maximum(u[s] - p.um - 0.6, 0))
+        fd = p.fundo(u) + 0.6 * np.maximum(u - p.um - 0.6, 0)
+        z[k[s]] = np.minimum(z[k[s]], fd[s])
+        # onde o muro acaba antes da aresta (encontra outro pano ou outro rasgo), a terra desce para o corte em talude
+        lado = (x[k] - p.o[0]) * p.w[0] + (y[k] - p.o[1]) * p.w[1]
+        fim = np.where(lado < 0, *p.fim)
+        s = (u > 0) & (u < p.um + 1.2) & (w >= p.h(u) + 0.16) & (w < p.h(u) + 3) & (fim < p.um - 0.3)
+        z[k[s]] = np.minimum(z[k[s]], fd[s] + 0.93 * np.hypot(w[s] - p.h(u[s]), np.maximum(fim[s] - u[s], 0) * 1.3))
         if p.obra in LAJEADAS:
-            s = (u > -3.85) & (u <= -0.41) & (w < 1.75)
-            z[k[s]] = p.pz
+            # à volta da plataforma a terra sobe ou desce em talude (43°), sem degrau e sem passar para lá de uma muralha
+            d = np.hypot(np.maximum(np.maximum(-3.85 - u, u + 0.41), 0), np.maximum(w - 1.75, 0))
+            s = np.nonzero((d < 4) & ((w > p.h(u) + 0.10) | (u < -0.41)))[0]
+            f = np.clip(z[k[s]], p.pz - 0.93 * d[s], p.pz + 0.93 * d[s])
+            muda = np.abs(f - z[k[s]]) > 1e-4
+            s, f = s[muda], f[muda]
+            if len(s):
+                q = p.o + np.outer(np.clip(u[s], -3.85, -0.41), p.d) + np.outer(np.clip(lado[s], -1.75, 1.75), p.w)
+                ln = shapely.linestrings(np.stack([np.column_stack([x[k[s]], y[k[s]]]), q], 1))
+                bom = np.ones(len(s), bool)
+                bom[np.unique(campo.C["segs"].query(ln, predicate="intersects")[0])] = False
+                z[k[s[bom]]] = f[bom]
     return z
 
 
@@ -227,6 +248,17 @@ def _ate(p, w_, us, arv, F):
     return float(us[max(int(mau.argmax()) - 1, 1)]) if mau.any() else float(us[-1])
 
 
+def fins():
+    """Até onde vai o muro de cada lado do rasgo (antes do terreno, que precisa de o saber)."""
+    from .escarpas import FAIXAS
+    fx = [d for d in FAIXAS if not d.get("muro")]
+    F = {k: np.concatenate([d[k] for d in fx]) for k in ("xy", "nr", "a", "topo")}
+    arv = cKDTree(F["xy"])
+    for p in PECAS:
+        us = np.linspace(-0.5, p.um + 0.9, 60)
+        p.fim = [min(_ate(p, sg * (p.h(us) + x), us, arv, F) for x in (0.0, 0.32)) for sg in (-1, 1)]
+
+
 def muros(m, p, arv, F, terreno):
     """Os dois muros direitos de alvenaria do rasgo (V07 perto 2, V02 perto 3): da garganta à aresta, a abrir para fora,
     com o alto à face do merlão de terra."""
@@ -234,7 +266,7 @@ def muros(m, p, arv, F, terreno):
     us = np.linspace(-0.5, p.um + 0.9, 60)
     P = lambda i, w, z: (*p.p(u[i], w), z)  # noqa: E731
     for sg in (-1, 1):
-        fim = min(_ate(p, sg * (p.h(us) + x), us, arv, F) for x in (0.0, e))
+        fim = p.fim[int(sg > 0)]
         u = np.array([-0.62, 0.1, *np.linspace(0.1, fim, 5)[1:]]) if fim > 0.6 else np.array([-0.62, max(fim, 0.1)])
         h = p.h(u)
         z0, z1 = p.fundo(u) - 0.45, np.maximum(p.alto(np.maximum(u, 0.1)), p.fundo(u) + 0.22) + 0.05

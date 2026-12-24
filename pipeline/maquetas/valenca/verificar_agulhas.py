@@ -2,8 +2,8 @@
 
     python pipeline/maquetas/valenca/verificar_agulhas.py [GLB sem Draco] [--json lista.json]
 
-Só contam as faces do chão QUE SE VEEM: a tira escondida na grossura das capas e dos muros não conta (um raio a partir da
-face, para cima ou para a frente dela, bate logo na alvenaria ou nas costas dela). Três provas:
+Só contam as faces do chão QUE SE VEEM: a tira escondida na grossura das capas e dos muros não conta (dela não
+se chega ao céu em nenhuma de 40 direções). Três provas:
   1. pique: faces de terra com mais de 60° (fora dos rasgos, cujas paredes são muros de pedra);
   2. agulha: triângulos com altura > 0,5 m e base < 0,6 m, com mais de 45°;
   3. bico: vértices do chão > 0,3 m acima de todos os vizinhos da malha, a menos de 4 m de uma obra.
@@ -20,6 +20,7 @@ from scipy.spatial import cKDTree
 
 from verificar_chao import AQUI, ler
 
+LIN = int(sys.argv[sys.argv.index("--linhas") + 1]) if "--linhas" in sys.argv else 25
 OBRA = ("Escarpas", "Cunhais", "Porta", "Calcada_", "Ponte_", "Casamatas", "Guarita", "Canhoneiras", "Caminho_coberto")
 
 
@@ -29,9 +30,25 @@ def grupos(P, r=1.2):
     return connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(P), len(P))), directed=False)[1]
 
 
+def ve_ceu(malha, T, n, minimo=3):
+    """A face vê-se se, pelo lado de fora, de quatro pontos dela se chega ao céu (40 direções acima de 5°) pelo menos `minimo`
+    vezes sem bater em nada; menos do que isso é uma fenda por onde não se vê."""
+    q_ = np.arange(40) + 0.5
+    ez = 0.09 + 0.90 * q_ / 40
+    ceu = np.column_stack([np.sqrt(1 - ez ** 2) * np.cos(q_ * 2.39996), np.sqrt(1 - ez ** 2) * np.sin(q_ * 2.39996), ez])
+    d = n * np.where(n[:, 2:] < 0, -1, 1)
+    v = np.zeros(len(T), int)
+    for w in ((1 / 3, 1 / 3, 1 / 3), (.7, .15, .15), (.15, .7, .15), (.15, .15, .7)):
+        q = np.einsum("j,ijk->ik", w, T)
+        f, c = np.nonzero(d @ ceu.T > 0.1)
+        bate = malha.ray.intersects_any(q[f] + d[f] * 0.01, ceu[c])
+        v += np.bincount(f[~bate], minlength=len(T))
+    return v >= minimo
+
+
 def main():
     import trimesh
-    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    a = [x for x in sys.argv[1:] if not x.startswith("--") and not x.isdigit()]
     saida = a.pop() if "--json" in sys.argv else None
     todas = [p for p in ler(a[0] if a else AQUI / "saida" / "valenca-bruto.glb") if not p[0].startswith("arvores_")]
     chao = [p for p in todas if p[0].startswith("Chao_")]
@@ -54,25 +71,7 @@ def main():
     sobra = np.degrees(np.arccos(np.clip(np.abs(n[:, 2]), 0, 1)))
     perto = cKDTree(np.vstack([p[1] for p in obra]))
 
-    def a_vista(k):
-        """A face vê-se se de algum de quatro pontos dela se sai, para cima e para a frente, sem bater nas costas da alvenaria."""
-        if not len(k):
-            return k
-        s = np.where(n[k][:, 2:] < 0, -1, 1)
-        d = n[k] * s
-        v = np.zeros(len(k), bool)
-        for w in ((1 / 3, 1 / 3, 1 / 3), (.7, .15, .15), (.15, .7, .15), (.15, .15, .7)):
-            q = np.einsum("j,ijk->ik", w, T[k])
-            livre = np.ones(len(k), bool)
-            for dr in (d, d + [0, 0, 1.2], np.tile([0.0, 0, 1], (len(k), 1))):
-                u = dr / np.linalg.norm(dr, axis=1)[:, None]
-                loc, r, tr = mo.ray.intersects_location(q + u * 0.01, u, multiple_hits=False)
-                dd = np.linalg.norm(loc - q[r], axis=1)
-                # dentro do maciço: bate logo, ou bate na alvenaria pelas costas
-                m = (dd < 0.7) | ((dd < 12) & (np.einsum("ij,ij->i", mo.face_normals[tr], u[r]) > 0.05))
-                livre[r[m]] = False
-            v |= livre
-        return k[v]
+    a_vista = lambda k: k[ve_ceu(mt, T[k], n[k])] if len(k) else k  # noqa: E731
     res = {}
     res["pique"] = a_vista(np.nonzero((sobra > 60) & (alt > 0.12))[0])
     res["agulha"] = a_vista(np.nonzero((alt > 0.5) & (base < 0.6) & (sobra > 45))[0])
@@ -83,7 +82,9 @@ def main():
     np.maximum.at(viz, E[:, 0], V[E[:, 1], 2])
     b = np.nonzero(np.isfinite(viz) & (V[:, 2] - viz > 0.3))[0]
     b = b[perto.query(V[b])[0] < 4.0] if len(b) else b
-    lista = {}
+    if len(b):
+        b = np.array([j for j in b if len(a_vista(np.nonzero((F == j).any(1))[0]))], int)
+    lista, normais = {}, []
     for c, k in res.items():
         P = T[k].mean(1) if len(k) else np.zeros((0, 3))
         lista[c] = []
@@ -92,10 +93,11 @@ def main():
             for j in np.argsort(-np.bincount(g, ar[k] / 2)):
                 m = g == j
                 lista[c].append([round(float(v), 2) for v in (*P[m].mean(0), (ar[k][m] / 2).sum(), alt[k][m].max(), sobra[k][m].max())] + [int(m.sum())])
+                normais.append((c, *T[k][m].mean((0, 1)), *(n[k][m] * np.where(n[k][m][:, 2:] < 0, -1, 1) * ar[k][m][:, None]).sum(0)))
     lista["bico"] = [[round(float(v), 2) for v in (*V[j], V[j, 2] - viz[j])] for j in b]
     for c, v in lista.items():
         print(f"{c}: {len(v)} sítios" + (f" ({len(res[c])} faces)" if c in res else ""))
-        for x in v[:25]:
+        for x in v[:LIN]:
             print("   ", x)
     # raios de fora para dentro
     tot, terra = 0, []
@@ -117,6 +119,7 @@ def main():
             terra += [[e["id"], f, *np.round(o[j], 1).tolist()] for j in np.nonzero(c)[0]]
     print(f"raios de fora: {len(terra)} de {tot} batem primeiro em terra:", {k: sum(x[0] == k for x in terra) for k in sorted({x[0] for x in terra})})
     lista["raios_terra"] = terra
+    lista["normais"] = [[c, *map(float, v)] for c, *v in normais]
     if saida:
         Path(saida).write_text(json.dumps(lista))
     return int(any(lista[c] for c in ("pique", "agulha", "bico")))

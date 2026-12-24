@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 
+import bmesh
 import bpy
 import numpy as np
 import shapely
@@ -270,6 +271,59 @@ def solo_natural(pecas, cortes=()):
     bpy.context.scene.collection.objects.link(ob)
     ob.parent, ob["elemento"] = K.GRUPOS["Terreno"], "terreno"
     print(f"  chão natural: {len(F)} triângulos, {int(ing.sum())} em encosta")
+
+
+def forro():
+    """Remate de alvenaria: onde o chão ainda faz um degrau a pique À VISTA encostado a uma muralha ou ao muro de um rasgo (pontas de
+    panos, fendas de palmo), esse degrau passa a ser do muro. Longe das obras não se mexe: aí o detetor tem de dar zero."""
+    import trimesh
+
+    from verificar_agulhas import grupos, ve_ceu
+
+    from . import campo
+    ob = bpy.data.objects["Chao_solo"]
+    Vs, Fs, n0 = [], [], 0
+    for o in bpy.data.objects:
+        if o.type != "MESH" or o.name.startswith("arvores"):
+            continue
+        me = o.data
+        me.calc_loop_triangles()
+        v, t = np.empty(len(me.vertices) * 3), np.empty(len(me.loop_triangles) * 3, int)
+        me.vertices.foreach_get("co", v), me.loop_triangles.foreach_get("vertices", t)
+        Vs.append(v.reshape(-1, 3)), Fs.append(t.reshape(-1, 3) + n0)
+        n0 += len(Vs[-1])
+        if o is ob:
+            V, F = Vs[-1], t.reshape(-1, 3)
+    T = V[F]
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    ar = np.linalg.norm(n, axis=1)
+    n /= np.maximum(ar, 1e-12)[:, None]
+    c = T.mean(1)
+    from .canhoneiras import PECAS
+    rasgo = np.zeros(len(F), bool)
+    for p in PECAS:
+        k = np.nonzero(np.hypot(*(c[:, :2] - p.o).T) < p.um + 2)[0]
+        u, w = p.uw(c[k, 0], c[k, 1])
+        rasgo[k] |= (u > -0.9) & (u < p.um + 1.3) & (np.abs(w - p.h(u) - 0.16) < 0.45)
+    k = np.nonzero((np.abs(n[:, 2]) < math.cos(math.radians(59))) & (ar > 1e-5) & ((campo.C["arv"].query(c[:, :2])[0] < 1.3) | rasgo))[0]
+    k = k[ve_ceu(trimesh.Trimesh(np.vstack(Vs), np.vstack(Fs), process=False), T[k], n[k], 1)]
+    m = K.Malha()
+    for i in k:
+        t = np.array([-n[i, 1], n[i, 0]]) / max(np.hypot(*n[i, :2]), 1e-9)
+        m.fixas[len(m.f)] = tuple(n[i])
+        m.face(T[i], b.ALV, uv=[(q[:2] @ t, q[2]) for q in T[i]])
+    g = grupos(c[k])
+    lst = [["pique", *c[k][g == j].mean(0).tolist(), *(n[k][g == j] * ar[k][g == j][:, None]).sum(0).tolist(), float(ar[k][g == j].sum() / 2)] for j in np.argsort(-np.bincount(g, ar[k]))]
+    (Path(__file__).resolve().parents[1] / "saida" / "forro.json").write_text(json.dumps({"normais": [x[:7] for x in lst], "areas": [round(x[7], 2) for x in lst]}))
+    b.objeto(m, "Escarpas_forro", "escarpas", "Muralhas")
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in k], context="FACES_ONLY")
+    bm.to_mesh(ob.data)
+    bm.free()
+    K.MEDIDAS["forro"] = {"faces": len(k), "area_m2": round(float(ar[k].sum() / 2), 1)}
+    print("  degraus à vista encostados a muros, em alvenaria:", K.MEDIDAS["forro"])
 
 
 def vestir(ob):
