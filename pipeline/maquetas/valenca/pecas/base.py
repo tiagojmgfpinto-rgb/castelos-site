@@ -215,7 +215,7 @@ class Face:
         zn = z0 + omb
         a = np.linspace(0, math.pi, 25)
         fora_ = [(s0 + (r + larg - 0.02) * math.cos(t), zn + (r + larg - 0.02) * math.sin(t)) for t in a]
-        den = [(s0 + r * math.cos(t), zn + r * math.sin(t)) for t in a]
+        den = [(s0 + (r + 0.02) * math.cos(t), zn + (r + 0.02) * math.sin(t)) for t in a]           # o fundo das juntas recua 2 cm também no intradorso
         self.extrudir(shapely.Polygon(fora_ + den[::-1]), d0, d0 + (d1 - d0) * 0.45, ARF)
         j = 0.011
         for k in range(n):
@@ -228,7 +228,7 @@ class Face:
         if ombreiras:
             m_ = max(1, int(round(omb / 0.5)))
             for sg in (-1, 1):
-                a0, a1 = sorted((s0 + sg * r, s0 + sg * (r + larg * 0.76)))
+                a0, a1 = sorted((s0 + sg * (r + 0.02), s0 + sg * (r + larg * 0.76)))
                 self.extrudir(shapely.box(a0, z0, a1, zn), d0, d0 + (d1 - d0) * 0.45, ARF)
                 for k in range(m_):
                     b0, b1 = sorted((s0 + sg * r, s0 + sg * (r + larg * (1.0 if k % 2 else 0.78))))

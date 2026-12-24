@@ -17,7 +17,7 @@ classificacao:
 altitude: 70
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-10-26T14:52:00Z"
+adicionado: "2026-12-24T20:30:00Z"
 prioritario: true
 
 subtitulo: "Praça-forte abaluartada dos séculos XVII e XVIII, sobre o rio Minho"
@@ -67,13 +67,15 @@ cronologia:
     texto: "Classificação como Monumento Nacional."
 medidas:
   - conceito: "Muralhas"
-    valor: "C. 7,1 km de panos de escarpa traçados no LiDAR, que sobem em mediana 7,4 m acima do pé e até 17 m (LiDAR DGT 2025)"
+    valor: "C. 8,7 km em 112 panos traçados no LiDAR, com os das obras exteriores; altura de 5,5 m em mediana e até 18,6 m (LiDAR DGT 2025)"
   - conceito: "Extensão"
     valor: "C. 940 m de norte a sul e 580 m de este a oeste, com os fossos e as esplanadas (LiDAR DGT 2025)"
   - conceito: "Obras de defesa"
     valor: "10 baluartes e 2 meios-baluartes, 5 revelins, 2 contraguardas, 34 guaritas e 214 canhoneiras (Burgenwelt)"
   - conceito: "Altitude"
     valor: "A vila fica entre 55 e 75 m; a Porta da Gaviarra, por fora, está a c. 44 m (LiDAR DGT 2025)"
+  - conceito: "Guaritas e canhoneiras na maqueta"
+    valor: "34 guaritas e 169 canhoneiras, as que se provam na nuvem de pontos e na ortofoto de 2025"
 curiosidades:
   - "Valença e Tui, na outra margem do Minho, vigiaram-se durante séculos de praça-forte para praça-forte; hoje formam uma eurocidade e estão ligadas por duas pontes."
   - "São Teotónio, natural de Ganfei, no concelho de Valença, foi o primeiro santo português e tem estátua na praça da Coroada."
@@ -103,10 +105,11 @@ imagens:
     autor: "Direção-Geral do Território, LiDAR 2025 (MDS 50 cm); sombreado de castelos.site"
     licenca: "CC BY 4.0"
     url: "https://cdd.dgterritorio.gov.pt"
-verificadoEm: "2026-11-02"
+verificadoEm: "2026-12-24"
 notas:
   - "As coordenadas antigas desta ficha (42.0306, −8.6447) caíam dentro da praça Magistral; passam a ser as do centro do polígono da fortificação."
   - "Os nomes das portas interiores e a função de cada túnel foram lidos no LiDAR e no OpenStreetMap e devem ser confirmados numa planta."
+  - "Canhoneiras: a Burgenwelt conta 214; na maqueta estão as 169 que o LiDAR ou a ortofoto de 2025 mostram. As outras estão desfeitas ou tapadas pela erva e não se inventaram."
 maquetas:
   - tipo: estado-atual
     publicada: "2026-11-02"
@@ -117,6 +120,10 @@ maquetas:
     fontes:
       - titulo: "DGT — LiDAR 2025 (MDT, MDS 50 cm e nuvem de pontos com cor, folhas 157562 e 157563)"
         url: "https://cdd.dgterritorio.gov.pt"
+      - titulo: "DGT — Ortofotos de 2025, 25 cm (classes do chão, canhoneiras e cor de partida do solo)"
+        url: "https://cdd.dgterritorio.gov.pt"
+      - titulo: "Vitor Oliveira, fotografias aéreas de 20 de agosto de 2024 e das portas, Wikimedia Commons (CC BY-SA 4.0)"
+      - titulo: "Poly Haven — texturas CC0 1.0 (granito, alvenaria, calçada)"
       - titulo: "OpenStreetMap (ODbL), via Overture Maps"
       - titulo: "Burgenwelt — Festung Valença"
 fontes:
@@ -124,6 +131,9 @@ fontes:
     consultado: "2026-11-02"
   - titulo: "DGT — LiDAR 2025 (MDT e MDS 50 cm e nuvem de pontos, folhas 157562 e 157563), CC BY 4.0. Alturas e cotas medidas para a maqueta"
     url: "https://cdd.dgterritorio.gov.pt"
+  - titulo: "DGT — Ortofotos de 2025, 25 cm, CC BY 4.0"
+    url: "https://cdd.dgterritorio.gov.pt"
+  - titulo: "Vitor Oliveira — fotografias aéreas da fortaleza, 20 de agosto de 2024, Wikimedia Commons, CC BY-SA 4.0"
   - titulo: "OpenStreetMap (ODbL) — contorno da fortificação, portas, edifícios e ruas, via Overture Maps 2026-10-21.0"
     url: "https://www.openstreetmap.org/#map=17/42.0302/-8.6452"
 ---

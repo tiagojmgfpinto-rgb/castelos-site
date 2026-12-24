@@ -306,7 +306,7 @@ def armas_gaviarra(m, f, z, inc):
 
 def arco_liso(m, f, v, larg=0.42):
     """Vão simples no pano: só as aduelas à face, sem pilastras nem frontão."""
-    f.aduelas(0, v["p"][2], v["r"], v["omb"], larg, 0.05, n=13 if v["r"] > 1.2 else 9, d0=-0.05)
+    f.aduelas(0, v["p"][2], v["r"], v["omb"], larg, 0.05, n=13 if v["r"] > 1.2 else 9, d0=0.0 if v.get("solto") else -0.05)
 
 
 def portal_moldura(m, f, v):

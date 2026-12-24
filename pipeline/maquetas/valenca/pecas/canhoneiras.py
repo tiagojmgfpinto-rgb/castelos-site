@@ -39,7 +39,7 @@ class Peca:
         self.zf = zc - 0.10 * self.garg
         self.alt = float(np.clip(c["fundura"] or 0.95, 0.88, 1.15))
         self.h0 = float(np.clip((c["largura"] or 2.0) * 0.2, 0.38, 0.55))     # meia largura da garganta
-        self.um, self.alvo = 5.2, None
+        self.um, self.alvo, self.ab = 5.2, None, 0.30                        # ab: quanto abre o leque, por metro e de cada lado
         # o terrapleno logo atrás da garganta (mediana da nuvem): a plataforma fica à face dele e o fundo do rasgo sobe até à soleira
         uu, ww = np.meshgrid(np.arange(-3.6, -0.9, 0.4), np.arange(-1.6, 1.7, 0.4))
         t = float(np.median(K.cota(*(self.o + uu.reshape(-1, 1) * self.d + ww.reshape(-1, 1) * self.w).T)))
@@ -49,7 +49,7 @@ class Peca:
         return self.o + self.d * u + self.w * w
 
     def h(self, u):
-        return self.h0 + 0.30 * np.maximum(u, 0)
+        return self.h0 + self.ab * np.maximum(u, 0)
 
     def alcance(self, esc):
         """O corte acaba na aresta da escarpa que encontra pela frente (até 11 m)."""
@@ -151,6 +151,14 @@ def preparar():
     from . import escarpas
     for p in PECAS:
         p.alcance(escarpas.ESC)
+    # canhoneiras vizinhas a menos de 5 m não abrem uma na outra: fica sempre um merlão de 0,7 m entre os dois muros
+    for p in PECAS:
+        for v in PECAS:
+            if v is not p and p.d @ v.d > 0.8 and np.hypot(*(v.o - p.o)) < 7:
+                r = v.p(v.um, 0) - p.o
+                D = min(abs(float(r @ p.w)), float(np.hypot(*(v.p(v.um, 0) - p.p(p.um, 0)))))
+                p.ab = min(p.ab, max(0.05, (D / 2 - 0.67 - p.h0) / p.um))
+    print("  canhoneiras de leque estreitado:", [(p.id, round(p.ab, 2)) for p in PECAS if p.ab < 0.295])
     plats = []
     for p in PECAS:
         pl = p.plataforma()

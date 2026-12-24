@@ -33,7 +33,7 @@
       "url": "https://commons.wikimedia.org/wiki/File:Valen%C3%A7a_-_Portugal_%F0%9F%87%B5%F0%9F%87%B9_(54630246002).jpg"
     },
     "polyhaven": {
-      "titulo": "Texturas da Poly Haven (CC0 1.0): granito, calçada de cubos, reboco, madeira, metal e telha",
+      "titulo": "Texturas da Poly Haven (CC0 1.0): alvenaria, granito, calçada de cubos, reboco, madeira, metal e telha",
       "url": "https://polyhaven.com"
     }
   },
@@ -42,7 +42,7 @@
     "Topo e pé de cada pano medidos no LiDAR de metro a metro e filtrados ao longo dele (erro de 0,3 a 0,5 m na vertical). O perfil é esquemático: talude de 1/10 a 1/4, cordão de meia-cana, parapeito baixo de alvenaria e terrapleno por trás.",
     "As guaritas são as 34 que a nuvem de pontos mostra, o mesmo número da Burgenwelt. A forma segue fotografias e é igual em todas; não se mediu cada uma.",
     "As canhoneiras são 169, lidas uma a uma na nuvem e na ortofoto. A Burgenwelt conta 214: as que faltam não se leem hoje no terreno e não foram inventadas, e sete leituras duvidosas foram retiradas. A largura, a fundura (0,9 a 1,15 m) e os dois muros de cada uma são regularizados; as plataformas lajeadas só estão nas obras onde os drones as mostram (Santa Bárbara, São Jerónimo, Faro e os revelins da Coroada e da Gaviarra).",
-    "A pedra, o líquen, a erva nas juntas e a escorrência sob o cordão são texturas geradas com a escala e a cor medidas nas fotografias; não reproduzem cada pedra. A linha fina de erva que os drones mostram a meia altura de alguns panos não está feita.",
+    "A pedra, o líquen, a erva nas juntas e a escorrência sob o cordão são texturas feitas a partir de uma fotografia de alvenaria da Poly Haven, com a escala e a cor medidas nas fotografias da fortaleza; não reproduzem cada pedra. A linha fina de erva que os drones mostram a meia altura de alguns panos não está feita.",
     "As portas da Coroada, do Meio (face sul) e da Gaviarra seguem fotografias; as outras faces são vãos simples. As armas são interpretações simplificadas do relevo gasto. O remate de pedra do caminho coberto segue a linha da nuvem e do drone, com largura regular de 0,5 m.",
     "As igrejas e capelas têm a pegada do OpenStreetMap, rodada até 10° onde a nuvem de pontos o prova, e as alturas do LiDAR; as fachadas seguem fotografias, com vãos e cantarias aproximados. A capela do Senhor do Encontro e a estátua de São Teotónio não têm fotografia de perto e são hipóteses.",
     "O casario e os edifícios militares e modernos (pousada, câmara, paióis, quartéis) são volumes simples em cinzento neutro, com a altura medida no LiDAR, para o destaque ficar nas muralhas, nas portas e nas igrejas.",

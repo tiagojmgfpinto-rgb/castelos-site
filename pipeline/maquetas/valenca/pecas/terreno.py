@@ -296,7 +296,11 @@ def sem_lascas(pecas):
             F, cl = np.vstack([F, [t for t, _ in novos]]), np.concatenate([cl, [c for _, c in novos]])
         F_ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
         F, cl = F[F_ok], cl[F_ok]
-    print("  lascas do chão desfeitas:", tot)
+    # a troca pode deixar um triângulo mínimo virado para baixo, que se via como um rasgo preto
+    T = V[F][:, :, :2]
+    neg = (T[:, 1, 0] - T[:, 0, 0]) * (T[:, 2, 1] - T[:, 0, 1]) - (T[:, 1, 1] - T[:, 0, 1]) * (T[:, 2, 0] - T[:, 0, 0]) < 0
+    F[neg] = F[neg][:, ::-1]
+    print("  lascas do chão desfeitas:", tot, "triângulos virados:", int(neg.sum()))
     V = limar(V, F[~np.isin(cl, [i for i, k in enumerate(ks) if k.startswith(("faixa", "canhoneira"))])])
     out = {}
     for i, k in enumerate(ks):

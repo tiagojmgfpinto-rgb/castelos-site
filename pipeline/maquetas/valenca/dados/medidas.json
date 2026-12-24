@@ -1007,7 +1007,7 @@
   ]
  },
  "terreno": {
-  "triangulos": 640731,
+  "triangulos": 640465,
   "area_ha": 60.8,
   "buracos": 13
  },
@@ -1022,11 +1022,11 @@
   },
   "calcada": {
    "area_m2": 95194.9,
-   "triangulos": 55898
+   "triangulos": 55889
   },
   "asfalto": {
-   "area_m2": 37042.8,
-   "triangulos": 15167
+   "area_m2": 37046.1,
+   "triangulos": 15169
   },
   "balastro": {
    "area_m2": 1296.3,
@@ -1037,28 +1037,28 @@
    "triangulos": 3217
   },
   "relva": {
-   "area_m2": 40986.3,
-   "triangulos": 40661
+   "area_m2": 41000.9,
+   "triangulos": 40695
   },
   "terra": {
-   "area_m2": 11795.6,
-   "triangulos": 7661
+   "area_m2": 11796.2,
+   "triangulos": 7645
   },
   "mato": {
    "area_m2": 97347.5,
-   "triangulos": 50376
+   "triangulos": 50374
   },
   "erva": {
-   "area_m2": 312259.1,
-   "triangulos": 390781
+   "area_m2": 312333.4,
+   "triangulos": 391319
   },
   "canhoneira1": {
-   "area_m2": 378.9,
-   "triangulos": 5957
+   "area_m2": 381.2,
+   "triangulos": 5948
   },
   "canhoneira0": {
-   "area_m2": 2450.6,
-   "triangulos": 21554
+   "area_m2": 2355.6,
+   "triangulos": 20758
   },
   "plataforma": {
    "area_m2": 617.5,
@@ -1073,8 +1073,8 @@
    "triangulos": 993
   },
   "faixa": {
-   "area_m2": 5904.9,
-   "triangulos": 43054
+   "area_m2": 5904.8,
+   "triangulos": 43046
   }
  },
  "guarda_caminho_m": 1233,
@@ -2273,7 +2273,7 @@
   [
    39.0,
    -315.6,
-   2.3
+   2.7
   ],
   [
    -33.7,
@@ -2338,7 +2338,7 @@
   [
    -185.3,
    -288.9,
-   4.4
+   4.3
   ],
   [
    8.6,
@@ -2378,12 +2378,12 @@
   [
    -185.3,
    -288.9,
-   4.4
+   4.2
   ],
   [
    39.0,
    -315.6,
-   2.3
+   2.7
   ],
   [
    -179.4,
@@ -2473,7 +2473,7 @@
   [
    54.0,
    331.5,
-   2.1
+   2.0
   ],
   [
    73.7,
@@ -2503,7 +2503,7 @@
   [
    1.5,
    333.5,
-   9.7
+   9.8
   ],
   [
    49.2,
@@ -2884,8 +2884,8 @@
   "triangulos": 541890
  },
  "forro": {
-  "faces": 265,
-  "area_m2": 164.6
+  "faces": 258,
+  "area_m2": 163.1
  },
  "escarpas_subidas": {
   "e004": {
@@ -3060,18 +3060,18 @@
   "Casamatas_Sol": 2532,
   "Casario": 11387,
   "Chao_agua": 512,
-  "Chao_asfalto": 15167,
+  "Chao_asfalto": 15169,
   "Chao_balastro": 723,
-  "Chao_calcada": 55898,
+  "Chao_calcada": 55889,
   "Chao_lajeado": 1038,
   "Chao_passeio": 737,
   "Chao_plataforma": 2402,
   "Chao_saibro": 3217,
-  "Chao_solo": 557787,
+  "Chao_solo": 557494,
   "Chao_terraco": 993,
   "Cunhais": 25912,
-  "Escarpas": 297116,
-  "Escarpas_forro": 265,
+  "Escarpas": 296920,
+  "Escarpas_forro": 258,
   "Escarpas_remates": 3120,
   "Estatua_Sao_Teotonio": 568,
   "Guaritas": 21624,
