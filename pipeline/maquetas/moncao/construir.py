@@ -646,9 +646,9 @@ def chao_das_portas(X, Y, Z):
             t = np.clip((-d - muralhas.ESPESSURA_LIVRE - 0.6) / 9.0, 0, 1)
             Z = np.where(p, (sole - 0.03) * (1 - t) + Z * t, Z)
         if pid == "porta_rosal_dentro":  # o terrapleno encosta ao pano de dentro
-            Z = np.where((s < 9.0) & (d < -0.35) & (d > -4.5) & ((s > 2.0) | (d < -1.6)), np.maximum(Z, 41.5), Z)
+            Z = np.where((s < 9.0) & (d < -1.36) & (d > -4.5) & ((s > 2.8) | (d < -1.8)), np.maximum(Z, 41.5), Z)
         if pid != "porta_salvaterra":  # a boca do túnel, até onde o buraco do terreno começa
-            Z = np.where((s < 1.7) & (d <= 0) & (d > -1.5), sole - 0.03, Z)
+            Z = np.where((s < 2.6) & (d <= 0) & (d > -1.7), sole - 0.03, Z)
     return Z
 
 
@@ -1949,7 +1949,7 @@ TEX_CANT, ALT_CANT = textura_silhares(n=1024, metros=3.0, fiada=(0.40, 0.50), co
 NRM_CANT = imagem("cantaria_normal", normais(ALT_CANT, 3.0))
 material("cantaria", (1, 1, 1), 0.88, imagem("cantaria", TEX_CANT), normal=NRM_CANT, forca=0.7)
 material("cantaria_lisa", (0.70, 0.68, 0.63), 0.88)
-material("relva", (0.47, 0.52, 0.30), 0.97, imagem("grao_relva", textura_grao() * np.array([0.47, 0.52, 0.30])))
+material("relva", (1, 1, 1), 0.97, imagem("grao_relva", (textura_grao() * np.array([1.15, 1.10, 1.20])).clip(0, 1)))
 material("sombra", (0.08, 0.075, 0.07), 1.0)
 material("cal", (0.93, 0.92, 0.88), 0.85)
 material("ocre", (0.86, 0.72, 0.42), 0.85)

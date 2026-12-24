@@ -114,7 +114,7 @@ def correcoes(chao):
         ("asfalto", EN202, "EN202 no corte da muralha, debaixo da ponte"),
         ("saibro", SAIBRO, "terreiro redondo do baluarte sul"),
         ("terra", OBRA_S.difference(shapely.make_valid(shapely.Polygon(linha("O", 0, 5) + [(-279, -20)]))), "terraplenagem a sul do baluarte poente (obra de 2025): terra lisa"),
-        ("calcada", P.MIOLO, "Praça Deu-la-Deu: calçada portuguesa"),
+        ("calcada", P.DEULADEU, "Praça Deu-la-Deu: calçada portuguesa"),
         ("relva", shapely.union_all(P.RELVADOS), "relvados da Praça Deu-la-Deu"),
         ("calcada", P.POENTE.buffer(9.0), "à volta da praça a poente é rua, não jardim"),
         ("lajeado", P.POENTE, "praça a poente: lajeado claro"),

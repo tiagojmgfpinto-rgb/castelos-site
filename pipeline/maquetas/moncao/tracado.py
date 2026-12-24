@@ -36,7 +36,7 @@ LINHAS = {
         (-313.77, 35.72), (-310.85, 36.01)],
         seg={**{i: dict(tipo=G) for i in range(8, 18)}, 18: dict(tipo=G, topo=[35.7, 35.8]),
              26: dict(tipo="livre", bt=0.10, topo=38.963, zc=37.863),      # contrato das portas (plano, topo e cordão)
-             30: dict(topo=[39.6, 39.6]), 39: dict(bt=0.11), 40: dict(bt=0.10, topo=40.318, zc=39.218), 41: dict(bt=0.11, topo=[40.318, 40.3, 40.1]),
+             30: dict(topo=[39.6, 39.6]), 39: dict(bt=0.10, topo=[40.1, 39.85, 39.9, 40.318]), 40: dict(bt=0.10, topo=40.318, zc=39.218), 41: dict(bt=0.10, topo=[40.318, 40.3, 40.1]),
              42: dict(tipo=S, topo=[39.6, 38.2]), 43: dict(tipo=S, topo=[38.2, 39.0]), 44: dict(tipo=S, topo=39.0)}),
     # pano de dentro da Porta do Rosal, com as pontas a morrer no terrapleno
     "RD": dict(tipo=B, pts=[(-330.7, 92.9), (-332.33, 98.0), (-349.8, 103.7), (-351.4, 98.7)],
@@ -79,7 +79,7 @@ LINHAS = {
                     4: dict(topo=[21.2, 21.5]), 5: dict(topo=[21.5, 22.4], w=4.0)}),
     "EsN": dict(tipo="ponta", pts=[(-110.3, 202.5), (-111.0, 210.0), (-115.0, 239.0), (-126.0, 251.0), (-139.0, 236.0), (-144.0, 217.0), (-148.5, 200.8)]),
     # corte da EN202, lado poente: muro de suporte dos dois lados do encontro da ponte e a frente do largo (foto 49 e nuvem)
-    "EW": dict(tipo=SO, pts=[(-87.0, -152.0), (-82.0, -138.0), (-79.5, -131.6), (-74.8, -131.6)],
+    "EW": dict(tipo=SO, pts=[(-92.0, -165.0), (-82.0, -138.0), (-79.5, -131.6), (-74.8, -131.6)],
                seg={0: dict(topo=[36.8, 36.9]), 1: dict(topo=36.9), 2: dict(topo=[36.9, 34.0], pe=[27.6, 27.6])}),
     "EWn": dict(tipo=SO, pts=[(-74.8, -126.4), (-77.8, -126.0), (-78.3, -117.5), (-80.5, -114.8), (-86.0, -112.6), (-98.0, -110.0), (-110.0, -108.3), (-130.0, -106.9)],
                 seg={0: dict(topo=[34.0, 36.9], pe=[27.6, 27.8]), 1: dict(topo=[36.9, 35.6], pe=[27.8, 29.5]), **{i: dict(topo=35.6) for i in range(2, 7)}}),
