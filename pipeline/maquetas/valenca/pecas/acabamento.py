@@ -8,6 +8,9 @@ from pathlib import Path
 import bpy
 import numpy as np
 import shapely
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 from PIL import Image
 from scipy import ndimage as ndi
 
@@ -62,7 +65,7 @@ IMAGENS = {     # nome: (função, metros em u e v, força do relevo, argumentos
     "passeio": (pedra.lajedo, (3.6, 3.6), 2.5, dict(n=512, m=3.6, fiada=0.45, comp=(0.7, 1.3), erva=0.0, junta=0.010, desvio=0.07, semente=137)),
 }
 ACABADOS = {
-    "alvenaria": ("alvenaria", "#6a6156", 0.95), "parapeito": ("alvenaria", "#6f685f", 0.95), "muro_interior": ("alvenaria", "#6a6258", 0.95),
+    "alvenaria": ("alvenaria", "#696158", 0.95), "parapeito": ("alvenaria", "#6f685f", 0.95), "muro_interior": ("alvenaria", "#6a6258", 0.95),
     "guarda": ("alvenaria", "#7b7267", 0.95), "canhoneira": ("alvenaria", "#8a8174", 0.95), "solta": ("solta", "#6e6458", 0.95),
     "cantaria": ("lisa", "#a08a66", 0.92), "aduela": ("lisa", "#a38c67", 0.92), "relevo": ("lisa", "#aa9a7c", 0.93), "relevo_fundo": ("lisa", "#7c6a50", 0.95),
     "cordao": ("lavrada", "#8f887c", 0.93), "capa": ("lavrada", "#8b857a", 0.93), "cunhal": ("lavrada", "#857d72", 0.93), "guarita": ("lisa", "#c0bcb3", 0.92),
@@ -162,7 +165,7 @@ def lajes(pecas):
 
 
 def _solo_img():
-    n = 1024 if K.RASCUNHO else 4096
+    n = 4096
 
     def faz():
         t = np.asarray(Image.open(AQUI / "dados" / "solo.jpg").convert("RGB").resize((n, n), Image.BICUBIC), np.float32) / 255
@@ -172,6 +175,38 @@ def _solo_img():
         i = (np.arange(n) / px / 8.0 * 512).astype(int) % 512
         return np.clip(t * (1 + (g[np.ix_(i, i)][..., None] - 1) * 0.45), 0, 1), np.zeros((8, 8))
     return guardar(["solo", n, (AQUI / "dados" / "solo.jpg").stat().st_mtime], faz)[0]
+
+
+def coser_nos(P, F, tol=0.012, dz=0.12):
+    """Une as juntas em T: um vértice de bordo pousado a meio de uma aresta de bordo passa a ser nó dela, senão a
+    compressão das posições abre um fio de píxeis escuros entre as duas peças. Devolve (F, face de origem)."""
+    orig = np.arange(len(F))
+    for _ in range(8):
+        E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
+        dono, lado = np.tile(np.arange(len(F)), 3), np.repeat([0, 1, 2], len(F))
+        k = np.sort(E, 1)
+        _, i, c = np.unique(k[:, 0].astype(np.int64) * len(P) + k[:, 1], return_index=True, return_counts=True)
+        i = i[c == 1]
+        vb = np.unique(E[i])
+        seg = shapely.linestrings(np.stack([P[E[i, 0], :2], P[E[i, 1], :2]], 1))
+        a, h = shapely.STRtree(shapely.points(P[vb, :2])).query(seg, predicate="dwithin", distance=tol)
+        A, B, Q = P[E[i[a], 0]], P[E[i[a], 1]], P[vb[h]]
+        d = B - A
+        L = np.maximum(np.linalg.norm(d[:, :2], axis=1), 1e-9)
+        t = ((Q - A)[:, :2] * d[:, :2]).sum(1) / L**2
+        ok = (t * L > 0.02) & ((1 - t) * L > 0.02) & (np.abs(A[:, 2] + t * d[:, 2] - Q[:, 2]) < dz)
+        a, h = a[ok], h[ok]
+        if not len(a):
+            break
+        _, u = np.unique(dono[i[a]], return_index=True)          # um nó por face em cada passagem
+        f, l_, q = dono[i[a[u]]], lado[i[a[u]]], vb[h[u]]
+        T = F[f]
+        r = np.arange(len(f))
+        v0, v1, v2 = T[r, l_], T[r, (l_ + 1) % 3], T[r, (l_ + 2) % 3]
+        F = F.copy()
+        F[f] = np.column_stack([v0, q, v2])
+        F, orig = np.vstack([F, np.column_stack([q, v1, v2])]), np.concatenate([orig, orig[f]])
+    return F, orig
 
 
 def solo_natural(pecas, terraplenos, cortes=()):
@@ -195,14 +230,33 @@ def solo_natural(pecas, terraplenos, cortes=()):
         F += [np.stack(t, 1) for t in ((a0, a1, b1), (a0, b1, b0), (b0, b1, c1), (b0, c1, c0))]
         n0 += 3 * k
     liso.append(np.ones(sum(map(len, F)) - sum(map(len, liso)), bool))
+    saia = np.concatenate([np.full(len(f), n >= len(pecas) and (n - len(pecas)) % 4 > 1) for n, f in enumerate(F)])
     V, F, liso = np.vstack(V), np.vstack(F), np.concatenate(liso)
     # vértices iguais (bordos entre classes) unem-se
     u, inv = np.unique(np.round(V * 500).astype(np.int64), axis=0, return_inverse=True)
     P = np.zeros((len(u), 3))
     P[inv.ravel()] = V
     F = inv.ravel()[F]
+    # os que ficaram a milímetros um do outro (o mesmo ponto lido de duas peças) também
+    pr = cKDTree(P).query_pairs(0.008, output_type="ndarray")
+    _, g = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(P), len(P))), directed=False)
+    _, um = np.unique(g, return_index=True)
+    P, F = P[um], g[F]
     bom = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
-    F, liso = F[bom], liso[bom]
+    F, liso, saia = F[bom], liso[bom], saia[bom]
+    nf = len(F)
+    G, orig = coser_nos(P, F[~saia])
+    # a saia das faixas só fica onde a aresta de trás não se coseu ao chão: rente a uma costura cintilava em pontos escuros
+    S = F[saia]
+    ch = lambda e: np.sort(e, 1)[:, 0].astype(np.int64) * len(P) + np.sort(e, 1)[:, 1]  # noqa: E731
+    cs, n_ = np.unique(ch(np.concatenate([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]])), return_counts=True)
+    solta = set(cs[n_ == 1].tolist())
+    print(f"  faixas de terra: {np.isin(ch(S[:, [0, 1]])[::2], cs[n_ == 1]).mean():.1%} das arestas de trás por coser")
+    topo = {tuple(e) for e, k in zip(S[:, [0, 1]].tolist(), ch(S[:, [0, 1]]).tolist()) if k in solta}
+    ab, ps = {a for a, _ in topo}, {q for e in topo for q in e}
+    S = S[[(a, b_) in topo or (a in ab and b_ not in ps) for a, b_ in S[:, [0, 1]].tolist()]]
+    F, liso = np.vstack([G, S]), np.concatenate([liso[~saia][orig], np.ones(len(S), bool)])
+    print(f"  chão natural: {len(F) - nf} juntas em T cosidas")
     me = bpy.data.meshes.new("chao_solo")
     me.vertices.add(len(P))
     me.vertices.foreach_set("co", P.astype(np.float32).ravel())

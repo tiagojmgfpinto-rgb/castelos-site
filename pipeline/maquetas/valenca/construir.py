@@ -376,6 +376,7 @@ MEDIDAS.setdefault("ancoras", {}).update({k: [round(x, 1), round(z, 1), round(-y
 
 passo("terreno")
 terreno.construir()
+terreno.guarda_caminho()
 
 passo("portas, calçadas e guaritas")
 portas.construir()

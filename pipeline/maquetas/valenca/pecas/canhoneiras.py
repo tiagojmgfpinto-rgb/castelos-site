@@ -181,7 +181,7 @@ def _ate(p, w_, us, arv, F):
     q = np.array([p.p(u, w) for u, w in zip(us, w_)])
     dd, k = arv.query(q)
     d = np.einsum("ij,ij->i", q - F["xy"][k], F["nr"][k]) - F["a"][k]
-    mau = (dd < 6) & (d > -0.07) & (F["topo"][k] > p.zf - 0.4)
+    mau = (dd < 6) & (d > -0.32) & (F["topo"][k] > p.zf - 2.0)
     return float(us[max(int(mau.argmax()) - 1, 1)]) if mau.any() else float(us[-1])
 
 

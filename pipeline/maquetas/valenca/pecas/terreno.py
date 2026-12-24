@@ -20,7 +20,7 @@ from .base import K
 DADOS = Path(__file__).resolve().parents[1] / "dados"
 CENTRO, RAIO = (-4.0, 0.0), 440.0
 CONTORNO = shapely.Point(CENTRO).buffer(RAIO, quad_segs=120)
-PALETA = {"asfalto": {"cor": (0.735, 0.725, 0.70)}, "calcada": {"cor": (0.70, 0.67, 0.615), "metros": 2.0}, "lajeado": {"cor": (0.66, 0.645, 0.61)}, "saibro": {"cor": (0.77, 0.72, 0.62)},
+PALETA = {"asfalto": {"cor": (0.75, 0.725, 0.685)}, "calcada": {"cor": (0.70, 0.67, 0.615), "metros": 2.0}, "lajeado": {"cor": (0.66, 0.645, 0.61)}, "saibro": {"cor": (0.77, 0.72, 0.62)},
           "balastro": {"cor": (0.46, 0.43, 0.40), "metros": 5.0}, "agua": {"cor": (0.23, 0.33, 0.36)}}
 LAJES = ("terraco", "plataforma", "passeio")        # lajes com a UV ao longo da obra (acabamento.lajes)
 NATURAIS = ("terra", "relva", "erva", "mato", "canhoneira0", "canhoneira1", "canhoneira2", "faixa")
@@ -140,6 +140,7 @@ def preparar():
         if np.median(K.cota(*(q[:, :2] + 1.5 * n).T) - K.cota(*(q[:, :2] - 1.5 * n).T)) < 0:
             n = -n                                       # n aponta para a crista
         P.append(q[:, :2]), N.append(n), ZC.append(q[:, 2]), ZK.append(np.minimum(q[:, 3], q[:, 2] - 0.3))
+        CRISTAS.append((P[-1], N[-1], ZC[-1], ZK[-1]))
         for off in (-0.45, 0.02, 0.9):
             b.PONTOS += [tuple(p) for p in (q[:, :2] + n * off)[::3]]
     P, N, ZC, ZK = np.vstack(P), np.vstack(N), np.concatenate(ZC), np.concatenate(ZK)
@@ -158,6 +159,55 @@ def preparar():
         z[i] = zi
         return z
     b.EDICOES.append(degrau)
+
+
+CRISTAS = []
+
+
+def guarda_caminho():
+    """O remate de pedra clara da crista da esplanada (drone NNO): murete em ziguezague de 0,5 m que segura o degrau do
+    caminho coberto. A linha e as cotas são as da nuvem; só se faz onde o degrau existe e fora das estradas e das obras."""
+    from .escarpas import FAIXAS, varrer
+    vias = chao.ler(DADOS / "chao.json")
+    vias = shapely.union_all([vias[k] for k in ("asfalto", "calcada", "saibro") if k in vias]).buffer(0.6)
+    esc = cKDTree(np.vstack([d["xy"] for d in FAIXAS]))
+    m, tot = K.Malha(), 0.0
+    for L, n, zc, zk in CRISTAS:
+        # cantos vivos: linha simplificada sem os bicos soltos da leitura
+        q = [p for p in np.asarray(shapely.LineString(L).simplify(0.45).coords)]
+        i = 1
+        while i < len(q) - 1:
+            a, c = q[i] - q[i - 1], q[i + 1] - q[i]
+            la, lc = np.linalg.norm(a), np.linalg.norm(c)
+            if min(la, lc) < 4.0 and np.dot(a, c) < -0.5 * la * lc:
+                q.pop(i)
+                i = max(1, i - 1)
+            else:
+                i += 1
+        q = np.array(shapely.segmentize(shapely.LineString(q), 1.5).coords)
+        t = np.gradient(q, axis=0)
+        t /= np.maximum(np.linalg.norm(t, axis=1), 1e-9)[:, None]
+        dr = np.column_stack([t[:, 1], -t[:, 0]])
+        _, k = cKDTree(L).query(q)
+        if np.median((dr * n[k]).sum(1)) > 0:            # o caminho fica à direita do traçado
+            q, k, dr = q[::-1], k[::-1], -dr[::-1]
+        cam, cri = relevo(*(q + 1.0 * dr).T), relevo(*(q - 0.4 * dr).T)
+        topo = np.maximum(zc[k], cri) + 0.10
+        bom = (cri - cam > 0.22) & (cri - cam < 1.8) & ~shapely.contains_xy(vias, *q.T) & (esc.query(q)[0] > 1.0) & shapely.contains_xy(CONTORNO.buffer(-2), *q.T)
+        bom = ndi.binary_opening(ndi.binary_closing(bom, iterations=2) & (esc.query(q)[0] > 1.0) & ~shapely.contains_xy(vias, *q.T), iterations=2)
+        g, ng = ndi.label(bom)
+        for j in range(1, ng + 1):
+            r = np.nonzero(g == j)[0]
+            if len(r) < 4:
+                continue
+            tp = ndi.uniform_filter1d(topo[r], 3, mode="nearest")
+            pe = np.minimum(cam[r], tp - 0.3) - 0.35
+            varrer(m, q[r], [(0.40, pe), (0.40, tp), (-0.12, tp), (-0.12, tp - 0.45)], [b.SOL, b.CAP, b.CAP])
+            tot += float(np.linalg.norm(np.diff(q[r], axis=0), axis=1).sum())
+    if m.f:
+        b.objeto(m, "Caminho_coberto", "escarpas", "Muralhas")
+    K.MEDIDAS["guarda_caminho_m"] = round(tot)
+    print("  remate do caminho coberto:", round(tot), "m")
 
 
 def coser_faixas():

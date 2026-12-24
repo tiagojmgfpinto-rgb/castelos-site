@@ -64,11 +64,11 @@ def pintas(ny, nx, mp, num_m2, raio, semente, zonas=None):
     return M
 
 
-def alvenaria(nx=2048, ny=1024, mx=12.0, my=6.0, fiada=0.275, comp=0.46, junta=(0.008, 0.026), paleta=None, desvio=0.17, erva=0.07, liquen=13.0, bossa=0.5, solta=False, semente=71):
+def alvenaria(nx=2048, ny=1024, mx=12.0, my=6.0, fiada=0.275, comp=0.46, junta=(0.008, 0.026), paleta=None, desvio=0.17, erva=0.07, liquen=19.0, bossa=0.5, solta=False, semente=71):
     """(cor sRGB, relevo) de média neutra 0,5 linear; a cor média põe-se no material."""
     r = np.random.default_rng(semente)
     mp = nx / mx
-    paleta = paleta or [("#7a7066", .36), ("#716d68", .24), ("#82715f", .20), ("#8a8276", .10), ("#66594e", .10)]
+    paleta = paleta or [("#7a7066", .36), ("#716d68", .24), ("#7d7064", .20), ("#8a8276", .10), ("#66594e", .10)]
     # sementes em fiadas desencontradas, com o tamanho a variar de pedra para pedra
     nf = int(round(my / fiada))
     P, y = [], 0.0
@@ -121,7 +121,7 @@ def alvenaria(nx=2048, ny=1024, mx=12.0, my=6.0, fiada=0.275, comp=0.46, junta=(
     T = T * (1 - sujo) + T @ LUM[:, None] * np.array([0.62, 0.64, 0.62]) * sujo
     if liquen:
         zona = np.clip((ruido_p(ny, nx, int(my * 1.2), int(mx * 1.2), semente + 8, 3) - 0.38) * 3.0, 0.05, 1)
-        m = pintas(ny, nx, mp, liquen * 2.2, (0.008, 0.032), semente + 9, zona) * b
+        m = pintas(ny, nx, mp, liquen * 2.2, (0.009, 0.034), semente + 9, zona) * b
         T = T * (1 - 0.78 * m[..., None]) + lin(hexa("#c4c2b8")) * 0.78 * m[..., None] * (0.8 + 0.2 * g)[..., None]
     jc = med * (0.26 if solta else 0.36) * (0.8 + 0.4 * ruido_p(ny, nx, int(my * 6), int(mx * 6), semente + 10, 3))[..., None]
     musgo = np.clip((ruido_p(ny, nx, int(my * 1.5), int(mx * 1.5), semente + 11, 4) - (0.5 + 0.16 - erva)) / 0.05, 0, 1)
@@ -229,18 +229,24 @@ def tons_pano(p, s, abaixo, pe, tipo):
     """Fator linear (0-1, média c. 0,72) de cada vértice de um pano: p (n,3), s = metros ao longo do pano, abaixo = metros
     abaixo do cordão (negativo no parapeito), pe = metros acima do pé, tipo = "face" | "topo"."""
     x, y, z = np.asarray(p, float).T
-    l_ = 0.72 * (1 + 0.42 * (ruido(x, y, 31, 5) - 0.5) + 0.34 * (ruido(x + z, y - z, 7.5, 6) - 0.5) + 0.20 * (ruido(s, z * 2.2, 2.3, 7) - 0.5))
+    l_ = 0.72 * (1 + 0.55 * (ruido(x, y, 31, 5) - 0.5) + 0.55 * (ruido(x + z, y - z, 7.5, 6) - 0.5) + 0.20 * (ruido(s, z * 2.2, 2.3, 7) - 0.5))
     quente = (ruido(x, y, 23, 8) - 0.5) * 0.9 + (ruido(s, z, 5.0, 9) - 0.5) * 0.7
     c = l_[:, None] * (1 + quente[:, None] * np.array([0.09, 0.0, -0.12]))
     if tipo == "face":
         # escorrência escura sob o cordão: largura, força e comprimento irregulares
         f = np.clip((ruido(s, s * 0, 1.9, 10) - 0.34) * 2.4, 0, 1) * (0.5 + 0.5 * ruido(s, s * 0, 11.0, 12))
-        L = 0.7 + 3.0 * ruido(s, s * 0, 3.1, 11) ** 1.5
-        q = 0.46 * f * np.clip(1 - np.maximum(abaixo, 0) / L, 0, 1)
+        L = 1.0 + 6.5 * ruido(s, s * 0, 3.1, 11) ** 1.5
+        q = 0.60 * f * np.clip(1 - np.maximum(abaixo, 0) / L, 0, 1)
         c *= (1 - q)[:, None] * (1 - q[:, None] * np.array([0.05, 0.0, -0.05]))
         # humidade e musgo no pé
-        m = np.clip(1 - np.maximum(pe, 0) / (0.5 + 1.4 * ruido(s, s * 0, 4.0, 13)), 0, 1) * (0.35 + 0.65 * ruido(s, s * 0, 6.0, 14))
+        m = np.clip(1 - np.maximum(pe, 0) / (0.7 + 2.2 * ruido(s, s * 0, 4.0, 13)), 0, 1) * (0.35 + 0.65 * ruido(s, s * 0, 6.0, 14))
         c *= 1 - m[:, None] * np.array([0.30, 0.20, 0.42])
+        # musgo seco e erva nos panos virados a norte (V10: Gaviarra), em manchas de poucos metros
+        t = np.stack([np.gradient(x), np.gradient(y)], 1)
+        n = np.clip(-t[:, 0] / np.maximum(np.hypot(*t.T), 1e-9), 0, 1)           # exterior à direita do traçado
+        n = np.maximum(n, np.clip(1 - (np.hypot(x - 45, y - 328) - 26) / 14, 0, 1))     # e na entrada funda da Gaviarra
+        g = np.clip((ruido(s, z * 1.6, 3.4, 18) - 0.40) * 3.2, 0, 1) * (0.45 + 0.55 * np.clip(1 - np.maximum(abaixo, 0) / 9, 0, 1)) * n
+        c *= 1 - g[:, None] * np.array([0.30, 0.34, 0.66])
     else:
         t = np.clip((ruido(s, s * 0, 2.1, 15) - 0.38) * 2.6, 0, 1) * (0.4 + 0.6 * ruido(x, y, 17, 16))
         c = c * (1 + 0.42 * t[:, None])

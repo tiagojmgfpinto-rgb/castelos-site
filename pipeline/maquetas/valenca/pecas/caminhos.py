@@ -132,7 +132,7 @@ def alminha(m):
     f = b.Face(m, c + n * 0.25 + np.array([0.24, 0]), n)
     g = shapely.box(-0.47, z, 0.47, z + 1.30)
     vao = b.arco(0, z + 0.10, 0.29, 0.62, k=12)
-    f.extrudir(g.difference(vao), -0.50, 0.0, CAN, tras=True)
+    f.extrudir(g.difference(vao), -0.50, 0.0, b.CUN, tras=True)
     f.extrudir(vao, -0.50, -0.42, GTA, tras=True)
     x0, z0, x1, z1 = vao.bounds
     for i in range(1, 7):

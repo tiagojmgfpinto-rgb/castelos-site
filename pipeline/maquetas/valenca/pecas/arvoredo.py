@@ -71,6 +71,11 @@ def _baixar(t, nome, H):
     q = np.clip((v[:, 2] - z0) / (z1 - z0), 0, 1)
     v[:, 2] = alvo + q * (z1 - alvo)
     v[:, :2] *= (1 + 0.22 * np.sin(np.pi * np.clip(q, 0, 1)) * (q < 0.5) + 0.10)[:, None]
+    # UV nova, da caixa de cada face: a do kit, depois de aligeirada, esticava a folhagem em riscas
+    t = v[f]
+    n = np.abs(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]))
+    e = np.array([[1, 2], [0, 2], [0, 1]])[n.argmax(1)]
+    u = np.take_along_axis(t, np.repeat(e[:, None], 3, 1), 2).reshape(-1, 2) / 2.2
     return v, f, c, u
 
 
