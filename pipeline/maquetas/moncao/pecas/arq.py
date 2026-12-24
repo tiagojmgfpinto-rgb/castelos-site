@@ -15,6 +15,12 @@ from shapely.geometry import MultiPolygon, Polygon, box
 from shapely.geometry.polygon import orient
 
 
+# materiais de cantaria: tom próprio por pedra; SOLTAS: também o pedaço da textura muda de pedra para pedra
+CANTARIA = ("porta_aduela", "porta_cunhal", "porta_cornija", "porta_armas", "salva_bloco", "salva_cornija", "guarita_", "cunhal", "igreja_", "coruchel")
+SOLTAS = {"porta_aduela", "porta_cunhal", "porta_cornija", "porta_armas", "salva_bloco", "salva_cornija", "guarita_moldura", "guarita_cupula", "guarita_misula", "cunhal",
+          "igreja_cunhal", "igreja_cornija", "igreja_portal", "coruchel_pedra"}
+
+
 class _Contexto:
     pass
 
@@ -30,7 +36,7 @@ def ligar(g):
 # ---------------------------------------------------------------- materiais
 
 
-def material(nome, cor, rug=0.9, img=None, nrm=None, metros=1.0, forca=0.6, metal=0.0):
+def material(nome, cor, rug=0.9, img=None, nrm=None, metros=1.0, forca=0.6, metal=0.0, alfa=False):
     """Material com textura partilhada (quase branca) vezes a cor: no glTF sai como baseColorFactor, por isso
     dez pedras diferentes gastam uma só imagem. metros = largura da textura; a UV das peças está em metros."""
     mt = bpy.data.materials.new(nome)
@@ -56,6 +62,9 @@ def material(nome, cor, rug=0.9, img=None, nrm=None, metros=1.0, forca=0.6, meta
         nt.links.new(ti.outputs["Color"], mx.inputs[6])
         mx.inputs[7].default_value = (*lin, 1)
         nt.links.new(mx.outputs[2], b.inputs["Base Color"])
+        if alfa:
+            nt.links.new(ti.outputs["Alpha"], b.inputs["Alpha"])
+            mt.surface_render_method = "BLENDED"
     if nrm is not None:
         nrm.colorspace_settings.name = "Non-Color"
         tn = nt.nodes.new("ShaderNodeTexImage")
@@ -74,7 +83,8 @@ def materiais():
     from . import pedra as pd
     apa, h_apa = pd.imagem_de("aparelho", 1024)     # igrejas: fiadas de 0,28 a 0,42 m, tom a mudar de pedra para pedra
     gua, h_gua = pd.imagem_de("guarita", 1024)      # guaritas e frontispício: 0,38 a 0,48 m, com líquen
-    gra, h_gra = pd.imagem_de("bloco", 512)         # peças cortadas uma a uma (aduelas, cornijas, cunhais)
+    gra, h_gra = pd.imagem_de("bloco", 1024)         # peças cortadas uma a uma (aduelas, cornijas, cunhais)
+    laj, h_laj = pd.imagem_de("lajes", 1024)       # patamares e degraus
     im = lambda nome, t: K.imagem(nome, t[::-1])
     I = {"apa": im("aparelho", apa), "gua": im("aparelho_guarita", gua), "grao": im("grao_granito", gra),
          "n_apa": im("aparelho_normal", K.normais(h_apa[::-1], 5.0)[::-1]), "n_gua": im("aparelho_guarita_normal", K.normais(h_gua[::-1], 5.0)[::-1]),
@@ -93,7 +103,12 @@ def materiais():
     pedra("porta_armas", (0.80, 0.76, 0.70))
     pedra("junta", (0.40, 0.36, 0.32), 1.0)
     material("tunel_pedra", (0.74, 0.68, 0.60), 0.95, I["gua"], I["n_gua"], 4.0, 0.8)
-    pedra("lajeado_porta", (0.66, 0.63, 0.58), 0.95)
+    material("lajeado_porta", (0.80, 0.76, 0.69), 0.95, im("lajes_patamar", laj), im("lajes_patamar_normal", K.normais(h_laj[::-1], 5.0)[::-1]), 4.0, 0.7)
+    esc_ = pd.escorrido()
+    ime = bpy.data.images.new("escorrido", esc_.shape[1], esc_.shape[0], alpha=True)
+    ime.pixels.foreach_set(esc_[::-1].astype(np.float32).ravel())
+    ime.pack()
+    material("escorrido", (1, 1, 1), 0.95, ime, None, 1.0, alfa=True)
     # igrejas (M08, M09)
     material("matriz_aparelho", (0.93, 0.845, 0.705), 0.92, I["apa"], I["n_apa"], 5.0, 0.7)
     pedra("igreja_cunhal", (0.88, 0.80, 0.665))
@@ -107,7 +122,7 @@ def materiais():
     pedra("coruchel_pedra", (0.55, 0.52, 0.47), 0.95)
     material("reboco", (0.96, 0.95, 0.92), 0.93)
     material("vao_sombra", (0.10, 0.095, 0.09), 1.0)
-    material("madeira_porta", (0.14, 0.28, 0.21), 0.65)
+    material("madeira_porta", (0.085, 0.165, 0.13), 0.65)
     material("madeira_gradeamento", (0.42, 0.30, 0.20), 0.85)
     material("ferro_forjado", (0.13, 0.135, 0.14), 0.55, metal=0.3)
     material("vidro_claro", (0.62, 0.68, 0.72), 0.2)
@@ -196,7 +211,14 @@ class Peca:
 
     def __init__(self):
         self.v, self.f, self.m, self.l = [], [], [], []
+        self.ini = []  # primeira face de cada sólido
         self.uv = {}  # UV própria de algumas faces (telhados): índice da face → [(u, v)…]
+
+    def escorridos(self, P, s0, s1, z, h, d, u0=0.0):
+        """Escorridos escuros da água na face d do plano P, da cornija (cota z) para baixo h metros."""
+        self.folha([P.p(s0, z - h, d), P.p(s1, z - h, d), P.p(s1, z, d), P.p(s0, z, d)], "escorrido", (*P.n, 0))
+        cs = [(np.array(self.v[j])[:2] - P.p(0, 0, d)[:2]) @ P.t for j in self.f[-1]]
+        self.uv[len(self.f) - 1] = [(u0 + s / 4.0, 1.0 if abs(self.v[j][2] - z) < 1e-6 else 0.0) for s, j in zip(cs, self.f[-1])]
 
     def solido(self, vs, fs, mats, liso=False):
         """Junta um sólido fechado; vira-o se o volume sair negativo. mats: um nome, ou um por face."""
@@ -209,6 +231,7 @@ class Peca:
                 vol += a @ np.cross(V[f[i]] - c, V[f[i + 1]] - c)
         b = len(self.v)
         self.v.extend(map(tuple, V.tolist()))
+        self.ini.append(len(self.f))
         for i, f in enumerate(fs):
             f = list(f) if vol >= 0 else list(f)[::-1]
             self.f.append([b + j for j in f])
@@ -412,6 +435,30 @@ class Peca:
 
     # ------------------------------------------------ objeto
 
+    def _pedra_a_pedra(self, me):
+        """Cada peça de cantaria é uma pedra: tem o seu tom e o seu pedaço da textura; por baixo dos ressaltos escurece."""
+        nf = len(self.f)
+        qual = np.searchsorted(np.array(self.ini + [nf + 1]), np.arange(nf), side="right") - 1
+        qual = np.maximum(qual, 0)
+        r = np.random.default_rng(len(self.f) + 7)
+        N = int(qual.max()) + 1
+        eh = np.array([any(m.startswith(x) for x in CANTARIA) for m in self.m])
+        tom = np.exp(r.normal(-0.03, 0.10, N))[:, None] * np.column_stack([1 + r.normal(0, 0.025, N), np.ones(N), 1 + r.normal(0, 0.035, N)])
+        nz = np.empty(nf * 3)
+        me.polygons.foreach_get("normal", nz)
+        nz = nz.reshape(-1, 3)[:, 2]
+        c = np.where(eh[:, None], tom[qual] * np.where(nz < -0.3, 0.72, np.where(nz > 0.6, 0.90, 1.0))[:, None], 1.0)
+        lt = np.array([len(f) for f in self.f])
+        ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+        ca.data.foreach_set("color", np.column_stack([np.clip(np.repeat(c, lt, 0), 0, 1), np.ones(lt.sum())]).astype(np.float32).ravel())
+        me.color_attributes.active_color = ca
+        uv = np.empty(lt.sum() * 2)
+        lay = me.uv_layers.active.data
+        lay.foreach_get("uv", uv)
+        solto = np.array([m in SOLTAS for m in self.m])
+        uv = uv.reshape(-1, 2) + np.repeat(np.where(solto[:, None], r.uniform(0, 2, (N, 2))[qual], 0.0), lt, 0)
+        lay.foreach_set("uv", uv.astype(np.float32).ravel())
+
     def objeto(self, nome, elemento, pai):
         nomes = sorted(set(self.m))
         me = bpy.data.meshes.new(nome)
@@ -427,6 +474,7 @@ class Peca:
         ob["elemento"] = elemento
         ob.parent = pai
         K.uv_mundo(ob, 1.0)
+        self._pedra_a_pedra(me)
         dados = me.uv_layers.active.data
         for i, uvs in self.uv.items():
             for li, q in zip(me.polygons[i].loop_indices, uvs):

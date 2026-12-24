@@ -26,9 +26,9 @@ from .pedra import LUM, guardar, hexa, lin
 ORTO = DADOS / "orto2025.jpg"
 X0, Y1, LADO = -512.0, 467.0, 934.0          # enquadramento da ortofoto na cena
 # (vermelho − verde da ortofoto, em sRGB de 0 a 255; cor)
-PAL = [(-22, "#5f7a37"), (-14, "#728a43"), (-7, "#87954f"), (0, "#99935f"), (9, "#a6926a"), (22, "#b39d78")]
+PAL = [(-22, "#68743f"), (-14, "#788049"), (-7, "#8b8a56"), (0, "#9b9063"), (9, "#a7936c"), (22, "#b39d78")]
 CLARO = "#c9b996"
-RELVA = "#7f9544"                            # relva tratada (terraplenos, praças), M06
+RELVA = "#84904b"                            # relva tratada (terraplenos, praças), M06
 SOLO = None
 
 
@@ -88,7 +88,10 @@ def solo_limpo(naturais, tapar, relvado, n):
     base = base * (0.74 + 0.52 * t)[..., None]
     k_ = (np.clip((t - 0.78) / 0.22, 0, 1) * np.clip((x + 6) / 10, 0, 1) * 0.85)[..., None]
     base = base * (1 - k_) + lin(hexa(CLARO)) * k_
-    g_ = (ndi.gaussian_filter(raster(relvado, m, x0, y0, L).astype(np.float32), 1.2) * 0.72)[..., None]
+    # palha: manchas de erva seca de 10 a 40 m e, dentro delas, de palmo (ortofoto e fotografias 10 e 11)
+    pa = np.clip((0.65 * pfbm(m, 34, 12, 4) + 0.35 * pfbm(m, 240, 13, 3) - 0.47) / 0.16, 0, 1)[..., None] * 0.42
+    base = base * (1 - pa) + lin(hexa("#a89868")) * (0.80 + 0.4 * t)[..., None] * pa
+    g_ = (ndi.gaussian_filter(raster(relvado, m, x0, y0, L).astype(np.float32), 1.2) * 0.60)[..., None]
     base = base * (1 - g_) + lin(hexa(RELVA)) * (0.86 + 0.28 * t)[..., None] * g_
     big = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((n, n), Image.BICUBIC))  # noqa: E731
     base = np.stack([big(base[..., j]) for j in range(3)], -1)
@@ -153,10 +156,10 @@ def mosaico(n=1024, sub=2):
 
 
 def adro(n):
-    """Lajes grandes de granito do adro da Matriz (foto 81): as lajes_retas do kit ao dobro do tamanho, mais escuras."""
-    t, h = solo.textura_lajes_retas(n=n, metros=3.6, largura=0.45, comp=(0.40, 0.90))
-    MATS["chao_adro"] = material("chao_adro", (1, 1, 1), 0.92, imagem("chao_adro", np.clip(t * np.array([0.66, 0.60, 0.53]), 0, 1)), vcor=True,
-                                 normal=imagem("chao_adro_n", normais(h, 3.0)), forca=0.8)
+    """Lajes grandes de granito do adro da Matriz (foto 81), em panos de direções diferentes (pedra.lajes_adro)."""
+    from . import pedra
+    t, h = guardar(["adro", n, inspect.getsource(pedra.lajes_adro), inspect.getsource(pedra.patina)], lambda: pedra.lajes_adro(n))
+    MATS["chao_adro"] = material("chao_adro", (1, 1, 1), 0.92, imagem("chao_adro", t), vcor=True, normal=imagem("chao_adro_n", normais(h, 3.0)), forca=0.8)
 
 
 def rodar_lajes(ob, zonas, metros):

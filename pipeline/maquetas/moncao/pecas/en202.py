@@ -1,7 +1,8 @@
 """Ponte pedonal da EN202 e os dois encontros de cantaria (fotografia 49, Street View).
 
 Tabuleiro medido no LiDAR: cota 35,1, 5,6 m de largura, rodado 6,3° em relação ao eixo este-oeste.
-O vão mede 10,5 m na fotografia e na nuvem (condição da planta: 10,5 ± 1 m).
+Na nuvem os muros dos dois lados estão a x −67,5 e −49 (18,5 m); pelas proporções da fotografia o vão entre encontros é de
+9,5 m (condição da planta: 10,5 ± 1 m) e fica encostado ao passeio nascente.
 """
 import math
 
@@ -10,12 +11,12 @@ import numpy as np
 from . import portas
 from .arq import K, Peca, Plano, ret
 
-VAO = 10.5
-CENTRO = (-61.2, -130.4)          # meio do vão, na face sul
+VAO = 9.6
+CENTRO = (-58.4, -130.71)          # meio do vão, na face sul
 NORMAL = (-0.11, -0.994)          # virada a sul, para quem vem pela estrada; s positivo = poente
 LARG = 5.6
 ZE, ZT = 27.7, 35.1               # estrada e tabuleiro
-ESTE, OESTE = -48.3, -75.6        # até onde os encontros entram nos panos (x)
+ESTE, OESTE = -48.3, -68.3        # até onde os encontros entram nos panos (x)
 
 
 def _grade(p, P, s0, s1, d, alt=1.4):
@@ -54,15 +55,15 @@ def encontro(p, P, lado, s_fora):
     corpo = ret(s0, s1, ZE - 1.0, ZT - 1.25)
     porta = None
     if lado > 0:  # porta alta e escura, virada a sul (foto 49)
-        porta = ret(a + 2.35, a + 4.2, ZE - 0.02, ZE + 3.5)
+        porta = ret(a + 1.95, a + 3.8, ZE - 0.02, ZE + 3.5)
         p.extr(P.face, corpo.difference(porta), -0.45, 0.0, sil)
         p.extr(P.face, corpo, -LARG, -0.45, sil)
-        p.caixa(P, a + 2.35, a + 4.2, ZE + 0.02, ZE + 3.5, -0.44, -0.40, "vao_sombra")
-        p.caixa(P, a + 3.2, a + 4.17, ZE + 0.04, ZE + 3.46, -0.36, -0.28, "madeira_gradeamento")
-        p.caixa(P, a + 2.15, a + 4.4, ZE + 3.5, ZE + 3.9, -0.3, 0.03, cor)
+        p.caixa(P, a + 1.95, a + 3.8, ZE + 0.02, ZE + 3.5, -0.44, -0.40, "vao_sombra")
+        p.caixa(P, a + 2.8, a + 3.77, ZE + 0.04, ZE + 3.46, -0.36, -0.28, "madeira_gradeamento")
+        p.caixa(P, a + 1.75, a + 4.0, ZE + 3.5, ZE + 3.9, -0.3, 0.03, cor)
     else:
         p.extr(P.face, corpo, -LARG, 0.0, sil)
-        for q, mat in ((a - 2.55, "vidro_escuro"), (a - 4.45, "reboco")):  # cartazes
+        for q, mat in ((a - 2.35, "vidro_escuro"), (a - 4.20, "reboco")):  # cartazes
             p.caixa(P, q, q + 1.75, ZE + 1.75, ZE + 5.6, -0.05, 0.06, "ferro_forjado")
             p.caixa(P, q + 0.06, q + 1.69, ZE + 1.81, ZE + 5.54, 0.05, 0.085, mat)
     # pilastra de canto em silhares e soco
@@ -101,7 +102,7 @@ def construir(pai):
     p.caixa(P, -v - 0.02, v + 0.02, ZT - 0.10, ZT + 0.01, -LARG + 0.29, -0.29, "lajeado_porta")
     # guardas de barras a todo o comprimento, dos dois lados
     for d in (-0.42, -LARG + 0.42):
-        _grade(p, P, -v - 5.6, v + 5.8, d)
+        _grade(p, P, -v - 5.0, v + 5.0, d)
     # guarda antiga de ferro com cruzes, por fora da viga sul (foto 49)
     d = 0.02
     for z in (ZT + 0.12, ZT + 1.05):
@@ -128,7 +129,7 @@ def construir(pai):
     _linha(p, P, [(b, ZT + 1.45), (c, ZT + 1.38), (c, ZT + 0.02)], d, 0.085)
     # pilaretes de aço na berma do passeio, à direita (foto 49)
     for t in np.linspace(0, 1, 9):
-        x, y = -57.2 - 3.2 * t, -141.0 - 11.5 * t
+        x, y = -55.1 - 2.1 * t, -133.5 - 13.5 * t
         zt = float(K.cota_t(x, y))
         p.torno((x, y, zt - 0.15), [(0.06, 0), (0.06, 1.0), (0.05, 1.03)], "pilarete", k=10)
     p.objeto("Ponte_EN202", "ponte_en202", pai)

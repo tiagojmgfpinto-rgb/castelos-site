@@ -500,9 +500,9 @@ def construir_terreno():
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio)
     ang, met = solo_natural.mosaico(512 if RASCUNHO else 1024)
     solo_natural.adro(512 if RASCUNHO else 1024)
-    obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta={**PALETA_CHAO, "mosaico": {"cor": (1, 1, 1), "metros": met}, "adro": {"cor": (1, 1, 1), "metros": 5.2}})
+    obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta={**PALETA_CHAO, "mosaico": {"cor": (1, 1, 1), "metros": met}, "adro": {"cor": (1, 1, 1), "metros": 7.0}})
     solo_natural.rodar_lajes(obs["lajeado"], natural.LAJEADOS, 3.6)
-    solo_natural.rodar_uv(obs["adro"], math.radians(62), 5.2)
+    solo_natural.rodar_uv(obs["adro"], math.radians(62), 7.0)
     solo_natural.rodar_uv(obs["mosaico"], ang, met)
     relvado = shapely.union_all([natural.TERRAPLENOS, natural.ESPORAO, natural.ILHA_ROSAL, *pracas.RELVADOS, *pracas.CANT_RELVA])
     casas = [shapely.Polygon(geom(f)) for f in F["edificios"] if f["geometria"]["type"] == "Polygon"]
@@ -725,6 +725,26 @@ def livre(poly, folga=1.5, so_fora=False):
 
 # a casa que se vê pelo vão de Salvaterra é rebocada, branca suja (fotos 30 e 31); a planta do OSM está 1,2 m a sul da ortofoto
 REBOCADAS = {"0ded5a76"}
+# correnteza a poente da EN202 (foto 49 e nuvem): beirado da frente a 33,6, recuo de 2,3 m e corpo de cima até 36,6
+CORRENTEZA = {"2211f1e9", "0888461a", "3033047e", "f54f84ec", "9bebc8c5"}
+# vultos da nuvem que são copas e não casas (ortofoto de 2025): largo a sul da ponte da EN202
+NAO_CASAS = shapely.box(-68, -178, -55, -163)
+
+
+def casa_correnteza(poly):
+    z0 = float(cota_t(poly[:, 0], poly[:, 1]).min()) - 1.0
+    n = np.array([0.905, -0.425])                                   # frente, para a estrada
+    f = float((poly @ n).max())
+    corta = lambda a, b: np.array(shapely.Polygon(poly).intersection(shapely.Polygon([tuple(n * u + np.array([-n[1], n[0]]) * v) for u, v in ((a, -300), (b, -300), (b, 300), (a, 300))])).exterior.coords)[:-1]
+    m.prisma(poly if area(poly) > 0 else poly[::-1], z0, 33.55, 0, topo=False)
+    b = corta(f - 2.3, f + 0.3)
+    b = b if area(b) > 0 else b[::-1]
+    d = f - b @ n
+    m.prisma(b + n * 0.35 * (d < 1.3)[:, None], 33.53, 33.60 + 0.42 * np.minimum(d, 2.3), 1)
+    a = corta(f - 60, f - 2.3)
+    a = a if area(a) > 0 else a[::-1]
+    m.prisma(a, 33.4, 35.35, 0, topo=False)
+    telhado_4aguas(m, simplificar(a), 35.35, inclinacao=17, mat=1)
 
 for f in F["edificios"]:
     if f["geometria"]["type"] != "Polygon" or f["id"][:8] in PROPRIOS:
@@ -741,6 +761,10 @@ for f in F["edificios"]:
         n_med += casa(m, poly + np.array([-0.15, 1.2]), 6.0, 2)[1]
         pegadas.append(poly)
         continue
+    if f["id"][:8] in CORRENTEZA:
+        casa_correnteza(poly)
+        pegadas.append(poly)
+        continue
     h = f.get("altura") or ((f.get("pisos") or 2) * 3.0 + 0.6)
     # os quarteirões do OSM partem-se em casas; cada casa é recusada à parte junto às igrejas e portas
     partes = [pp for pp in partir(poly) if livre(pp, folga=0.4)]
@@ -753,7 +777,7 @@ for c_ in json.loads((AQUI / "dados" / "casas.json").read_text()):
     poly = np.array(c_["planta"], float)
     if area(poly) < 0:
         poly = poly[::-1]
-    if FEIRA.contains(shapely.Point(poly.mean(0))):
+    if FEIRA.contains(shapely.Point(poly.mean(0))) or NAO_CASAS.contains(shapely.Point(poly.mean(0))):
         continue  # tendas da feira
     if not livre(poly):
         continue

@@ -193,7 +193,72 @@ def corrida(n=1024, metros=7.0, comp=(0.7, 1.25), junta=0.012, semente=5, desvio
     return np.clip(v[..., None] * np.array([1.0, 0.985, 0.96]), 0, 1) ** (1 / 2.2), 0.6 * face + 0.3 * gr[ii % L, jj % L]
 
 
-def silharia(n, metros, fiada, comp, desvio=0.10, junta=0.010, liquen=0.0, semente=81, cor_junta=0.50):
+def patina(cor, n, metros, semente, forca=1.0):
+    """Granito velho (fotos 31, 50 e 54): nódoas largas, água escura, líquen claro em pintas e covas do grão. A média de
+    luminância fica igual à de entrada, para a cor continuar a ser a do material."""
+    L0 = (cor @ LUM).mean()
+    f = lambda m, s, o=4: (lambda t: (t - t.mean()) / t.std())(pfbm(n, max(2, int(round(metros * m))), semente + s, o))
+    cor = cor * np.exp(forca * (0.10 * f(1.6, 1) + 0.09 * f(7, 2) + 0.05 * f(40, 3, 2)))[..., None]
+    q = lambda t, fr, r: np.clip((t - np.quantile(t, 1 - fr)) / r, 0, 1)[..., None]
+    cor = cor * (1 - forca * 0.50 * q(f(2.2, 4, 6), 0.26, 0.9) * np.array([0.92, 1.0, 1.10]))          # água e fuligem
+    oc = forca * 0.35 * q(f(2.6, 5, 5), 0.24, 1.0)
+    cor = cor * (1 + oc * np.array([0.18, -0.04, -0.34]))                                               # ferrugem
+    lq = forca * 0.55 * q(f(3.0, 6, 3) * 0.6 + f(24, 7, 4), 0.11, 0.5)
+    cor = cor * (1 - lq) + np.array([0.80, 0.80, 0.72]) * lq * cor.mean() * 1.7                          # líquen
+    cor = cor * (1 - forca * 0.42 * q(f(95, 8, 2), 0.06, 0.5))                                           # covas
+    return np.clip(cor * L0 / (cor @ LUM).mean(), 0, 1)
+
+
+def lajes_adro(n=1024, metros=7.0, semente=81):
+    """Adro da Matriz (foto 81): lajes grandes de granito em panos com direções diferentes, cada pano com as suas fiadas."""
+    r = np.random.default_rng(semente)
+    pxm = n / metros
+    X, Y = np.meshgrid((np.arange(n) + 0.5) / pxm, (np.arange(n) + 0.5) / pxm)
+    c = r.uniform(0, metros, (6, 2))
+    ang = np.radians([0, 38, 74, 112, 20, 145])
+    D = np.stack([np.hypot((X - a + metros / 2) % metros - metros / 2, (Y - b + metros / 2) % metros - metros / 2) for a, b in c], -1)
+    o = np.sort(D, -1)
+    z = D.argmin(-1)
+    lim = (o[..., 1] - o[..., 0]) / 2                                       # distância à junta entre panos
+    dx, dy = [(V - c[z, k] + metros / 2) % metros - metros / 2 for k, V in enumerate((X, Y))]
+    u, v = dx * np.cos(ang[z]) + dy * np.sin(ang[z]), -dx * np.sin(ang[z]) + dy * np.cos(ang[z])
+    larg = np.array([0.62, 0.74, 0.56, 0.68, 0.80, 0.60])[z]
+    j = np.floor(v / larg).astype(int)
+    comp = 0.95 + 0.75 * r.random(97)[(j * 13 + z * 29) % 97]
+    u2 = u + 2.0 * r.random(89)[(j * 7 + z * 31) % 89]
+    i = np.floor(u2 / comp).astype(int)
+    fv, fu = v - j * larg, u2 - i * comp
+    d = np.minimum(np.minimum(np.minimum(fv, larg - fv), np.minimum(fu, comp - fu)), lim)
+    d = d + 0.006 * (pfbm(n, 90, semente + 1, 3) - 0.5)
+    face = np.clip((d - 0.006) / 0.008, 0, 1)
+    k = (i * 37 + j * 101 + z * 53) % 211
+    gl, gr = rocha(pxm)
+    L = gl.shape[0]
+    ii, jj = np.mgrid[0:n, 0:n]
+    a = ((ii + r.integers(0, L, 211)[k]) % L, (jj + r.integers(0, L, 211)[k]) % L)
+    tom, qu = np.exp(r.normal(0, 0.13, 211))[k], r.normal(0, 0.045, 211)[k]
+    cor = (0.62 * tom * (0.55 + 0.45 * np.clip(gl[a], 0.4, 1.8)))[..., None] * np.stack([1 + qu, np.ones((n, n)), 1 - 1.4 * qu], -1)
+    cor = patina(cor, n, metros, semente + 9, 0.7)
+    cor = cor * face[..., None] + 0.13 * (1 - face[..., None])
+    return np.clip(cor, 0, 1) ** (1 / 2.2), 0.6 * face + 0.3 * gr[a] * face
+
+
+def escorrido(n=512, semente=80):
+    """Escorridos de água por baixo das cornijas: RGBA com 8 × 1 (a u repete em 4 m; a v vai do pé, 0, à cornija, 1)."""
+    r = np.random.default_rng(semente)
+    m = n * 4
+    x = np.arange(m) / m
+    larga = lambda k, s: np.interp(x, np.linspace(0, 1, k + 1), (lambda t: np.r_[t, t[0]])(np.random.default_rng(semente + s).random(k)))
+    comp = 0.10 + 0.50 * larga(17, 1) ** 1.5 + 0.55 * larga(90, 2) ** 3 + 0.12 * larga(400, 3)
+    y = np.linspace(0, 1, n)[:, None]                                        # 0 junto à cornija
+    a = np.clip(1 - y / comp[None], 0, 1) ** 0.9 * (0.45 + 0.55 * larga(260, 4))[None]
+    a = a * (0.75 + 0.5 * ndi.zoom(pfbm(256, 24, semente, 4), (n / 256, m / 256), order=1))
+    a[-2:] = 0
+    cor = np.ones((n, m, 3)) * np.array([0.235, 0.21, 0.175])
+    return np.dstack([cor, np.clip(a * 0.72, 0, 1)])
+
+
+def silharia(n, metros, fiada, comp, desvio=0.10, junta=0.010, liquen=0.0, semente=81, cor_junta=0.50, matiz=0.035, velho=0.0):
     """Cantaria em fiadas de altura desigual, com o tom a mudar de pedra para pedra (foto 81: Matriz) e a face tirada da
     fotografia rock_01. Média neutra (a cor é a do material); periódica."""
     r = np.random.default_rng(semente)
@@ -224,7 +289,7 @@ def silharia(n, metros, fiada, comp, desvio=0.10, junta=0.010, liquen=0.0, semen
         o1, o2 = r.integers(0, L, len(ws)), r.integers(0, L, len(ws))
         g = np.clip(gl[(ii[m] + o1[q]) % L, (jj[m] + o2[q]) % L], 0.45, 1.7)
         tom = np.exp(r.normal(0, desvio, len(ws)))
-        qu = r.normal(0, 0.035, len(ws))
+        qu = r.normal(0, matiz, len(ws))
         c = (0.80 * tom[q] * (0.55 + 0.45 * g))[:, None] * np.column_stack([1 + qu[q], np.ones(len(q)), 1 - 1.3 * qu[q]])
         cor[m] = c * face[:, None] + cor_junta * np.array([1.0, 0.96, 0.9]) * (1 - face[:, None])
         alt[m] = 0.55 * face + 0.35 * gr[(ii[m] + o1[q]) % L, (jj[m] + o2[q]) % L] * face + 0.12 * tom[q]
@@ -236,6 +301,8 @@ def silharia(n, metros, fiada, comp, desvio=0.10, junta=0.010, liquen=0.0, semen
             fi = np.roll(fi, n // 3, 1)
             w = (np.clip((fi - np.quantile(fi, 1 - q_)) / 0.05, 0, 1) * 0.6)[..., None]
             cor = cor * (1 - w) + np.array(c_) * w
+    if velho:
+        cor = patina(cor, n, metros, semente + 40, velho)
     return np.clip(cor, 0, 1) ** (1 / 2.2), alt
 
 
@@ -257,7 +324,7 @@ def bloco(n, metros=2.0, semente=3):
     esc = pfbm(n, 14, semente + 2, 5)
     w = np.clip((esc - np.quantile(esc, 0.88)) / 0.06, 0, 1) * 0.30
     v = v * (1 - w) + 0.34 * w
-    return np.clip(v[..., None] * np.array([1.0, 0.985, 0.96]), 0, 1) ** (1 / 2.2), h
+    return patina(v[..., None] * np.array([1.0, 0.985, 0.96]), n, metros, semente + 50) ** (1 / 2.2), h
 
 
 def musgosa(n):
@@ -272,11 +339,12 @@ def musgosa(n):
 
 def imagem_de(nome, n):
     f = {"rosal": lambda: alvenaria("rosal", n), "norte": lambda: alvenaria("norte", n), "corrida": lambda: corrida(n), "musgo": lambda: musgosa(n),
-         "aparelho": lambda: silharia(n, 5.0, (0.28, 0.42), (0.42, 1.05), 0.13, semente=81),
-         "guarita": lambda: silharia(n, 4.0, (0.38, 0.48), (0.5, 1.0), 0.09, liquen=0.16, semente=57),
+         "aparelho": lambda: silharia(n, 5.0, (0.28, 0.42), (0.42, 1.05), 0.21, junta=0.016, semente=81, cor_junta=0.26, matiz=0.06, velho=0.75),
+         "guarita": lambda: silharia(n, 4.0, (0.38, 0.48), (0.5, 1.0), 0.12, junta=0.013, liquen=0.12, semente=57, cor_junta=0.34, matiz=0.045, velho=0.9),
+         "lajes": lambda: silharia(n, 4.0, (0.45, 0.68), (0.7, 1.35), 0.12, junta=0.012, semente=23, cor_junta=0.24, matiz=0.04, velho=0.8),
          "bloco": lambda: bloco(n)}[nome]
     fotos.USADAS.add("rock_01")
-    return guardar([nome, n, inspect.getsource(alvenaria), inspect.getsource(_assentar), inspect.getsource(corrida), inspect.getsource(silharia), inspect.getsource(bloco), inspect.getsource(musgosa) if nome == "musgo" else "", RECEITAS.get(nome)], f)
+    return guardar([nome, n, inspect.getsource(alvenaria), inspect.getsource(_assentar), inspect.getsource(corrida), inspect.getsource(silharia), inspect.getsource(bloco), inspect.getsource(patina), inspect.getsource(musgosa) if nome == "musgo" else "", RECEITAS.get(nome)], f)
 
 
 # ---------------------------------------------------------------- tom e UV das muralhas

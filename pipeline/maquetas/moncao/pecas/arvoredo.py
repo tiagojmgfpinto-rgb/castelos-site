@@ -21,8 +21,8 @@ from . import natural, pracas
 from . import solo_natural as sn
 from .base import K
 
-CORES = {"persistentes": (0.27, 0.34, 0.17), "caducas": (0.47, 0.44, 0.34), "mata": (0.30, 0.35, 0.20), "laranja": (0.55, 0.33, 0.14),
-         "oliva": (0.45, 0.42, 0.15), "manso": (0.24, 0.32, 0.15)}
+CORES = {"persistentes": (0.40, 0.45, 0.25), "caducas": (0.52, 0.48, 0.38), "mata": (0.44, 0.44, 0.28), "laranja": (0.55, 0.33, 0.14),
+         "oliva": (0.45, 0.42, 0.15), "manso": (0.30, 0.39, 0.19)}
 # à frente das portas não se planta: nas fotografias 20, 21, 30 e 31 vê-se o pano inteiro
 LIMPO = shapely.union_all([shapely.Point(-358, 74).buffer(24), shapely.Polygon([(-300, 200), (-228, 192), (-228, 212), (-300, 226)])])
 
