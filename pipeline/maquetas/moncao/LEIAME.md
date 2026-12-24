@@ -18,10 +18,11 @@ python pipeline/maquetas/moncao/lidar.py PASTA
 # 2b. ortofotomapa da DGT (OrtoSat 2023, WMS ortos.dgterritorio.gov.pt) -> dados/ortofoto.jpg (25 cm)
 python pipeline/maquetas/moncao/ortofoto.py
 
-# 3. superfície com os pontos das classes 1, 2 e 6 -> dados/superficie.npz; traçado dos panos -> dados/escarpas.json
-python pipeline/maquetas/moncao/pontos.py PASTA
-pip install scikit-image
-python pipeline/maquetas/moncao/tracar.py
+# 2c. base redonda: alarga lidar.npz, casas.json e orto.jpg com a nuvem (LO-170568 e LO-171568)
+python pipeline/maquetas/moncao/lidar_alargar.py PASTA
+
+# 3. muralhas traçadas à mão, com as cotas medidas na nuvem -> dados/muralhas.json e dados/terrapleno.npz
+python pipeline/maquetas/moncao/tracado.py GRELHAS.npz BAIXO.npz
 
 # 3b. classes do chão (proposta pela cor do LiDAR + correções à mão) -> dados/chao.json
 python pipeline/maquetas/moncao/chao.py
@@ -30,6 +31,10 @@ python pipeline/maquetas/moncao/chao.py
 pip install bpy==5.2.3 numpy scipy shapely   # Python 3.13
 python pipeline/maquetas/moncao/construir.py --vistas
 
+# 4b. ensaio rápido (30 s, sem Draco) e verificação do chão junto aos muros
+python pipeline/maquetas/moncao/construir.py --rascunho     # -> saida/moncao-bruto.glb
+python pipeline/maquetas/moncao/verificar_chao.py
+
 # 5. imagens da ficha (ortoimagem e relevo) -> public/imagens/moncao/
 python pipeline/maquetas/moncao/imagens.py
 ```
@@ -37,6 +42,10 @@ python pipeline/maquetas/moncao/imagens.py
 Os ficheiros de `dados/` estão no repositório, por isso os passos 1 a 3 só são precisos para refazer as medições.
 O `bpy` do PyPI não traz o Draco: o script comprime o GLB com `npx @gltf-transform/cli draco` (é preciso Node).
 Opções do `construir.py`: `--sem-glb`, `--vistas`, `--so=a,b`, `--sufixo=x`, `--amostras=N`, como em Valença.
+
+## Forma da 1.0 (em curso, volta 1)
+
+A base passou a redonda (centro −45, 0; raio 465 m). As muralhas já não vêm do traçado automático: cada linha está em `tracado.py` com os vértices nos cantos, e `pecas/muralhas.py` constrói um plano por segmento, com cunhais em mitra. `pecas/base.py` assenta o terreno contra as muralhas, `pecas/pracas.py` tem as praças, o miradouro e o paiol, e `pecas/natural.py` o passadiço, o pinheiro manso e as classes do chão. `tracar.py`, `pontos.py` e `dados/superficie.npz` são da 0.9; `dados/escarpas.json` ainda serve ao `tracado.py` para um socalco do rio. A margem galega que entra no círculo não tem LiDAR: é baixa e plana. O que se diz abaixo sobre panos, perfil e guaritas descreve a 0.9.
 
 ## O que se mede no LiDAR e o que é estimativa
 
