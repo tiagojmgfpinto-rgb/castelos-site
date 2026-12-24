@@ -95,7 +95,7 @@ LINHAS = {
     # do lado de dentro do corte, a nascente: muro do quintal (nuvem: 31,2 em cima, 27,4 em baixo)
     "EE": dict(tipo=SO, pts=[(-46.0, -114.6), (-52.8, -115.4), (-52.8, -125.2)], seg={0: dict(topo=[31.0, 31.3], pe=[27.6, 27.4]), 1: dict(topo=[31.3, 31.3], pe=[27.4, 27.5])}),
     # socalcos (classe C com degrau real, sem prova de muralha)
-    "S018": dict(tipo=SO, e="e018", desloca=1.6, seg={i: dict(topo=[11.25, 11.2]) for i in range(4)}),
+    "S018": dict(tipo=SO, e="e018", desloca=1.6, seg={i: dict(topo=[11.25, 11.2]) for i in range(4)} | {4: dict(topo=10.52)}),   # o último sai 0,13 m do saibro, senão a capa ficava enterrada
     "S026": dict(tipo=SO, pts=[(-243.5, -38.3), (-262.0, -20.8), (-268.0, -17.6), (-276.0, -22.3), (-279.0, -21.5), (-297.5, -5.5)]),
     "S035": dict(tipo=SO, pts=[(75.0, -67.0), (55.0, -69.5), (47.0, -74.0), (5.0, -76.0)]),
     # muro da estrada abaixo do baluarte nascente: a ponta nascente desce com a rampa; o de cima sustenta o largo
