@@ -412,11 +412,11 @@ def misericordia(p):
     p.extr(P.face, circ(sk, zk, 0.46, 32), D - 0.03, D + 0.05, "mostrador_escuro")
     for i in range(12):
         t = math.pi * i / 6
-        p.extr(P.face, circ(sk + 0.37 * math.cos(t), zk + 0.37 * math.sin(t), 0.026, 6), D + 0.04, D + 0.065, "mostrador")
+        p.extr(P.face, circ(sk + 0.37 * math.cos(t), zk + 0.37 * math.sin(t), 0.026, 6), D + 0.01, D + 0.08, "mostrador")
     for t, r in ((math.radians(200), 0.22), (math.radians(35), 0.33)):
         u, v = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)]) * 0.018
         o = np.array([sk, zk])
-        p.extr(P.face, [tuple(o - v), tuple(o + u * r - v), tuple(o + u * r + v), tuple(o + v)], D + 0.05, D + 0.07, "mostrador")
+        p.extr(P.face, [tuple(o - v), tuple(o + u * r - v), tuple(o + u * r + v), tuple(o + v)], D + 0.01, D + 0.085, "mostrador")
     # cruz e bolas
     p.caixa(P, sm - 0.55, sm + 0.55, zap - 0.25, zap + 0.12, -0.72, 0.30, cor)
     p.caixa(P, sm - 0.38, sm + 0.38, zap + 0.12, zap + 0.40, -0.55, 0.13, cor)
