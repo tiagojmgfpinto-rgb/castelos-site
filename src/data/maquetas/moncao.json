@@ -48,7 +48,7 @@
     "As fachadas da Matriz e da Misericórdia têm as medidas tiradas das fotografias, com a escala do LiDAR. As outras igrejas e capelas entram como casas.",
     "Na ponte da EN202 o vão entre encontros (c. 9,6 m) vem da proporção na fotografia do Street View e dos muros medidos na nuvem.",
     "A margem galega que entra no círculo da maqueta não tem LiDAR: é uma faixa baixa e plana, com as árvores postas onde a ortofoto mostra mata. O rio é um plano a 3,0 m de altitude.",
-    "O casario é feito de volumes simples em cinzento, a partir do OpenStreetMap e do LiDAR. As árvores estão nas posições e alturas da nuvem de pontos, com forma do nosso kit. A calçada, o asfalto, o saibro e o lajeado são classes desenhadas; a relva e a terra têm a cor da ortofoto, recolorida pelas fotografias. As tendas da feira e a obra de 2025 a sul do baluarte poente não entram."
+    "O casario é feito de volumes simples em cinzento, a partir do OpenStreetMap e do LiDAR. As árvores estão nas posições e alturas da nuvem de pontos, com forma do nosso kit; os arbustos entre o caminho do rio e a água estão nas manchas da ortofoto, com altura estimada. A calçada, o asfalto, o saibro e o lajeado são classes desenhadas; a relva e a terra têm a cor da ortofoto, recolorida pelas fotografias. As tendas da feira e a obra de 2025 a sul do baluarte poente não entram."
   ],
   "distancia": 1000,
   "sol": [

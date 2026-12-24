@@ -61,6 +61,7 @@ Opções do `construir.py`: `--sem-glb`, `--vistas`, `--so=a,b`, `--sufixo=x`, `
 - Não há fotografias do chão das frentes sul, sudeste e nascente, nem do interior da Porta de Salvaterra.
 - Quatro guaritas (G13, G15, G19 e N3) só têm a ortofoto por prova.
 - O muro RDe (terrapleno do Rosal, lado da vila) está tapado pelas casas; o desnível é da nuvem, a face é estimada.
+- As silvas entre o caminho do rio e a água (`arvoredo._silvado`) estão nas manchas escuras da ortofoto; a altura (2 a 3 m) é estimada.
 - O pinheiro manso do Rosal foi posto pelas fotografias 20, 21 e 23.
 - O rio é um plano a 3,0 m; a obra de 2025 a sul do baluarte poente e as tendas da feira não entram.
 
