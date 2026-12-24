@@ -183,6 +183,9 @@ def preparar():
     ligar(ESC)
     # flanco SE do revelim do Sol: o pavimento do fosso passava 5 m para cima do terrapleno (ortofoto: palha até à aresta)
     b.CHAO.append(("terra", shapely.Polygon([(193.2, -5.2), (214.6, 15.6), (209.8, 20.4), (188.4, -0.4)])))
+    # a estrada do fosso dá a volta à ponta do Faro (ortofoto 2025); o traçado do OSM passava por cima do baluarte
+    b.CHAO.append(("asfalto", shapely.Polygon([(220.5, 67), (237, 33.5), (238, 26), (213.8, -1.5), (206, -9), (200, -15), (194, -8), (196.5, -5.2), (215.8, 14), (229, 26.3), (227.6, 30.6), (209.6, 66)])))
+    b.CHAO.append(("terra", shapely.Polygon([(212.0, 15.0), (215.6, 14.4), (228.6, 26.6), (227.0, 30.4), (222, 34), (208, 20)])))
 
 
 # ---------------------------------------------------------------- geometria de um pano
@@ -231,6 +234,10 @@ def espaco_livre(lin, eid, dmax=5.0):
             if any(x < 0.6 and ids[j] != eid for x, j in zip(dd, k)):
                 dl[i] = d
                 break
+    # nas pontas cosidas a outro pano, o pano seguinte não conta como muro paralelo
+    for i, v in ((0, 1), (n - 1, n - 2)):
+        if any(x < 0.3 and ids[j] != eid for x, j in zip(*arv.query(lin[i], k=4))):
+            dl[i] = dl[v]
     return dl
 
 
@@ -243,6 +250,51 @@ def _nos(lin, arrs, novos):
     ss = np.unique(np.concatenate([s, np.round(novos, 4)]))
     f = lambda v: np.interp(ss, s, v)  # noqa: E731
     return np.column_stack([f(lin[:, 0]), f(lin[:, 1])]), [f(v) for v in arrs], ss
+
+
+AFINS = {}
+MANUAIS = {"gS", "gN", "e024", "e084", "e033"}       # refeitos à mão em acertar()
+
+
+def afinar(eid, lin, topo, a, pe):
+    """A aresta de fora do parapeito, medida na nuvem em perfis transversais de 25 em 25 cm. A 0.7 tomava como alto do pano
+    o ponto mais alto do parapeito de terra, 2 a 4 m para dentro: o pano ficava recuado e até 1,7 m alto de mais (V07: os
+    cortes das canhoneiras têm 7 a 8 m, da plataforma à aresta). O traçado em planta é o mesmo."""
+    from . import portas
+    n = len(lin)
+    tg = np.array([unit(lin[min(i + 1, n - 1)] - lin[max(i - 1, 0)]) for i in range(n)])
+    nr = np.column_stack([tg[:, 1], -tg[:, 0]])
+    off = np.arange(2.0, -4.01, -0.25)
+    Z = np.array([K.cota(*(lin + nr * o).T) for o in off])                              # de fora para dentro
+    cima = np.median(np.array([K.cota(*(lin + nr * o).T) for o in (-1.25, -1.5, -1.75, -2.0)]), axis=0)
+    k = (Z >= cima - 0.45).argmax(0)
+    am = np.clip(off[k] + 0.1, -1.5, -0.2)
+    zm = np.array([Z[min(k[i] + 1, len(off) - 1), i] for i in range(n)])
+    ang = angulos(lin)
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    bom = (cima - pe > 1.5)
+    for i in np.nonzero(ang > 25)[0]:
+        bom &= np.abs(s - s[i]) > 1.2                                                 # nos cunhais o perfil apanha os dois panos
+    bom[[0, -1]] = False
+    tp = np.full(n, np.inf)
+    for (pid, ponta), v in portas.VAOS.items():
+        tp = np.minimum(tp, np.hypot(*(lin - v["p"][:2]).T) - (3.0 if (pid, ponta) in portas.APRUMO else 0.0))
+    if bom.sum() < 1:
+        return topo, np.maximum(a, -1.0)
+    j = np.nonzero(bom)[0]
+    # mediana dos cinco perfis vizinhos no mesmo pano
+    lado = np.cumsum(ang > 25)
+    fa, fz = np.empty(n), np.empty(n)
+    for i in range(n):
+        m = j[np.argsort(np.abs(s[j] - s[i]) + 100 * (lado[j] != lado[i]) * (ang[i] <= 25))[:5]]
+        fa[i] = np.median(am[m])
+        z_ = j[np.argsort(np.abs(s[j] - s[i]) + 100 * (lado[j] != lado[i]) * (ang[i] <= 25))[:3]]
+        fz[i] = np.median(zm[z_])
+    novo_a = np.where(tp < 5.0, np.maximum(a, -1.0), fa)
+    dif = topo - (fz + 0.1)
+    novo_t = np.where((tp < 6.0) | (np.abs(dif) < 0.4) | (dif < 0), topo, fz + 0.1)
+    AFINS[eid] = dict(aresta=[round(float(np.median(a)), 2), round(float(np.median(novo_a)), 2)], baixou=round(float(np.median(topo - novo_t)), 2), max=round(float((topo - novo_t).max()), 2))
+    return novo_t, novo_a
 
 
 def _vaos(lin, arrs):
@@ -318,6 +370,10 @@ def escarpa(e, m, mq):
     arrs = [topo, pe, a, fim, zc0]
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
     lin, arrs, s = _nos(lin, arrs, [x for p, q in zip(s, s[1:]) if q - p > 3.6 for x in np.linspace(p, q, int(math.ceil((q - p) / 3.0)) + 1)[1:-1]])
+    if e["id"] not in MANUAIS:
+        t_, a_ = afinar(e["id"], lin, arrs[0], arrs[2], arrs[1])
+        arrs[4] = np.where(np.isfinite(np.interp(np.arange(len(lin)), np.arange(len(lin)), arrs[4])), arrs[4] - (arrs[0] - t_), arrs[4])
+        arrs[0], arrs[2] = t_, a_
     lin, arrs, _ = _nos(lin, arrs, canhoneiras.vertices(lin))
     lin, arrs, zbot, sole, bocas, livre = _vaos(lin, arrs)
     topo, pe, a, fim, zc = arrs
@@ -459,4 +515,5 @@ def construir():
                            fim=f, alto=False, s=s, cordao=False))
     al = np.concatenate([d["topo"] - d["pe"] for d in FAIXAS])
     comp = float(sum(np.linalg.norm(np.diff(np.array(e["linha"]), axis=0), axis=1).sum() for e in ESC))
+    K.MEDIDAS["escarpas_afinadas"] = AFINS
     K.MEDIDAS["escarpas"] = {"panos": len(ESC), "comprimento": comp, "altura_p50": float(np.median(al)), "altura_p90": float(np.percentile(al, 90)), "altura_max": float(al.max())}

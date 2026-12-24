@@ -98,8 +98,8 @@ def tunel(m, caminho, r, omb, k=14):
         q += [a_ + (b_ - a_) * i / n for i in range(1, n + 1)]
     a = np.linspace(0, math.pi, k + 1)
     per = [(r, 0.0), (r, omb)] + [(r * math.cos(t), omb + r * math.sin(t)) for t in a[1:-1]] + [(-r, omb), (-r, 0.0)]
-    b.varrer_perfil(m, per, q, TUN)
-    b.varrer_perfil(m, [(-r, 0.0), (r, 0.0)], q, CLC)
+    b.varrer_perfil(m, per, q, TUN, dentro=omb)
+    b.varrer_perfil(m, [(-r, 0.0), (r, 0.0)], q, CLC, dentro=1.0)
 
 
 def boca(m, f, r, omb, z, d1, sai=0.35):
@@ -107,6 +107,7 @@ def boca(m, f, r, omb, z, d1, sai=0.35):
     base = b.Face(m, f.o, f.n)
     c = shapely.get_coordinates(b.arco(0, z, r, omb, k=14))[1:]            # da base direita, por cima, à base esquerda
     for p, q in zip(c, c[1:]):
+        m.fixas[len(m.f)] = tuple(b.un(np.array(base.p(0, z + omb, 0)) - (np.array(base.p(*p, 0)) + np.array(base.p(*q, 0))) / 2))
         m.face([base.p(*p, d1), base.p(*q, d1), f.p(*q, 0.0), f.p(*p, 0.0)], TUN)
     m.fixas[len(m.f)] = (0, 0, 1)
     m.face([base.p(-r, z, sai), base.p(r, z, sai), base.p(r, z, d1), base.p(-r, z, d1)], LAJ)
@@ -287,9 +288,17 @@ APRUMO = {("coroada", "fora"), ("meio", "fora"), ("gaviarra", "fora")}
 
 
 def seteiras(m, f, z):
+    from .escarpas import FAIXAS
+    fx = next(d for d in FAIXAS if d["id"] == "e000")
+    face = fx["xy"] + fx["nr"] * (fx["a"] + (fx["pf"] - fx["a"]) * 0.65)[:, None]          # a face à altura das seteiras
     for s, h in ((-6.0, 2.05), (-4.95, 2.05), (4.85, 2.35), (5.9, 2.35)):
-        f.extrudir(caixa(s - 0.06, z + h, s + 0.06, z + h + 0.52), 0.0, 0.03, SOM)
-        f.extrudir(caixa(s - 0.16, z + h - 0.10, s + 0.16, z + h + 0.62).difference(caixa(s - 0.06, z + h, s + 0.06, z + h + 0.52)), 0.0, 0.035, ALV)
+        q = np.array(f.p(s, z + h, 0.0)[:2])
+        k = np.argsort(np.hypot(*(face - q).T))[:3]
+        dd = float(np.mean((face[k] - q) @ f.n))
+        f0, f = f, FaceT(m, f.o + f.n * dd, f.n, f.inc, f.z0)
+        f.extrudir(caixa(s - 0.06, z + h, s + 0.06, z + h + 0.52), -0.25, 0.06, SOM)
+        f.extrudir(caixa(s - 0.16, z + h - 0.10, s + 0.16, z + h + 0.62).difference(caixa(s - 0.06, z + h, s + 0.06, z + h + 0.52)), -0.25, 0.07, ALV)
+        f = f0
 
 
 def construir():

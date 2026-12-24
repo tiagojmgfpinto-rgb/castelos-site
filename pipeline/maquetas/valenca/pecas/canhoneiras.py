@@ -27,16 +27,24 @@ class Peca:
         az = math.radians(c["az"])
         self.d = np.array([math.sin(az), math.cos(az)])
         self.w = np.array([-self.d[1], self.d[0]])
-        self.zf = float(K.cota(*self.o) if c["soleira"] is None else c["soleira"])
+        # (x, y) é o centro do rasgo. A garganta fica onde o parapeito se levanta para dentro (degrau de 0,6 a 1,2 m na nuvem,
+        # mediana 2,4 m atrás do centro); daí o corte abre em leque até à aresta de fora, como nas ortofotos.
+        us = np.arange(-4.0, -0.6, 0.25)
+        lados = np.max([K.cota(*(self.o + np.outer(us, self.d) + self.w * sg * 2.4).T) for sg in (-1, 1)], axis=0)
+        k = int(np.argmax(lados[3:] - lados[:-3]))
+        self.garg = float(np.clip(us[k] + 0.4, -3.2, -1.2)) if lados[k + 3] - lados[k] > 0.35 else -2.4
+        zc = float(K.cota(*self.o) if c["soleira"] is None else c["soleira"])
+        self.o = self.o + self.d * self.garg
+        self.zf = zc - 0.10 * self.garg
         self.alt = float(np.clip(c["fundura"] or 0.95, 0.7, 1.3))
-        self.h0 = float(np.clip((c["largura"] or 2.0) * 0.28, 0.40, 0.65))     # meia largura da garganta
-        self.um, self.alvo = 5.5, None
+        self.h0 = float(np.clip((c["largura"] or 2.0) * 0.2, 0.38, 0.55))     # meia largura da garganta
+        self.um, self.alvo = 5.2, None
 
     def p(self, u, w):
         return self.o + self.d * u + self.w * w
 
     def h(self, u):
-        return self.h0 + 0.17 * np.maximum(u, 0)
+        return self.h0 + 0.30 * np.maximum(u, 0)
 
     def alcance(self, esc):
         """O corte acaba na aresta da escarpa que encontra pela frente (até 11 m)."""
@@ -55,10 +63,8 @@ class Peca:
                         self.um, self.alvo = max(u, 1.6), max(t - 0.45, self.zf)
 
     def fundo(self, u):
-        f = self.zf - 0.02 * np.maximum(u, 0)
-        if self.alvo is None:
-            return f
-        return f + np.clip((u - self.um + 2.2) / 1.9, 0, 1) * np.maximum(self.alvo - f, 0)
+        f = self.zf - 0.10 * np.maximum(u, 0)
+        return f
 
     def uw(self, x, y):
         rx, ry = np.asarray(x) - self.o[0], np.asarray(y) - self.o[1]
@@ -70,9 +76,9 @@ class Peca:
         return np.where((u > -0.5) & (u < self.um + 1.6) & (z < self.zf + self.alt + 0.7), z, np.inf)
 
     def merlao(self, x, y):
-        """Cota mínima dos merlões ao lado do corte (a crista medida), a descer para fora deles."""
+        """Cota dos merlões ao lado do corte: a crista medida por dentro, a descer com pouca pendente até à escarpa."""
         u, w = self.uw(x, y)
-        f = np.maximum(np.maximum(self.h(u) + self.alt / K_LADO - w, w - self.h(u) - 2.4), np.maximum(3.5 * (0.1 - u), u - min(self.um - 1.0, 3.6)))
+        f = np.maximum(np.maximum(self.h(u) + self.alt / K_LADO - w, w - self.h(u) - 2.4), np.maximum(3.5 * (0.1 - u), 0.35 * (u - 0.6)))
         return self.zf + self.alt - 0.75 * np.maximum(f, 0)
 
     def plataforma(self):
@@ -110,7 +116,7 @@ def vertices(lin):
 
 
 def entalhe(lin, topo, zmin):
-    return np.minimum(topo, np.maximum(np.maximum(limite(lin[:, 0], lin[:, 1]), topo - 0.45), zmin))
+    return np.minimum(topo, np.maximum(np.maximum(limite(lin[:, 0], lin[:, 1]), topo - 0.75), zmin))
 
 
 def preparar():
@@ -142,7 +148,7 @@ def preparar():
             m = p.merlao(xx, yy)
             zz = np.where((u > -0.3) & (u < p.um - 0.6) & (w < p.h(u) + 4.0) & (m > zz) & (m - zz < 1.2), m, zz)
             # o alto do merlão é liso: tira os altos de menos de 0,5 m que a nuvem traz do mato
-            zz = np.where((u > 0.1) & (u < p.um - 1.0) & (w < p.h(u) + 2.4) & (zz > m) & (zz - m < 0.5), m, zz)
+            zz = np.where((u > 0.1) & (u < p.um - 1.0) & (w < p.h(u) + 2.4) & (zz > m) & (zz - m < 0.35), m, zz)
             lm = p.limite(xx, yy)
             zz = np.minimum(zz, lm)
             dentro = (u >= -3.95) & (u <= -0.45) & (w <= 1.95)       # plataforma nivelada, 5 cm abaixo da soleira

@@ -925,7 +925,7 @@ def igrejas():
     except (ImportError, AttributeError) as err:
         print("  pecas/igrejas.py ainda não está pronto; formas da 0.7:", err)
     else:
-        r = fazer(cota=cota_t, pai=GRUPOS["Igrejas"], pai_estatua=GRUPOS["Estatua"])
+        r = fazer(dict(cota=lambda x, y: float(cota_t(x, y)) + ZREF, zref=ZREF, pai=GRUPOS["Igrejas"], pai_estatua=GRUPOS["Estatua"]))
         EVITAR.extend(np.array(p, float) for p in r["plantas"])
         MEDIDAS.update(r["medidas"])
         MEDIDAS.setdefault("ancoras", {}).update(r["ancoras"])

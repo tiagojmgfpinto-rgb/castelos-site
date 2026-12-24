@@ -264,9 +264,9 @@ def arco(s0, z0, r, omb, k=16, ry=None):
     return shapely.Polygon([(s0 - r, z0), (s0 + r, z0)] + [(s0 + r * math.cos(t), z0 + omb + ry * math.sin(t)) for t in a])
 
 
-def varrer_perfil(m, perfil, caminho, mat, fechado=False):
+def varrer_perfil(m, perfil, caminho, mat, fechado=False, dentro=None):
     """Varre um perfil [(s, h)] ao longo de um caminho [(x, y, z)] (planos verticais em mitra): túneis e cordões.
-    s para a direita de quem percorre o caminho."""
+    s para a direita de quem percorre o caminho. `dentro`: altura do eixo para onde as faces olham (túneis)."""
     C = np.asarray(caminho, float)
     n = len(C)
     cols = []
@@ -280,6 +280,9 @@ def varrer_perfil(m, perfil, caminho, mat, fechado=False):
     for j in range(k if fechado else k - 1):
         A, B = cols[j], cols[(j + 1) % k]
         for i in range(n - 1):
+            if dentro is not None:
+                eixo = (C[i] + C[i + 1]) / 2 + [0, 0, dentro]
+                m.fixas[len(m.f)] = tuple(un(eixo - (A[i] + A[i + 1] + B[i + 1] + B[i]) / 4))
             m.face([A[i], A[i + 1], B[i + 1], B[i]], mats[j], uv=[(U[i], V[j]), (U[i + 1], V[j]), (U[i + 1], V[j + 1]), (U[i], V[j + 1])])
     return cols
 
