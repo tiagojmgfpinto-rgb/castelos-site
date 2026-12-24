@@ -36,13 +36,12 @@ from scipy.spatial import cKDTree
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # pipeline/, para o kit comum
 from kit.geometria import unit, area, densificar, dentro, simplificar, mediana_movel, angulos, partir, _retangulo, _arred  # noqa: E402
 from kit.texturas import ruido, fbm, imagem  # noqa: E402
-from kit.cena import Obra, arvore_modelo  # noqa: E402
 from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
 from kit.silhares import textura_silhares  # noqa: E402
-from kit import chao, chao_blender  # noqa: E402
+from kit import chao, solo  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # para as peças (pecas/)
-from pecas import base as pb, muralhas, natural, pracas  # noqa: E402
-from pecas import arq, guaritas as pecas_guaritas, igrejas as pecas_igrejas, portas as pecas_portas, en202 as pecas_en202  # noqa: E402
+from pecas import arvoredo, base as pb, muralhas, natural, pracas, solo_natural  # noqa: E402
+from pecas import arq, pedra, guaritas as pecas_guaritas, igrejas as pecas_igrejas, portas as pecas_portas, en202 as pecas_en202  # noqa: E402
 from kit.arquitetura import altura_telhado, barra, telhado_4aguas, telhado_generico  # noqa: E402
 
 RASCUNHO = "--rascunho" in sys.argv  # texturas pequenas, sem Draco nem medidas.json: só saida/moncao-bruto.glb
@@ -59,16 +58,12 @@ if RASCUNHO:
 # classe pelo ortofotomapa e pelas fotografias. Granito cinzento-claro nas ruas da vila, asfalto cinzento nas de fora,
 # terra batida no recinto da feira, cascalho e lodo no leito do Minho.
 PALETA_CHAO = {
-    "asfalto": {"cor": (0.40, 0.40, 0.41)},
-    "calcada": {"cor": (0.64, 0.62, 0.58)},
-    "saibro": {"cor": (0.80, 0.75, 0.64)},
-    "terra": {"cor": (0.68, 0.60, 0.47)},
-    "relva": {"cor": (0.47, 0.53, 0.30)},
-    "erva": {"cor": (0.66, 0.62, 0.43)},
-    "mato": {"cor": (0.32, 0.37, 0.22)},
-    "rocha": {"cor": (0.62, 0.60, 0.55)},
+    "asfalto": {"cor": (0.47, 0.47, 0.475)},
+    "calcada": {"cor": (0.68, 0.65, 0.60)},
+    "saibro": {"cor": (0.80, 0.74, 0.62)},
+    "terra": {"cor": (0.70, 0.60, 0.48)},
     "agua": {"cor": (0.36, 0.36, 0.30)},
-    "lajeado": {"cor": (0.76, 0.73, 0.67)},
+    "lajeado": {"cor": (0.80, 0.755, 0.68), "textura": "lajes_retas", "metros": 3.6},
 }
 
 AQUI = Path(__file__).resolve().parent
@@ -87,9 +82,6 @@ rng = np.random.default_rng(1656)
 
 # ---------------------------------------------------------------- geografia
 
-def P(x, y):
-    """Metros a partir da origem -> coordenadas da cena."""
-    return np.array([x, y], dtype=float) - CENTRO
 
 
 def ll(c):
@@ -136,9 +128,6 @@ def amostra(G, x, y):
             + G[r0 + 1, c0] * (1 - fc) * fr + G[r0 + 1, c0 + 1] * fc * fr)
 
 
-def cota(x, y):
-    """Terreno: MDT LiDAR de 50 cm (solo sem edifícios nem vegetação)."""
-    return amostra(MDT, x, y)
 
 
 def celulas(poly=None, centro=None, raio=None, sem_veg=True, G=None):
@@ -323,23 +312,6 @@ class Malha:
         return ob
 
 
-def malha_rapida(nome, V, Fq, mat, pai, elemento=None):
-    """Malha grande (terreno) a partir de arrays: V (n×3) e quadriláteros Fq (m×4)."""
-    me = bpy.data.meshes.new(nome)
-    me.vertices.add(len(V))
-    me.vertices.foreach_set("co", V.astype(np.float32).ravel())
-    me.loops.add(Fq.size)
-    me.loops.foreach_set("vertex_index", Fq.astype(np.int32).ravel())
-    me.polygons.add(len(Fq))
-    me.polygons.foreach_set("loop_start", (np.arange(len(Fq)) * 4).astype(np.int32))
-    me.update(calc_edges=True)
-    me.materials.append(MATS[mat])
-    ob = bpy.data.objects.new(nome, me)
-    bpy.context.scene.collection.objects.link(ob)
-    if elemento:
-        ob["elemento"] = elemento
-    ob.parent = pai
-    return ob
 
 
 # ---------------------------------------------------------------- materiais e texturas
@@ -402,130 +374,12 @@ def normais(alt, forca):
     return nv * 0.5 + 0.5
 
 
-def textura_alvenaria(n=1024, metros=8.0, semente=1661):
-    """Alvenaria de granito dos panos (8 m por repetição), medida no Street View da Porta do Rosal: fiadas de
-    0,28 a 0,5 m, pedras de 0,45 a 1,1 m de comprido (e algumas pequenas), mal fiadas, bege, cinzentas e cor
-    de salmão, com manchas de ferrugem (o granito da região tem óxidos de ferro), juntas escuras e fundas,
-    cantos arredondados, musgo e líquenes brancos. Os blocos são células de Voronoi alongadas, periódicas.
-    Devolve a cor e o relevo (para o mapa de normais)."""
-    r = np.random.default_rng(semente)
-    m_px = n / metros
-    pts, cores = [], []
-    y = 0.0
-    # cinzentos rosados do granito de Monção; a ferrugem vem depois, em manchas largas
-    # cores medidas nas fotografias da Porta do Rosal (Street View): granito cor de salmão e ferrugem,
-    # bege e cinzento, algumas pedras castanho-avermelhadas escuras
-    # (revisto pelas cores medidas na fotografia da muralha ao sol: bege rosado, mediana c. 182/156/129)
-    paleta = np.array([(0.66, 0.50, 0.42), (0.60, 0.45, 0.38), (0.68, 0.60, 0.52), (0.60, 0.55, 0.50),
-                       (0.55, 0.52, 0.49), (0.47, 0.44, 0.42), (0.52, 0.38, 0.33), (0.74, 0.65, 0.56)])
-    prob = np.array([0.12, 0.08, 0.22, 0.20, 0.16, 0.08, 0.05, 0.09])
-    while y < n - 0.15 * m_px:
-        hf = r.uniform(0.28, 0.50) * m_px  # fiadas medidas na Porta do Rosal (c. 30 px/m no Street View)
-        if y + hf > n - 0.25 * m_px:
-            hf = n - y
-        x = r.uniform(0, 0.6) * m_px
-        x0 = x
-        while x < x0 + n:
-            wf = (r.uniform(0.22, 0.38) if r.random() < 0.18 else r.uniform(0.45, 1.1)) * m_px
-            pts.append(((x + wf / 2) % n, y + hf / 2 + r.uniform(-0.12, 0.12) * hf))
-            cores.append(paleta[r.choice(8, p=prob)] * r.uniform(0.92, 1.08))
-            x += wf
-        y += hf
-    pts = np.array(pts)
-    cores = np.array(cores)
-    k = len(pts)
-    viz = np.vstack([pts + np.array([dx, dy]) * n for dx in (-1, 0, 1) for dy in (-1, 0, 1)])
-    arv = cKDTree(viz * np.array([1.0, 2.1]))  # métrica alongada: blocos deitados
-    yy, xx = np.mgrid[0:n, 0:n]
-    # contornos irregulares: deforma as coordenadas antes de procurar a pedra mais próxima
-    wx = (fbm(xx, yy, 0.25 * m_px, semente + 7) - 0.5) * 0.12 * m_px
-    wy = (fbm(xx, yy, 0.25 * m_px, semente + 8) - 0.5) * 0.08 * m_px
-    d, idx = arv.query(np.stack([(xx + wx).ravel(), (yy + wy).ravel() * 2.1], 1), k=2)
-    junta = (d[:, 1] - d[:, 0]).reshape(n, n)
-    cel = (idx[:, 0] % k).reshape(n, n)
-    cores = cores * 0.72 + np.array([0.60, 0.54, 0.47]) * 0.28  # menos saturado: o granito é baço
-    tex = cores[cel]
-    manchas = fbm(xx, yy, 9.0, semente + 13)[..., None]  # cada pedra é manchada
-    tex = tex * (0.8 + 0.4 * manchas)
-    # cada pedra é um pouco abaulada: mais clara no meio, escura na junta
-    # juntas fundas (2 a 4 cm), cantos das pedras arredondados (a distância à junta é suavizada)
-    junta = ndi.gaussian_filter(junta, 1.1, mode="wrap")
-    larg_j = (0.016 + 0.02 * fbm(xx, yy, 30.0, semente + 11)) * m_px  # juntas de largura variável
-    bomb = np.clip((junta - larg_j) / (0.06 * m_px), 0, 1)
-    alt = np.sqrt(bomb) * (junta > larg_j)
-    tex = tex * (0.74 + 0.26 * alt[..., None])
-    sombra_j = np.clip(1.0 - (junta - larg_j * 0.6) / (larg_j * 0.6 + 1e-6), 0, 1)[..., None]
-    arg = np.array([0.22, 0.19, 0.17]) * (0.8 + 0.4 * fbm(xx, yy, 6.0, semente + 14))[..., None]
-    tex = tex * (1.0 - sombra_j) + arg * sombra_j
-    # grão do granito: pintas escuras (biotite) e claras (feldspato)
-    rg = np.random.default_rng(semente + 12)
-    pint = ndi.gaussian_filter(rg.random((n, n)), 0.7, mode="wrap")
-    pint = (pint - pint.mean()) / pint.std()
-    tex = tex * (1 + 0.07 * pint[..., None])
-    tex = np.where((pint < -2.3)[..., None], tex * 0.75, tex)
-    tex = np.where((pint > 2.1)[..., None], tex * 0.75 + 0.22, tex)
-    # óxidos de ferro: manchas largas que apanham várias pedras, cada uma com a sua intensidade
-    ferr = np.clip((fbm(xx, yy, 70.0, semente + 9) - 0.5) * 3.2, 0, 1)[..., None]
-    absorve = r.uniform(0.2, 1.0, k)[cel][..., None]
-    tex = tex * (1 - 0.25 * ferr * absorve) + np.array([0.62, 0.43, 0.31]) * 0.25 * ferr * absorve
-    u, v = xx / n, yy / n
-    grao = fbm(u * 48, v * 48, 1.5, semente + 1)[..., None]
-    liq = fbm(u * 36, v * 36, 1.0, semente + 2)[..., None]
-    musgo = fbm(u * 18, v * 18, 1.0, semente + 3)[..., None]
-    escorre = (0.5 + 0.5 * np.sin(2 * math.pi * (u * 9 + 0.3 * np.sin(2 * math.pi * v * 2))))[..., None]
-    tex = tex * (0.86 + 0.24 * grao)
-    tex = np.where(liq > 0.84, tex * 0.5 + np.array([0.78, 0.78, 0.74]) * 0.5, tex)
-    tex = np.where((musgo > 0.74) & (bomb[..., None] < 0.5), tex * 0.6 + np.array([0.26, 0.30, 0.17]) * 0.4, tex)
-    tex = tex * (0.93 + 0.08 * escorre)
-    return np.clip(tex, 0, 1), ndi.gaussian_filter(alt, 1.0) + 0.12 * grao[..., 0]
 
 
-def textura_cantaria(n=512, metros=3.0, semente=1713):
-    """Cantaria de granito aparelhada (cunhais, cordão, portas): silhares retangulares em fiadas regulares."""
-    r = np.random.default_rng(semente)
-    m_px = n / metros
-    tex = np.zeros((n, n, 3))
-    alt = np.ones((n, n))
-    y = 0
-    while y < n:
-        hf = int(r.uniform(0.4, 0.5) * m_px)
-        x = -int(r.uniform(0, 0.6) * m_px)
-        while x < n:
-            wf = int(r.uniform(0.7, 1.2) * m_px)
-            base = np.array([0.66, 0.62, 0.55]) * r.uniform(0.9, 1.06) + r.normal(0, 0.008, 3)
-            x0, x1 = max(x, 0), min(x + wf, n)
-            y1 = min(y + hf, n)
-            if x1 > x0:
-                tex[y:y1, x0:x1] = base
-                tex[y:y1, x0:min(x0 + 2, x1)] *= 0.8
-                alt[y:y1, x0:min(x0 + 2, x1)] = 0.0
-            x += wf
-        tex[y:min(y + 2, n)] *= 0.8
-        alt[y:min(y + 2, n)] = 0.0
-        y += hf
-    yy, xx = np.mgrid[0:n, 0:n] / n
-    liq = fbm(xx * 30, yy * 30, 1.0, semente + 2)[..., None]
-    tex = tex * (0.93 + 0.12 * fbm(xx * 40, yy * 40, 1.5, semente + 1)[..., None])
-    tex = np.where(liq > 0.84, tex * 0.5 + 0.42, tex)
-    tex = np.where(liq < 0.27, tex * 0.85, tex)
-    return np.clip(tex, 0, 1), ndi.gaussian_filter(alt, 1.0)
 
 
-def textura_telha(n=256, metros=2.0):
-    """Telha de canudo (2 m por repetição): canais em ondas, com fiadas sobrepostas."""
-    yy, xx = np.mgrid[0:n, 0:n] / n * metros
-    onda = 0.5 + 0.5 * np.cos(2 * math.pi * xx / 0.22)
-    fiada = (yy % 0.42) / 0.42
-    v = 0.78 + 0.22 * onda - 0.18 * (fiada > 0.9)
-    g = fbm(xx * 8, yy * 8, 1.0, 77)
-    v = v * (0.9 + 0.2 * g)
-    return np.repeat(v[..., None], 3, 2).clip(0, 1), onda - 0.4 * (fiada > 0.9)
 
 
-def textura_grao(n=256):
-    yy, xx = np.mgrid[0:n, 0:n] / n
-    g = fbm(xx * 30, yy * 30, 2.0, 31)
-    return ((0.84 + 0.22 * g)[..., None] * np.array([0.40, 0.47, 0.25])).clip(0, 1)
 
 
 # ---------------------------------------------------------------- contorno da maqueta
@@ -535,11 +389,7 @@ CONTORNO = pb.contorno()  # base redonda, centro (-45, 0) e raio 465 m
 # ---------------------------------------------------------------- rio Minho
 # Sobre a água não há pontos do LiDAR (classe 0) e o MDT fica à cota da superfície, entre 2,7 e 3,1 m.
 NIVEL = 3.0
-_ag = (CLS == 0) & (MDT < NIVEL + 0.45)
-_lab, _k = ndi.label(_ag)
-_ar = ndi.sum(np.ones_like(MDT), _lab, np.arange(1, _k + 1)) * LPASSO * LPASSO
-AGUA = np.isin(_lab, 1 + np.nonzero(_ar > 400)[0])
-AGUA = ndi.binary_closing(AGUA, iterations=3) & (MDT < NIVEL + 0.6)
+AGUA, MDT = natural.agua(CLS, MDT, LXS, LYS, NIVEL)
 D_AGUA = ndi.distance_transform_edt(AGUA) * LPASSO  # distância à margem, dentro de água
 CONT_XY = np.array(CONTORNO.exterior.coords)[:-1]
 if area(CONT_XY) < 0:
@@ -645,9 +495,15 @@ def construir_terreno():
     # (uma só triangulação restrita: pontos a 8 m no plano e a 0,5 m nas escarpas e nos taludes, fronteiras exatas).
     dominio = CONTORNO.difference(pecas_portas.recortes())
     classes = chao.ler(AQUI / "dados" / "chao.json")
+    classes = solo.alisar(classes, CONTORNO)
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio)
-    obs = chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
-    for n in ("asfalto", "calcada", "saibro", "terra"):
+    ang, met = solo_natural.mosaico(512 if RASCUNHO else 1024)
+    obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta={**PALETA_CHAO, "mosaico": {"cor": (1, 1, 1), "metros": met}})
+    solo_natural.rodar_uv(obs["mosaico"], ang, met)
+    relvado = shapely.union_all([natural.TERRAPLENOS, natural.ESPORAO, natural.ILHA_ROSAL, *pracas.RELVADOS, *pracas.CANT_RELVA])
+    casas = [shapely.Polygon(geom(f)) for f in F["edificios"] if f["geometria"]["type"] == "Polygon"]
+    solo_natural.vestir(obs["relva"], classes, relvado, casas, 2048 if RASCUNHO else 4096)
+    for n in ("asfalto", "calcada", "saibro", "terra", "lajeado", "mosaico"):
         if n in obs:
             obs[n]["elemento"] = "caminhos"
     MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(dominio).area), 1),
@@ -709,59 +565,6 @@ def casa(m, poly, altura):
     return z1, medido
 
 
-# ---------------------------------------------------------------- vegetação
-
-
-ICO = {k: arvore_modelo(k) for k in (0, 1, 2)}
-MV, MF, MC = [], [], []
-
-
-def _lobo(cx, cy, cz, rx, rz, cor, base, topo, sub, irregular):
-    v0, f0 = ICO[sub]
-    b = len(MV)
-    pts = (v0 + rng.normal(0, irregular, v0.shape)) * np.array([rx, rx, rz]) + np.array([cx, cy, cz])
-    MV.extend(map(tuple, pts))
-    MF.extend([[b + i for i in fa] for fa in f0])
-    t = np.clip((pts[:, 2] - base) / max(topo - base, 0.1), 0, 1)
-    MC.extend(map(tuple, np.clip(np.array(cor)[None, :] * (0.6 + 0.5 * t ** 0.8)[:, None], 0, 1)))
-
-
-def plantar(x, y, z, raio, alt, especie, tronco):
-    """Árvore com posição, topo e raio de copa medidos no LiDAR; copa esquemática: folhosa (plátanos,
-    carvalhos e tílias dos largos e das encostas, copa redonda em lobos) ou pinheiro (copa alta e escura)."""
-    b = len(MV)
-    rt = 0.12 + 0.045 * raio
-    for k in range(6):
-        a = 2 * math.pi * k / 6
-        MV.append((x + rt * math.cos(a), y + rt * math.sin(a), z - 0.3))
-        MV.append((x + 0.7 * rt * math.cos(a), y + 0.7 * rt * math.sin(a), z + tronco + alt * 0.3))
-    for k in range(6):
-        j = (k + 1) % 6
-        MF.append([b + 2 * k, b + 2 * j, b + 2 * j + 1, b + 2 * k + 1])
-    MC.extend([(0.36, 0.30, 0.24)] * 12)
-    base, topo = z + tronco, z + tronco + alt
-    sh = 0.88 + 0.24 * rng.random()
-    if especie == "pinheiro":
-        cor = tuple(np.clip(np.array((0.22, 0.31, 0.18)) * sh, 0, 1))
-        _lobo(x, y, topo - alt * 0.4, raio * 0.85, alt * 0.4, cor, base, topo, 1, 0.12)
-        for k in range(3):
-            a = rng.random() * 2 * math.pi
-            _lobo(x + raio * 0.45 * math.cos(a), y + raio * 0.45 * math.sin(a), topo - alt * 0.45, raio * 0.5, alt * 0.28, cor, base, topo, 1, 0.12)
-        return
-    cor = tuple(np.clip(np.array((0.33, 0.44, 0.20)) * sh, 0, 1))
-    if raio < 1.8:
-        _lobo(x, y, base + alt / 2, raio, alt / 2, cor, base, topo, 1, 0.07)
-        return
-    _lobo(x, y, topo - alt * 0.42, raio * 0.7, alt * 0.42, cor, base, topo, 2 if raio > 3 else 1, 0.07)
-    a0 = rng.random() * 2 * math.pi
-    for k in range(4):
-        a = a0 + 2 * math.pi * k / 4 + rng.normal(0, 0.3)
-        d = raio * (0.4 + 0.08 * rng.random())
-        rl = raio * (0.5 + 0.08 * rng.random())
-        c2 = tuple(np.clip(np.array(cor) * (0.92 + 0.14 * rng.random()), 0, 1))
-        _lobo(x + d * math.cos(a), y + d * math.sin(a), base + alt * (0.36 + 0.12 * rng.random()), rl, min(rl, alt * 0.4), c2, base, topo, 1, 0.07)
-
-
 # ---------------------------------------------------------------- portas
 
 
@@ -812,56 +615,22 @@ for g in ["Terreno", "Muralhas", "Guaritas", "Portas", "Igrejas", "Vila", "Veget
     e.parent = RAIZ_OB
     GRUPOS[g] = e
 
-# Pedra: alvenaria desenhada pedra a pedra (kit.silhares, com o grão da foto de granito rock_01 da Poly Haven, CC0;
-# créditos em medidas.json "texturas_foto"). Revisão do perito (13 nov.): a foto recolorida tinha o tom médio certo mas
-# desvio RGB 9–10 contra 35–59 nas fotos, e parecia calhau rolado de 0,3–0,4 m. No Street View da Porta do Rosal: blocos
-# de 0,4–1,2 m em fiadas irregulares, pedras salmão vivo (#c88a6a) ao lado de cinzento-claro (#b9b4aa), juntas fundas e
-# escuras, líquen e musgo. A alvenaria cobre 8 m (UV de 4 m com escala 0,5).
-# cor revista pelo perito contra as fotos (15 nov. 2026, revisao-perito/cor-pedra): pano quente (#bca187 ao sol), sem pedras azuladas,
-# salmão mais suave a 10 % e cinzentos escuros a dar o contraste
-PAL_MONCAO = [((1.0, 1.0, 1.0), 0.62), ((1.08, 0.97, 0.91), 0.10), ((0.86, 0.86, 0.86), 0.18), ((1.06, 1.05, 1.04), 0.10)]
-TEX_ALV, ALT_ALV = textura_silhares(n=2048, metros=8.0, fiada=(0.35, 0.70), comp=(0.4, 1.2), cor=(0.66, 0.57, 0.475), desvio=0.12,
-                                    paleta=PAL_MONCAO, junta_m=0.025, junta_cor=(0.25, 0.22, 0.20), gasto_m=0.05, liquen=0.06,
-                                    escorrencias=0.3, irregular=0.20, semente=41)
-NRM_ALV = imagem("alvenaria_normal", normais(ALT_ALV, 5.0))
-material("alvenaria", (1, 1, 1), 0.93, imagem("alvenaria", TEX_ALV), normal=NRM_ALV, escala=0.5)  # textura de 8 m nos UV de 4 m
-# cantaria das portas, guaritas e igrejas: silhares em fiadas de c. 0,45 m com juntas finas da cor da pedra (#6e675e;
-# o perito viu juntas pretas largas "como numa ilustração")
-TEX_CANT, ALT_CANT = textura_silhares(n=1024, metros=3.0, fiada=(0.40, 0.50), comp=(0.6, 1.2), cor=(0.68, 0.62, 0.525), desvio=0.08,
-                                      paleta=PAL_MONCAO[:3], junta_m=0.012, junta_cor=(0.43, 0.40, 0.37), liquen=0.05, semente=42)
-NRM_CANT = imagem("cantaria_normal", normais(ALT_CANT, 3.0))
-material("cantaria", (1, 1, 1), 0.88, imagem("cantaria", TEX_CANT), normal=NRM_CANT, forca=0.7)
-material("cantaria_lisa", (0.70, 0.68, 0.63), 0.88)
-material("relva", (1, 1, 1), 0.97, imagem("grao_relva", (textura_grao() * np.array([1.15, 1.10, 1.20])).clip(0, 1)))
-material("sombra", (0.08, 0.075, 0.07), 1.0)
-material("cal", (0.93, 0.92, 0.88), 0.85)
-material("ocre", (0.86, 0.72, 0.42), 0.85)
-material("rosa", (0.88, 0.76, 0.70), 0.85)
+# A pedra das muralhas está em pecas/pedra.py; a das portas, guaritas e igrejas em pecas/arq.py.
 TEX_TELHA, ALT_TELHA = textura_foto("roof_09", n=512, metros=2.0, cor=(0.50, 0.50, 0.50), metros_foto=2.0, saturacao=0.3, variacao=0.06)
 material("telha", (1, 1, 1), 0.8, imagem("telha", np.clip(TEX_TELHA * np.array([1.40, 0.80, 0.56]), 0, 1)),
          normal=imagem("telha_normal", normais(ALT_TELHA, 2.0)), forca=0.6)
-material("telha_velha", (1, 1, 1), 0.85, imagem("telha_v", np.clip(TEX_TELHA * np.array([1.04, 0.80, 0.68]), 0, 1)),
-         normal=imagem("telha_v_normal", normais(ALT_TELHA, 2.0)), forca=0.6)
-material("lousa", (0.42, 0.42, 0.43), 0.8)
-material("madeira_verde", (0.16, 0.33, 0.26), 0.7)
-material("madeira", (0.40, 0.26, 0.16), 0.8)
-material("ferro", (0.16, 0.17, 0.18), 0.5)
-material("aco_cinza", (0.44, 0.45, 0.47), 0.5)  # gradeamento da ponte da EN202 (#6f7377)
-material("sombra_tunel", (0.12, 0.11, 0.10), 1.0)  # fundo do túnel do Rosal (#1e1c1a), só uma face
-bpy.data.materials["sombra_tunel"].use_backface_culling = True
+material("madeira", (0.46, 0.37, 0.28), 0.85)
 material("bronze", (0.24, 0.30, 0.25), 0.5)
-material("vidro", (0.20, 0.24, 0.32), 0.25)
 # casas da vila: um só cinzento claro, paredes e telhados, para o destaque ficar nas muralhas, portas e igrejas
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
-material("socalco", (0.60, 0.57, 0.52), 0.95)
-material("socalco_capa", (0.66, 0.63, 0.57), 0.95)
 material("laje_paiol", (0.55, 0.52, 0.47), 0.9)
 material("agua_tanque", (0.12, 0.22, 0.18), 0.2)
 material("base", (0.33, 0.26, 0.20), 0.95)
 material("rio", (1, 1, 1), 0.1, None, vcor=True, normal=imagem("ondas_normal", normais(textura_ondas(), 1.2)), forca=0.3)
-material("arvore", (1, 1, 1), 0.9, None, vcor=True)
 arq.ligar(globals())  # materiais e ferramentas das peças de arquitetura (pecas/)
 arq.materiais()
+pedra.materiais(1024 if RASCUNHO else 2048)
+solo_natural.terrapleno()
 
 MEDIDAS = {}
 
@@ -987,45 +756,7 @@ MEDIDAS["vila"] = {"edificios": len(pegadas), "do_osm": n_osm, "do_lidar": len(p
 
 print("vegetação…")
 pg_shp = shapely.union_all([shapely.Polygon(p).buffer(1.0) for p in pegadas] + [shapely.Polygon(z).buffer(1.5) for z in EVITAR])
-n_arv = 0
-OBRA = Obra()  # nenhuma copa entra em muros, casas ou igrejas (auditoria de novembro de 2026: 31 entravam)
-ARV_PRACA = [(x, y, None, 0, 3.0) for x, y in pracas.ARVORES]  # filas da Praça Deu-la-Deu (drone): 7 m, copa de 3 m
-_miolo = pracas.MIOLO.union(pracas.POENTE).union(shapely.Point(pracas.ROTUNDA).buffer(9.0))
-for x, y, topo, _, r in [a for a in LID["arvores"] if not _miolo.contains(shapely.Point(a[0], a[1]))] + ARV_PRACA:
-    x, y = float(x), float(y)
-    if not CONTORNO.contains(shapely.Point(x, y).buffer(2.0)):
-        continue
-    if arv_esc.query([x, y])[0] < 2.5 or (topo is not None and pg_shp.contains(shapely.Point(x, y))):
-        continue
-    z = float(cota_t(x, y))
-    h = float(topo) - ZREF - z if topo is not None else 7.5
-    if h < 2.5:
-        continue
-    r = float(np.clip(r, 1.0, 6.5))
-    especie = "pinheiro" if (h > 13 and r < 3.6 and rng.random() < 0.6) else "folhosa"
-    alt = float(np.clip(h * 0.62, 1.6, 2.2 * r))
-    aj = OBRA.ajustar(x, y, z, h, r, alt, 2.2, tronco_min=0.8)
-    if aj is None:
-        continue
-    r, alt, tronco_ = aj
-    plantar(x, y, z, r, alt, especie, tronco=tronco_)
-    n_arv += 1
-natural.pinheiro_manso()
-n_arv += 1
-me = bpy.data.meshes.new("vegetacao")
-me.from_pydata(MV, [], MF)
-me.update()
-me.shade_smooth()
-cl = np.array(MC) ** 2.2
-ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-ca.data.foreach_set("color", np.hstack([cl, np.ones((len(cl), 1))]).astype(np.float32).ravel())
-me.color_attributes.active_color = ca
-me.materials.append(MATS["arvore"])
-ob = bpy.data.objects.new("Vegetacao", me)
-bpy.context.scene.collection.objects.link(ob)
-ob["elemento"] = "vegetacao"
-ob.parent = GRUPOS["Vegetacao"]
-MEDIDAS["vegetacao"] = {"arvores": n_arv, "encolhidas": OBRA.encolhidas, "retiradas": OBRA.retiradas}
+arvoredo.construir(pg_shp)
 
 
 def ancora(x, y, acima=2.0):

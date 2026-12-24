@@ -95,6 +95,7 @@ def materiais():
     pedra("guarita_moldura", (0.90, 0.85, 0.78))
     pedra("guarita_cupula", (0.78, 0.74, 0.67), 0.95)
     pedra("guarita_misula", (0.90, 0.84, 0.75))
+    pedra("cunhal", (0.84, 0.79, 0.70))
     # portas (M03)
     pedra("porta_aduela", (0.88, 0.80, 0.70))
     pedra("porta_cunhal", (0.86, 0.79, 0.69))

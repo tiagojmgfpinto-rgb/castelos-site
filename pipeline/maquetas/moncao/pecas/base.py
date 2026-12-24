@@ -133,31 +133,3 @@ def amostra(xs, ys, Z, x, y):
 
 def ler(nome):
     return json.loads((DADOS / nome).read_text())
-
-
-def objeto(m, nome, elemento, mats, grupo, uv=4.0):
-    """Como Malha.objeto, mas com a orientação das faces tal como foi feita (o recálculo do Blender vira panos inteiros
-    nas malhas abertas) e só com os materiais usados."""
-    import bmesh
-    import bpy
-    if not m.f:
-        return None
-    usados = sorted(set(m.m))
-    me = bpy.data.meshes.new(nome)
-    me.from_pydata(m.v, [], m.f)
-    me.update()
-    for k in usados:
-        me.materials.append(K.MATS[mats[k]])
-    me.polygons.foreach_set("material_index", [usados.index(k) for k in m.m])
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
-    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=0.001)
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new(nome, me)
-    bpy.context.scene.collection.objects.link(ob)
-    ob["elemento"] = elemento
-    ob.parent = K.GRUPOS[grupo]
-    K.uv_mundo(ob, uv)
-    return ob

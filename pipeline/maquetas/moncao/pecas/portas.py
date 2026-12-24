@@ -17,7 +17,7 @@ import shapely
 import shapely.affinity
 from shapely.geometry import LineString, Polygon
 
-from . import arq
+from . import arq, pedra
 from .arq import K, Peca, Plano, arco, circ, ret, unit
 from .guaritas import guarita
 from .igrejas import fiada_grade, perfil_cornija
@@ -150,14 +150,9 @@ def _muro_corte(p, P, perfil, s0, s1, mat="porta_alvenaria", capa=None, esp=0.07
 
 
 def materiais():
-    """Alvenaria das portas: a textura dos panos (8 m de lado), nos tons do Rosal (M01) e de Salvaterra (M02)."""
-    img, nrm = bpy.data.images.get("alvenaria"), bpy.data.images.get("alvenaria_normal")
-    if img is None:  # prova rápida
-        a, h = K.textura_silhares(n=1024, metros=8.0, fiada=(0.35, 0.70), comp=(0.4, 1.2), cor=(0.70, 0.60, 0.50), desvio=0.12, junta_m=0.03,
-                                  junta_cor=(0.25, 0.22, 0.20), gasto_m=0.05, liquen=0.06, irregular=0.2, semente=41)
-        img, nrm = K.imagem("alvenaria", a), K.imagem("alvenaria_normal", K.normais(h, 5.0))
-    arq.material("porta_alvenaria", (1.0, 1.0, 1.0), 0.93, img, nrm, 8.0, 1.0)
-    arq.material("porta_alvenaria_norte", (0.88, 0.90, 0.90), 0.95, img, nrm, 8.0, 1.0)
+    """Materiais próprios das portas; a alvenaria é a dos panos (pecas/pedra.py)."""
+    if "porta_alvenaria" not in K.MATS:
+        pedra.materiais(1024)
     arq.material("musgo", (0.36, 0.40, 0.17), 1.0)
     arq.material("salva_silhar", (0.88, 0.81, 0.70), 0.93, bpy.data.images["aparelho_guarita"], bpy.data.images["aparelho_guarita_normal"], 4.0, 0.6)
     arq.material("salva_bloco", (0.88, 0.81, 0.70), 0.93, bpy.data.images["grao_granito"], bpy.data.images["grao_granito_normal"], 2.0, 0.7)
@@ -484,7 +479,7 @@ def _talude(ponto, normal):
 
 def construir(pai, pai_guaritas, quadro_porta=None):
     """Faz as portas. quadro_porta(id) → (F0, normal, soleira, topo, cota do cordão), do construir.py."""
-    if "porta_alvenaria" not in K.MATS:
+    if "salva_silhar" not in K.MATS:
         materiais()
     F0, n, sole, topo, zc = quadro_porta("porta_rosal")
     p, pg = Peca(), Peca()

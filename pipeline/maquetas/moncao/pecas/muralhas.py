@@ -10,10 +10,11 @@ import math
 import numpy as np
 import shapely
 
-from .base import K, ler, objeto, un
+from . import pedra
+from .base import K, ler, un
 
 DADOS = ler("muralhas.json")
-ALV, CAN, REL = 0, 1, 2
+ALV, CAN, REL, COR = "alvenaria", "capa_parapeito", "terrapleno", "cordao"
 RC = 0.16          # raio do cordão
 CORTINA = 1.2      # do cordão ao topo do parapeito
 FUNDO = 1.2        # alicerce abaixo do pé
@@ -51,6 +52,7 @@ def _prepara():
     for g in SEGS:
         g["ant"] = None if g["ant"] is None else SEGS[base[g["linha"]] + g["ant"]]
         g["seg"] = None if g["seg"] is None else SEGS[base[g["linha"]] + g["seg"]]
+        g["u0"] = sum(h["L"] for h in SEGS[base[g["linha"]]:base[g["linha"]] + g["i"]])
 
 
 def esquina(V, g, h, o, oh):
@@ -134,10 +136,10 @@ def _perfil(g, s, zbot):
     if t == "escarpa2":  # segunda linha: talude forte e remate arredondado, sem cordão
         return [("t", 0, min(zf, topo - 0.5)), ("t", 0, topo - 0.30)], \
                [("t", 0, topo - 0.30), ("c", -0.06, topo - 0.10), ("c", -0.22, topo), ("c", -0.65, topo), ("c", -0.85, topo - 0.10), ("c", -0.95, topo - 0.3), ("c", -0.95, dentro)], \
-               [ALV], [CAN, CAN, CAN, CAN, CAN, ALV]
+               [ALV], [ALV, ALV, ALV, ALV, ALV, ALV]
     if g["cordao"]:
         baixo = [("t", 0, zf), ("t", 0, zc - RC), ("c", RC * 0.7, zc - RC * 0.7), ("c", RC, zc), ("c", RC * 0.7, zc + RC * 0.7), ("c", 0, zc + RC)]
-        mb = [ALV, CAN, CAN, CAN, CAN]
+        mb = [ALV, COR, COR, COR, COR]
     else:
         baixo, mb = [("t", 0, zf), ("t", 0, zc + RC)], [ALV]
     z1 = zc + RC
@@ -156,6 +158,13 @@ def _perfil(g, s, zbot):
     cima = [("c", -0.05, z1), ("c", -0.05, topo - 0.14), ("c", 0.03, topo - 0.14), ("c", 0.03, topo), ("c", -w - 0.05, topo), ("c", -w - 0.05, topo - 0.14),
             ("c", -w, topo - 0.14), ("c", -w, dentro)]
     return baixo, cima, mb, [ALV, CAN, CAN, CAN, CAN, CAN, ALV]
+
+
+def _mat(g, m):
+    if m == ALV:
+        t = g["tipo"]
+        return ("alvenaria_rosal" if pedra.rosal(g["linha"], g["i"]) else "socalco" if t in SOCALCO else "alvenaria_segunda" if t == "escarpa2" else "alvenaria_norte")
+    return "socalco_capa" if m == CAN and g["tipo"] in SOCALCO else m
 
 
 def _pontos(g, s, perfil, ponta):
@@ -181,19 +190,34 @@ def _pontos(g, s, perfil, ponta):
 
 
 def _varre(m, g, ss, qual, zb, tampa0, tampa1):
-    aneis, mats = [], None
+    """Faces de um perfil corrido ao longo do segmento, com a UV em metros: u segue o pano (contada desde o princípio da
+    linha), v sobe pelo perfil."""
+    aneis, perfis, mats = [], [], None
     for s in ss:
         pa = "a" if s < 1e-6 else "b" if s > g["L"] - 1e-6 else None
         prf = _perfil(g, s, zb(s))
-        mats = prf[2 + qual]
-        aneis.append(_pontos(g, s, prf[qual], pa))
-    for A, B in zip(aneis[:-1], aneis[1:]):
+        mats, pts = prf[2 + qual], prf[qual]
+        if qual == 0 and mats[0] == ALV:          # fiada a 1,3 m do chão, para o pé escurecer
+            z = float(np.interp(s, g["s"], g["pe"])) + 1.3
+            z = min(max(z, pts[0][2] + 0.01), pts[1][2] - 0.01)
+            pts, mats = [pts[0], ("t", 0, z), *pts[1:]], [ALV, *mats]
+        aneis.append(_pontos(g, s, pts, pa))
+        v = [pts[0][2]]
+        for p, q in zip(pts[:-1], pts[1:]):
+            v.append(v[-1] + (q[2] - p[2] if q[2] - p[2] > abs(q[1] - p[1]) else math.hypot(q[1] - p[1], q[2] - p[2])))
+        perfis.append(v)
+    eh = pedra.rosal(g["linha"], g["i"])
+    pe = [float(np.interp(s, g["s"], g["pe"])) for s in ss]
+    cor = [pedra.tom(a, eh, p) for a, p in zip(aneis, pe)]
+    for i, (A, B) in enumerate(zip(aneis[:-1], aneis[1:])):
+        u0, u1, va, vb = g["u0"] + ss[i], g["u0"] + ss[i + 1], perfis[i], perfis[i + 1]
         for j in range(len(A) - 1):
-            m.face([A[j], B[j], B[j + 1], A[j + 1]], mats[j])
+            m.face([A[j], B[j], B[j + 1], A[j + 1]], _mat(g, mats[j]), [(u0, va[j]), (u1, vb[j]), (u1, vb[j + 1]), (u0, va[j + 1])],
+                   [cor[i][j], cor[i + 1][j], cor[i + 1][j + 1], cor[i][j + 1]])
     if tampa0:
-        m.face(aneis[0], ALV)
+        m.face(aneis[0], _mat(g, ALV), cor=cor[0])
     if tampa1:
-        m.face(aneis[-1][::-1], ALV)
+        m.face(aneis[-1][::-1], _mat(g, ALV), cor=cor[-1][::-1])
     return aneis
 
 
@@ -207,7 +231,7 @@ def _igual(g, h):
 def construir(portas):
     """Malhas das muralhas, dos socalcos e dos cunhais. Devolve o comprimento por tipo."""
     _prepara()
-    m, ms, mq, mg = K.Malha(), K.Malha(), K.Malha(), K.Malha()
+    m, ms, mq, mg = pedra.Muro(), pedra.Muro(), pedra.Muro(), K.Malha()
     comp = {}
     for g in SEGS:
         comp[g["tipo"]] = comp.get(g["tipo"], 0) + g["L"]
@@ -251,7 +275,7 @@ def construir(portas):
                     prf = _perfil(g, s, -1e9)
                     A = _pontos(g, s, prf[0], "a" if s == 0 else "b")
                     B = _pontos(g, s, [("c", -min(g["w"], 1.0) if g["tipo"] != "livre" else -ESPESSURA_LIVRE, z) for z in (prf[0][-1][2], prf[0][0][2])], "a" if s == 0 else "b")
-                    alvo.face(A + B if s == 0 else (A + B)[::-1], ALV)
+                    alvo.face(A + B if s == 0 else (A + B)[::-1], _mat(g, ALV))
         if g["tipo"] == "grade":
             _gradeamento(mg, g)
     # cunhais de silhares alternados nos ângulos salientes com cordão
@@ -282,12 +306,14 @@ def construir(portas):
                                    ([f[1], f[2], t[2], t[1]], (*(gg["u"] * sg), 0))):
                     q3 = np.array(face)
                     nf = np.cross(q3[1] - q3[0], q3[2] - q3[1])
-                    mq.face(face if nf @ np.array(dir_, float) > 0 else face[::-1], 0)
-    escadas(mq)
-    objeto(m, "Escarpas", "escarpas", ["alvenaria", "cantaria", "relva"], "Muralhas")
-    objeto(ms, "Socalcos", "escarpas", ["socalco", "socalco_capa"], "Muralhas")
-    objeto(mq, "Cunhais", "escarpas", ["cantaria"], "Muralhas", uv=3.0)
-    mg.objeto("Gradeamento_norte", "escarpas", ["cantaria", "ferro"], K.GRUPOS["Muralhas"], uv=2.0)
+                    mq.face(face if nf @ np.array(dir_, float) > 0 else face[::-1], "cunhal")
+    m.objeto("Escarpas", "escarpas", "Muralhas")
+    ms.objeto("Socalcos", "escarpas", "Muralhas")
+    mq.objeto("Cunhais", "escarpas", "Muralhas")
+    me = K.Malha()
+    escadas(me)
+    me.objeto("Escadas_muralha", "escarpas", ["lajeado_porta"], K.GRUPOS["Muralhas"], uv=1.0)
+    mg.objeto("Gradeamento_norte", "escarpas", ["cunhal", "ferro_forjado"], K.GRUPOS["Muralhas"], uv=1.0)
     return {k: round(v, 1) for k, v in comp.items()}
 
 

@@ -1,15 +1,12 @@
-"""Classes do chão da maqueta de Monção -> dados/chao.json (método "metro a metro", novembro de 2026).
+"""Classes do chão da maqueta de Monção -> dados/chao.json, sobre a ortofoto de 2025 da DGT (dados/orto2025.jpg).
 
-1. Proposta automática a 0,5 m (kit/chao.py, grelha retangular do LiDAR 2025): cor da nuvem de pontos (dados/orto.jpg),
-   classes e declive: erva, relva, mato debaixo das copas, saibro (claro e neutro, plano, longe das casas) e rocha.
-2. Correções à mão (lista CORRECOES, por ordem; cada uma manda sobre as anteriores):
-   - dentro da vila amuralhada (traçada pelos panos e pelas linhas de muralha) o chão sem verde entre as casas é
-     calçada de granito, com os jardins e largos verdes do OSM em relva;
-   - as ruas e estradas de fora das muralhas são asfalto: o traçado do OSM assente na faixa cinzenta da ortofoto
-     (chao.alinhar_osm) e com a largura da classe;
-   - fora das muralhas, o chão claro até 12 m das casas (passeios, largos, parques) é calçada;
-   - o recinto da feira junto ao rio (as tendas são provisórias e não entram) é terreiro de terra batida;
-   - o leito do rio Minho (sem pontos do LiDAR, à cota da água) é "agua", debaixo do plano de água.
+1. Tudo começa em solo natural ("relva"): a cor e o grão dessas zonas fazem-se em pecas/solo_natural.py com a ortofoto limpa.
+2. Fora das muralhas, o chão pavimentado à volta das casas sai da cor da ortofoto (cinzento e claro ao sol, contra verde e
+   castanho); telhados, copas, sombras e carros ficam com a classe do vizinho iluminado mais próximo, com filtro de maioria.
+3. As ruas e estradas de fora são asfalto: o traçado do OSM, que na ortofoto de 2025 cai em cima delas.
+4. A vila amuralhada é calçada de granito entre as casas, com os jardins do OSM em relva.
+5. Por cima, as zonas traçadas à mão (pecas/natural.py, `correcoes`), por ordem; cada uma manda sobre as anteriores.
+6. O leito do Minho é "agua", debaixo do plano de água, com as margens de natural.margens a norte do LiDAR.
 
     python pipeline/maquetas/moncao/chao.py
 """
@@ -20,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+from PIL import Image
 from scipy import ndimage as ndi
 
 AQUI = Path(__file__).resolve().parent
@@ -51,21 +49,17 @@ def geom(f):
 INTRAMUROS = natural.INTRAMUROS  # pela aresta das muralhas (dados/muralhas.json)
 VERDES = shapely.union_all([geom(f) for f in F["usos"] if f["classe"] in ("garden", "village_green", "park", "grass",
                                                                            "playground")]).intersection(INTRAMUROS)
-# arruamentos de fora das muralhas: até 12 m das casas do OSM, o chão claro e neutro não é saibro mas passeio e largo
-# calcetado (a proposta só vê "claro")
-URBANO = shapely.union_all([geom(f).buffer(12.0) for f in F["edificios"]
-                            if f["geometria"]["type"] == "Polygon"]).difference(INTRAMUROS)
-FEIRA = shapely.box(222, 82, 332, 148)  # o mesmo de construir.py
+CASAS = shapely.union_all([geom(f) for f in F["edificios"] if f["geometria"]["type"] == "Polygon"])
+URBANO = CASAS.buffer(22.0).buffer(-6.0).difference(INTRAMUROS.buffer(2.0))   # quarteirões de fora das muralhas
 NIVEL = 3.0  # o mesmo de construir.py
 LARGURA = {"secondary": 8.0, "tertiary": 7.0, "unclassified": 5.5, "residential": 5.5, "service": 4.0}
 _ESTRADAS = []
 
 
 def estradas():
-    """Ruas e estradas do OSM fora da vila amuralhada, assentes na faixa cinzenta da ortofoto."""
+    """Ruas e estradas do OSM fora da vila amuralhada."""
     if _ESTRADAS:
         return _ESTRADAS[0]
-    masc = chao.mascara_asfalto(AQUI)
     fora = shapely.box(-511, -467, 511, 467)
     fs = []
     for f in F["caminhos"]:
@@ -73,13 +67,34 @@ def estradas():
             continue
         for g in shapely.get_parts(geom(f).intersection(fora).difference(INTRAMUROS)):
             if g.geom_type == "LineString" and g.length >= 8:
-                fs.append(chao.alinhar_osm(g, masc).buffer(LARGURA[f["classe"]] / 2, cap_style="flat"))
+                fs.append(g.buffer(LARGURA[f["classe"]] / 2))
     _ESTRADAS.append(shapely.union_all(fs).difference(INTRAMUROS))
     return _ESTRADAS[0]
 
 
-def asfalto(cl):
-    return chao.pela_classe(estradas(), "erva", "saibro", "rocha", "terra")(cl)
+def pavimentado(passo=0.5):
+    """Chão pavimentado dos quarteirões de fora, pela cor da ortofoto de 2025."""
+    x0, y1, L = -512.0, 467.0, 934.0
+    n = int(L / passo)
+    o = np.asarray(Image.open(AQUI / "dados" / "orto2025.jpg").resize((n, n), Image.BOX), np.float32)[::-1]
+    xs, ys = x0 + (np.arange(n) + 0.5) * passo, y1 - L + (np.arange(n) + 0.5) * passo
+    X, Y = np.meshgrid(xs, ys)
+    lid = np.load(AQUI / "dados" / "lidar.npz")
+    lx, ly, lp = chao.grelha(lid)
+    copa = (lid["classe"] >= 3) & (lid["classe"] <= 5) & (lid["mds"] - lid["mdt"] > 120)
+    casa = lid["classe"] == 6
+    ic, ir = np.clip(((X - lx[0]) / lp).round().astype(int), 0, len(lx) - 1), np.clip(((Y - ly[0]) / lp).round().astype(int), 0, len(ly) - 1)
+    lum, verde = o.mean(2), o[..., 1] - o[..., 0]
+    telha = o[..., 0] > o[..., 1] + 14
+    sabe = ~ndi.binary_dilation(copa[ir, ic] | casa[ir, ic] | shapely.contains_xy(CASAS, X, Y), iterations=2) & (lum > 88) & ~telha
+    pav = sabe & (np.abs(verde) < 9) & (o[..., 2] - o[..., 0] > -14) & (lum > 118)
+    _, (r, c) = ndi.distance_transform_edt(~sabe, return_indices=True)
+    pav = ndi.uniform_filter(pav[r, c].astype(np.float32), 9) > 0.5
+    pav &= shapely.contains_xy(URBANO, X, Y)
+    rua = shapely.contains_xy(estradas(), X, Y)      # a tira entre a rua e o passeio não fica em erva
+    pav = ndi.binary_opening(ndi.binary_closing(pav | rua, iterations=7) & (pav | sabe | rua) | pav, iterations=3) & ~rua
+    pav = ndi.binary_opening(pav, iterations=2)
+    return chao.raster_para_poligonos(np.where(pav, 0, -1), xs[0], ys[0], passo, ["p"], area_min=60.0, simplificar=0.4, alisar=0.8).get("p", shapely.Polygon())
 
 
 def leito():
@@ -87,34 +102,27 @@ def leito():
     lid = np.load(AQUI / "dados" / "lidar.npz")
     xs, ys, passo = chao.grelha(lid)
     mdt = lid["mdt"] / 100.0 + float(lid["base"])
-    ag = (lid["classe"] == 0) & (mdt < NIVEL + 0.45)
-    lab, k = ndi.label(ag)
-    ar = ndi.sum(np.ones_like(mdt), lab, np.arange(1, k + 1)) * passo * passo
-    ag = np.isin(lab, 1 + np.nonzero(ar > 400)[0])
-    ag = ndi.binary_closing(ag, iterations=3) & (mdt < NIVEL + 0.6)
+    ag, _ = natural.agua(lid["classe"], mdt, xs, ys)
     g = chao.raster_para_poligonos(np.where(ag, 0, -1), xs[0], ys[0], passo, ["agua"], area_min=50.0)
     return g.get("agua", shapely.Polygon())
 
 
 CORRECOES = [
-    ("calcada", chao.pela_classe(INTRAMUROS, "erva", "saibro", "rocha", "terra", "mato"),
-     "vila amuralhada: ruas, praças e largos entre as casas em calçada de granito"),
+    ("calcada", pavimentado(), "quarteirões de fora das muralhas: pavimento lido na cor da ortofoto de 2025"),
+    ("asfalto", estradas(), "ruas e estradas de fora das muralhas: o traçado do OSM com a largura da classe"),
+    ("calcada", INTRAMUROS, "vila amuralhada: ruas, praças e largos entre as casas em calçada de granito"),
     ("relva", VERDES, "jardins e largos verdes do OSM dentro da vila"),
-    ("asfalto", asfalto,
-     "ruas e estradas de fora das muralhas: o traçado do OSM assente na faixa cinzenta da ortofoto, com a largura da "
-     "classe; ficam as bermas e os canteiros verdes"),
-    ("calcada", chao.pela_classe(URBANO, "saibro"),
-     "passeios, largos e parques de fora das muralhas: o chão claro até 12 m das casas é calcetado, não saibro"),
     *natural.correcoes(chao),
-    ("terra", FEIRA, "recinto da feira junto ao rio: terreiro de terra batida (as tendas são provisórias)"),
     ("agua", leito(), "leito do rio Minho, debaixo do plano de água"),
 ]
 
 
 def main():
-    cl, dom = chao.proposta(AQUI, claro=(0.66, 0.12), casa_folga=2.0, sombra=0.30, area_min=30.0)
-    cl = chao.aplicar(cl, CORRECOES, dom)
-    chao.gravar(AQUI / "dados" / "chao.json", cl, {"fonte": "cor do LiDAR DGT 2025 + classes e MDT + correções à mão",
+    lid = np.load(AQUI / "dados" / "lidar.npz")
+    xs, ys, _ = chao.grelha(lid)
+    dom = shapely.box(xs[0], ys[0], xs[-1], ys[-1])
+    cl = chao.aplicar({"relva": dom}, CORRECOES, dom)
+    chao.gravar(AQUI / "dados" / "chao.json", cl, {"fonte": "ortofoto DGT 2025 (CC BY 4.0), OSM e LiDAR, com as zonas traçadas à mão",
                                                     "correcoes": [c[2] for c in CORRECOES]})
     for n, g in cl.items():
         print(f"{n:8s} {g.area:9.0f} m²  {len(shapely.get_parts(g)):4d} polígonos")

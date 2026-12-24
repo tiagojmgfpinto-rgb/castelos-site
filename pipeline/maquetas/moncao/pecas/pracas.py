@@ -89,7 +89,7 @@ def _disco(m, c, r, z, mat, k=36):
 
 def construir():
     CAN, AGU, REL, BRO, LAJ, ALV = range(6)
-    mats = ["cantaria_lisa", "agua_tanque", "relva", "bronze", "laje_paiol", "alvenaria"]
+    mats = ["igreja_cunhal", "agua_tanque", "terrapleno", "bronze", "laje_paiol", "alvenaria_norte"]
     gr = K.GRUPOS["Vila"]
     # rotunda: passeio, canteiro anelar e a fonte com a figura de Deu-la-Deu Martins ao centro
     m = K.Malha()
@@ -106,7 +106,7 @@ def construir():
     m.cilindro(ROTUNDA, 0.55, z + 2.9, z + 3.1, CAN, 8)
     m.cilindro(ROTUNDA, 0.30, z + 3.1, z + 4.3, CAN, 8, r1=0.20)  # figura
     m.esfera((x, y, z + 4.5), 0.18, CAN, 8)
-    m.objeto("Fonte_Deuladeu", "praca_deuladeu", mats, gr, uv=2.0)
+    m.objeto("Fonte_Deuladeu", "praca_deuladeu", mats, gr, uv=1.0)
     m = K.Malha()
     for p in RELVADOS:
         _lancil(m, p, 0.12, 0.18, CAN)
@@ -114,14 +114,14 @@ def construir():
         _lancil(m, p, 0.10, 0.18, CAN)
     for p in CANT_TERRA:
         _lancil(m, p, 0.35, 0.30, CAN)
-    m.objeto("Canteiros", "vila", mats, gr, uv=2.0)
+    m.objeto("Canteiros", "vila", mats, gr, uv=1.0)
     # chafariz redondo do miradouro (fotografia 51: tanque de cantaria com bordo grosso)
     m = K.Malha()
     z = float(K.cota_t(*CHAFARIZ))
     _anel(m, CHAFARIZ, 2.45, 2.95, z - 0.4, z + 0.85, CAN)
     _anel(m, CHAFARIZ, 2.35, 3.05, z + 0.70, z + 0.88, CAN)
     _disco(m, CHAFARIZ, 2.5, z + 0.5, AGU)
-    m.objeto("Chafariz_miradouro", "vila", mats, gr, uv=2.0)
+    m.objeto("Chafariz_miradouro", "vila", mats, gr, uv=1.0)
     paiol(mats, LAJ, ALV, CAN)
 
 
@@ -162,7 +162,7 @@ def paiol(mats, LAJ, ALV, CAN):
             m.face([(*pa, za - 1.0), (*pb, zb - 1.0), (*pb, hb), (*pa, ha)], ALV)
             m.face([(*pa, ha), (*pb, hb), (*qb, hb), (*qa, ha)], CAN)
             m.face([(*qa, ha), (*qb, hb), (*qb, zb - 1.0), (*qa, za - 1.0)], ALV)
-    m.objeto("Paiol", "paiol", mats, K.GRUPOS["Vila"], uv=3.0)
+    m.objeto("Paiol", "paiol", mats, K.GRUPOS["Vila"], uv=1.0)
 
 
 MEDIDAS_PAIOL = (38.5, 36.8)   # cumeeira e beiral (nuvem; chão do recinto a 33,3 m)
