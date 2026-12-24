@@ -19,7 +19,7 @@ from .base import K
 DADOS = Path(__file__).resolve().parents[1] / "dados"
 TIPOS = {   # nome: (tipo do kit, cor, altura e raio do tipo, quantos tipos)
     "folhosa": ("folhosa", (0.33, 0.42, 0.20), 9.0, 3.4, 4), "platano": ("folhosa", (0.38, 0.47, 0.22), 13.0, 4.6, 3),
-    "pinheiro": ("conifera", (0.25, 0.33, 0.19), 13.0, 3.0, 3), "mata": ("folhosa", (0.30, 0.38, 0.19), 9.0, 3.4, 3)}
+    "pinheiro": ("folhosa", (0.23, 0.31, 0.18), 12.0, 3.8, 4), "mata": ("folhosa", (0.30, 0.38, 0.19), 9.0, 3.4, 3)}
 
 
 def _tirar(ob):
@@ -97,7 +97,7 @@ def construir(cota_malha, tapado):
         if d < 1.3:
             fora["muro"] += 1
             continue
-        r = min(r, d * 0.92)
+        r = min(r, d * 0.92, 0.55 * h)
         if h / r > 7:
             h = min(h, 7 * r + 2)
         nome = {"folhosa": "folhosa", "pinheiro": "pinheiro"}.get(esp, "platano" if esp.startswith("pl") else "mata")
@@ -116,7 +116,7 @@ def construir(cota_malha, tapado):
             res = ka.plantar([dict(x=0, y=0, z=0, h=H, raio=R, tipo=tipo)], nome=f"tipo_{nome}_{k}", semente=31 + 7 * i + k, cores={tipo: cor}, tronco_frac=0.28)
             o = res["objetos"]
             nc = len(o["copa"].data.polygons)
-            alvo = {"mata": 130, "folhosa": 260, "platano": 300, "pinheiro": 170}[nome]
+            alvo = {"mata": 130, "folhosa": 260, "platano": 300, "pinheiro": 240}[nome]
             if nc > alvo:
                 _aligeirar(o["copa"], alvo / nc)
             if len(o["tronco"].data.polygons) > 24:

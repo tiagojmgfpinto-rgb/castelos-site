@@ -3,6 +3,7 @@ Gaviarra. O tabuleiro é o próprio chão, nivelado entre as guardas e pavimenta
 fosso ao alto da guarda. O traçado das bordas é o da ortofoto de 2025 (e o da nuvem)."""
 import numpy as np
 import shapely
+import shapely.ops
 
 from . import base as b
 from .base import K, ALV, CAN, CAP, FER, GTA, GUA
@@ -12,18 +13,20 @@ COROADA = dict(
     O=[(-5.35, -326.1), (-5.05, -331.2), (-4.1, -336.8), (-1.7, -345.6), (0.6, -355.3)],
     E=[(-1.05, -325.3), (-0.55, -329.6), (1.9, -332.4), (4.4, -337.8), (7.6, -346.6), (10.9, -356.6)], soleira=73.45, guarda=0.95, esp=0.55)
 MEIO = dict(
-    O=[(71.5, -76.9), (71.2, -79.0), (65.9, -84.9), (61.0, -98.9)],
-    E=[(75.6, -78.3), (74.6, -81.6), (74.3, -85.6), (71.0, -93.6), (68.3, -100.3), (68.5, -104.0)], soleira=71.8, guarda=0.8, esp=0.5)
+    O=[(71.6, -75.4), (71.2, -79.0), (65.9, -84.9), (61.0, -98.9)],
+    E=[(75.9, -76.9), (75.5, -78.4), (74.6, -81.6), (74.3, -85.6), (71.0, -93.6), (68.3, -100.3), (68.5, -104.0)], soleira=71.8, guarda=0.8, esp=0.5)
 _n, _t = np.array([-0.66, -0.75]), np.array([0.75, -0.66])
-_o = np.array([-12.8, -390.9])
-REVELIM = dict(O=[tuple(_o - _t * 2.2 + _n * d) for d in (0.0, 4.0, 8.1)], E=[tuple(_o + _t * 2.2 + _n * d) for d in (0.0, 3.4, 6.8)], soleira=69.9, guarda=1.0, esp=0.45)
+_o = np.array([-11.2, -389.1])          # eixo da porta na face do pano
+REVELIM = dict(O=[tuple(_o - _t * 2.2 + _n * d) for d in (-0.5, 5.0, 10.5)], E=[tuple(_o + _t * 2.2 + _n * d) for d in (-0.5, 5.0, 9.2)], soleira=69.9, guarda=1.0, esp=0.45)
 OBRAS = {"coroada": COROADA, "meio": MEIO, "revelim": REVELIM}
 FUNDO = {"coroada": 69.4, "meio": 68.0, "revelim": 67.4}
 
 
 def muros():
     """Muros para o terreno: (id, linha, cota de cima, pé, lado)."""
+    corta = lambda q, d: list(shapely.ops.substring(shapely.LineString(q), d, 1e3).coords)  # noqa: E731  (só fora do pano)
     for k, o in OBRAS.items():
+        o = dict(o, **{x: corta(o[x], {"coroada": 0.0, "meio": 1.4, "revelim": 1.6}[k]) for x in "OE"})
         yield k + "O", o["O"], o["soleira"], FUNDO[k], 1
         yield k + "E", o["E"], o["soleira"], FUNDO[k], -1
 
@@ -66,6 +69,7 @@ def preparar():
             q = K.densificar(K.desvio(np.array(o[ladoP], float), sg * (e - 0.05)), 1.0)
             b.PONTOS += [tuple(p) for p in q]
         larga = tabuleiro(o, 0.1)
+        b.PONTOS += [tuple(p) for p in shapely.get_coordinates(tabuleiro(o, e).segmentize(0.8))]
         b.CHAO.append(("calcada", larga))
         if k == "meio":
             # dois passeios de laje junto às guardas e uma fiada de lajes ao meio dos cubos (V09)

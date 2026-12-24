@@ -15,7 +15,7 @@ from . import base as b
 from .base import K
 
 DADOS = json.loads((Path(__file__).resolve().parents[1] / "dados" / "canhoneiras.json").read_text())
-K_LADO = 1.5       # talude dos lados do corte (56°)
+K_LADO = 3.0       # talude dos lados do corte (72°: nas fotografias são quase a pique, com sombra dura)
 # plataformas que se veem no drone e na ortofoto
 LAJEADAS = ("Baluarte de Santa Bárbara", "Baluarte de São Jerónimo", "Baluarte do Faro", "Revelim da Gaviarra", "Revelim da Coroada")
 
@@ -72,7 +72,7 @@ class Peca:
     def merlao(self, x, y):
         """Cota mínima dos merlões ao lado do corte (a crista medida), a descer para fora deles."""
         u, w = self.uw(x, y)
-        f = np.maximum(np.maximum(self.h(u) + self.alt / K_LADO - w, w - self.h(u) - 2.4), np.maximum(0.1 - u, u - min(self.um - 1.0, 3.6)))
+        f = np.maximum(np.maximum(self.h(u) + self.alt / K_LADO - w, w - self.h(u) - 2.4), np.maximum(3.5 * (0.1 - u), u - min(self.um - 1.0, 3.6)))
         return self.zf + self.alt - 0.75 * np.maximum(f, 0)
 
     def plataforma(self):
@@ -122,11 +122,12 @@ def preparar():
         pl = p.plataforma()
         if p.obra in LAJEADAS:
             plats.append(pl)
-        for u in np.arange(-0.4, p.um + 0.3, 0.9):
+        for u in np.arange(-0.4, p.um + 0.3, 0.6):
             h, al = float(p.h(u)), max(p.zf + p.alt - float(p.fundo(u)), 0.3)
             for w in (h * 0.98, h + al / K_LADO, h + al / K_LADO + 1.0):
                 b.PONTOS += [tuple(p.p(u, w)), tuple(p.p(u, -w))]
         b.PONTOS += [tuple(p.p(-0.55, w)) for w in (-1.4, 0, 1.4)]
+        b.PONTOS += [tuple(p.p(u, sg * w)) for u in (-0.32, 0.12) for w in (p.h0 + 0.35, 1.5, 2.3, 3.1) for sg in (-1, 1)]     # face de dentro
     if plats:
         b.CHAO.append(("lajeado", shapely.union_all(plats)))
 
@@ -140,6 +141,8 @@ def preparar():
             u, w = p.uw(xx, yy)
             m = p.merlao(xx, yy)
             zz = np.where((u > -0.3) & (u < p.um - 0.6) & (w < p.h(u) + 4.0) & (m > zz) & (m - zz < 1.2), m, zz)
+            # o alto do merlão é liso: tira os altos de menos de 0,5 m que a nuvem traz do mato
+            zz = np.where((u > 0.1) & (u < p.um - 1.0) & (w < p.h(u) + 2.4) & (zz > m) & (zz - m < 0.5), m, zz)
             lm = p.limite(xx, yy)
             zz = np.minimum(zz, lm)
             dentro = (u >= -3.95) & (u <= -0.45) & (w <= 1.95)       # plataforma nivelada, 5 cm abaixo da soleira

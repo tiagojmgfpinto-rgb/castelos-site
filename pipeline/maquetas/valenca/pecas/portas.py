@@ -21,7 +21,7 @@ Pg = shapely.Polygon
 _v = lambda x, y, z, nx, ny, r, omb, **k: dict(p=(x, y, z), n=(nx, ny), r=r, omb=omb, **k)  # noqa: E731
 VAOS = {
     ("coroada", "fora"): _v(-3.2, -325.2, 73.45, 0.18, -0.984, 1.45, 3.35),
-    ("coroada", "dentro"): _v(-6.9, -304.0, 74.12, -0.10, 0.995, 1.45, 2.75),
+    ("coroada", "dentro"): _v(-7.6, -304.7, 74.12, 0.02, 1.0, 1.45, 2.75),
     ("revelim", "fora"): _v(-12.8, -390.9, 69.9, -0.66, -0.75, 1.25, 2.1),
     ("revelim", "dentro"): _v(-1.3, -379.0, 71.3, 0.66, 0.75, 1.25, 2.1),
     ("meio", "fora"): _v(73.6, -77.5, 71.8, -0.345, -0.939, 1.4, 2.65),
@@ -31,12 +31,12 @@ VAOS = {
     ("gaviarra", "fora"): _v(52.1, 328.3, 46.3, 0.974, -0.225, 1.2, 2.5),
     ("gaviarra", "dentro"): _v(51.2, 307.8, 54.9, -0.71, -0.71, 1.2, 2.3),
     ("gaviarra_portal", "fora"): _v(71.5, 317.8, 44.42, 0.84, 0.55, 1.0, 1.5, solto=True),
-    ("revelim_gaviarra", "fora"): _v(133.5, 319.0, 46.0, 1.0, 0.0, 0.95, 1.6),
+    ("revelim_gaviarra", "fora"): _v(133.5, 319.0, 46.0, 1.0, 0.0, 0.95, 1.6, alto=True),
     ("revelim_gaviarra", "dentro"): _v(117.6, 319.0, 46.15, -1.0, 0.0, 0.95, 1.6),
 }
 # pontos intermédios dos túneis que dobram (x, y, z): na Gaviarra a subida de 46,3 a 54,9 faz-se toda debaixo de terra
 # (hipótese: não se vê de fora como se sobe)
-DOBRAS = {"gaviarra": [(47.3, 329.4, 47.5), (45.3, 326.6, 48.7), (53.2, 309.8, 54.7)]}
+DOBRAS = {"gaviarra": [(47.3, 329.4, 47.5), (45.3, 326.6, 48.7), (54.9, 311.5, 54.6)]}
 ELEMENTO = {"coroada": "porta_coroada", "revelim": "porta_revelim", "meio": "porta_meio", "sol": "portas_sol", "gaviarra": "porta_gaviarra",
             "gaviarra_portal": "porta_gaviarra", "revelim_gaviarra": "porta_gaviarra"}
 NOMES = {"coroada": "Porta_Coroada", "revelim": "Porta_Revelim_Coroada", "meio": "Porta_Meio", "sol": "Portas_Sol", "gaviarra": "Porta_Gaviarra",
@@ -105,7 +105,7 @@ def tunel(m, caminho, r, omb, k=14):
 def boca(m, f, r, omb, z, d1, sai=0.35):
     """Intradorso do vão, da face (em talude ou a prumo) até ao plano vertical d1 onde começa o túnel; e a soleira."""
     base = b.Face(m, f.o, f.n)
-    c = shapely.get_coordinates(b.arco(0, z, r, omb, k=14))[1:-1]          # da base direita, por cima, à base esquerda
+    c = shapely.get_coordinates(b.arco(0, z, r, omb, k=14))[1:]            # da base direita, por cima, à base esquerda
     for p, q in zip(c, c[1:]):
         m.face([base.p(*p, d1), base.p(*q, d1), f.p(*q, 0.0), f.p(*p, 0.0)], TUN)
     m.fixas[len(m.f)] = (0, 0, 1)
@@ -277,6 +277,8 @@ def portal_moldura(m, f, v):
     z, r, omb = v["p"][2], v["r"], v["omb"]
     g = caixa(-r - 0.5, z - 0.1, r + 0.5, z + omb + r + 0.4).difference(b.arco(0, z - 0.2, r, omb + 0.2, k=16))
     f.extrudir(g, -0.05, 0.10, CAN)
+    # a soleira fica 3 m acima do fosso: o pano continua por baixo dela
+    f.extrudir(caixa(-r - 0.06, z - 5.0, r + 0.06, z - 0.02), -0.7, 0.01, ALV)
     f.extrudir(caixa(-r - 0.65, z + omb + r + 0.4, r + 0.65, z + omb + r + 0.62), -0.05, 0.24, CAN, tras=True)
 
 
@@ -320,10 +322,12 @@ def construir():
             K.PONTOS_PORTA[f"{pid}_{ponta}"] = (o, n, z)
             loc = b.Loc(o, n)
             b.evitar(loc.poly([(-3, -4), (3, -4), (3, 9), (-3, 9)]))
-            K.MEDIDAS.setdefault("portas", {})[f"{pid}_{ponta}"] = {"eixo": [round(float(c), 2) for c in o], "soleira": z, "vao": round(2 * v["r"], 2), "fecho": round(cr, 2)}
+            K.MEDIDAS.setdefault("portas", {})[f"{pid}_{ponta}"] = {"eixo": [round(float(c), 2) for c in o], "normal": [round(float(c), 3) for c in n], "soleira": z, "vao": round(2 * v["r"], 2), "fecho": round(cr, 2)}
         v = VAOS[(pid, "fora")]
         if "dentro" in fim:
-            tunel(m, [fim["fora"]] + DOBRAS.get(pid, []) + [fim["dentro"]], v["r"], min(v["omb"], VAOS[(pid, "dentro")]["omb"]))
+            # o primeiro e o último troço seguem a normal do pano, para a secção encostar à boca sem cunha aberta
+            reto = lambda p: tuple(np.array(fim[p]) - np.array([*pts[(pid, p)][1], 0]) * 0.8)  # noqa: E731,B023
+            tunel(m, [fim["fora"], reto("fora")] + DOBRAS.get(pid, []) + [reto("dentro"), fim["dentro"]], v["r"], min(v["omb"], VAOS[(pid, "dentro")]["omb"]))
             _coroa(m, pts, pid)
         elif "fora" in fim:
             p = np.array(fim["fora"])

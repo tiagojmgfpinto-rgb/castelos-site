@@ -6,13 +6,26 @@ import shapely.affinity
 from . import base as b
 from .base import K, CAN, MV, SOM, FER
 
-TERRACO = shapely.Polygon([(-16.6, -305.2), (2.4, -301.6), (3.4, -309.0), (6.2, -320.6), (-1.0, -322.3), (-15.0, -323.6)])
+TERRACO = shapely.Polygon([(-15.2, -305.32), (-4.55, -305.55), (-4.05, -303.98), (3.0, -302.35), (3.6, -309.0), (6.2, -320.6), (-1.0, -322.3), (-15.0, -323.6)])
 # meio de cada casamata ao longo da cortina de dentro, em metros a norte do arco (Portas do Sol)
 SOL = (6.2, 11.2, 16.2, 21.2)
 
 
 def preparar():
-    b.nivelar(TERRACO, b.plano3((-7.0, -304.0, 80.0), (3.0, -304.0, 80.0), (-3.0, -322.0, 79.65)), 0.25)
+    global TERRACO
+    from . import escarpas
+    # a sul, o lajeado encosta à capa do pano da porta
+    e = next(e for e in escarpas.ESC if e["id"] == "e000")
+    q0, a0 = np.array(e["linha"], float), np.clip(np.array(e["aresta"], float), -2.0, 1.0)
+    c = lambda p: np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])  # noqa: E731
+    q = K.densificar(q0, 1.0)
+    a = np.interp(c(q), c(q0), a0)
+    k = (q[:, 0] > -26) & (q[:, 0] < 24) & (q[:, 1] < -312)
+    costas = K.desvio(q[k], 0.63 - a[k])
+    corte = shapely.Polygon(np.vstack([costas, [(costas[-1][0], -300), (costas[0][0], -300)]]))
+    TERRACO = shapely.Polygon([(-15.2, -305.32), (-4.55, -305.55), (-4.05, -303.98), (3.0, -302.35), (3.6, -309.0), (6.2, -320.0), (6.6, -330), (-15.0, -330)]).intersection(corte.buffer(0))
+    print("  terraço da Coroada:", TERRACO.geom_type, round(TERRACO.area, 1), [round(v, 1) for v in TERRACO.bounds])
+    b.nivelar(TERRACO, b.plano3((-7.0, -305.0, 80.0), (3.0, -305.0, 80.0), (-3.0, -322.0, 79.65)), 0.25)
     b.CHAO.append(("lajeado", TERRACO))
     c = shapely.get_coordinates(TERRACO.segmentize(1.5))
     b.PONTOS += [tuple(p) for p in c]

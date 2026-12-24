@@ -31,6 +31,7 @@ def _juntar():
     c = lambda k: np.concatenate([d[k] for d in FAIXAS])  # noqa: E731
     F.update(xy=c("xy"), nr=c("nr"), a=c("a"), pf=c("pf"), topo=c("topo"), pe=c("pe"), ob=c("ob"), fim=c("fim"))
     F["arv"] = cKDTree(F["xy"])
+    F["id"] = np.concatenate([np.full(len(d["xy"]), i) for i, d in enumerate(FAIXAS)])
 
 
 def faixa(x, y, dmax=12.0):
@@ -42,8 +43,27 @@ def faixa(x, y, dmax=12.0):
     r = q - F["xy"][k]
     dn = np.einsum("ij,ij->i", r, F["nr"][k])
     tn = np.abs(-r[:, 0] * F["nr"][k, 1] + r[:, 1] * F["nr"][k, 0])
-    ok &= ~(F["fim"][k] & (tn > 0.3))
-    return k, np.where(dn >= 0, dist, -dist), ok
+    d = np.where(dn >= 0, dist, -dist)
+    # para lá da ponta de um pano, vale o pano seguinte mais próximo (se houver): as pontas encostam a outras muralhas
+    alem = np.nonzero(ok & F["fim"][k] & (tn > 0.3))[0]
+    ok[alem] = False
+    if len(alem):
+        D2, K2 = F["arv"].query(q[alem], k=40, distance_upper_bound=5.0)
+        bom = np.isfinite(D2)
+        K2 = np.where(bom, K2, 0)
+        r2 = q[alem][:, None] - F["xy"][K2]
+        n2 = F["nr"][K2]
+        t2 = np.abs(-r2[..., 0] * n2[..., 1] + r2[..., 1] * n2[..., 0])
+        bom &= (F["id"][K2] != F["id"][k[alem]][:, None]) & ~(F["fim"][K2] & (t2 > 0.3))
+        j = bom.argmax(1)
+        lin = np.arange(len(alem))
+        tem = bom[lin, j]
+        i = alem[tem]
+        k[i] = K2[lin, j][tem]
+        s2 = np.einsum("ij,ij->i", q[i] - F["xy"][k[i]], F["nr"][k[i]])
+        d[i] = np.where(s2 >= 0, 1, -1) * D2[lin, j][tem]
+        ok[i] = True
+    return k, d, ok
 
 
 def relevo(x, y):
@@ -52,11 +72,15 @@ def relevo(x, y):
     k, d, ok = faixa(x, y)
     # debaixo do maciço (a mais de 0,4 m da aresta de trás) e à frente da face o chão desce ao pé; para fora sobe a 27° até à
     # cota medida, para apagar o resto da face que o MDT espalha
-    fr = ok & (d > F["ob"][k] + 0.4) & (d < F["pf"][k] + 5.0)
+    # (nos cunhais, onde a faixa de terra quase não tem largura, desce logo na aresta: senão as lascas saem pela face)
+    lb = F["ob"][k] + np.where(F["ob"][k] > F["a"][k] - 1.0, 0.03, 0.4)
+    fr = ok & (d > lb) & (d < F["pf"][k] + 5.0)
     lim = F["pe"][k] - 0.12 + 0.5 * np.maximum(d - F["pf"][k] - 0.5, 0)
     z = np.where(fr, np.minimum(z, lim), z)
-    tras = ok & (d <= F["ob"][k] + 0.4) & (d > -7)
+    tras = ok & (d <= lb) & (d > -7)
     z = np.where(tras, np.minimum(z, F["topo"][k] + 1.6), z)
+    # logo para lá da aresta de trás já corre por baixo da faixa de terra
+    z = np.where(tras & (d > F["ob"][k] + 0.02), z - 0.08 - 0.8 * (d - F["ob"][k]), z)
     for f in b.EDICOES:
         z = f(x, y, z)
     return z
@@ -72,8 +96,9 @@ def pontos_escarpas():
         ss = np.arange(0.2, d["s"][-1], 1.1)
         i = np.unique(np.concatenate([np.searchsorted(d["s"], ss), [0, len(d["s"]) - 1]]))
         i = i[i < len(d["s"])]
-        for off in (d["ob"] - 1.6, d["ob"] - 0.04, d["ob"] + 0.46, d["pf"] + 0.3, d["pf"] + 1.7):
+        for off in (d["ob"] - 1.6, d["ob"] + 0.46, d["pf"] + 0.3, d["pf"] + 1.7):
             P.append((d["xy"] + d["nr"] * off[:, None])[i])
+    P += [K.desvio(lin, -ob) for lin, _, _, ob, *_ in K.TERRAPLENO]        # os nós da aresta de trás das faixas de terra
     return np.vstack(P)
 
 
@@ -121,8 +146,21 @@ def preparar():
     b.EDICOES.append(degrau)
 
 
+def coser_faixas():
+    """A aresta de trás de cada faixa de terra toma a cota do terreno nos mesmos pontos: sem degrau nem frincha."""
+    for t in K.TERRAPLENO:
+        lin, oc, zb, ob, zi, fundo, zbot = t
+        q = K.desvio(lin, -ob)
+        r = relevo(q[:, 0], q[:, 1])
+        r = np.where(r < zi - 1.2, zi, r)              # nos cunhais agudos o ponto já cai debaixo do outro pano
+        r = np.where(oc - ob < 0.45, np.maximum(r, zb - 0.1), r)
+        zi = np.maximum(r, zbot + 0.1)
+        t[4], t[5] = zi, np.maximum(np.minimum(zb, zi) - 1.6, zbot + 0.02)
+
+
 def construir():
     _juntar()
+    coser_faixas()
     X, Y = np.meshgrid(K.LXS, K.LYS)
     Z = relevo(X, Y).reshape(X.shape)
     dominio = CONTORNO.difference(shapely.union_all(b.BURACOS)) if b.BURACOS else CONTORNO

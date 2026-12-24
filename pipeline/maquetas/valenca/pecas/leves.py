@@ -16,6 +16,8 @@ from .base import K
 
 DADOS = Path(__file__).resolve().parents[1] / "dados"
 PEGADAS = []
+# palco desmontável no fosso do Faro: está no OSM e na nuvem, mas a ortofoto de 2025 mostra o largo vazio
+palco = lambda g: shapely.Point(170.0, 141.5).distance(g.centroid) < 9  # noqa: E731
 
 
 def telhado(m, poly, z1):
@@ -53,7 +55,7 @@ def construir(proprios):
         g = shapely.make_valid(shapely.Polygon(p))
         if not dentro.contains(g):
             rec["fora"] += 1
-        elif ev.distance(g) < folga:
+        elif palco(g) or ev.distance(g) < folga:
             rec["evitar"] += 1
         elif arv.query(densificar(p, 0.5, True))[0].min() < 0.25:
             rec["escarpa"] += 1
@@ -88,7 +90,7 @@ def construir(proprios):
         g = shapely.make_valid(shapely.Polygon(poly))
         corte = shapely.get_parts(g.intersection(CONTORNO.buffer(-0.4)))
         g = max((p for p in corte if p.geom_type == "Polygon"), key=lambda p: p.area, default=None)
-        if g is None or g.area < 8 or ja.intersection(g).area > 0.2 * g.area or ev.intersection(g).area > 1.0:
+        if g is None or palco(g) or g.area < 8 or ja.intersection(g).area > 0.2 * g.area or ev.intersection(g).area > 1.0:
             continue
         poly = ccw(np.array(g.exterior.coords)[:-1])
         zt = K.cota_t(poly[:, 0], poly[:, 1])

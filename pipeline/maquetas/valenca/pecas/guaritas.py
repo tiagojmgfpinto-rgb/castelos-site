@@ -62,6 +62,11 @@ def assentar(g):
     canto = L[k]
     if (canto - p1) @ n > 0.8:
         fr = b.un(b.un(canto - L[max(k - 12, 0)]) + b.un(canto - L[min(k + 12, len(L) - 1)]))
+        # a aresta verdadeira do cunhal é a mitra dos dois panos, mais recuada do que o desvio simples
+        v = lin[min(k + 8, len(lin) - 1)] - lin[k]
+        n1 = b.un(np.array([v[1], -v[0]]))
+        bi = b.un(d["nr"][k])
+        canto = lin[k] + bi * float(d["a"][k]) / max(0.5, float(bi @ n1))
     else:
         canto, fr = L[i], d["nr"][i]
     zc = float(d["zc"][k])
@@ -69,6 +74,10 @@ def assentar(g):
     av = float((c - canto) @ fr)
     lat = c - canto - fr * av
     c2 = canto + fr * np.clip(av, -0.45, 0.30) + lat * min(1.0, 0.35 / max(float(np.hypot(*lat)), 1e-6))
+    # nunca a mais de 2,85 m da posição medida (G03): nos cunhais muito agudos fica um pouco mais saída da aresta
+    dd = float(np.hypot(*(c2 - c)))
+    if dd > 2.85:
+        c2 = c + (c2 - c) * 2.85 / dd
     return c2, fr, zc, float(d["topo"][k])
 
 
@@ -118,6 +127,7 @@ def construir():
         b.cilindro(m, c, 0.12, z + 0.10, z + 0.36, GTA, k=8, r1=0.07)
         m.esfera((*c, z + 0.52), 0.19, GTA, k=10)
         POSICOES[g["id"]] = [round(float(v), 2) for v in (*c, z0)] + [round(dist, 2)]
+        K.MEDIDAS.setdefault("guaritas_fr", {})[g["id"]] = [round(float(v), 3) for v in fr]
         K.GUARITAS.append((c, fr, zc, topo))
     b.objeto(m, "Guaritas", "guaritas", "Guaritas", uv=2.0)
     K.MEDIDAS["guaritas"] = len(POSICOES)

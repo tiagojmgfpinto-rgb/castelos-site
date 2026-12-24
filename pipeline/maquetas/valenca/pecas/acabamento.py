@@ -103,7 +103,7 @@ def solo_natural(pecas, terraplenos):
     for v, f in pecas:
         V.append(np.asarray(v, float)), F.append(np.asarray(f) + n0)
         n0 += len(v)
-    for lin, oc, zb, ob, zi, fundo in terraplenos:
+    for lin, oc, zb, ob, zi, fundo, _ in terraplenos:
         k = len(lin)
         A = np.column_stack([K.desvio(lin, -np.asarray(oc)), zb])
         B = np.column_stack([K.desvio(lin, -np.asarray(ob)), zi])
