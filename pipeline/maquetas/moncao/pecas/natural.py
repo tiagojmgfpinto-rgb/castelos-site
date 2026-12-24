@@ -89,7 +89,15 @@ RIO_N = shapely.Polygon(MARGEM_S + [(-62, 250), (450, 250)] + MARGEM_N[::-1] + [
 OBRA_S = shapely.Polygon([(-352, -46), (-290, -65), (-264, -46), (-243, -66), (-250, -90), (-300, -95), (-350, -80)])  # terraplenagem de 2025
 ILHA_ROSAL = shapely.Polygon([(-359, 56), (-357, 60), (-352, 60), (-348, 57), (-348.5, 51), (-342, 47), (-333, 43), (-338, 41.3), (-348, 42), (-356, 47)]).buffer(-1).buffer(1)
 EN202 = shapely.Polygon([(-72, -152), (-58.4, -152), (-56.9, -140), (-55.5, -131), (-55, -112), (-66, -112), (-66, -123.5), (-63.2, -125), (-63.4, -132), (-66, -140)])
-ENCOSTA = shapely.Polygon([(-515, 280), (-330, 215), (-150, 206), (-108, 190), (-45, 164), (60, 152), (125, 135), (70, 160), (60, 250), (-330, 330), (-515, 300)])
+ENCOSTA = shapely.Polygon([(-515, 280), (-330, 215), (-150, 206), (-108, 190), (-45, 164), (60, 152), (125, 135), (400, 150), (400, 185), (170, 225), (60, 250), (-330, 330), (-515, 300)])
+
+
+# o pé do passadiço já não é de madeira: caminho de terra batida avermelhada que entronca no caminho do rio (fotografia 10, ortofoto)
+PE_PASSADICO = shapely.LineString([(-16, 197), (-3, 197), (5, 195), (12, 190), (18, 188)])
+# silvado entre o caminho do rio e a água (fotografia 10 e ortofoto)
+SILVADO = shapely.Polygon([(-100, 247), (-77, 232), (-38, 224), (-3, 208), (18, 191), (51, 174), (96, 162), (150, 157), (165, 172), (120, 215), (0, 260), (-95, 275)])
+
+CAMINHO_RIO = shapely.LineString([(-180, 263), (-130, 266), (-98, 244), (-58, 223), (-17, 213), (9, 197), (18, 188), (32, 181), (66, 166), (129, 154), (184, 149), (232, 166), (377, 165)])
 
 
 def carreiros(chao):
@@ -105,6 +113,7 @@ def carreiros(chao):
             madeira = f["classe"] in ("path", "footway") and g.intersection(ENCOSTA_N).length > 0.6 * g.length and min(xs) > -125 and max(xs) < 105
             if not madeira and g.length > 5:
                 ls.append(g.intersection(ENCOSTA).buffer(1.3))
+    ls.append(PE_PASSADICO.buffer(1.3))
     g = shapely.union_all(ls).difference(INTRAMUROS.buffer(1.5))
     return shapely.union_all([p for p in shapely.get_parts(g) if p.area > 60])
 
@@ -159,7 +168,7 @@ def sem_ladeiras(classes, Z, xs, ys, esc):
     m = ndi.binary_opening(ndi.binary_closing(np.hypot(gx, gy) > 0.68, iterations=3), iterations=2)
     r, c = np.nonzero(m)
     g = shapely.union_all(shapely.box(xs[0] + (c - 0.5) * p, ys[0] + (r - 0.5) * p, xs[0] + (c + 0.5) * p, ys[0] + (r + 0.5) * p))
-    fora = shapely.union_all([shapely.LineString(d["xy"]).buffer(2.6) for d in esc] + [shapely.Point(-342, 98).buffer(13), shapely.Point(-236, 200).buffer(24)])
+    fora = shapely.union_all([shapely.LineString(d["xy"]).buffer(2.6) for d in esc] + [shapely.Point(-342, 98).buffer(13), shapely.Point(-236, 200).buffer(24), CAMINHO_RIO.buffer(3.5), PE_PASSADICO.buffer(2)])
     g = g.buffer(1.0).buffer(-0.8).simplify(0.4).difference(fora).buffer(-0.4).buffer(0.8)
     pav = [k for k in ("asfalto", "calcada", "saibro") if k in classes]
     sai = shapely.union_all([classes[k].intersection(g) for k in pav])
@@ -183,7 +192,7 @@ def passadico(encosta):
         xs = np.array(ln.coords)[:, 0]
         if xs.min() < -125 or xs.max() > 105:
             continue
-        for g in shapely.get_parts(ln.difference(muro.buffer(1.6)).difference(INTRAMUROS.buffer(-1))):  # o tabuleiro não entra na muralha
+        for g in shapely.get_parts(ln.difference(muro.buffer(1.6)).difference(INTRAMUROS.buffer(-1)).difference(PE_PASSADICO.buffer(1.4))):  # o tabuleiro não entra na muralha
             if g.length < 3:
                 continue
             q = K.densificar(np.array(g.coords), 1.5)
@@ -195,8 +204,8 @@ def passadico(encosta):
             z = np.maximum(z, np.maximum(K.cota_t(e[:, 0], e[:, 1]), K.cota_t(d[:, 0], d[:, 1])) + 0.08)
             for i in range(len(q) - 1):
                 j = i + 1
-                m.face([(*e[i], z[i]), (*e[j], z[j]), (*d[j], z[j]), (*d[i], z[i])], 0)
-                m.face([(*d[i], z[i] - 0.22), (*d[j], z[j] - 0.22), (*e[j], z[j] - 0.22), (*e[i], z[i] - 0.22)], 0)
+                m.face([(*d[i], z[i]), (*d[j], z[j]), (*e[j], z[j]), (*e[i], z[i])], 0)
+                m.face([(*e[i], z[i] - 0.22), (*e[j], z[j] - 0.22), (*d[j], z[j] - 0.22), (*d[i], z[i] - 0.22)], 0)
                 for l in (e, d):
                     m.face([(*l[i], z[i]), (*l[j], z[j]), (*l[j], z[j] - 0.22), (*l[i], z[i] - 0.22)], 0)
                     for h, r in ((1.0, 0.045), (0.55, 0.03)):

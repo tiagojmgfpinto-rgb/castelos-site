@@ -621,7 +621,7 @@ for g in ["Terreno", "Muralhas", "Guaritas", "Portas", "Igrejas", "Vila", "Veget
 TEX_TELHA, ALT_TELHA = textura_foto("roof_09", n=512, metros=2.0, cor=(0.50, 0.50, 0.50), metros_foto=2.0, saturacao=0.3, variacao=0.06)
 material("telha", (1, 1, 1), 0.8, imagem("telha", np.clip(TEX_TELHA * np.array([1.40, 0.80, 0.56]), 0, 1)),
          normal=imagem("telha_normal", normais(ALT_TELHA, 2.0)), forca=0.6)
-material("madeira", (0.46, 0.37, 0.28), 0.85)
+material("madeira", (0.66, 0.60, 0.52), 0.9)      # pinho tratado já cinzento do tempo (fotografia 10)
 material("bronze", (0.24, 0.30, 0.25), 0.5)
 # casas da vila: um só cinzento claro, paredes e telhados, para o destaque ficar nas muralhas, portas e igrejas
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)

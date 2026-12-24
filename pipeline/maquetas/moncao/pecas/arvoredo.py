@@ -80,6 +80,26 @@ def _galiza(orto):
     return out
 
 
+def _silvado(orto, ja):
+    """Silvas e arbustos entre o caminho do rio e a água (fotografia 10): a lista do LiDAR não traz vultos baixos; as manchas
+    são as escuras da ortofoto e a altura, 1,6 a 3 m, é estimada."""
+    rng = np.random.default_rng(10)
+    esc = ndi.gaussian_filter(orto.mean(-1), 5)
+    zona = natural.SILVADO.difference(natural.CAMINHO_RIO.buffer(4.0))
+    x0, y0, x1, y1 = zona.bounds
+    ja, out = [(a["x"], a["y"], a["raio"]) for a in ja], []
+    for x, y in np.column_stack([rng.uniform(x0, x1, 6000), rng.uniform(y0, y1, 6000)]):
+        c, l_ = int((x - sn.X0) * 4), int((sn.Y1 - y) * 4)
+        if esc[l_, c] > 105 or not zona.contains(shapely.Point(x, y)) or K.cota_t(x, y) < 3.9:
+            continue
+        if any((x - a) ** 2 + (y - b) ** 2 < (2.6 + 0.6 * r) ** 2 for a, b, r in ja):
+            continue
+        r = rng.uniform(1.7, 2.6)
+        ja.append((x, y, r))
+        out.append(dict(x=x, y=y, z=float(K.cota_t(x, y)) - 0.35, h=rng.uniform(1.9, 3.2), raio=r))
+    return out
+
+
 def construir(tapado, rodado):
     """tapado: polígono onde não se planta (casas, monumentos, praças); rodado: asfalto, onde os vultos baixos são carros."""
     orto = np.asarray(Image.open(sn.ORTO).convert("RGB"), np.float32)
@@ -97,7 +117,8 @@ def construir(tapado, rodado):
             continue
         z = float(K.cota_t(x, y))
         h = topo - K.ZREF - z
-        if h < 2.5 or r < (1.0 if d < 60 else 1.35):
+        silva = natural.SILVADO.contains(pt)
+        if h < (1.0 if silva else 2.5) or r < (0.8 if silva else 1.0 if d < 60 else 1.35):
             continue
         if h < 5 and r < 1.8 and rodado.contains(pt):      # carros, sinais e candeeiros
             continue
@@ -131,11 +152,13 @@ def construir(tapado, rodado):
         grupos["laranja" if i % 3 == 1 or i > 11 else "oliva"].append(dict(x=x, y=y, z=z, h=7.4 + 0.5 * math.sin(i * 2.1), raio=3.3, tipo="folhosa"))
     x, y = natural.PINHEIRO
     grupos["manso"].append(dict(x=x, y=y, z=float(K.cota_t(x, y)), h=8.8, raio=5.3, tipo="folhosa"))
+    silvas = _silvado(orto, [a for g in (grupos, leves) for v in g.values() for a in v])
+    leves["mata"] += silvas
     galiza = _galiza(orto)
     for x, y, h, r in galiza:
         leves["mata"].append(dict(x=x, y=y, z=float(K.cota_t(x, y)), h=h, raio=r))
     obra = Obra(excluir=("Terreno", "Base", "Vegetacao", "Chao_", "arvores"))
-    med = {"arvores": 0, "triangulos": 0, "retiradas": 0, "galiza_pela_ortofoto": len(galiza)}
+    med = {"arvores": 0, "triangulos": 0, "retiradas": 0, "galiza_pela_ortofoto": len(galiza), "silvas_do_rio": len(silvas)}
     rng = np.random.default_rng(1656)
     for i, nome in enumerate(CORES):
         MATS.pop("arvore_copa_folhosa", None), MATS.pop("arvore_copa_conifera", None)
