@@ -19,32 +19,32 @@
  "guaritas": 15,
  "chao": {
   "agua": {
-   "area_m2": 79181.5,
-   "triangulos": 14026
+   "area_m2": 79148.6,
+   "triangulos": 12736
   },
   "asfalto": {
-   "area_m2": 58140.2,
-   "triangulos": 38460
+   "area_m2": 57844.5,
+   "triangulos": 38130
   },
   "calcada": {
-   "area_m2": 144436.2,
-   "triangulos": 86955
+   "area_m2": 144188.7,
+   "triangulos": 85845
   },
   "lajeado": {
    "area_m2": 2663.0,
    "triangulos": 1747
   },
   "saibro": {
-   "area_m2": 4536.0,
-   "triangulos": 3348
+   "area_m2": 6319.3,
+   "triangulos": 4937
   },
   "terra": {
    "area_m2": 3879.4,
    "triangulos": 3330
   },
   "relva": {
-   "area_m2": 384852.5,
-   "triangulos": 376877
+   "area_m2": 383645.3,
+   "triangulos": 375289
   },
   "mosaico": {
    "area_m2": 1243.1,
@@ -56,11 +56,11 @@
   }
  },
  "terreno": {
-  "vertices": 302439,
-  "triangulos": 525340,
+  "vertices": 299440,
+  "triangulos": 522611,
   "area_ha": 67.9
  },
- "passadico": 344.0,
+ "passadico": 306.3,
  "porta_rosal": {
   "faces": 4350,
   "soleira": 30.9,
@@ -98,13 +98,14 @@
   "sem_apoio": 82
  },
  "vegetacao": {
-  "arvores": 2003,
-  "triangulos": 487904,
+  "arvores": 2171,
+  "triangulos": 500788,
   "retiradas": 31,
   "galiza_pela_ortofoto": 170,
+  "silvas_do_rio": 167,
   "persistentes": 1226,
   "caducas": 339,
-  "mata": 452,
+  "mata": 620,
   "laranja": 8,
   "oliva": 8,
   "manso": 1
