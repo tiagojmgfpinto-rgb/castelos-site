@@ -39,6 +39,7 @@ def tabuleiro(o, dentro):
 
 
 ZT = {}
+PASSEIO = []        # eixo da calçada do Meio, para a UV das lajes
 
 
 def _cota_eixo(k, o):
@@ -72,19 +73,18 @@ def preparar():
         b.PONTOS += [tuple(p) for p in shapely.get_coordinates(tabuleiro(o, e).segmentize(0.8))]
         b.CHAO.append(("calcada", larga))
         if k == "meio":
-            # dois passeios de laje junto às guardas e uma fiada de lajes ao meio dos cubos (V09)
+            # dois passeios de lajes compridas junto às guardas, corridos, e cubos ao centro (V09)
             W, E = shapely.LineString(o["O"]), shapely.LineString(o["E"])
-            fx = W.buffer(e + 1.75).union(E.buffer(e + 1.75)).intersection(larga)
-            meia = ln.buffer(0.42, cap_style="flat")
-            livre = shapely.Point(o["O"][0]).buffer(6.0)                     # junto à porta só há cubos e a fiada do meio
-            fx = fx.difference(ln.buffer(1.05)).difference(livre.intersection(ln.buffer(1.2)))
-            b.CHAO.append(("lajeado", shapely.union_all([p for p in shapely.get_parts(fx.union(meia.intersection(larga))) if p.area > 0.5])))
+            fx = W.buffer(e + 1.45).union(E.buffer(e + 1.45)).intersection(larga).difference(ln.buffer(1.0))
+            fx = shapely.union_all([p for p in shapely.get_parts(fx) if p.area > 1.5])
+            PASSEIO[:] = [ln]
+            b.CHAO.append(("passeio", fx))
         b.evitar(larga.buffer(0.5))
     # caminho fundo da Gaviarra: calçada de c. 4 m entre os dois muros
     cam = shapely.LineString([(71.9, 318.1), (69.6, 316.5), (65.6, 317.6), (58.6, 323.2), (52.4, 328.2)])
     fundo = shapely.Polygon([(72.5, 316.4), (66.4, 315.0), (60.2, 319.9), (56.2, 322.9), (52.0, 324.9), (52.8, 330.4), (57.3, 328.0), (65.9, 322.3), (70.7, 318.7)])
     b.CHAO.append(("erva", fundo))
-    b.CHAO.append(("calcada", cam.buffer(1.75, cap_style="flat").intersection(fundo.buffer(1.0))))
+    b.CHAO.append(("calcada", cam.buffer(2.05, cap_style="flat").intersection(fundo.buffer(1.0))))
     b.evitar(fundo)
 
 

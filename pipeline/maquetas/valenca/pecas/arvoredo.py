@@ -19,7 +19,7 @@ from .base import K
 DADOS = Path(__file__).resolve().parents[1] / "dados"
 TIPOS = {   # nome: (tipo do kit, cor, altura e raio do tipo, quantos tipos)
     "folhosa": ("folhosa", (0.33, 0.42, 0.20), 9.0, 3.4, 4), "platano": ("folhosa", (0.38, 0.47, 0.22), 13.0, 4.6, 3),
-    "pinheiro": ("folhosa", (0.23, 0.31, 0.18), 12.0, 3.8, 4), "mata": ("folhosa", (0.30, 0.38, 0.19), 9.0, 3.4, 3)}
+    "pinheiro": ("folhosa", (0.23, 0.31, 0.18), 12.0, 4.4, 4), "oliveira": ("folhosa", (0.50, 0.53, 0.40), 4.0, 2.2, 2), "mata": ("folhosa", (0.30, 0.38, 0.19), 9.0, 3.4, 3)}
 
 
 def _tirar(ob):
@@ -58,6 +58,25 @@ def _tronco(t, copa):
     return V, F, np.tile(np.median(c, axis=0), (10, 1)), None
 
 
+# onde começa a copa (fração da altura): nas folhosas quase no chão, nos pinheiros a um terço (V01, V06)
+BASE_COPA = {"folhosa": 0.10, "mata": 0.06, "platano": 0.13, "pinheiro": 0.24, "oliveira": 0.30}
+
+
+def _baixar(t, nome, H):
+    """Estica a copa para baixo até BASE_COPA e enche-a: as copas das fotografias tapam o tronco."""
+    v, f, c, u = t
+    v = v.copy()
+    z0, z1 = np.quantile(v[:, 2], 0.01), v[:, 2].max()
+    alvo = BASE_COPA[nome] * H
+    q = np.clip((v[:, 2] - z0) / (z1 - z0), 0, 1)
+    v[:, 2] = alvo + q * (z1 - alvo)
+    v[:, :2] *= (1 + 0.22 * np.sin(np.pi * np.clip(q, 0, 1)) * (q < 0.5) + 0.10)[:, None]
+    return v, f, c, u
+
+
+OLIVAL = (19.5, 250.5, 9.0)          # adro sul de Santa Maria dos Anjos (igreja_romanica_capela.png)
+
+
 def _malha(nome, L, mats):
     n = np.cumsum([0] + [len(v) for v, *_ in L])
     V = np.vstack([v for v, *_ in L])
@@ -92,7 +111,9 @@ def construir(cota_malha, tapado):
     shapely.prepare(tapado)
     rng = np.random.default_rng(1661)
     grupos, fora = {k: [] for k in TIPOS}, {"obra": 0, "muro": 0, "baixa": 0, "bordo": 0}
-    for x, y, chao, h, r, esp in json.loads((DADOS / "arvores.json").read_text()):
+    dados = json.loads((DADOS / "arvores.json").read_text())
+    viz = {e: (cKDTree([a[:2] for a in dados if a[5] == e]), k) for e, k in (("pinheiro", 0.72), ("platano", 0.68))}
+    for x, y, chao, h, r, esp in dados:
         pt = shapely.Point(x, y)
         db = CONTORNO.exterior.distance(pt) if CONTORNO.contains(pt) else -1
         if db < 1.5:
@@ -110,10 +131,17 @@ def construir(cota_malha, tapado):
         if d < 1.3:
             fora["muro"] += 1
             continue
-        r = min(r, d * 0.92, 0.55 * h)
+        # copas em fila e pinhal: tocam-se (V01, V06)
+        if esp in viz:
+            r = max(r, viz[esp][1] * float(np.sort(viz[esp][0].query([x, y], 4)[0])[2]))
+        else:
+            r *= 1.12
+        r = min(r, d * 0.92, (0.62 if esp == "pinheiro" else 0.55) * h, 6.5)
         if h / r > 7:
             h = min(h, 7 * r + 2)
         nome = {"folhosa": "folhosa", "pinheiro": "pinheiro"}.get(esp, "platano" if esp.startswith("pl") else "mata")
+        if np.hypot(x - OLIVAL[0], y - OLIVAL[1]) < OLIVAL[2]:
+            nome = "oliveira"
         grupos[nome].append((x, y, z, h, r))
     med = {"retiradas": fora}
     tri = 0
@@ -129,10 +157,11 @@ def construir(cota_malha, tapado):
             res = ka.plantar([dict(x=0, y=0, z=0, h=H, raio=R, tipo=tipo)], nome=f"tipo_{nome}_{k}", semente=31 + 7 * i + k, cores={tipo: cor}, tronco_frac=0.28)
             o = res["objetos"]
             nc = len(o["copa"].data.polygons)
-            alvo = {"mata": 130, "folhosa": 260, "platano": 300, "pinheiro": 240}[nome]
+            alvo = {"mata": 130, "folhosa": 260, "platano": 300, "pinheiro": 240, "oliveira": 300}[nome]
             if nc > alvo:
                 _aligeirar(o["copa"], alvo / nc)
             copa = _tirar(o["copa"])
+            copa = _baixar(copa, nome, H)
             T.append((_tronco(_tirar(o["tronco"]), copa[0]), copa))
         mat = ka.material_folhagem(tipo, nome=f"arvore_copa_{nome}", cor=cor)
         CP = []

@@ -12,7 +12,7 @@ import numpy as np
 import shapely
 
 from . import base as b
-from .base import K
+from .base import K, CNH
 
 DADOS = json.loads((Path(__file__).resolve().parents[1] / "dados" / "canhoneiras.json").read_text())
 K_LADO = 3.0       # talude dos lados do corte (72°: nas fotografias são quase a pique, com sombra dura)
@@ -36,7 +36,7 @@ class Peca:
         zc = float(K.cota(*self.o) if c["soleira"] is None else c["soleira"])
         self.o = self.o + self.d * self.garg
         self.zf = zc - 0.10 * self.garg
-        self.alt = float(np.clip(c["fundura"] or 0.95, 0.7, 1.3))
+        self.alt = float(np.clip(c["fundura"] or 0.95, 0.88, 1.15))
         self.h0 = float(np.clip((c["largura"] or 2.0) * 0.2, 0.38, 0.55))     # meia largura da garganta
         self.um, self.alvo = 5.2, None
 
@@ -102,7 +102,7 @@ class Peca:
         return f(h), f(h + t).union(dentro), f(h + t + 0.45)
 
     def plataforma(self):
-        return shapely.Polygon([self.p(-3.9, -1.9), self.p(-0.5, -1.5), self.p(-0.5, 1.5), self.p(-3.9, 1.9)])
+        return shapely.Polygon([self.p(-3.8, -1.7), self.p(-0.42, -1.45), self.p(-0.42, 1.45), self.p(-3.8, 1.7)])
 
 
 PECAS = [Peca(c) for c in DADOS]
@@ -136,8 +136,8 @@ def vertices(lin):
     return out
 
 
-def entalhe(lin, topo, zmin):
-    return np.minimum(topo, np.maximum(np.maximum(limite(lin[:, 0], lin[:, 1]), topo - 0.75), zmin))
+def entalhe(lin, topo, zmin, dmax=0.75):
+    return np.minimum(topo, np.maximum(np.maximum(limite(lin[:, 0], lin[:, 1]), topo - dmax), zmin))
 
 
 def preparar():
@@ -155,7 +155,7 @@ def preparar():
         b.CHAO.append((f"canhoneira{k}", shapely.union_all([a[k] for a in an])))
     LINHAS[:] = [shapely.set_precision(p, 0.01).exterior for a in an for p in a]
     if plats:
-        b.CHAO.append(("lajeado", shapely.union_all(plats)))
+        b.CHAO.append(("plataforma", shapely.union_all(plats)))
 
     def corte(x, y, z):
         z = z.copy()
@@ -176,7 +176,55 @@ def preparar():
     b.EDICOES.append(corte)
 
 
+def _ate(p, w_, us, arv, F):
+    """Até onde pode ir o muro do rasgo sem sair da face da escarpa (nem furar a de um pano vizinho)."""
+    q = np.array([p.p(u, w) for u, w in zip(us, w_)])
+    dd, k = arv.query(q)
+    d = np.einsum("ij,ij->i", q - F["xy"][k], F["nr"][k]) - F["a"][k]
+    mau = (dd < 6) & (d > -0.07) & (F["topo"][k] > p.zf - 0.4)
+    return float(us[max(int(mau.argmax()) - 1, 1)]) if mau.any() else float(us[-1])
+
+
+def muros(m, p, arv, F):
+    """Os dois muros direitos de alvenaria do rasgo (V07 perto 2, V02 perto 3): da garganta à aresta, a abrir para fora,
+    com o alto à face do merlão de terra."""
+    e = 0.32
+    us = np.linspace(-0.5, p.um + 0.9, 60)
+    P = lambda i, w, z: (*p.p(u[i], w), z)  # noqa: E731
+    for sg in (-1, 1):
+        fim = min(_ate(p, sg * (p.h(us) + x), us, arv, F) for x in (0.0, e))
+        u = np.array([-0.5, 0.1, 0.5 * (0.1 + fim), fim]) if fim > 0.6 else np.array([-0.5, max(fim, 0.1)])
+        h = p.h(u)
+        z0, z1 = p.fundo(u) - 0.45, np.maximum(p.alto(np.maximum(u, 0.1)), p.fundo(u) + 0.22) + 0.05
+        s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(u), np.diff(h)))])
+
+        def face(q, uv, n):
+            m.fixas[len(m.f)] = tuple(n)
+            m.face(q, CNH, uv=uv)
+        w3 = np.array([*(p.w * sg), 0.0])
+        for i in range(len(u) - 1):
+            j = i + 1
+            a, c = sg * h[i], sg * h[j]
+            a2, c2 = sg * (h[i] + e), sg * (h[j] + e)
+            face([P(i, a, z0[i]), P(j, c, z0[j]), P(j, c, z1[j]), P(i, a, z1[i])], [(s[i], z0[i]), (s[j], z0[j]), (s[j], z1[j]), (s[i], z1[i])], -w3)
+            face([P(i, a, z1[i]), P(j, c, z1[j]), P(j, c2, z1[j]), P(i, a2, z1[i])], [(s[i], 0), (s[j], 0), (s[j], e), (s[i], e)], (0, 0, 1))
+            face([P(i, a2, z1[i]), P(j, c2, z1[j]), P(j, c2, z0[j]), P(i, a2, z0[i])], [(s[i], z1[i]), (s[j], z1[j]), (s[j], z0[j]), (s[i], z0[i])], w3)
+        for i, d in ((0, -1), (len(u) - 1, 1)):
+            a, a2 = sg * h[i], sg * (h[i] + e)
+            face([P(i, a, z0[i]), P(i, a2, z0[i]), P(i, a2, z1[i]), P(i, a, z1[i])], [(0, z0[i]), (e, z0[i]), (e, z1[i]), (0, z1[i])], (*(p.d * d), 0))
+
+
 def construir():
+    from scipy.spatial import cKDTree
+
+    from .escarpas import FAIXAS
+    fx = [d for d in FAIXAS if not d.get("muro")]
+    F = {k: np.concatenate([d[k] for d in fx]) for k in ("xy", "nr", "a", "topo")}
+    arv = cKDTree(F["xy"])
+    m = K.Malha()
+    for p in PECAS:
+        muros(m, p, arv, F)
+    b.objeto(m, "Canhoneiras", "escarpas", "Muralhas", uv=3.0)
     K.MEDIDAS["canhoneiras"] = dict(Counter(p.obra for p in PECAS), total=len(PECAS))
     K.MEDIDAS["canhoneiras_pos"] = {p.id: [round(float(v), 2) for v in (*p.o, p.zf)] for p in PECAS}
     print("  canhoneiras:", len(PECAS), "sem escarpa à frente:", sum(p.alvo is None for p in PECAS))

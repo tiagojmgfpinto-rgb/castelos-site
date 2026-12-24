@@ -23,10 +23,15 @@ def preparar():
     k = (q[:, 0] > -26) & (q[:, 0] < 24) & (q[:, 1] < -312)
     costas = K.desvio(q[k], 0.63 - a[k])
     corte = shapely.Polygon(np.vstack([costas, [(costas[-1][0], -300), (costas[0][0], -300)]]))
-    TERRACO = shapely.Polygon([(-15.2, -305.32), (-4.55, -305.55), (-4.05, -303.98), (3.0, -302.35), (3.6, -309.0), (6.2, -320.0), (6.6, -330), (-15.0, -330)]).intersection(corte.buffer(0))
+    # a norte, o mesmo com o muro de dentro: bordo direito (V07 perto 1)
+    e = next(e for e in escarpas.ESC if e["id"] == "e033")
+    q1, a1 = np.array(e["linha"], float), np.array(e["aresta"], float)
+    costas = K.desvio(q1, 0.62 - a1)
+    corte = corte.intersection(shapely.Polygon(np.vstack([costas, [(costas[-1][0], -335), (costas[0][0], -335)]])))
+    TERRACO = shapely.Polygon([(-15.3, -300), (3.2, -300), (3.6, -309.0), (6.2, -320.0), (6.6, -330), (-15.0, -330)]).intersection(corte.buffer(0))
     print("  terraço da Coroada:", TERRACO.geom_type, round(TERRACO.area, 1), [round(v, 1) for v in TERRACO.bounds])
     b.nivelar(TERRACO, b.plano3((-7.0, -305.0, 80.0), (3.0, -305.0, 80.0), (-3.0, -322.0, 79.65)), 0.25)
-    b.CHAO.append(("lajeado", TERRACO))
+    b.CHAO.append(("terraco", TERRACO))
     c = shapely.get_coordinates(TERRACO.segmentize(1.5))
     b.PONTOS += [tuple(p) for p in c]
     b.PONTOS += [tuple(p) for p in shapely.get_coordinates(TERRACO.buffer(0.5, join_style="mitre").segmentize(1.5))]

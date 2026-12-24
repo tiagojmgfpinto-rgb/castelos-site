@@ -30,10 +30,10 @@ N = int(2 * MEIO * PX)
 SOL = (122.0, 37.0)
 # tom por classe, do sítio mais seco (0) ao mais verde (1); medianas de retângulos dos drones (preparacao.md)
 PAL = {
-    "erva": [(0.0, "#b89b80"), (0.3, "#a89372"), (0.6, "#968a6d"), (0.85, "#857d58"), (1.0, "#746e4b")],
+    "erva": [(0.0, "#a5926d"), (0.3, "#978663"), (0.6, "#877d55"), (0.85, "#71723f"), (1.0, "#5f6735")],
     "relva": [(0.0, "#8a8a62"), (0.5, "#748354"), (1.0, "#646d40")],
     "mato": [(0.0, "#927d61"), (0.5, "#776b4c"), (1.0, "#5f5a3c")],
-    "terra": [(0.0, "#b89b86"), (1.0, "#a08a6c")],
+    "terra": [(0.0, "#b3a084"), (1.0, "#9c8b68")],
     "campo": [(0.0, "#a09468"), (0.5, "#858a57"), (1.0, "#6d7a45")],
 }
 # prados e hortas para lá da ecopista e da linha do Minho: verdes em agosto (drones NNO e SSE)
@@ -123,6 +123,8 @@ def main():
         return np.interp(v, np.maximum.accumulate(q + np.arange(41) * 1e-9), np.linspace(0, 1, 41))
     campo = mascara(CAMPO)
     praca = mascara(PRACA)
+    can = json.loads((AQUI / "dados" / "canhoneiras.json").read_text())
+    verdes = mascara(shapely.union_all([shapely.MultiPoint([(c["x"], c["y"]) for c in can if c["obra"] == o]).convex_hull.buffer(4) for o in ("Baluarte de Santa Bárbara", "Baluarte de São Jerónimo")]))
     grupos = {"erva": natural["erva"] & ~campo, "campo": natural["erva"] & campo, "relva": natural["relva"], "mato": natural["mato"],
               "terra": natural["terra"]}
     # onde não é chão natural fica o tom da classe natural mais próxima, para as bermas não terem costura
@@ -137,6 +139,10 @@ def main():
         t = ndi.gaussian_filter(t, 1.2)
         if k == "erva":                                                   # nos terraplenos e parapeitos o drone mostra mais verde-oliva
             t = np.clip(0.10 + 0.75 * t + 0.28 * np.clip(ndi.gaussian_filter(praca.astype(np.float32), 2), 0, 1), 0, 1)
+            # os dois baluartes da Coroada estão mais verdes, em manchas largas e suaves (V07 perto 2)
+            v2 = ndi.gaussian_filter(np.random.default_rng(5).random((N, N)).astype(np.float32), 9)
+            v2 = np.clip((v2 - v2.mean()) / v2.std() * 0.16 + 0.22, 0, 0.5)
+            t = np.clip(t + v2 * ndi.gaussian_filter(verdes.astype(np.float32), 5), 0, 1)
         px = [p[0] for p in PAL[k]]
         cor = np.stack([np.interp(t, px, [lin(hexa(p[1]))[c] for p in PAL[k]]) for c in range(3)], -1)
         cor *= (0.88 + 0.24 * posto(luz, m))[..., None]

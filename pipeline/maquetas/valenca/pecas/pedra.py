@@ -64,7 +64,7 @@ def pintas(ny, nx, mp, num_m2, raio, semente, zonas=None):
     return M
 
 
-def alvenaria(nx=2048, ny=1024, mx=12.0, my=6.0, fiada=0.275, comp=0.46, junta=(0.008, 0.024), paleta=None, desvio=0.17, erva=0.07, liquen=13.0, bossa=0.5, solta=False, semente=71):
+def alvenaria(nx=2048, ny=1024, mx=12.0, my=6.0, fiada=0.275, comp=0.46, junta=(0.008, 0.026), paleta=None, desvio=0.17, erva=0.07, liquen=13.0, bossa=0.5, solta=False, semente=71):
     """(cor sRGB, relevo) de média neutra 0,5 linear; a cor média põe-se no material."""
     r = np.random.default_rng(semente)
     mp = nx / mx
@@ -160,15 +160,15 @@ def lavrada(n=1024, m=4.0, fiadas=True, media=0.50, liquen=6.0, sujo=0.30, semen
             for a, c in zip(x, np.roll(x, -1)):
                 j[y0:y1, a:a + 2] = 1
                 s = np.arange(a, c if c > a else c + n) % n
-                tom[y0:y1, s] = math.exp(r.normal(0, 0.08))
+                tom[y0:y1, s] = math.exp(r.normal(0, 0.05))
         j = ndi.gaussian_filter(j, 0.6, mode="wrap")
     T = (0.45 + 0.55 * np.clip(g, 0.3, 1.8))[..., None] * tom[..., None] * np.ones(3)
     q = ruido_p(n, n, 5, 5, semente + 5, 4)[..., None]
-    T = T * (1 + (q - 0.5) * np.array([0.35, 0.10, -0.35]))
+    T = T * (1 + (q - 0.5) * np.array([0.9, 0.45, -0.3]))
     s_ = np.clip((ruido_p(n, n, 9, 9, semente + 6, 4) - (0.5 + 0.13 - sujo * 0.4)) / 0.10, 0, 1)
-    T = T * (1 - 0.45 * s_[..., None]) + T.mean(-1, keepdims=True) * np.array([0.55, 0.55, 0.52]) * 0.45 * s_[..., None]
+    T = T * (1 - 0.62 * s_[..., None]) + T.mean(-1, keepdims=True) * np.array([0.55, 0.55, 0.52]) * 0.62 * s_[..., None]
     zona = np.clip((ruido_p(n, n, 4, 4, semente + 8, 3) - 0.40) * 3.2, 0.03, 1)
-    pm = pintas(n, n, mp, liquen * 2.5, (0.006, 0.028), semente + 9, zona)
+    pm = pintas(n, n, mp, liquen * 2.5, (0.008, 0.042), semente + 9, zona)
     T = T * (1 - 0.7 * pm[..., None]) + np.array([1.55, 1.58, 1.55]) * 0.7 * pm[..., None]
     T *= (1 - 0.45 * j)[..., None]
     s = (1.0 * mp, 1.0 * mp, 0)

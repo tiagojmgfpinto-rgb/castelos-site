@@ -20,8 +20,9 @@ from .base import K
 DADOS = Path(__file__).resolve().parents[1] / "dados"
 CENTRO, RAIO = (-4.0, 0.0), 440.0
 CONTORNO = shapely.Point(CENTRO).buffer(RAIO, quad_segs=120)
-PALETA = {"asfalto": {"cor": (0.60, 0.59, 0.57)}, "calcada": {"cor": (0.64, 0.61, 0.57)}, "lajeado": {"cor": (0.62, 0.615, 0.61)}, "saibro": {"cor": (0.74, 0.69, 0.59)},
+PALETA = {"asfalto": {"cor": (0.735, 0.725, 0.70)}, "calcada": {"cor": (0.70, 0.67, 0.615), "metros": 2.0}, "lajeado": {"cor": (0.66, 0.645, 0.61)}, "saibro": {"cor": (0.77, 0.72, 0.62)},
           "balastro": {"cor": (0.46, 0.43, 0.40), "metros": 5.0}, "agua": {"cor": (0.23, 0.33, 0.36)}}
+LAJES = ("terraco", "plataforma", "passeio")        # lajes com a UV ao longo da obra (acabamento.lajes)
 NATURAIS = ("terra", "relva", "erva", "mato", "canhoneira0", "canhoneira1", "canhoneira2", "faixa")
 F = {}
 
@@ -219,7 +220,8 @@ def construir():
     for V, _ in pecas.values():
         V[:, 2] = relevo(V[:, 0], V[:, 1])
     K.ZTER[:] = [Z]
-    pav = {k: v for k, v in pecas.items() if k not in NATURAIS}
+    pav = {k: v for k, v in pecas.items() if k not in NATURAIS + LAJES}
+    acabamento.lajes({k: pecas[k] for k in LAJES if k in pecas})
     obs = chao_blender.objetos(pav, pai=K.GRUPOS["Terreno"], paleta=PALETA)
     for n, o in obs.items():
         if n in ("asfalto", "calcada", "lajeado", "saibro", "balastro"):

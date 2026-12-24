@@ -140,40 +140,57 @@ def meio(f, s, z, d, mat, fundo):
 
 
 def gaviarra(f, s, z, d, mat, fundo):
-    """Porta da Gaviarra (42 px por metro): escudo a cavalo do cordão, enrolamentos abertos para fora, coroa saliente."""
+    """Porta da Gaviarra (54559233712: o escudo tem 0,76 m): escudo a cavalo do cordão entre dois enrolamentos grandes, de
+    caracol cheio em baixo e pequeno em cima, dois pilaretes de pedra e a coroa saliente."""
     r = Relevo(f, s, z, d, mat, fundo, dentro=0.55)
-    r.por(shapely.Polygon([(-0.40, 0.18), (0.0, 0.0), (0.40, 0.18), (0.62, 0.55), (0.46, 1.38), (-0.46, 1.38), (-0.62, 0.55)]), 0.06, chanfro=0.02)
-    r.enrolamento((0.60, 1.38), (0.52, 1.12), (0.60, 0.78), (0.82, 0.38), 0.21, w0=0.12, w1=0.17, alt=0.18, ab=1.75, pequeno=0.12)
-    r.escudo(0.10, 0.76, 1.20, alt=0.12)
-    r.coroa(1.30, 0.84, 1.18, 0.72, alt=0.30)
+    r.por(shapely.Polygon([(-0.40, 0.12), (0.0, -0.05), (0.40, 0.12), (0.70, 0.50), (0.50, 1.38), (-0.50, 1.38), (-0.70, 0.50)]), 0.07, chanfro=0.02)
+    for sg in (-1, 1):
+        r.por(shapely.box(min(sg * 0.74, sg * 1.04), 0.74, max(sg * 0.74, sg * 1.04), 1.52), 0.06, chanfro=0.02)
+    r.enrolamento((0.66, 1.40), (0.52, 1.12), (0.62, 0.80), (0.93, 0.33), 0.30, w0=0.15, w1=0.24, alt=0.25, ab=1.75, pequeno=0.15)
+    r.escudo(0.06, 0.78, 1.22, alt=0.13)
+    r.coroa(1.30, 0.88, 1.26, 0.74, alt=0.32)
 
 
 def coroada_reais(f, s, z, d, mat, fundo):
-    """Armas reais do ático da Coroada (62 px por metro): escudo coroado, folhagem por baixo e cartela de enrolamentos."""
+    """Armas reais do ático da Coroada (62 px por metro): escudo grande coroado, folhagem cheia a abrir de baixo do escudo e a
+    cartela, com um C cheio de cada lado e caracóis em baixo. Enchem o corpo central, de 2 x 2,25 m."""
     r = Relevo(f, s, z, d, mat, fundo)
-    r.escudo(0.98, 0.70, 0.84, alt=0.10)
-    r.coroa(1.68, 0.68, 0.94, 0.60, alt=0.20)
-    def faz(e):  # noqa: E306
-        r.por(fita(e(np.vstack([espiral((0.25, 0.86), 0.11, 0.03, 0.2, 1.3, 18)[::-1], curva([(0.36, 0.89), (0.55, 0.92), (0.80, 0.99)], 6)])), 0.06, 0.03), 0.07, chanfro=0.012)
-        r.por(fita(e(curva([(0.34, 0.90), (0.52, 1.02), (0.72, 1.16)], 6)), 0.07, 0.02), 0.05, chanfro=0.01)
-        r.por(fita(e(curva([(0.38, 0.88), (0.60, 0.84), (0.76, 0.86)], 6)), 0.06, 0.02), 0.05, chanfro=0.01)
-        r.por(fita(e(np.vstack([espiral((0.80, 0.74), 0.10, 0.03, PI / 2, -1.2, 16)[::-1], curva([(0.86, 0.82), (0.90, 0.60), (0.86, 0.34), (0.70, 0.16), (0.52, 0.12)], 6)])), 0.05, 0.08), 0.08, chanfro=0.014)
-        r.por(fita(e(espiral((0.40, 0.13), 0.09, 0.02, 0.0, 1.3, 16)), 0.05, 0.03), 0.08, chanfro=0.01)
-    r.par(faz)
-    r.por(fita(curva([(-0.70, 0.66), (-0.3, 0.74), (0.0, 0.70), (0.3, 0.74), (0.70, 0.66)], 5), 0.045), 0.05, chanfro=0.01)
+    r.escudo(0.80, 0.82, 0.98, alt=0.12)
+    r.coroa(1.68, 0.76, 1.08, 0.52, alt=0.22)
+    # corpo da cartela, em relevo baixo
+    r.por(shapely.Polygon([(-0.74, 0.10), (0.74, 0.10), (0.80, 0.34), (0.66, 0.62), (0.38, 0.72), (-0.38, 0.72), (-0.66, 0.62), (-0.80, 0.34)]), 0.035, chanfro=0.01)
+    esc = lambda g, sg: g if sg > 0 else shapely.affinity.scale(g, -1, 1, origin=(0, 0))  # noqa: E731
+    for sg in (-1, 1):
+        # folhas: três pontas cheias, a abrir do caracol para o canto
+        for pts, w0, w1, alt in ((((0.30, 0.72), (0.50, 0.84), (0.68, 1.04), (0.74, 1.30)), 0.20, 0.04, 0.08), (((0.34, 0.70), (0.58, 0.76), (0.78, 0.92), (0.90, 1.14)), 0.20, 0.04, 0.095),
+                                 (((0.34, 0.68), (0.60, 0.66), (0.80, 0.72), (0.94, 0.86)), 0.17, 0.04, 0.08)):
+            r.por(esc(fita(curva(pts, 6), w0, w1), sg), alt, chanfro=0.02)
+        # caracol junto à ponta do escudo
+        r.por(esc(shapely.Point(0.27, 0.70).buffer(0.13, quad_segs=5), sg), 0.09, chanfro=0.02)
+        r.por(esc(fita(espiral((0.27, 0.70), 0.11, 0.02, 0.4, 1.3, 16), 0.05, 0.03), sg), 0.13, chanfro=0.008)
+        # o C cheio do lado da cartela
+        c = curva([(0.72, 0.66), (0.90, 0.60), (0.95, 0.42), (0.90, 0.22), (0.72, 0.10)], 6)
+        r.por(esc(fita(c, 0.20, 0.14), sg), 0.10, chanfro=0.03)
+        r.por(esc(shapely.Point(0.74, 0.62).buffer(0.10, quad_segs=5), sg), 0.135, chanfro=0.03)
+        r.por(esc(shapely.Point(0.72, 0.13).buffer(0.09, quad_segs=5), sg), 0.13, chanfro=0.03)
+        r.por(esc(shapely.Point(0.34, 0.11).buffer(0.09, quad_segs=5), sg), 0.11, chanfro=0.03)
 
 
 def coroada_fecho(f, s, z, d, mat, fundo):
-    """Brasão pequeno do fecho do arco da Coroada: escudo redondo entre dois rolos, coroa de contas e dois pés em voluta."""
+    """Cartela coroada do fecho do arco da Coroada: escudo oval cheio com as quinas entre dois rolos, coroa de contas e dois
+    pés em voluta."""
     r = Relevo(f, s, z, d, mat, fundo)
-    r.por(shapely.Point(0, 0.56).buffer(0.27, quad_segs=6), 0.20, chanfro=0.04)
-    r.por(shapely.Point(0, 0.56).buffer(0.17, quad_segs=6), 0.24, ate=0.1, chanfro=0.03)
+    oval = lambda k: shapely.affinity.scale(shapely.Point(0, 0.55).buffer(0.28 - k, quad_segs=6), 0.92, 1.12)  # noqa: E731
+    r.por(oval(0.0), 0.22, chanfro=0.04)
+    r.por(oval(0.04).difference(oval(0.09)), 0.25, ate=0.1, chanfro=0.008)
+    for x, y in ((0, 0), (0, 0.12), (0, -0.12), (-0.10, 0), (0.10, 0)):
+        r.por(shapely.box(x - 0.032, 0.55 + y - 0.036, x + 0.032, 0.55 + y + 0.036), 0.26, ate=0.1, chanfro=0.008)
     def faz(e):  # noqa: E306
-        r.por(fita(e(curva([(0.20, 0.82), (0.31, 0.72), (0.31, 0.50), (0.20, 0.32)], 6)), 0.13, 0.09), 0.25, chanfro=0.03)
-        r.por(fita(e(curva([(0.04, 0.36), (0.12, 0.20), (0.20, 0.06)], 5)), 0.13, 0.17), 0.22, chanfro=0.03)
+        r.por(fita(e(curva([(0.22, 0.84), (0.34, 0.74), (0.34, 0.50), (0.22, 0.30)], 6)), 0.15, 0.11), 0.27, chanfro=0.03)
+        r.por(fita(e(curva([(0.06, 0.32), (0.13, 0.19), (0.21, 0.05)], 5)), 0.17, 0.19), 0.24, chanfro=0.03)
     r.par(faz)
-    r.por(shapely.Polygon([(-0.25, 0.80), (0.25, 0.80), (0.31, 0.97), (-0.31, 0.97)]), 0.30, chanfro=0.02)
+    r.por(shapely.Polygon([(-0.25, 0.82), (0.25, 0.82), (0.33, 0.99), (-0.33, 0.99)]), 0.31, chanfro=0.02)
     for k in range(5):
         x = -1 + k / 2
-        r.bola(x * 0.25, 1.05 - 0.05 * abs(x), 0.25 - 0.09 * abs(x), 0.078)
-    r.por(shapely.Polygon([(-0.27, 0.95), (0.27, 0.95), (0.2, 1.08), (-0.2, 1.08)]), 0.2, chanfro=0.02)
+        r.bola(x * 0.27, 1.07 - 0.05 * abs(x), 0.27 - 0.09 * abs(x), 0.085)
+    r.por(shapely.Polygon([(-0.29, 0.97), (0.29, 0.97), (0.22, 1.10), (-0.22, 1.10)]), 0.2, chanfro=0.02)

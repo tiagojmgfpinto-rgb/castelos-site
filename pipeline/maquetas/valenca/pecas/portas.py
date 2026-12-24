@@ -13,7 +13,7 @@ import shapely
 
 from . import armas
 from . import base as b
-from .base import K, ADU, ALV, ARF, CAN, CAP, COD, FER, GUA, MAZ, MV, REL, SOM, TUN, CLC, LAJ
+from .base import K, SOL, ADU, ALV, ARF, CAN, CAP, COD, FER, GUA, MAZ, MV, REL, SOM, TUN, CLC, LAJ
 
 caixa = shapely.box
 Pg = shapely.Polygon
@@ -109,9 +109,9 @@ def boca(m, f, r, omb, z, d1, sai=0.35):
     c = shapely.get_coordinates(b.arco(0, z, r, omb, k=14))[1:]            # da base direita, por cima, à base esquerda
     for p, q in zip(c, c[1:]):
         m.fixas[len(m.f)] = tuple(b.un(np.array(base.p(0, z + omb, 0)) - (np.array(base.p(*p, 0)) + np.array(base.p(*q, 0))) / 2))
-        m.face([base.p(*p, d1), base.p(*q, d1), f.p(*q, 0.0), f.p(*p, 0.0)], TUN)
+        m.face([f.p(*p, 0.0), base.p(*p, d1), base.p(*q, d1), f.p(*q, 0.0)], TUN)
     m.fixas[len(m.f)] = (0, 0, 1)
-    m.face([base.p(-r, z, sai), base.p(r, z, sai), base.p(r, z, d1), base.p(-r, z, d1)], LAJ)
+    m.face([base.p(-r, z, sai), base.p(r, z, sai), base.p(r, z, d1), base.p(-r, z, d1)], CLC)       # a soleira continua o pavimento do túnel
 
 
 def bola(m, f, s, z, d, r, pe=0.22):
@@ -147,12 +147,13 @@ def coroada(m, f, v):
     for sg in (-1, 1):
         for s0, s1 in ((1.98, 2.86), (3.10, 4.02)):
             coluna(f, sg * (s0 - 0.07), sg * (s1 + 0.07), z - 0.7, z + 0.42, 0.12, 0.62)          # soco
-            coluna(f, sg * 2.80, sg * 3.16, z - 0.7, z + 5.95, 0.12, 0.38)                        # entre as duas pilastras: rego baixo, não uma fenda
+            coluna(f, sg * 2.80, sg * 3.16, z - 0.7, z + 5.95, 0.12, 0.44)                        # entre as duas pilastras: rego baixo, não uma fenda
             coluna(f, sg * (s0 + 0.05), sg * (s1 - 0.05), z + 0.42, z + 5.35, 0.12, 0.40)         # fuste, no fundo das juntas
             n = 8
             h = (5.35 - 0.42) / n
             for i in range(n):                                                                    # almofadas
                 f.extrudir(caixa(min(sg * s0, sg * s1), z + 0.42 + h * i + 0.035, max(sg * s0, sg * s1), z + 0.42 + h * (i + 1) - 0.035), 0.38, 0.54, CAN)
+            coluna(f, sg * 2.80, sg * 3.16, z + 5.30, z + 5.95, 0.12, 0.60)                       # entre os dois capitéis não fica fenda
             for i, (dz, sal) in enumerate(((0.16, 0.05), (0.20, 0.0), (0.24, 0.10))):             # capitel em três fiadas
                 z0 = z + 5.35 + (0, 0.16, 0.36)[i]
                 coluna(f, sg * (s0 - sal), sg * (s1 + sal), z0, z0 + dz, 0.12, 0.54 + sal)
@@ -245,7 +246,7 @@ def gaviarra(m, f, v):
     b.PORTAO.append((f, r, omb, z))
     # portão: uma folha rodada para dentro, encostada à ombreira direita
     fp = b.Face(m, f.p(r - 0.10, z, -0.55)[:2], -f.u)                  # plano da folha: paralelo à parede do túnel
-    fl = shapely.box(-0.05, z + 0.04, r * 1.85, z + omb - 0.05)
+    fl = shapely.box(-0.05, z + 0.04, r * 1.15, z + omb - 0.05)
     s0, z0, s1, z1 = fl.bounds
     q = lambda g, d0, d1, mt: fp.extrudir(g, d0, d1, mt, tras=True)  # noqa: E731
     sinal = -1 if (fp.o + fp.u - f.o) @ f.n > (fp.o - f.o) @ f.n else 1       # s cresce para dentro do túnel
@@ -259,6 +260,14 @@ def gaviarra(m, f, v):
     for sg in (-1, 1):                                    # frades à entrada
         x, y, _ = f.p(sg * 1.05, z, 0.62)
         b.cilindro(m, (x, y), 0.17, z - 0.3, z + 0.50, CAP, k=10, r1=0.14)
+
+
+def muro_baixo(m, f, z):
+    """Muro baixo de pedra solta à direita da porta da Gaviarra (V10): 3,5 m a 7 m do eixo, 1 m à frente do pano."""
+    s = np.array([3.5, 4.4, 5.3, 6.2, 7.0])
+    h = np.array([2.05, 1.95, 1.75, 1.75, 1.6])
+    for (s0, h0), (s1, h1) in zip(zip(s, h), zip(s[1:], h[1:])):
+        f.extrudir(Pg([(s0, z - 1.6), (s1, z - 1.6), (s1, z + h1), (s0, z + h0)]), 0.45, 1.05, SOL, tras=True)
 
 
 def armas_gaviarra(m, f, z, inc):
@@ -320,11 +329,12 @@ def construir():
                 fundo = -float(escarpas.PANO_BOCA[ch]["prof"]) + 1.25
                 fundo = min(fundo, -0.8)
             boca(m, f, v["r"], v["omb"], z, fundo)
-            fim[ponta] = (*(np.array(o) + np.array(n) * (fundo + 0.01)), z)
+            fim[ponta] = (*(np.array(o) + np.array(n) * fundo), z)
             if ch == ("coroada", "fora"):
                 seteiras(m, FaceT(m, o, n, inc, z), z)
             if ch == ("gaviarra", "fora"):
                 armas_gaviarra(m, f, z, inc)
+                muro_baixo(m, f, z)
             pts[ch] = (o, n, z)
             K.PONTOS_PORTA[f"{pid}_{ponta}"] = (o, n, z)
             loc = b.Loc(o, n)
@@ -343,7 +353,8 @@ def construir():
 
 
 def _coroa(m, pts, pid):
-    """Fecha a diferença entre o vão da boca e a secção do túnel, quando a boca é mais alta."""
+    """Fecha a diferença entre o vão da boca e a secção do túnel, quando a boca é mais alta: uma cinta com os mesmos pontos
+    dos dois anéis, para o forro ficar ligado à boca."""
     r = VAOS[(pid, "fora")]["r"]
     ot = min(VAOS[(pid, k)]["omb"] for k in ("fora", "dentro"))
     for ponta in ("fora", "dentro"):
@@ -353,4 +364,8 @@ def _coroa(m, pts, pid):
         o, n, z = pts[(pid, ponta)]
         inc = FRONT[(pid, ponta)][2]
         d = -1.5 if (pid, ponta) in APRUMO else -(inc * (v["omb"] + r) + 0.5)
-        b.Face(m, o, n).extrudir(b.arco(0, z, r + 0.02, v["omb"]).difference(b.arco(0, z - 0.1, r, ot + 0.1)), d - 0.05, d + 0.005, TUN)
+        f = b.Face(m, o, n)
+        A, B = (shapely.get_coordinates(b.arco(0, z, r, h, k=14))[1:] for h in (v["omb"], ot))
+        for i in range(1, len(A) - 2):
+            m.fixas[len(m.f)] = (*np.array(n), 0)
+            m.face([f.p(*A[i], d), f.p(*A[i + 1], d), f.p(*B[i + 1], d), f.p(*B[i], d)], TUN)

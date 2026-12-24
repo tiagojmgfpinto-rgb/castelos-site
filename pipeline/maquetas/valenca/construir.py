@@ -415,6 +415,8 @@ def ancora(x, y, acima=2.0):
 
 passo("acabamento e placas")
 acabamento.vestir_tudo()
+from kit import polyhaven  # noqa: E402
+print("  Poly Haven:", polyhaven.aplicar(excluir={"chao_calcada"}))        # essa já é da Poly Haven (acabamento.cubos)
 A = MEDIDAS.setdefault("ancoras", {})
 for pid_, ch_ in {"porta_coroada": "coroada_fora", "porta_revelim": "revelim_fora", "porta_meio": "meio_fora", "portas_sol": "sol_fora", "porta_gaviarra": "gaviarra_fora"}.items():
     o_, n_, z_ = PONTOS_PORTA[ch_]

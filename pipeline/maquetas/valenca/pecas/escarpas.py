@@ -16,7 +16,7 @@ from kit.geometria import angulos, unit
 
 from . import base as b
 from . import pedra
-from .base import K, ALV, CAP, COD, CUN, PAR, MIN
+from .base import K, ALV, CAP, COD, CUN, PAR, MIN, SOL
 
 DADOS = Path(__file__).resolve().parents[1] / "dados"
 PARAPEITO = 1.1            # altura do parapeito de alvenaria acima do cordão (fotografias)
@@ -78,9 +78,9 @@ def acertar(D):
     muro = nova("x", [(72.9, 315.7), (61.3, 333.4), (57.2, 330.6), (54.6, 332.4)], [48.5, 48.0, 47.9, 47.9], [44.3, 43.2, 43.7, 44.2], aresta=-0.7)
     D["e024"] = junta("e024", troco(e24, 0, 7), muro)
     D["e024"]["sem_cordao"] = True
-    D["gS"] = nova("gS", [(73.2, 314.6), (66.3, 314.7), (60.0, 319.6), (56.0, 322.6), (51.0, 324.4)], [47.9, 47.8, 47.5, 47.3, 47.3],
+    D["gS"] = nova("gS", [(73.2, 314.6), (66.3, 314.7), (60.0, 319.6), (56.0, 322.6), (51.0, 324.4)], [47.9, 47.8, 47.4, 46.95, 46.75],
                    [44.6, 44.8, 45.4, 45.8, 46.3], aresta=-0.3, fim=0.6, sem_cordao=True)
-    D["gN"] = nova("gN", [(53.0, 330.7), (57.4, 328.3), (66.0, 322.6), (70.1, 319.5)], [47.5, 47.6, 47.9, 48.2], [46.2, 45.9, 45.0, 44.6],
+    D["gN"] = nova("gN", [(53.0, 330.7), (57.4, 328.3), (66.0, 322.6), (70.1, 319.5)], [46.75, 47.0, 47.7, 48.1], [46.2, 45.9, 45.0, 44.6],
                    aresta=-0.3, fim=0.6, sem_cordao=True)
     # a cortina assenta na bateria (54) até ao flanco da porta e só daí para nascente desce ao fosso (46,2)
     e3 = D["e003"]
@@ -117,10 +117,10 @@ def acertar(D):
             e["topo"].insert(i + 1, zz)
             if "cordao" in e:
                 e["cordao"].insert(i + 1, None)
-    # muro de dentro da Coroada: o recanto da saída do túnel, com o pano a (-5,1 a -14,3, -304,6) (ortofoto e nuvem)
+    # muro de dentro da Coroada: direito por cima da saída do túnel, como o bordo norte do terraço no drone zenital (V07).
+    # A nuvem dava aí um recanto de 1,4 m, que é o vão da porta de dentro visto de cima
     e33 = D["e033"]
-    rec = nova("x", [(-4.51, -303.28), (-5.1, -304.75), (-14.3, -304.5), (-15.0, -303.2), (-18.41, -302.57)], [80.06, 80.0, 80.0, 80.0, 79.76],
-               [74.2, 74.12, 74.12, 74.2, 74.5], aresta=[0.0, -0.1, -0.1, -0.1, -0.5])
+    rec = nova("x", [(-4.51, -303.28), (-15.0, -303.2), (-18.41, -302.57)], [80.06, 80.0, 79.76], [74.12, 74.12, 74.5], aresta=[-0.1, -0.1, -0.5])
     D["e033"] = junta("e033", troco(e33, 0, 4), rec, troco(e33, 6, 7))
     NOVAS.update({"gS", "gN", "e024"})
 
@@ -476,7 +476,8 @@ def escarpa(e, m, mq):
     q = lin + nr * (ob - 0.35)[:, None]
     zi = np.clip(K.cota(q[:, 0], q[:, 1]), np.minimum(pe, topo) - 0.2, topo + 1.3)
     topo_ = topo
-    topo = canhoneiras.entalhe(lin, topo, zc + 0.35)
+    fundos = e["id"].startswith("e015")            # Gaviarra: merlões de alvenaria, com os rasgos abertos até ao cordão (V10)
+    topo = canhoneiras.entalhe(lin, topo, zc + (0.22 if fundos else 0.35), 1.2 if fundos else 0.75)
     zi = np.minimum(zi, canhoneiras.limite(q[:, 0], q[:, 1]))
     zi = np.maximum(zi, np.where(np.isfinite(zbot) & ~livre, zbot + 0.1, -np.inf))
     solto = zi < topo_ - 0.8
@@ -498,7 +499,7 @@ def escarpa(e, m, mq):
     else:
         rc = 0.0
         perfil = [(a + bt * (topo - 0.2 - zf), zf), (a, topo - 0.2), (a + 0.04, topo - 0.2), (a + 0.04, topo)]
-        mats = [ALV, CAP, CAP]
+        mats = [SOL if e["id"] in ("gS", "gN") else ALV, CAP, CAP]
     perfil += [(oc, topo), (oc, np.where(livre, np.maximum(zb, zbot), zb))]
     mats += [CAP, MIN]
     varrer(m, lin, perfil, mats, zc=zcv if com else topo)
@@ -553,6 +554,8 @@ def escarpa(e, m, mq):
         for j in range(nf):
             z1 = zt - 0.02 - j * 0.48
             z0 = z1 - 0.45
+            if z1 < pn[i] + 0.25:
+                break                                  # debaixo do chão
             for lado, (tt, nn) in enumerate(((-t1, n1), (t2, n2))):
                 c = 1.0 if (j + lado) % 2 == 0 else 0.55
                 P = lambda x, z, d: (*(lin[i] + bis * (a[i] + bt[i] * (zt - z) + d) * es + tt * x), z)  # noqa: E731,B023

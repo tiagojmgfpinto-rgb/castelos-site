@@ -7,7 +7,9 @@ from pathlib import Path
 
 import bpy
 import numpy as np
+import shapely
 from PIL import Image
+from scipy import ndimage as ndi
 
 from kit import fotos, solo
 from kit.geometria import normais
@@ -55,14 +57,15 @@ IMAGENS = {     # nome: (função, metros em u e v, força do relevo, argumentos
     "alvenaria": (pedra.alvenaria, (12.0, 6.0), 5.0, {}),
     "solta": (pedra.alvenaria, (5.0, 5.0), 7.0, dict(nx=1024, ny=1024, mx=5.0, my=5.0, fiada=0.24, comp=0.30, junta=(0.02, 0.05), solta=True, liquen=9.0, erva=0.05, semente=5)),
     "lavrada": (pedra.lavrada, (4.0, 4.0), 3.0, {}),
-    "lisa": (pedra.lavrada, (3.0, 3.0), 3.0, dict(n=512, m=3.0, fiadas=False, liquen=14.0, sujo=0.42, semente=95)),
+    "lisa": (pedra.lavrada, (3.0, 3.0), 3.0, dict(n=512, m=3.0, fiadas=False, liquen=16.0, sujo=0.55, semente=95)),
     "lajedo": (pedra.lajedo, (4.0, 4.0), 3.0, {}),
+    "passeio": (pedra.lajedo, (3.6, 3.6), 2.5, dict(n=512, m=3.6, fiada=0.45, comp=(0.7, 1.3), erva=0.0, junta=0.010, desvio=0.07, semente=137)),
 }
 ACABADOS = {
-    "alvenaria": ("alvenaria", "#665f57", 0.95), "parapeito": ("alvenaria", "#6f685f", 0.95), "muro_interior": ("alvenaria", "#6a6258", 0.95),
+    "alvenaria": ("alvenaria", "#6a6156", 0.95), "parapeito": ("alvenaria", "#6f685f", 0.95), "muro_interior": ("alvenaria", "#6a6258", 0.95),
     "guarda": ("alvenaria", "#7b7267", 0.95), "canhoneira": ("alvenaria", "#8a8174", 0.95), "solta": ("solta", "#6e6458", 0.95),
     "cantaria": ("lisa", "#a08a66", 0.92), "aduela": ("lisa", "#a38c67", 0.92), "relevo": ("lisa", "#aa9a7c", 0.93), "relevo_fundo": ("lisa", "#7c6a50", 0.95),
-    "cordao": ("lavrada", "#8f887c", 0.93), "capa": ("lavrada", "#8b857a", 0.93), "cunhal": ("lavrada", "#857d72", 0.93), "guarita": ("lisa", "#aaa69e", 0.92),
+    "cordao": ("lavrada", "#8f887c", 0.93), "capa": ("lavrada", "#8b857a", 0.93), "cunhal": ("lavrada", "#857d72", 0.93), "guarita": ("lisa", "#c0bcb3", 0.92),
     "tunel": ("lavrada", "#6d6353", 0.95), "laje": ("lavrada", "#9b958c", 0.93),
 }
 MEDIAS, FEITOS = {}, {}
@@ -80,12 +83,82 @@ def materiais():
     for nome, (img, _, rug) in ACABADOS.items():
         material(nome, (1, 1, 1), rug, FEITOS[img][0], vcor=True, normal=FEITOS[img][1])
     material("calcada", hexa("#8b837a"), 0.95)
+    cubos()
     material("sombra", (0.07, 0.065, 0.06), 1.0)
     material("ferro", (0.16, 0.17, 0.18), 0.5)
     material("madeira_verde", (0.16, 0.33, 0.26), 0.7)
     material("madeira_azul", hexa("#4f7f88"), 0.7)
     material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
     material("base", (0.33, 0.26, 0.20), 0.95)
+
+
+def cubos():
+    """Calçada de cubos da Poly Haven (square_cobblestone, 2 m) sem as manchas largas da fotografia, que de cima se liam como um
+    xadrez de 2 m, e com as juntas mais escuras (V09)."""
+    def faz():
+        fotos.USADAS.add("square_cobblestone")
+        n = 1024
+        c = np.asarray(Image.open(fotos.PASTA / "square_cobblestone_cor.jpg").convert("RGB").resize((n, n), Image.LANCZOS), float) / 255
+        r = np.asarray(Image.open(fotos.PASTA / "square_cobblestone_relevo.png").convert("L").resize((n, n), Image.LANCZOS), float) / 255
+        T = (c ** 2.2) @ np.array([0.2126, 0.7152, 0.0722])
+        T = T / ndi.gaussian_filter(T, n / 14, mode="wrap") * (0.55 + 0.45 * np.clip((r - np.quantile(r, 0.08)) / np.ptp(np.quantile(r, [0.08, 0.5])), 0, 1.2))
+        T = np.clip(T / ndi.gaussian_filter(T, n / 14, mode="wrap"), 0.25, 1.7)
+        return np.clip(T[..., None] * 0.5, 0, 1).repeat(3, -1) ** (1 / 2.2), r
+    t, a = guardar(["cubos", 2], faz)
+    m = float((t.astype(float) ** 2.2).mean())
+    nm = imagem("calcada_n", normais(a, 6.0))
+    nm.colorspace_settings.name = "Non-Color"
+    im = imagem("calcada", np.clip((t.astype(float) ** 2.2) / m * np.array(hexa("#9a9184")) ** 2.2, 0, 1) ** (1 / 2.2))
+    mt = material("chao_calcada", (1, 1, 1), 0.95, im, vcor=True, normal=nm)
+    mt["metros"] = 2.0
+
+
+LAJES = {"terraco": ("lajedo", "#a3a099"), "plataforma": ("lajedo", "#a9a69a"), "passeio": ("passeio", "#a69e93")}
+
+
+def lajes(pecas):
+    """Terraço da Coroada, plataformas das canhoneiras e passeios da calçada do Meio: lajes em fiadas alinhadas com a obra
+    (G12, G06, G13), cada triângulo com a UV no referencial da sua peça."""
+    from . import caminhos, canhoneiras
+    for nome, (V, F) in pecas.items():
+        img, tinta = LAJES[nome]
+        c = V[F].mean(1)
+        if nome == "terraco":
+            t = np.tile([0.9841, 0.1776], (len(F), 1))
+            o = np.zeros((len(F), 2))
+        elif nome == "plataforma":
+            P = canhoneiras.PECAS
+            k = np.argmin(np.linalg.norm(c[:, None, :2] - np.array([p.p(-2.1, 0) for p in P])[None], axis=2), axis=1)
+            t, o = np.array([p.d for p in P])[k], np.array([p.o for p in P])[k]
+        q = V[F].reshape(-1, 3)[:, :2]
+        if nome == "passeio":
+            ln = caminhos.PASSEIO[0]
+            L = np.array(ln.coords)
+            s = shapely.line_locate_point(ln, shapely.points(q))
+            e = np.array(shapely.get_coordinates(shapely.line_interpolate_point(ln, np.clip(s + 0.3, 0, ln.length)))) - shapely.get_coordinates(shapely.line_interpolate_point(ln, np.clip(s - 0.3, 0, ln.length)))
+            e /= np.linalg.norm(e, axis=1)[:, None]
+            r = q - shapely.get_coordinates(shapely.line_interpolate_point(ln, s))
+            uv = np.column_stack([s, -r[:, 0] * e[:, 1] + r[:, 1] * e[:, 0]])
+            del L
+        else:
+            t, r = np.repeat(t, 3, 0), q - np.repeat(o, 3, 0)
+            uv = np.column_stack([(r * t).sum(1), -r[:, 0] * t[:, 1] + r[:, 1] * t[:, 0]])
+        me = bpy.data.meshes.new(f"chao_{nome}")
+        me.vertices.add(len(V)), me.vertices.foreach_set("co", V.astype(np.float32).ravel())
+        me.loops.add(F.size), me.loops.foreach_set("vertex_index", F.astype(np.int32).ravel())
+        me.polygons.add(len(F)), me.polygons.foreach_set("loop_start", (np.arange(len(F)) * 3).astype(np.int32))
+        me.update(calc_edges=True)
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", (uv / IMAGENS[img][1]).astype(np.float32).ravel())
+        v = 0.80 * (1 + 0.22 * (pedra.ruido(V[:, 0], V[:, 1], 3.5, 31) - 0.5) + 0.2 * (pedra.ruido(V[:, 0], V[:, 1], 1.3, 32) - 0.5))
+        cor = np.clip(np.array(hexa(tinta)) ** 2.2 / MEDIAS[img] / 0.80 * v[:, None], 0, 1)
+        ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+        ca.data.foreach_set("color", np.hstack([cor, np.ones((len(V), 1))]).astype(np.float32).ravel())
+        me.color_attributes.active_color = ca
+        me.materials.append(material(f"chao_{nome}", (1, 1, 1), 0.95, FEITOS[img][0], vcor=True, normal=FEITOS[img][1]))
+        me.shade_smooth()
+        ob = bpy.data.objects.new(f"Chao_{nome}", me)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.parent, ob["elemento"] = K.GRUPOS["Terreno"], "caminhos"
 
 
 def _solo_img():
