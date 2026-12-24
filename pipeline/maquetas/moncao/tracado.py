@@ -30,17 +30,16 @@ LINHAS = {
         (29.8, 156.48), (5.3, 164.13), (2.87, 171.42), (-1.96, 174.11), (-12.07, 173.67), (-14.81, 167.09), (-28.09, 163.97),
         (-44.82, 160.81), (-52.1, 163.29), (-60.41, 167.15), (-72.28, 172.18), (-94.01, 182.23), (-108.33, 187.65),
         (-110.25, 200.32), (-120.35, 207.02), (-132.42, 195.74), (-159.99, 204.54), (-198.82, 217.12), (-200.0, 223.05),
-        (-232.47, 211.54), (-230.37, 194.25), (-346.75, 171.34), (-350.65, 191.76), (-372.93, 191.45), (-366.62, 165.78),
+        (-234.27, 211.26), (-232.57, 193.98), (-346.75, 171.34), (-350.65, 191.76), (-372.93, 191.45), (-366.62, 165.78),
         (-389.52, 157.46), (-394.08, 167.32), (-401.1, 165.92), (-408.95, 161.09), (-443.69, 148.67), (-472.94, 138.33),
-        (-420.17, 107.19), (-399.86, 120.37), (-355.83, 87.78), (-350.30, 82.92), (-321.27, 48.93), (-331.55, 39.92),
+        (-420.17, 107.19), (-399.86, 120.37), (-356.38, 87.15), (-342.47, 74.84), (-321.27, 48.93), (-331.55, 39.92),
         (-313.77, 35.72), (-310.85, 36.01)],
         seg={**{i: dict(tipo=G) for i in range(8, 18)}, 18: dict(tipo=G, topo=[35.7, 35.8]),
-             26: dict(tipo="livre", bt=0.10, topo=38.963, zc=37.863),      # contrato das portas (plano, topo e cordão)
-             30: dict(topo=[39.6, 39.6]), 33: dict(topo=[36.33, 36.6]), 34: dict(topo=[36.6, 38.2, 39.0]), 39: dict(bt=0.10, topo=[40.1, 39.85, 39.9, 40.318]), 40: dict(bt=0.10, topo=40.318, zc=39.218), 41: dict(bt=0.10, topo=[40.318, 40.3, 40.1]),
+             26: dict(tipo="livre", bt=0.10, topo=38.963, zc=37.863),      # o plano é o da nuvem (±0,3 m); a porta encosta-se a ele
+             30: dict(topo=[39.6, 39.6]), 33: dict(topo=[36.33, 36.6]), 34: dict(topo=[36.6, 38.2, 39.0]), 39: dict(bt=0.13, topo=[40.1, 39.85, 39.9, 40.318]), 40: dict(bt=0.13, topo=40.318, zc=39.218), 41: dict(bt=0.13, topo=[40.318, 40.4, 40.1]),
              42: dict(tipo=S, topo=[39.6, 38.2]), 43: dict(tipo=S, topo=[38.2, 39.0]), 44: dict(tipo=S, topo=39.0)}),
-    # pano de dentro da Porta do Rosal, com as pontas a morrer no terrapleno
-    "RD": dict(tipo=B, pts=[(-330.7, 92.9), (-332.33, 98.0), (-349.8, 103.7), (-351.4, 98.7)],
-               seg={i: dict(bt=0.10, topo=42.392, zc=41.292, w=0.8) for i in range(3)}),
+    # ponta poente do pano de dentro da Porta do Rosal (o pano é de pecas/portas.py), a morrer no terrapleno
+    "RDw": dict(tipo=SO, pts=[(-351.0, 105.45), (-355.2, 106.2), (-358.3, 107.2)], seg={0: dict(topo=[41.55, 41.7]), 1: dict(topo=[41.7, 42.0])}),
     # segunda linha do baluarte noroeste: escarpa muito deitada por trás do caminho de ronda (nuvem, ortofoto, fotos 40, 46 e 47)
     # entre as duas pontas é rampa de erva
     "NOe": dict(tipo=E2, pts=[(-396.5, 152.6), (-401.2, 157.4), (-407.0, 153.6)],
@@ -104,7 +103,7 @@ LINHAS = {
     # gola do baluarte quadrado: o murete por onde o relvado cai para a calçada (nuvem e ortofoto)
     "GNO": dict(tipo=SO, pts=[(-366.5, 165.2), (-346.8, 170.0)], seg={0: dict(topo=[37.2, 37.9, 37.6], pe=[35.0, 35.6, 36.5])}),
     # lado nascente do terrapleno do Rosal: muro de quintais, encoberto pelas casas (nuvem: 42 m em cima, 32 a 36 m em baixo)
-    "RDe": dict(tipo=SO, pts=[(-303.4, 45.6), (-307.5, 55.0), (-314.5, 66.0), (-320.5, 76.0), (-326.0, 85.0), (-330.9, 92.6)],
+    "RDe": dict(tipo=SO, pts=[(-303.4, 45.6), (-307.5, 55.0), (-314.5, 66.0), (-320.5, 76.0), (-326.0, 85.0), (-332.6, 93.6)],
                 seg={0: dict(topo=[40.3, 41.6], pe=[37.5, 37.0]), 1: dict(topo=[41.6, 42.2], pe=[37.0, 34.5]), 2: dict(topo=[42.2, 42.5], pe=[34.5, 34.5]),
                      3: dict(topo=[42.5, 42.6], pe=[34.5, 33.6]), 4: dict(topo=[42.6, 42.0], pe=[33.6, 32.2])}),
     "S085": dict(tipo=SO, pts=[(-309.5, 24.2), (-319.0, 27.3), (-324.5, 28.2), (-334.0, 29.6), (-340.52, 30.61)],
