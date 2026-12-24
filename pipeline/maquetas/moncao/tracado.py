@@ -236,6 +236,8 @@ def main():
     inf = ndi.percentile_filter(np.where(np.isfinite(inf), inf, 0), 30, size=5)
     v = np.where(masc, am(inf, np.stack([X, Y], -1)), 0.0)
     mdt = lid["mdt"] / 100.0 if lid["mdt"].dtype.kind == "i" else lid["mdt"].astype(float)
+    # covas da borda (paredes de casas encostadas): fecho de 4,5 m
+    v = np.where(masc, np.maximum(v, ndi.gaussian_filter(ndi.grey_closing(v, size=(9, 9)), 1.0, truncate=2) - 0.25), 0.0)
     # talude relvado a poente da Porta do Rosal: do bordo do terrapleno desce até ao chão medido, sem degrau
     m = shapely.contains_xy(shapely.Polygon(TALUDE), X, Y) & ~masc
     d, (r, c) = ndi.distance_transform_edt(~masc, return_indices=True)
@@ -243,6 +245,8 @@ def main():
     liso = ndi.gaussian_filter(np.where(masc | m, v, mdt), 3.0)
     v = np.where(m, liso, v)
     masc = masc | m
+    med = ndi.median_filter(np.where(masc, v, mdt), size=5)
+    v = np.where(masc & (np.abs(v - med) > 0.5), med, v)
     # silvas que o MDT tomou por chão
     for pl, z in SILVAS:
         m = shapely.contains_xy(shapely.Polygon(pl), X, Y)

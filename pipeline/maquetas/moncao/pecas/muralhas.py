@@ -292,7 +292,7 @@ def construir(portas):
 
 
 # escadas de lajes: (pé, topo, cota do pé, cota do topo, largura)
-ESCADAS = [((-388.6, 151.6), (-396.6, 150.9), 35.5, 38.25, 2.8)]   # subida ao baluarte noroeste (ortofoto, nuvem e foto 47)
+ESCADAS = [((-388.6, 151.6), (-396.6, 150.9), 35.65, 38.4, 2.5)]   # subida ao baluarte noroeste (ortofoto, nuvem e foto 47)
 
 
 def escadas(m):
