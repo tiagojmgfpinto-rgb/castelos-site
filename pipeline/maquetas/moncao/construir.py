@@ -485,6 +485,8 @@ def construir_terreno():
     # leito do rio: desce com a distância à margem (o MDT sobre a água é só a superfície)
     Z = np.where(AGUA, np.minimum(Z, NIVEL - np.clip(0.4 + 0.12 * D_AGUA, 0.4, 5.0)), Z)
     Z = pb.assentar(Z, LXS, LYS, muralhas.para_terreno())
+    classes = chao.ler(AQUI / "dados" / "chao.json")
+    Z = natural.aplanar_ruas(Z, LXS, LYS, classes["asfalto"].difference(natural.TERRAPLENOS))
     ZTER[:] = [Z]
     Z = pecas_portas.terreno(X, Y, Z)
     ZTER[:] = [Z]
@@ -494,7 +496,6 @@ def construir_terreno():
     # dos polígonos de dados/chao.json (chao.py: cor do LiDAR + classes + correções). Para 46 ha a malha é adaptativa
     # (uma só triangulação restrita: pontos a 8 m no plano e a 0,5 m nas escarpas e nos taludes, fronteiras exatas).
     dominio = CONTORNO.difference(pecas_portas.recortes())
-    classes = chao.ler(AQUI / "dados" / "chao.json")
     classes = solo.alisar(classes, CONTORNO)
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio)
     ang, met = solo_natural.mosaico(512 if RASCUNHO else 1024)

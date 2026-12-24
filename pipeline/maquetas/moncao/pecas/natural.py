@@ -134,6 +134,20 @@ def margens(agua, mdt, xs, ys, nivel=3.0):
     return agua, np.where(zona & ~agua, np.maximum(mdt, baixo), mdt)
 
 
+def aplanar_ruas(Z, xs, ys, pav):
+    """Nas ruas e estacionamentos junto às muralhas a nuvem deixa montes estreitos (carros, sebes, entulho): uma abertura
+    morfológica só dentro do pavimento tira-os sem mexer nas rampas."""
+    from scipy import ndimage as ndi
+    X, Y = np.meshgrid(xs, ys)
+    m = shapely.contains_xy(pav, X, Y)
+    disco = np.hypot(*np.mgrid[-11:12, -11:12]) <= 11
+    a = ndi.grey_erosion(np.where(m, Z, 1e3), footprint=disco)
+    a = ndi.grey_dilation(np.where(m, a, -1e3), footprint=disco)
+    d = np.where(m, Z - a, 0)
+    w = ndi.gaussian_filter((d > 0.30).astype(float), 1.5)
+    return np.where(m & (d > 0), Z - d * np.clip(w * 2, 0, 1), Z)
+
+
 def passadico(encosta):
     """Passadiço de madeira em ziguezague entre a vila e o rio (caminhos pedonais do OSM, visto na ortofoto): tabuleiro de
     1,8 m, com prumos e três fiadas de guarda. Devolve o comprimento."""

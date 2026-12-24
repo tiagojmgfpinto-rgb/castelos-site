@@ -210,9 +210,11 @@ def _varre(m, g, ss, qual, zb, tampa0, tampa1):
     pe = [float(np.interp(s, g["s"], g["pe"])) for s in ss]
     cor = [pedra.tom(a, eh, p) for a, p in zip(aneis, pe)]
     for i, (A, B) in enumerate(zip(aneis[:-1], aneis[1:])):
-        u0, u1, va, vb = g["u0"] + ss[i], g["u0"] + ss[i + 1], perfis[i], perfis[i + 1]
+        va, vb = perfis[i], perfis[i + 1]
+        # u pela posição na direção do pano (e não pela estação): nos cantos em mitra o talude avança para lá do vértice
+        ua, ub = ([g["u0"] + float((np.array(p[:2]) - g["a"]) @ g["u"]) for p in R] for R in (A, B))
         for j in range(len(A) - 1):
-            m.face([A[j], B[j], B[j + 1], A[j + 1]], _mat(g, mats[j]), [(u0, va[j]), (u1, vb[j]), (u1, vb[j + 1]), (u0, va[j + 1])],
+            m.face([A[j], B[j], B[j + 1], A[j + 1]], _mat(g, mats[j]), [(ua[j], va[j]), (ub[j], vb[j]), (ub[j + 1], vb[j + 1]), (ua[j + 1], va[j + 1])],
                    [cor[i][j], cor[i + 1][j], cor[i + 1][j + 1], cor[i][j + 1]])
     if tampa0:
         m.face(aneis[0], _mat(g, ALV), cor=cor[0])
@@ -278,10 +280,10 @@ def construir(portas):
                     alvo.face(A + B if s == 0 else (A + B)[::-1], _mat(g, ALV))
         if g["tipo"] == "grade":
             _gradeamento(mg, g)
-    # cunhais de silhares alternados nos ângulos salientes com cordão
+    # cunhais de silhares alternados nos ângulos salientes, também nos da segunda linha (foto 46)
     for g in SEGS:
         h = g["seg"]
-        if h is None or g["tipo"] in SOCALCO or h["tipo"] in SOCALCO or not (g["cordao"] or h["cordao"]):
+        if h is None or g["tipo"] in SOCALCO or h["tipo"] in SOCALCO or not (g["cordao"] or h["cordao"] or g["tipo"] == h["tipo"] == "escarpa2"):
             continue
         cr = g["u"][0] * h["u"][1] - g["u"][1] * h["u"][0]
         if cr < 0.30:  # exterior à direita: vértice saliente = viragem à esquerda

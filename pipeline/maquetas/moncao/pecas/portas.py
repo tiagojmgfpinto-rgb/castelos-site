@@ -197,6 +197,14 @@ def rosal_fora(p, F0, n, sole, bt, zc, pg):
     p.extr(H.planta, [(-4.4, -0.3), (-12.0, -0.3), (-12.0, 1.0), (-4.9, 1.25), (-4.4, 0.9)], sole - 0.8, sole + 0.24, "lajeado_porta", lado="porta_cunhal")
     p.extr(H.planta, ret(-r + 0.02, r - 0.02, 0.03, 0.27), sole - 0.05, sole + 0.02, "ferro_forjado")
     p.caixa(H, -2.20, -1.85, sole + 1.25, sole + 1.48, -0.3, 0.05, "placa_metal")
+    # ervas ralas no cordão e nas juntas do pano (fotos 20 e 21)
+    r_ = np.random.default_rng(21)
+    for _ in range(26):
+        s_, z_ = r_.uniform(-9, 9), zc + 0.17 if r_.random() < 0.6 else r_.uniform(sole + 3.8, zc - 0.4)
+        if abs(s_ - 0.45) < 1.3:
+            continue
+        for _k in range(3):
+            p.bola(P.p(s_ + r_.uniform(-0.12, 0.12), z_ + r_.uniform(0, 0.05), 0.05), r_.uniform(0.035, 0.085), "musgo", 6, 0.8)
     # guarita: 0,45 m para a esquerda do eixo (condição G09)
     c = P.p(0.45, zc, 0.12)
     guarita(pg, c[:2], n, zc, ponta=True, porta=1)

@@ -126,7 +126,7 @@ def construir(tapado, rodado):
         z = float(K.cota_t(x, y))
         grupos["laranja" if i % 3 == 1 or i > 11 else "oliva"].append(dict(x=x, y=y, z=z, h=7.4 + 0.5 * math.sin(i * 2.1), raio=3.3, tipo="folhosa"))
     x, y = natural.PINHEIRO
-    grupos["manso"].append(dict(x=x, y=y, z=float(K.cota_t(x, y)), h=8.2, raio=5.4, tipo="folhosa"))
+    grupos["manso"].append(dict(x=x, y=y, z=float(K.cota_t(x, y)), h=8.8, raio=5.3, tipo="folhosa"))
     galiza = _galiza(orto)
     for x, y, h, r in galiza:
         leves["mata"].append(dict(x=x, y=y, z=float(K.cota_t(x, y)), h=h, raio=r))
@@ -138,7 +138,7 @@ def construir(tapado, rodado):
         mat = ka.material_folhagem("conifera" if nome == "manso" else "folhosa", nome=f"arvore_copa_{nome}", cor=CORES[nome], n=512)
         if grupos[nome]:
             res = ka.plantar(grupos[nome], obra=obra, pai=K.GRUPOS["Vegetacao"], nome=f"arvores_{nome}", semente=31 + i, cores={"folhosa": CORES[nome]},
-                             tronco_frac={"manso": 0.52, "laranja": 0.30, "oliva": 0.30}.get(nome, 0.24))
+                             tronco_frac={"manso": 0.24, "laranja": 0.30, "oliva": 0.30}.get(nome, 0.24))
             copa = res["objetos"].get("copa")
             if copa:
                 copa.data.materials.clear()
