@@ -322,27 +322,15 @@ def matriz(p):
         pinaculo(p, P.p(s, 0, L1 - esp / 2)[:2], zt(s) + 0.35, 0.2, 0.45, 0.45)
     corpo(4.3, 13.4, 8.9, 44.1, 42.6, 42.45, L1 - esp + 0.05, -33.0, "reboco")
     meia_agua(13.4, 18.4, 42.45, 40.8, L1 - esp + 0.05, -33.0, "reboco", 1)
-    # casa caiada encostada ao cunhal norte (foto 81: beirado à frente, janela gradeada e postigo de moldura de granito)
+    # casa encostada ao cunhal norte (foto 81): é envolvente, por isso só o volume e o telhado, no cinzento da vila (G23)
     ec, zq, zm = 18.6, 40.35, 42.1
     C = Plano(P.p(0, 0, -0.55), P.n)
-    casa = ret(W, ec, b0, zq - 0.1)
-    vj = ((W + 1.10, 39.05, 0.36, 0.52), (W + 1.30, 36.75, 0.46, 0.17), (W + 3.6, 39.05, 0.36, 0.52), (W + 3.6, 36.75, 0.46, 0.17))
-    for s, z, a, h in vj:
-        casa = casa.difference(ret(s - a, s + a, z - h, z + h))
-    p.extr(C.face, casa, -0.35, 0.0, "reboco")
-    p.caixa(C, W, ec, b0, zq - 0.1, -7.45, -0.35, "reboco")
-    p.caixa(C, W, ec, b0, g + 0.45, -0.3, 0.04, "igreja_cunhal")
-    for s, z, a, h in vj:
-        v = ret(s - a, s + a, z - h, z + h)
-        p.extr(C.face, v.buffer(0.2, join_style=2).difference(v), -0.2, 0.05, "igreja_cunhal")
-        p.extr(C.face, v, -0.34, -0.30, "vidro_escuro")
-        fiada_grade(p, C, s, z, 2 * a, 2 * h, -0.1, 4, 3 if h > 0.3 else 1, "caixilho", 0.03)
-    p.extr(P.face, [(W, zq - 0.1), (ec, zq - 0.1), (W, zm - 0.15)], -7.9, -3.6, "reboco")
-    f0 = -0.55 + 0.35
+    cz = "cinza_viz"
+    p.caixa(C, W, ec, b0, zq - 0.05, -7.45, 0.0, cz)
     A = lambda s, z, d: P.p(s, z, d)
-    p.agua(A(W, zq, f0), A(ec + 0.3, zq, f0), A(W, zm, -3.6), A(W, zm, -3.6))
-    p.agua(A(ec + 0.3, zq, f0), A(ec + 0.3, zq, -8.0), A(W, zm, -8.0), A(W, zm, -3.6))
-    p.beirado(A(W, zq + 0.02, f0), A(ec + 0.3, zq + 0.02, f0), np.array(A(0, -0.5, 1)) - np.array(A(0, 0, 0)))
+    f0, tr = -0.55 + 0.30, -8.25
+    bt, tp = [A(W, zq - 0.12, f0), A(ec + 0.3, zq - 0.12, f0), A(ec + 0.3, zq - 0.12, tr), A(W, zq - 0.12, tr)], [A(W, zq, f0), A(ec + 0.3, zq, f0), A(ec + 0.3, zq, tr), A(W, zq, tr)]
+    p.solido([*bt, *tp, A(W, zm, -3.6), A(W, zm, tr)], [(3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (0, 4, 8, 9, 7, 3), (4, 5, 8), (5, 6, 9, 8), (6, 7, 9)], cz)
     meia_agua(W - 0.1, 18.5, 42.6, 42.1, -8.3, -13.5, "matriz_aparelho", 1)
     meia_agua(W - 0.1, 19.5, 42.5, 41.7, -13.8, -20.4, "matriz_aparelho", 1)
     meia_agua(0.8, T - 0.2, 41.0, 43.0, -T - 0.7, -10.5, "reboco", -1)
@@ -385,7 +373,7 @@ def misericordia(p):
     zo, so, ro = 40.87, -7.66, 0.51
     nicho = arco(sm, 38.95, 40.42, 0.56, 14)
     pano = ret(s0 + 0.5, s1 - 0.5, b0, zf + 0.05).difference(arco(sm, b0, zi, w + 0.02, 24)).difference(affinity.scale(circ(so, zo, ro + 0.12, 32), 1.14, 1.0)).difference(nicho.buffer(0.03))
-    p.extr(P.face, pano, -0.7, D, "reboco")
+    p.extr(P.face, pano, -0.7, D, "reboco_sombra")
     # cunhais com soco
     for a in (s0, s1 - cq):
         p.fiadas(P, a, a + cq, g + 0.55, zf - 0.02, -0.7, 0.0, cun, 0.46, junta=0.008)
@@ -407,7 +395,7 @@ def misericordia(p):
     a, b = s0 - sal, s1 + sal
     inc = (zap - zc - 0.18) / (b - sm)
     zr = lambda s: zap - abs(s - sm) * inc
-    p.extr(P.face, [(s0 + 0.1, zc - 0.02), (s1 - 0.1, zc - 0.02), (sm, zr(sm) - 0.62)], -0.7, D, "reboco")
+    p.extr(P.face, [(s0 + 0.1, zc - 0.02), (s1 - 0.1, zc - 0.02), (sm, zr(sm) - 0.62)], -0.7, D, "reboco_sombra")
     for esp, dz, d1 in ((0.20, 0.0, sal - 0.02), (0.16, 0.20, sal * 0.72), (0.22, 0.36, 0.14)):
         q = [(a, zr(a) - dz), (sm, zap - dz), (b, zr(b) - dz)]
         f = Polygon(q + [(s, z - esp) for s, z in q[::-1]]).intersection(ret(a - 1, b + 1, zc + 0.005, zap + 1))
@@ -537,7 +525,7 @@ def misericordia(p):
             pano = pano.difference(ret(s - 0.67, s + 0.67, b0, 35.48))
         else:
             pano = pano.difference(ret(s - 0.62, s + 0.62, 35.30, 35.74))
-    p.extr(H.face, pano, -0.6, 0.0, "reboco")
+    p.extr(H.face, pano, -0.6, 0.0, "reboco_sombra")
     p.extr(P.corte, [(dh - 0.6, b0), (-8.7, b0), (-8.7, zb_ - 0.12), (-4.45, 42.28), (dh - 0.6, zb_ - 0.02)], h0, h1, "reboco")
     p.caixa(H, h0, h1, zfr, zb_ - 0.18, -0.6, 0.06, cor)                      # friso largo de granito
     p.varrer(H.planta, [(h0, 0.06), (h1, 0.06)], perfil_cornija(zb_ - 0.26, zb_, 0.28), cor)

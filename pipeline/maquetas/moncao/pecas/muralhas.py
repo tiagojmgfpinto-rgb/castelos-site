@@ -18,7 +18,7 @@ ALV, CAN, REL, COR = "alvenaria", "capa_parapeito", "terrapleno", "cordao"
 RC = 0.16          # raio do cordão
 CORTINA = 1.2      # do cordão ao topo do parapeito
 FUNDO = 1.2        # alicerce abaixo do pé
-ESPESSURA_LIVRE = 3.2   # muro solto da Porta de Salvaterra (3,5 m na nuvem)
+ESPESSURA_LIVRE = 2.8   # muro solto da Porta de Salvaterra (3,2 a 3,5 m na nuvem, com o frontispício)
 SOCALCO = ("socalco", "ponta")
 
 SEGS = []          # tudo o que o construtor, o terreno e o verificador precisam, por segmento
@@ -101,6 +101,65 @@ def para_terreno():
                     out.append((pts[i:i + 2], [dd[i]], False))
                 ini = i + 1
     return out
+
+
+FOLGA, ABAIXO, SUBIDA, ALCANCE = 0.5, 0.08, 0.62, 5.5
+NOS_CAPA = []      # nós do chão que ficaram à cota das capas: entram todos na malha (a árvore quaternária tem 0,15 m de folga)
+# pontas de muro que entram dentro de um muro mais alto: estações de 0,3 m, para o que fica enterrado se poder tirar
+PONTAS = {("NE", 0): (0.0, 4.0), ("NE", 5): (12.0, 16.8), ("E", 4): (0.0, 5.0), ("Eb", 0): (0.0, 3.0), ("S", 3): (34.0, 41.8), ("St", 1): (19.5, 22.8), ("EsN", 5): (15.0, 16.8)}
+
+
+def baixar_capas(Z, xs, ys):
+    """Nenhum terreno por cima de um muro (condição G18): na planta de cada muro mais 0,5 m o chão fica 0,08 m abaixo da
+    capa e daí para fora sobe a 62 %, até encontrar o chão que lá estava. Não passa para lá de um muro mais alto, porque o
+    terreno de trás é ele que o segura. Nas canhoneiras o chão desce até à soleira."""
+    _prepara()
+    Z, passo = Z.copy(), xs[1] - xs[0]
+    linhas = {}
+    for g in SEGS:
+        if g["tipo"] != "livre":
+            linhas.setdefault(g["linha"], []).append(g)
+    eixo = lambda g: shapely.LineString([g["a"], g["b"]])
+    n_ = 0
+    for g in SEGS:
+        w = ESPESSURA_LIVRE if g["tipo"] == "livre" else g["w"]
+        n, u = g["nr"], g["u"]
+        ret = lambda s0, s1, d0, d1: shapely.Polygon([g["a"] + u * s + n * d for s, d in ((s0, d0), (s1, d0), (s1, d1), (s0, d1))])
+        planta = ret(0.0, g["L"], 0.05, -w - 0.05)
+        cantos = [esquina(g["a"], g, g["ant"], 0.05, 0.05), esquina(g["b"], g, g["seg"], 0.05, 0.05), esquina(g["b"], g, g["seg"], -w - 0.05, -w - 0.05),
+                  esquina(g["a"], g, g["ant"], -w - 0.05, -w - 0.05)]                  # nos cunhais o topo acaba em mitra
+        mitra = shapely.Polygon(cantos)
+        planta = planta.union(mitra) if mitra.is_valid and mitra.area < planta.area + 40 else planta
+        junto = planta.buffer(FOLGA, join_style="mitre")
+        zona = planta.buffer(FOLGA + ALCANCE)
+        altos = [h for nome, gs in linhas.items() if nome != g["linha"] for h in gs
+                 if np.median(h["topo"]) > np.median(g["topo"]) + 0.3 and eixo(h).distance(planta) < FOLGA + ALCANCE]
+        altos += [h for h in linhas.get(g["linha"], []) if h is not g and np.median(h["topo"]) > np.median(g["topo"]) + 0.8]
+        if altos:
+            corte = shapely.union_all([shapely.offset_curve(eixo(h), 0.05).buffer(0.15, cap_style="square") for h in altos])
+            meio = ret(0.15 * g["L"], 0.85 * g["L"], -0.05, -0.5)
+            pt = shapely.get_parts(zona.difference(corte))
+            zona = shapely.union_all([p for p in pt if p.intersection(meio).area > 0.02])
+        x0, y0, x1, y1 = zona.bounds
+        r = np.s_[max(int((y0 - ys[0]) / passo), 0):int((y1 - ys[0]) / passo) + 2, max(int((x0 - xs[0]) / passo), 0):int((x1 - xs[0]) / passo) + 2]
+        X, Y = np.meshgrid(xs[r[1]], ys[r[0]])
+        k = shapely.contains_xy(zona, X, Y)
+        P = shapely.points(X[k], Y[k])
+        s = (X[k] - g["a"][0]) * u[0] + (Y[k] - g["a"][1]) * u[1]
+        foge = min(max(abs(float((cantos[2] - g["b"]) @ u)), abs(float((cantos[3] - g["a"]) @ u))), 3.0)   # a mitra puxa as cotas do topo ao longo do pano
+        lim = np.min([np.interp(s + q, g["s"], g["topo"]) for q in (-foge, 0.0, foge)], axis=0) - ABAIXO + SUBIDA * shapely.distance(P, junto)
+        for c in g["cortes"]:
+            if 1.0 < c < g["L"] - 1.0:
+                boca = ret(c - 1.1, c + 1.1, 0.3, -w - 0.8)
+                lim = np.minimum(lim, np.interp(c, g["s"], g["zc"]) + RC - ABAIXO + 1.2 * shapely.distance(P, boca))
+        sub = Z[r]
+        baixa = sub[k] > lim + 0.01
+        n_ += int(baixa.sum())
+        ao_pe = (sub[k] > lim - 0.12) & (shapely.distance(P, junto) < 0.6)
+        NOS_CAPA.extend(np.column_stack([X[k], Y[k]])[ao_pe].tolist())
+        sub[k] = np.minimum(sub[k], lim)
+    print(f"  chão baixado para a cota das capas: {n_} nós")
+    return Z
 
 
 def _arco(g, portas):
@@ -248,6 +307,8 @@ def construir(portas):
         ss = set(np.round(g["s"], 3)) | {0.0, g["L"]}
         for s0, r, _o, _s in arcos:
             ss |= {round(s0 + x, 3) for x in np.concatenate([np.linspace(-r, r, 25), [-r - 0.012, r + 0.012]])}
+        if (g["linha"], g["i"]) in PONTAS:
+            ss |= {round(float(v), 3) for v in np.arange(*PONTAS[g["linha"], g["i"]], 0.3)}
         ss = sorted(ss)
         ta = not _igual(g, g["ant"]) or abs(g["topo"][0] - g["ant"]["topo"][-1]) > 0.02
         tb = not _igual(g, g["seg"]) or abs(g["topo"][-1] - g["seg"]["topo"][0]) > 0.02
@@ -366,5 +427,5 @@ def guaritas():
         zc = min(g["zc"][-1], h["zc"][0]) if gid != "G20" else g["zc"][-1]
         topo = min(g["topo"][-1], h["topo"][0]) if gid != "G20" else g["topo"][-1]
         zc = max(zc, topo - 0.75)
-        out.append((gid, g["b"] + b * 0.15, b, float(zc), float(topo)))
+        out.append((gid, g["b"] + b * (-0.18 if gid == "G20" else 0.15), b, float(zc), float(topo)))   # G20: a cúpula na nuvem está para dentro da aresta
     return out

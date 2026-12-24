@@ -167,10 +167,11 @@ def alvenaria(nome, n=2048):
 
 
 def corrida(n=1024, metros=7.0, comp=(0.7, 1.25), junta=0.012, semente=5, desvio=0.09):
-    """Fiada só com juntas ao alto (cordão, capa do parapeito): a v da imagem é livre, 1 m. Média neutra."""
+    """Fiada só com juntas ao alto (cordão, capa do parapeito). Quadrada, com a mesma escala na u e na v: a UV das capas está em
+    metros nos dois eixos (com a imagem de n/8 de alto, que se lia em 7 m, o grão saía esticado oito vezes). Média neutra."""
     r = np.random.default_rng(semente)
     pxm = n / metros
-    h = n // 8
+    h = n
     xs = [0.0]
     while xs[-1] < metros - comp[1]:
         xs.append(xs[-1] + r.uniform(*comp))
@@ -188,9 +189,10 @@ def corrida(n=1024, metros=7.0, comp=(0.7, 1.25), junta=0.012, semente=5, desvio
     g = np.clip(gl[(ii + r.integers(0, L, len(xs))[k]) % L, (jj + r.integers(0, L, len(xs))[k]) % L], 0.4, 1.8)
     tom = np.exp(r.normal(0, desvio, len(xs)))[k]
     man = pfbm(n, 30, semente + 3, 4)[:h]
-    v = 0.80 * tom * (0.6 + 0.4 * g) * (0.85 + 0.3 * man)
-    v = v * face + 0.30 * (1 - face)
-    return np.clip(v[..., None] * np.array([1.0, 0.985, 0.96]), 0, 1) ** (1 / 2.2), 0.6 * face + 0.3 * gr[ii % L, jj % L]
+    v = 0.80 * tom * (0.42 + 0.58 * g) * (0.85 + 0.3 * man)
+    cor = patina(v[..., None] * np.array([1.0, 0.985, 0.96]), n, metros, semente + 60, 0.55)      # nódoas e líquen (fotos 40 e 41)
+    cor = cor * face[..., None] + 0.30 * np.array([1.0, 0.985, 0.96]) * (1 - face[..., None])
+    return np.clip(cor, 0, 1) ** (1 / 2.2), 0.6 * face + 0.3 * gr[ii % L, jj % L]
 
 
 def patina(cor, n, metros, semente, forca=1.0):

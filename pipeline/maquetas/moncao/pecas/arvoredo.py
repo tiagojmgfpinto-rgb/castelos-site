@@ -22,7 +22,7 @@ from . import solo_natural as sn
 from .base import K
 
 CORES = {"persistentes": (0.40, 0.45, 0.25), "caducas": (0.52, 0.48, 0.38), "mata": (0.44, 0.44, 0.28), "laranja": (0.55, 0.33, 0.14),
-         "oliva": (0.45, 0.42, 0.15), "manso": (0.30, 0.39, 0.19)}
+         "oliva": (0.45, 0.42, 0.15)}
 # à frente das portas não se planta: nas fotografias 20, 21, 30 e 31 vê-se o pano inteiro
 LIMPO = shapely.union_all([shapely.Point(-358, 74).buffer(24), shapely.Polygon([(-300, 200), (-228, 192), (-228, 212), (-300, 226)])])
 
@@ -32,19 +32,31 @@ CADUCAS = shapely.union_all([shapely.box(215, 55, 430, 92), shapely.box(215, 150
                              shapely.Polygon([(-58, -140), (60, -165), (130, -265), (195, -230), (195, -262), (110, -285), (-60, -170)])])
 
 
+def _arredonda(ac, c, rz):
+    """Tufo de 80 faces sem bico: achata os polos e alarga os ombros (ao longe lia-se como um losango)."""
+    V = ac.V[-1]
+    t = (V[:, 2] - c[2]) / rz
+    V[:, 2] = c[2] + rz * t * (1 - 0.20 * np.minimum(t * t, 1.4))
+    V[:, :2] = c[:2] + (V[:, :2] - c[:2]) * (1 + 0.35 * np.clip(t * t, 0, 0.8))[:, None]
+
+
 def _copa(ac, x, y, z, h, r, rng, sem):
     """Árvore leve: três a cinco tufos do kit de 80 triângulos, sem ramos."""
     b = z + max(0.16 * h, 0.4)
     alt = z + h - b
     ka._tufo(ac, np.array([x, y, b + alt * 0.56]), (r * 0.72, r * 0.72, alt * 0.44), 1, rng, sem, 1.0, 0, tom=rng.uniform(0.92, 1.08))
+    _arredonda(ac, np.array([x, y, b + alt * 0.56]), alt * 0.44)
     ka._ramo(ac, (x, y, z - 0.25), (x, y, b + alt * 0.45), 0.10 + 0.017 * h, 0.05 + 0.010 * h, np.array([0.50, 0.42, 0.40]), 4)
     n = 2 if r < 2.2 else 3 if r < 3.6 else 4
     a0 = rng.uniform(0, 6.28)
     for k in range(n):
         a = a0 + 6.283 * k / n + rng.normal(0, 0.3)
         d, rr = r * rng.uniform(0.42, 0.58), r * rng.uniform(0.46, 0.62)
-        ka._tufo(ac, np.array([x + d * math.cos(a), y + d * math.sin(a), b + alt * rng.uniform(0.32, 0.60)]), (rr, rr, min(rr * 1.05, alt * 0.38)), 1, rng, sem + k + 1, 1.0, 0,
+        d = min(d, 0.86 * rr)                                             # cada tufo agarra o tronco: nenhuma copa fica solta ao lado
+        o, rz = np.array([x + d * math.cos(a), y + d * math.sin(a), b + alt * rng.uniform(0.32, 0.60)]), min(rr * 1.05, alt * 0.38)
+        ka._tufo(ac, o, (rr, rr, rz), 1, rng, sem + k + 1, 1.0, 0,
                  tom=rng.uniform(0.86, 1.12))
+        _arredonda(ac, o, rz)
 
 
 def _malha(ac, nome, mat, uv=True):
@@ -150,8 +162,6 @@ def construir(tapado, rodado):
     for i, (x, y) in enumerate(pracas.ARVORES):
         z = float(K.cota_t(x, y))
         grupos["laranja" if i % 3 == 1 or i > 11 else "oliva"].append(dict(x=x, y=y, z=z, h=7.4 + 0.5 * math.sin(i * 2.1), raio=3.3, tipo="folhosa"))
-    x, y = natural.PINHEIRO
-    grupos["manso"].append(dict(x=x, y=y, z=float(K.cota_t(x, y)), h=8.8, raio=5.3, tipo="folhosa"))
     silvas = _silvado(orto, [a for g in (grupos, leves) for v in g.values() for a in v])
     leves["mata"] += silvas
     galiza = _galiza(orto)
@@ -162,10 +172,10 @@ def construir(tapado, rodado):
     rng = np.random.default_rng(1656)
     for i, nome in enumerate(CORES):
         MATS.pop("arvore_copa_folhosa", None), MATS.pop("arvore_copa_conifera", None)
-        mat = ka.material_folhagem("conifera" if nome == "manso" else "folhosa", nome=f"arvore_copa_{nome}", cor=CORES[nome], n=512)
+        mat = ka.material_folhagem("folhosa", nome=f"arvore_copa_{nome}", cor=CORES[nome], n=512)
         if grupos[nome]:
             res = ka.plantar(grupos[nome], obra=obra, pai=K.GRUPOS["Vegetacao"], nome=f"arvores_{nome}", semente=31 + i, cores={"folhosa": CORES[nome]},
-                             tronco_frac={"manso": 0.24, "laranja": 0.30, "oliva": 0.30}.get(nome, 0.24))
+                             tronco_frac={"laranja": 0.30, "oliva": 0.30}.get(nome, 0.24))
             copa = res["objetos"].get("copa")
             if copa:
                 copa.data.materials.clear()

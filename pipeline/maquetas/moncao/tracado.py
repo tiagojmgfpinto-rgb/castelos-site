@@ -30,7 +30,7 @@ LINHAS = {
         (29.8, 156.48), (5.3, 164.13), (2.87, 171.42), (-1.96, 174.11), (-12.07, 173.67), (-14.81, 167.09), (-28.09, 163.97),
         (-44.82, 160.81), (-52.1, 163.29), (-60.41, 167.15), (-72.28, 172.18), (-94.01, 182.23), (-108.33, 187.65),
         (-110.25, 200.32), (-120.35, 207.02), (-132.42, 195.74), (-159.99, 204.54), (-198.82, 217.12), (-200.0, 223.05),
-        (-234.27, 211.26), (-232.57, 193.98), (-346.75, 171.34), (-350.65, 191.76), (-372.93, 191.45), (-366.62, 165.78),
+        (-233.0, 211.78), (-232.57, 193.98), (-346.75, 171.34), (-350.65, 191.76), (-372.93, 191.45), (-366.62, 165.78),
         (-389.52, 157.46), (-394.08, 167.32), (-401.1, 165.92), (-408.95, 161.09), (-443.69, 148.67), (-472.94, 138.33),
         (-420.17, 107.19), (-399.86, 120.37), (-356.38, 87.15), (-342.47, 74.84), (-321.27, 48.93), (-331.55, 39.92),
         (-313.77, 35.72), (-310.85, 36.01)],
@@ -101,7 +101,10 @@ LINHAS = {
     # muro da estrada abaixo do baluarte nascente: a ponta nascente desce com a rampa; o de cima sustenta o largo
     "S051": dict(tipo=SO, pts=[(259.5, 79.6), (240.0, 73.2), (229.5, 69.2), (222.9, 64.4), (216.0, 63.9), (209.0, 61.2), (203.0, 58.0)],
                  seg={0: dict(topo=[13.7, 15.4, 16.8, 18.0], pe=[13.2, 13.4]), **{i: dict(topo=17.95, pe=[13.6, 13.6]) for i in range(1, 6)}}),
-    "S051b": dict(tipo=SO, pts=[(255.0, 73.1), (238.5, 71.4)], seg={0: dict(topo=18.1, pe=[15.4, 16.7, 17.6])}),
+    "S051b": dict(tipo=SO, pts=[(260.0, 73.6), (255.0, 73.1), (238.5, 71.4), (235.6, 71.35)],   # entronca no de baixo a poente e morre na rampa a nascente (nuvem)
+                  seg={0: dict(topo=[15.5, 16.7, 18.0], pe=[15.4, 15.4]), 1: dict(topo=18.1, pe=[15.4, 16.7, 17.3]), 2: dict(topo=[18.05, 17.97], pe=[17.3, 17.6])}),
+    # o muro que fecha o terrapleno entre o flanco do baluarte nascente e a frente E (nuvem: 21,2 em cima, 18,1 na rua)
+    "S101": dict(tipo=SO, pts=[(209.3, 48.1), (206.0, 47.8), (202.3, 44.6)], seg={0: dict(topo=[21.4, 21.25], pe=[18.1, 18.1]), 1: dict(topo=[21.25, 21.2], pe=[18.1, 18.1])}),
     # gola do baluarte quadrado: o murete por onde o relvado cai para a calçada (nuvem e ortofoto)
     "GNO": dict(tipo=SO, pts=[(-366.5, 165.2), (-346.8, 170.0)], seg={0: dict(topo=[37.2, 37.9, 37.6], pe=[35.0, 35.6, 36.5])}),
     # lado nascente do terrapleno do Rosal: muro de quintais, encoberto pelas casas (nuvem: 42 m em cima, 32 a 36 m em baixo)
@@ -110,7 +113,7 @@ LINHAS = {
                      3: dict(topo=[42.5, 42.6], pe=[34.5, 33.6]), 4: dict(topo=[42.6, 42.0], pe=[33.6, 32.2])}),
     "S085": dict(tipo=SO, pts=[(-309.5, 24.2), (-319.0, 27.3), (-324.5, 28.2), (-334.0, 29.6), (-340.52, 30.61)],
                  seg={0: dict(topo=[38.6, 38.9]), 1: dict(topo=[38.9, 39.0]), 2: dict(topo=[39.0, 39.4]), 3: dict(topo=[39.4, 40.0])}),
-    "S099": dict(tipo=SO, pts=[(-234.5, 208.5), (-248.0, 208.5)]),
+    "S099": dict(tipo=SO, pts=[(-233.4, 208.5), (-248.0, 208.5)]),
 }
 # o MDT oficial passa por baixo destes terraplenos (vieram na classe 1 ou 6): cota da nuvem
 TERRAPLENOS = [

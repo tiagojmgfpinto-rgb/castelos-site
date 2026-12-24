@@ -121,6 +121,11 @@ def materiais():
     material("telha_canal", (1.0, 1.0, 1.0), 0.8, telha[0], telha[1], 2.0, 0.7)
     pedra("coruchel_pedra", (0.55, 0.52, 0.47), 0.95)
     material("reboco", (0.96, 0.95, 0.92), 0.93)
+    # a frente norte da Misericórdia só apanha luz rasante: um pouco de luz própria faz de claridade da praça (M08, foto 82)
+    mt = material("reboco_sombra", (0.98, 0.965, 0.93), 0.93)
+    b = mt.node_tree.nodes["Principled BSDF"]
+    b.inputs["Emission Color"].default_value = (0.21, 0.20, 0.18, 1)
+    b.inputs["Emission Strength"].default_value = 1.0
     material("vao_sombra", (0.10, 0.095, 0.09), 1.0)
     material("madeira_porta", (0.085, 0.165, 0.13), 0.65)
     material("madeira_verde", (0.11, 0.25, 0.18), 0.65)

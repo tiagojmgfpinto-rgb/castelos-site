@@ -488,7 +488,8 @@ def construir_terreno():
     classes = chao.ler(AQUI / "dados" / "chao.json")
     Z = natural.aplanar_ruas(Z, LXS, LYS, classes["asfalto"].difference(natural.TERRAPLENOS))
     ZTER[:] = [Z]
-    Z = pecas_portas.terreno(X, Y, Z)
+    Z = pecas_portas.terreno(X, Y, muralhas.baixar_capas(Z, LXS, LYS))
+    Z = muralhas.baixar_capas(Z, LXS, LYS)
     ZTER[:] = [Z]
 
     # O chão já não é o ortofotomapa drapeado como textura (método "metro a metro", 25 nov. 2026): cada classe
@@ -498,7 +499,7 @@ def construir_terreno():
     dominio = CONTORNO.difference(pecas_portas.recortes())
     classes = natural.sem_ladeiras(classes, Z, LXS, LYS, ESC_DADOS)
     classes = solo.alisar(classes, CONTORNO)
-    pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio)
+    pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio, pontos_extra=np.unique(np.round(np.vstack([muralhas.NOS_CAPA, pecas_portas.nos_passagem(LXS, LYS)]), 3), axis=0))
     ang, met = solo_natural.mosaico(512 if RASCUNHO else 1024)
     solo_natural.adro(512 if RASCUNHO else 1024)
     obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta={**PALETA_CHAO, "mosaico": {"cor": (1, 1, 1), "metros": met}, "adro": {"cor": (1, 1, 1), "metros": 7.0}})
@@ -625,7 +626,6 @@ material("madeira", (0.66, 0.60, 0.52), 0.9)      # pinho tratado já cinzento d
 material("bronze", (0.24, 0.30, 0.25), 0.5)
 # casas da vila: um só cinzento claro, paredes e telhados, para o destaque ficar nas muralhas, portas e igrejas
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
-material("reboco_casa", (0.88, 0.87, 0.83), 0.93)
 material("laje_paiol", (0.55, 0.52, 0.47), 0.9)
 material("agua_tanque", (0.12, 0.22, 0.18), 0.2)
 material("base", (0.33, 0.26, 0.20), 0.95)
@@ -724,8 +724,8 @@ def livre(poly, folga=1.5, so_fora=False):
     return True
 
 
-# a casa que se vê pelo vão de Salvaterra é rebocada, branca suja (fotos 30 e 31); a planta do OSM está 1,2 m a sul da ortofoto
-REBOCADAS = {"0ded5a76"}
+# a casa que se vê pelo vão de Salvaterra: volume cinzento como as outras (G23); a planta do OSM está 1,2 m a sul da ortofoto
+DESLOCADAS = {"0ded5a76"}
 # correnteza a poente da EN202 (foto 49 e nuvem): beirado da frente a 33,6, recuo de 2,3 m e corpo de cima até 36,6
 CORRENTEZA = {"2211f1e9", "0888461a", "3033047e", "f54f84ec", "9bebc8c5"}
 # vultos da nuvem que são copas e não casas (ortofoto de 2025): largo a sul da ponte da EN202
@@ -758,8 +758,8 @@ for f in F["edificios"]:
     if apoio(poly) < 0.4:
         SEM_APOIO.append([round(float(v), 1) for v in poly.mean(0)])
         continue
-    if f["id"][:8] in REBOCADAS:
-        n_med += casa(m, poly + np.array([-0.15, 1.2]), 6.0, 2)[1]
+    if f["id"][:8] in DESLOCADAS:
+        n_med += casa(m, poly + np.array([-0.15, 1.2]), 6.0)[1]
         pegadas.append(poly)
         continue
     if f["id"][:8] in CORRENTEZA:
@@ -785,7 +785,7 @@ for c_ in json.loads((AQUI / "dados" / "casas.json").read_text()):
     for pp in partir(poly):
         n_med += casa(m, pp, 6.0)[1]
     pegadas.append(poly)
-m.objeto("Casario", "vila", ["cinza_viz", "cinza_viz", "reboco_casa"], GRUPOS["Vila"], uv=3.0)
+m.objeto("Casario", "vila", ["cinza_viz", "cinza_viz"], GRUPOS["Vila"], uv=3.0)
 MEDIDAS["vila"] = {"edificios": len(pegadas), "do_osm": n_osm, "do_lidar": len(pegadas) - n_osm, "medidos": n_med, "recusas": RECUSAS, "sem_apoio": len(SEM_APOIO)}
 
 print("vegetação…")
