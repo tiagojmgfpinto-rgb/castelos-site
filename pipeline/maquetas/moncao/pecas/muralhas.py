@@ -105,8 +105,9 @@ def para_terreno():
 
 FOLGA, ABAIXO, SUBIDA, ALCANCE = 0.5, 0.08, 0.62, 5.5
 NOS_CAPA = []      # nós do chão que ficaram à cota das capas: entram todos na malha (a árvore quaternária tem 0,15 m de folga)
-# pontas de muro que entram dentro de um muro mais alto: estações de 0,3 m, para o que fica enterrado se poder tirar
-PONTAS = {("NE", 0): (0.0, 4.0), ("NE", 5): (12.0, 16.8), ("E", 4): (0.0, 5.0), ("Eb", 0): (0.0, 3.0), ("S", 3): (34.0, 41.8), ("St", 1): (19.5, 22.8), ("EsN", 5): (15.0, 16.8)}
+# pontas de muro que entram dentro de um muro mais alto: estações de 0,3 m, para o que fica enterrado se poder tirar;
+# acabam antes da mitra do canto, senão o topo dobra sobre si
+PONTAS = {("NE", 0): (0.0, 4.0), ("NE", 5): (12.0, 16.8), ("E", 4): (0.0, 5.0), ("Eb", 0): (0.0, 3.0), ("S", 3): (34.0, 39.3), ("St", 1): (19.5, 22.8), ("EsN", 5): (15.0, 16.8)}
 
 
 def baixar_capas(Z, xs, ys):
@@ -329,8 +330,10 @@ def construir(portas):
                 for s, sg in ((c0, -1), (c1, 1)):
                     q = g["a"] + g["u"] * s
                     z = float(np.interp(s, g["s"], g["zc"])) + RC
-                    f.append([(*(q + g["nr"] * 0.02), z), (*(q - g["nr"] * (g["w"] + 0.2)), z + 0.02)])
+                    f.append([(*(q + g["nr"] * 0.02), z), (*(q - g["nr"] * g["w"]), z + 0.02)])
                 alvo.face([f[0][0], f[1][0], f[1][1], f[0][1]], CAN)
+                fundo = [(x, y, z - 1.2) for x, y, z in (f[0][1], f[1][1])]              # a face de dentro por baixo da soleira
+                alvo.face([f[0][1], f[1][1], fundo[1], fundo[0]], _mat(g, ALV))
             _varre(alvo, g, tr, 1, zb, ta if k == 0 else True, tb if k + 2 >= len(lims) else True)
         if ta or tb:  # tampa do muro de baixo nas pontas
             for t, s in ((ta, 0.0), (tb, g["L"])):
