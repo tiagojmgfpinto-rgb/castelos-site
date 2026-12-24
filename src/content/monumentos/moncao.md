@@ -17,7 +17,7 @@ classificacao:
 altitude: 35
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-12-24T21:00:00Z"
+adicionado: "2026-12-24T19:43:00Z"
 prioritario: true
 
 subtitulo: "Vila medieval cercada por baluartes do século XVII, sobre o rio Minho"
