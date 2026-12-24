@@ -242,6 +242,13 @@ def varrer(m, linha, perfil, mats, fechar=True):
         for i in range(n - 1):
             if larg[i] < 1e-4 and larg[i + 1] < 1e-4:
                 continue
+            # a normal certa vem do perfil: nos cantos reentrantes apertados as faces dobram-se e o recálculo virava-as
+            t = linha[i + 1] - linha[i]
+            do = float(np.median(np.broadcast_to(np.asarray(perfil[k + 1][0], float) - np.asarray(perfil[k][0], float), (n,))))
+            dz = float(np.median(B[:, 2] - A[:, 2]))
+            q = np.array([t[1] * dz, -t[0] * dz, -do * np.hypot(*t)])
+            if np.linalg.norm(q) > 1e-9:
+                m.fixas[len(m.f)] = tuple(q / np.linalg.norm(q))
             m.face([A[i], A[i + 1], B[i + 1], B[i]], mats[k], uv=[(u[i], va[i]), (u[i + 1], va[i + 1]), (u[i + 1], vb[i + 1]), (u[i], vb[i])])
     if fechar:
         m.face([c[0] for c in cols], mats[0])
@@ -508,6 +515,8 @@ def escarpa(e, m, mq):
         cabe &= (x < 0.012) | (x * math.tan((math.pi - math.radians(float(ang[i]))) / 2) > -f(ob)[j] - 0.02)
     cabe[[0, -1]] = True
     j = j[cabe]
+    if e["id"] == "gN":
+        j = j[ss[j] < s[-1] - 0.8]                    # a ponta encosta ao portal da Gaviarra: a terra saía pela face
     K.TERRAPLENO.append([f(v)[j] if np.ndim(v) == 1 else np.column_stack([f(v[:, 0]), f(v[:, 1])])[j] for v in (lin, oc, zb, ob, zi, fundo, zbot)])
     # cunhais: silhares alternados assentes na face, 4 cm salientes
     ang = angulos(lin)

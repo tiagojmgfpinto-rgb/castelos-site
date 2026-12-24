@@ -298,7 +298,7 @@ class Malha:
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         for f_ in bm.faces:
-            if (f_[cam].length_squared > 0.5 and f_.normal.dot(f_[cam]) < 0) or (nome == "Escarpas" and f_.normal.z < -0.7):      # nas escarpas nada olha para baixo
+            if (f_[cam].length_squared > 0.5 and f_.normal.dot(f_[cam]) < 0) or (nome == "Escarpas" and f_.normal.z < -0.7 and mats[f_.material_index] != "cordao"):      # nas escarpas só o cordão olha para baixo
                 f_.normal_flip()
         bm.faces.layers.float_vector.remove(cam)
         bm.to_mesh(me)
