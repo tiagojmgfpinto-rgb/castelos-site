@@ -104,21 +104,30 @@ def materiais():
     material("tunel_pedra", (0.74, 0.68, 0.60), 0.95, I["gua"], I["n_gua"], 4.0, 0.8)
     pedra("lajeado_porta", (0.66, 0.63, 0.58), 0.95)
     # igrejas (M08, M09)
-    material("matriz_aparelho", (0.80, 0.74, 0.665), 0.92, I["apa"], I["n_apa"], 4.0, 0.7)
-    pedra("igreja_cunhal", (0.76, 0.70, 0.63))
-    pedra("igreja_cornija", (0.72, 0.665, 0.60))
-    pedra("igreja_portal", (0.80, 0.735, 0.655))
-    material("reboco", (0.915, 0.90, 0.865), 0.93)
+    material("matriz_aparelho", (0.93, 0.845, 0.705), 0.92, I["apa"], I["n_apa"], 4.0, 0.7)
+    pedra("igreja_cunhal", (0.88, 0.80, 0.665))
+    pedra("igreja_cornija", (0.83, 0.755, 0.63))
+    pedra("igreja_portal", (0.88, 0.80, 0.675))
+    telha = [bpy.data.images.get("telha"), bpy.data.images.get("telha_normal")]
+    if telha[0] is None:  # prova rápida, sem os materiais do construir.py
+        tx, h_tx = K.textura_foto("roof_09", n=512, metros=2.0, cor=(0.50, 0.50, 0.50), metros_foto=2.0, saturacao=0.3, variacao=0.06)
+        telha = [K.imagem("telha", np.clip(tx * np.array([1.40, 0.80, 0.56]), 0, 1)), K.imagem("telha_normal", K.normais(h_tx, 2.0))]
+    material("telha_canal", (1.0, 1.0, 1.0), 0.8, telha[0], telha[1], 2.0, 0.7)
+    pedra("coruchel_pedra", (0.55, 0.52, 0.47), 0.95)
+    material("reboco", (0.96, 0.95, 0.92), 0.93)
     material("vao_sombra", (0.10, 0.095, 0.09), 1.0)
-    material("madeira_porta", (0.12, 0.21, 0.17), 0.65)
+    material("madeira_porta", (0.14, 0.28, 0.21), 0.65)
     material("madeira_gradeamento", (0.42, 0.30, 0.20), 0.85)
     material("ferro_forjado", (0.13, 0.135, 0.14), 0.55, metal=0.3)
     material("vidro_claro", (0.62, 0.68, 0.72), 0.2)
     material("vidro_escuro", (0.20, 0.24, 0.28), 0.2)
     material("caixilho", (0.93, 0.92, 0.89), 0.6)
-    material("bronze_sino", (0.22, 0.34, 0.31), 0.55, metal=0.2)
+    material("bronze_sino", (0.27, 0.29, 0.26), 0.55, metal=0.2)
+    material("cabecalho_sino", (0.36, 0.60, 0.54), 0.7)
+    material("mostrador_escuro", (0.13, 0.17, 0.20), 0.4)
+    material("ferro_cruz", (0.30, 0.28, 0.25), 0.8)
     material("mostrador", (0.93, 0.91, 0.84), 0.5)
-    material("imagem_nicho", (0.72, 0.50, 0.40), 0.8)
+    material("imagem_nicho", (0.86, 0.80, 0.70), 0.8)
     material("aco_ponte", (0.40, 0.42, 0.44), 0.5, metal=0.3)
     material("placa_metal", (0.60, 0.61, 0.62), 0.35, metal=0.5)
     material("painel", (0.72, 0.52, 0.42), 0.7)
@@ -196,6 +205,7 @@ class Peca:
 
     def __init__(self):
         self.v, self.f, self.m, self.l = [], [], [], []
+        self.uv = {}  # UV própria de algumas faces (telhados): índice da face → [(u, v)…]
 
     def solido(self, vs, fs, mats, liso=False):
         """Junta um sólido fechado; vira-o se o volume sair negativo. mats: um nome, ou um por face."""
@@ -345,6 +355,38 @@ class Peca:
         vs = [p + u * x + v * y for p in (a, b) for x, y in q]
         self.solido(vs, [[3, 2, 1, 0], [4, 5, 6, 7]] + [[i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4] for i in range(4)], mat)
 
+    # ------------------------------------------------ telhados
+
+    def agua(self, a, b, c, d, esp=0.12, mat="telha_canal"):
+        """Água de telhado: a–b o beirado, c por cima de b e d por cima de a (ou c = d, em bico). Laje fechada com a
+        espessura para baixo; a UV segue o beirado e a pendente, para as telhas caírem sempre a direito."""
+        A = [np.asarray(q, float) for q in (a, b, c, d)]
+        if np.linalg.norm(A[2] - A[3]) < 1e-4:
+            A = A[:3]
+        n = np.cross(A[1] - A[0], A[2] - A[0])
+        n = unit(n if n[2] > 0 else -n)
+        eu = unit(A[1] - A[0])
+        ev = np.cross(n, eu)
+        k = len(A)
+        b0 = len(self.f)
+        self.solido([*A, *(q - n * esp for q in A)], [list(range(k)), [k + i for i in range(k)][::-1]] + [[i, k + i, k + (i + 1) % k, (i + 1) % k] for i in range(k)], mat)
+        for fi in (b0, b0 + 1):
+            self.uv[fi] = [((np.array(self.v[j]) - A[0]) @ eu, (np.array(self.v[j]) - A[0]) @ ev) for j in self.f[fi]]
+
+    def beirado(self, a, b, fora, mat="telha_canal", passo=0.25, r=0.085, comp=0.3):
+        """Pontas das telhas de canudo ao longo do beirado a–b (x, y, z), viradas para fora (vetor x, y, z)."""
+        a, b, f = np.asarray(a, float), np.asarray(b, float), unit(fora)
+        L = np.linalg.norm(b - a)
+        e = (b - a) / L
+        up = np.cross(e, f)
+        up = up if up[2] > 0 else -up
+        n = int(L / passo)
+        arc = [(math.cos(math.pi * i / 6) * r, math.sin(math.pi * i / 6) * r) for i in range(7)]
+        for i in range(n):
+            c = a + e * (i + 0.5) * L / n
+            g = lambda u, v, w: c + e * u + up * v + f * w
+            self.extr(g, arc, -comp, 0.04, mat)
+
     # ------------------------------------------------ peças de cantaria
 
     def aduelas(self, P, s, zn, r0, r1, d0, d1, n, mat, a0=0.0, a1=math.pi, junta=0.012, fundo=True, sub=2):
@@ -394,4 +436,8 @@ class Peca:
         ob["elemento"] = elemento
         ob.parent = pai
         K.uv_mundo(ob, 1.0)
+        dados = me.uv_layers.active.data
+        for i, uvs in self.uv.items():
+            for li, q in zip(me.polygons[i].loop_indices, uvs):
+                dados[li].uv = q
         return ob
