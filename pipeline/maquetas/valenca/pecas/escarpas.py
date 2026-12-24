@@ -279,7 +279,7 @@ def afinar(eid, lin, topo, a, pe):
     bom[[0, -1]] = False
     tp = np.full(n, np.inf)
     for (pid, ponta), v in portas.VAOS.items():
-        tp = np.minimum(tp, np.hypot(*(lin - v["p"][:2]).T) - (3.0 if (pid, ponta) in portas.APRUMO else 0.0))
+        tp = np.minimum(tp, np.hypot(*(lin - v["p"][:2]).T) - (3.0 if (pid, ponta) in portas.APRUMO else 0.0) + (9.0 if v.get("alto") else 0.0))
     if bom.sum() < 1:
         return topo, np.maximum(a, -1.0)
     j = np.nonzero(bom)[0]
@@ -293,7 +293,10 @@ def afinar(eid, lin, topo, a, pe):
         fz[i] = np.median(zm[z_])
     novo_a = np.where(tp < 5.0, np.maximum(a, -1.0), fa)
     dif = topo - (fz + 0.1)
-    novo_t = np.where((tp < 6.0) | (np.abs(dif) < 0.4) | (dif < 0), topo, fz + 0.1)
+    # a descida entra e sai em rampa (uns 5 m): ligada e desligada nó a nó deixava ressaltos de 0,9 m na crista
+    dif = np.where(tp < 5.0, 0.0, np.clip(dif, 0, None))
+    peso = np.exp(-0.5 * ((s[:, None] - s[None, :]) / 2.2) ** 2)
+    novo_t = topo - np.where(tp < 3.5, 0.0, peso @ dif / peso.sum(1))
     AFINS[eid] = dict(aresta=[round(float(np.median(a)), 2), round(float(np.median(novo_a)), 2)], baixou=round(float(np.median(topo - novo_t)), 2), max=round(float((topo - novo_t).max()), 2))
     return novo_t, novo_a
 

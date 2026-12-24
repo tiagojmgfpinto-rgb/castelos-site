@@ -45,6 +45,19 @@ def _aligeirar(ob, razao):
     ob.data = me
 
 
+def _tronco(t, copa):
+    """Um tronco simples de cinco faces, do chão até dentro da copa: o do kit tem ramos soltos e, aligeirado, perdia o pé."""
+    v, _, c, _ = t
+    alto = float(copa[:, 2].min() * 0.4 + copa[:, 2].max() * 0.6)
+    pe = v[v[:, 2] < 0.6]
+    r = float(np.clip(np.hypot(pe[:, 0], pe[:, 1]).max() if len(pe) else 0.25, 0.16, 0.38))
+    a = np.arange(5) * 2 * np.pi / 5
+    an = lambda q, z: np.column_stack([q * np.cos(a), q * np.sin(a), np.full(5, z)])  # noqa: E731
+    V = np.vstack([an(r, 0.0), an(r * 0.55, alto)])
+    F = np.array([f for i in range(5) for f in ((i, (i + 1) % 5, 5 + (i + 1) % 5), (i, 5 + (i + 1) % 5, 5 + i))])
+    return V, F, np.tile(np.median(c, axis=0), (10, 1)), None
+
+
 def _malha(nome, L, mats):
     n = np.cumsum([0] + [len(v) for v, *_ in L])
     V = np.vstack([v for v, *_ in L])
@@ -119,9 +132,8 @@ def construir(cota_malha, tapado):
             alvo = {"mata": 130, "folhosa": 260, "platano": 300, "pinheiro": 240}[nome]
             if nc > alvo:
                 _aligeirar(o["copa"], alvo / nc)
-            if len(o["tronco"].data.polygons) > 24:
-                _aligeirar(o["tronco"], 24 / len(o["tronco"].data.polygons))
-            T.append((_tirar(o["tronco"]), _tirar(o["copa"])))
+            copa = _tirar(o["copa"])
+            T.append((_tronco(_tirar(o["tronco"]), copa[0]), copa))
         mat = ka.material_folhagem(tipo, nome=f"arvore_copa_{nome}", cor=cor)
         CP = []
         for x, y, z, h, r in lista:
@@ -135,10 +147,9 @@ def construir(cota_malha, tapado):
             p = lambda v: (v * S) @ Rz.T + [x, y, z]  # noqa: E731,B023
             tom = np.array([*(np.ones(3) * rng.uniform(0.86, 1.12)), 1])
             CP.append((p(v1), f1, np.clip(c1 * tom, 0, 1), u1))
-            if nome != "mata" or rng.random() < 0.4:
-                t_ = p(v0)
-                t_[:, 2] -= 0.15
-                TR.append((t_, f0, c0, None))
+            t_ = p(v0)
+            t_[:, 2] -= 0.15
+            TR.append((t_, f0, c0, None))
         tri += _malha(f"arvores_{nome}", CP, mat)
         med[nome] = len(lista)
     tri += _malha("arvores_troncos", TR, ka.material_tronco())

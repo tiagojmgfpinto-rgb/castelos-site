@@ -23,7 +23,7 @@ palco = lambda g: shapely.Point(170.0, 141.5).distance(g.centroid) < 9  # noqa: 
 def telhado(m, poly, z1):
     s = simplificar(poly)
     if len(s) == 4 and abs(area(s)) > 0.85 * abs(area(poly)):
-        telhado_4aguas(m, s, z1, mat=0)
+        telhado_4aguas(m, s, z1, mat=0, beiral=0.22)
     else:
         telhado_generico(m, poly, z1, mat=0)
 
