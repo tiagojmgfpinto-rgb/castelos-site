@@ -76,7 +76,7 @@ def topos(glb, chao):
     r = np.random.default_rng(18)
     Q, M = [], []
     for (nome, V, F), k in zip(ler(glb), mat):
-        if nome not in ("Escarpas", "Socalcos") or not k.startswith(TOPOS):
+        if nome not in ("Escarpas", "Socalcos", "Muro_curvo_Salvaterra") or not k.startswith(TOPOS):
             continue
         t = V[F]
         nn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])

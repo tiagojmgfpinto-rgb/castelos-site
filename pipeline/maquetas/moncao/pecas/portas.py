@@ -113,6 +113,36 @@ def terreno(X, Y, Z):
     return Z
 
 
+def _muro_curvo():
+    """Eixo do muro curvo da praça de Salvaterra em 41 pontos (s, d do quadro da porta), comprimento, cota da praça e do topo."""
+    cv = shapely.LineString(natural.MURO_CURVO)
+    t, i = np.linspace(0, cv.length, 41), np.arange(41)
+    q = np.array([cv.interpolate(v).coords[0] for v in t])
+    z = 32.99 - 0.045 * np.maximum(q[:, 1] - SALVA["frente"], 0)
+    return q, t, z, z + 0.80 * np.minimum(1.0, 0.45 + i / 9) * np.where(i < 30, 1, 1 - 0.07 * (i - 29))
+
+
+def aparar(Z, xs, ys):
+    """Acertos do chão depois de baixado à cota das capas: o talude não passa por cima do muro curvo de Salvaterra, e sai o
+    monte em tenda (3 a 4 m) que o MDT traz encostado ao pano norte, ao lado do esporão."""
+    X, Y = np.meshgrid(xs, ys)
+    Z = Z.copy()
+    q, t, _, alt = _muro_curvo()
+    s, d = _local(SALVA, X, Y)
+    k = (s > -13) & (s < -4) & (d > 2) & (d < 35)
+    P, cv = shapely.points(s[k], d[k]), shapely.LineString(q)
+    longe = np.maximum(shapely.distance(P, cv) - 0.75, 0)
+    Z[k] = np.minimum(Z[k], np.interp(shapely.line_locate_point(cv, P), t, alt) - 0.08 + 0.62 * longe)
+    from .muralhas import NOS_CAPA
+    NOS_CAPA.extend(np.column_stack([X[k], Y[k]])[longe < 0.6].tolist())
+    a, b = np.array([-159.99, 204.54]), np.array([-132.42, 195.74])
+    u = (b - a) / np.hypot(*(b - a))
+    fora = (X - a[0]) * -u[1] + (Y - a[1]) * u[0]
+    k = (X > -164.5) & (X < -149) & (fora > 0) & (fora < 9)
+    Z[k] = np.minimum(Z[k], 31.95 - 0.13 * (X[k] + 164.5) - 0.28 * fora[k])
+    return Z
+
+
 def nos_passagem(xs, ys):
     """Nós do chão a manter todos na malha: a passagem de Salvaterra, para a calçada não furar o lajeado."""
     X, Y = np.meshgrid(xs, ys)
@@ -504,13 +534,10 @@ def salvaterra_praca(p, P):
         p.barra(P.p(a[0], ch(a[1]) + h, a[1]), P.p(b[0], ch(b[1]) + h, b[1]), 0.05, "corten")
     # muro curvo baixo de alvenaria à direita, a segurar o talude de erva
     f = SALVA["frente"]
-    cv = shapely.LineString([(a, b - f) for a, b in natural.MURO_CURVO])
-    t = np.linspace(0, cv.length, 41)
-    q = np.array([cv.interpolate(v).coords[0] for v in t])
+    q, t, z, alt = _muro_curvo()
+    q = q - [0, f]
     g = np.gradient(q, axis=0)
     g = np.column_stack([-g[:, 1], g[:, 0]]) / np.hypot(*g.T)[:, None] * 0.22
-    z = np.array([ch(v[1]) for v in q])
-    alt = z + 0.80 * np.minimum(1.0, 0.45 + np.arange(41) / 9) * np.where(np.arange(41) < 30, 1, 1 - 0.07 * (np.arange(41) - 29))
     m = pedra.Muro()
     for i in range(40):
         k = i + 1

@@ -106,3 +106,13 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Guaritas: contar as que a nuvem prova, uma a uma. Das 22 da 0.8 só 7 existiam nos ângulos, e faltavam 2.
 - Forro de um túnel com o mesmo raio do vão do frontispício dá triângulos escuros a piscar na abóbada: dar-lhe mais 3 cm.
 - Conferir contra a ortofoto as coordenadas das tabelas das condições antes de congelar (duas guaritas estavam 12 m ao lado).
+
+### Monção 1.0 (24 dez. 2026, nota 10,0)
+
+- A fotografia mais bonita pode já não valer: o pinheiro por cima da Porta do Rosal estava em quatro fotografias e nas notas do coordenador, mas não na de março de 2024 nem na ortofoto de 2025. Antes de escrever uma árvore ou uma casa nas condições, ver a data das fotografias e procurá-la na ortofoto e na nuvem.
+- Classificar os panos herdados um a um antes de refazer: 82 dos 143 «panos de muralha» da 0.9 eram socalcos, taludes ou paredes de prédios, e só 8 das 25 guaritas tinham prova segura.
+- Quando a geometria muda, as caixas de cor antigas apanham céu, postes e telha. O coordenador confere cada caixa nova na imagem: duas das nove propostas pelo modelador mediam a parede de outra casa ou só a nesga mais clara da pedra.
+- O chão pode passar por cima dos muros sem abrir buraco nenhum. O `verificar_chao.py` de Monção mede também os topos dos muros; incluir nele todos os muros, mesmo os que são peças à parte (o muro curvo de Salvaterra escapou às duas voltas).
+- Fiadas finas acrescentadas até ao fim de um pano largo passam para lá da mitra do canto e o topo dobra sobre si: acabar antes da mitra e olhar para as «costas» no `verificar_chao.py`, que subiram de 22 para 45.
+- O `tecnico.py` corrido no GLB publicado dá falsos defeitos, porque o Draco separa os vértices das costuras. `verificar_publicado.py` compara peça a peça com o bruto.
+- O `volta.py` passa dos 10 minutos: correr em segundo plano e sem limite de tempo apertado.

@@ -489,7 +489,7 @@ def construir_terreno():
     Z = natural.aplanar_ruas(Z, LXS, LYS, classes["asfalto"].difference(natural.TERRAPLENOS))
     ZTER[:] = [Z]
     Z = pecas_portas.terreno(X, Y, muralhas.baixar_capas(Z, LXS, LYS))
-    Z = muralhas.baixar_capas(Z, LXS, LYS)
+    Z = pecas_portas.aparar(muralhas.baixar_capas(Z, LXS, LYS), LXS, LYS)
     ZTER[:] = [Z]
 
     # O chão já não é o ortofotomapa drapeado como textura (método "metro a metro", 25 nov. 2026): cada classe

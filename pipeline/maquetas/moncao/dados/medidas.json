@@ -23,16 +23,16 @@
    "triangulos": 12736
   },
   "asfalto": {
-   "area_m2": 57823.3,
-   "triangulos": 38323
+   "area_m2": 57816.0,
+   "triangulos": 38269
   },
   "calcada": {
-   "area_m2": 144190.7,
-   "triangulos": 86114
+   "area_m2": 144180.7,
+   "triangulos": 86331
   },
   "lajeado": {
    "area_m2": 2663.0,
-   "triangulos": 1861
+   "triangulos": 1921
   },
   "saibro": {
    "area_m2": 6319.3,
@@ -43,8 +43,8 @@
    "triangulos": 3330
   },
   "relva": {
-   "area_m2": 383664.5,
-   "triangulos": 380448
+   "area_m2": 383681.8,
+   "triangulos": 380371
   },
   "mosaico": {
    "area_m2": 1243.1,
@@ -56,8 +56,8 @@
   }
  },
  "terreno": {
-  "vertices": 302299,
-  "triangulos": 528364,
+  "vertices": 302338,
+  "triangulos": 528510,
   "area_ha": 67.9
  },
  "passadico": 306.3,
