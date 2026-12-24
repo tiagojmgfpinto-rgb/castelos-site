@@ -45,6 +45,11 @@
     "O casario é feito de volumes simples a partir do OpenStreetMap e do LiDAR, com a altura medida no MDS. O terreno é o MDT de 50 cm numa malha adaptativa (c. 525 mil triângulos, mais densa onde o relevo muda). As árvores estão nas posições medidas, com forma esquemática. O chão já não é o ortofotomapa drapeado: é desenhado por classes nítidas (calçada de granito, asfalto, saibro, terra batida, relva, erva seca, mato debaixo das copas, rocha e o leito do rio), cada uma com a sua cor, metro a metro a 50 cm, a partir da cor da nuvem de pontos do LiDAR, das classes e do declive, com correções à mão: dentro da vila amuralhada o chão entre as casas é calçada, com os jardins do OSM em relva; as ruas e estradas de fora das muralhas são asfalto, com o traçado do OSM assente na faixa cinzenta da ortoimagem; os passeios e largos claros até 12 m das casas são calçada. As tendas provisórias da feira, junto ao rio, não entram, e o recinto fica em terra batida. O passadiço de madeira da encosta norte segue os caminhos pedonais do OSM, sobre o terreno, com guardas de madeira."
   ],
   "distancia": 1000,
+  "sol": [
+    -200,
+    230,
+    10
+  ],
   "placas": [
     "escarpas",
     "porta_rosal",
