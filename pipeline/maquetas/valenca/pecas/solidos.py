@@ -129,6 +129,8 @@ class Q:
         for g in getattr(pol, "geoms", [pol]):
             self._tampa(shapely.geometry.polygon.orient(g), d, mat, self.ed)
         for v in vaos:
+            if v.get("prof", 0.35) < 0.01:
+                continue
             self.nicho(v["poly"], d, v.get("prof", 0.35), v.get("lado", mat), v.get("fundo"))
 
     def nicho(self, poly, d, prof, mat, fundo=None):
