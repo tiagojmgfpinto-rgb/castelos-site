@@ -2,7 +2,7 @@
 
 Volumes simples (planta, cota do chão, beiral, cumeeira), para pintar de cinzento neutro. Fontes, por ordem:
 1. edifícios do OSM via Overture (dados/fontes.json, já com 620 m de raio), só os que a nuvem de 2025 confirma (pontos
-   de edifício ou por classificar a mais de 1,8 m em pelo menos um terço da planta);
+   de edifício ou por classificar a mais de 1,6 m em pelo menos um terço da planta);
 2. os que faltam: manchas de classe 6 da nuvem com mais de 2,2 m de altura, em retângulo quando a mancha o enche.
 A altura mede-se sempre na nuvem: beiral = percentil 15 do MDS dentro da planta, cumeeira = percentil 95; se diferem
 menos de 1,2 m o telhado é plano. As casas de dentro das muralhas continuam em dados/casas.json + OSM, como estavam.
@@ -39,7 +39,7 @@ def ficha(g, fonte):
     r, c = celulas(g)
     if len(r) < 20:
         return None
-    casa = ((CLS[r, c] == 6) | (CLS[r, c] == 1)) & (MDS[r, c] - MDT[r, c] > 1.8)
+    casa = ((CLS[r, c] == 6) | (CLS[r, c] < 2)) & (MDS[r, c] - MDT[r, c] > 1.6)
     if casa.mean() < 0.33:
         return None
     z = MDS[r, c][casa]
