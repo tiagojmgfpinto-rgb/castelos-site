@@ -25,7 +25,7 @@ from .base import K
 
 BARREIRAS = []             # dict(id, dentro, meio, fora): polilinhas com os mesmos nós
 C = {}                     # o campo calculado
-TAN = 0.36                 # desnível máximo entre células de 0,5 m junto às obras (36° no eixo, c. 45° na diagonal)
+TAN = 0.33                 # desnível máximo entre células de 0,5 m junto às obras (33° no eixo, 43° na diagonal)
 
 
 def barreira(eid, dentro, meio, fora):
@@ -84,19 +84,26 @@ def _vizinhos(Z, lh, lv, peso):
     return s, w
 
 
-def _limitar(Z, lh, lv, Mh, Mv, livre, n):
-    for _ in range(n):
-        d = Z[:, 1:] - Z[:, :-1]
-        e = (np.maximum(d - Mh, 0) + np.minimum(d + Mh, 0)) * lh
-        A = np.zeros_like(Z)
-        A[:, :-1] += e
-        A[:, 1:] -= e
-        d = Z[1:] - Z[:-1]
-        e = (np.maximum(d - Mv, 0) + np.minimum(d + Mv, 0)) * lv
-        A[:-1] += e
-        A[1:] -= e
-        Z += 0.24 * A * livre
-    return Z
+def _cone(Z, lh, lv, Mh, Mv, sinal):
+    """Envolvente de declive limitado: a menor (sinal = 1) função acima da qual nada sobe mais depressa do que M, a partir de Z
+    (min sobre q de Z(q) + distância x declive); com sinal = -1, a de baixo."""
+    U = Z * sinal
+    for _ in range(400):
+        N = U.copy()
+        np.minimum(N[:, :-1], np.where(lh, U[:, 1:] + Mh, np.inf), out=N[:, :-1])
+        np.minimum(N[:, 1:], np.where(lh, U[:, :-1] + Mh, np.inf), out=N[:, 1:])
+        np.minimum(N[:-1], np.where(lv, U[1:] + Mv, np.inf), out=N[:-1])
+        np.minimum(N[1:], np.where(lv, U[:-1] + Mv, np.inf), out=N[1:])
+        if np.nanmax(np.where(np.isfinite(N), U - N, 0)) < 1e-3 and np.isfinite(N).sum() == np.isfinite(U).sum():
+            break
+        U = N
+    return U * sinal
+
+
+def _limitar(Z, lh, lv, Mh, Mv, cb, cc):
+    """A média das duas envolventes de declive limitado, dentro dos cones das cotas impostas (cb, cc): metade desce, metade sobe."""
+    Z = np.clip(Z, np.minimum(cb, cc), cc)
+    return (_cone(Z, lh, lv, Mh, Mv, 1) + _cone(Z, lh, lv, Mh, Mv, -1)) / 2
 
 
 def _alisar(Z, lh, lv, w, livre, n):
@@ -151,6 +158,7 @@ def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
     if fc.exists():
         C["Z"] = np.load(fc)["Z"].astype(float)
         return
+    np.savez(caches / "campo-ver.npz", segs=segs, fx=fx.reshape(sh), mau=mau.reshape(sh))
     lh, lv = lh.astype(np.float32), lv.astype(np.float32)
     Z, bom, fx = zf.reshape(sh).astype(np.float32), (~mau).reshape(sh), fx.reshape(sh)
     # encher: em ondas a partir das células sãs do mesmo lado, depois a membrana (Laplace) só nas cheias
@@ -168,7 +176,7 @@ def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
     Z = _alisar(Z, lh, lv, np.float32(1.6), (~bom).astype(np.float32), 80)
     # os merlões à cota da crista
     Z = merloes["subir"](x, y, Z.ravel().astype(float)).reshape(sh).astype(np.float32)
-    teto = np.where(ok & ~muro & (d < a - 0.2) & (d > a - 4.0), topo - 0.05 + 0.55 * np.maximum(oc - d, 0), np.inf).reshape(sh)
+    teto = np.where(ok & ~muro & (d < a - 0.2) & (d > a - 1.7), topo - 0.05 + 0.6 * np.maximum(oc - d, 0), np.inf).reshape(sh)
     ch = merloes["coroa"](x, y).reshape(sh)              # chão por cima do fecho dos túneis
     teto = np.maximum(teto, ch).astype(np.float32)
     dist = C["arv"].query(q, distance_upper_bound=20)[0].reshape(sh)
@@ -177,11 +185,16 @@ def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
     Mh, Mv = np.maximum(lim[:, 1:], lim[:, :-1]), np.maximum(lim[1:], lim[:-1])
     livre = (~fx).astype(np.float32)
     w = (0.35 + 0.65 * perto).astype(np.float32)
-    for n1, n2 in ((160, 5), (120, 4), (120, 3), (150, 0)):
-        Z = np.minimum(np.maximum(Z, ch), teto)
-        Z = _limitar(Z, lh, lv, Mh, Mv, livre, n1)
-        Z = _alisar(Z, lh, lv, w, livre, n2)
-    Z = np.minimum(np.maximum(Z, ch), teto)
+    # cones das cotas impostas: nada sobe nem desce delas mais depressa do que o declive máximo
+    cc = _cone(np.where(fx, Z, teto).astype(np.float32), lh > 0, lv > 0, Mh, Mv, 1)
+    cb = _cone(np.where(fx, Z, ch).astype(np.float32), lh > 0, lv > 0, Mh, Mv, -1)
+    for n in (6, 4, 0):
+        Z = np.where(fx, Z, _limitar(Z, lh > 0, lv > 0, Mh, Mv, cb, cc)).astype(np.float32)
+        Z = _alisar(Z, lh, lv, w, livre, n)
+    d1, d2 = np.abs(Z[:, 1:] - Z[:, :-1]) * lh - Mh, np.abs(Z[1:] - Z[:-1]) * lv - Mv
+    m1, m2 = np.nonzero(d1 > 0.05), np.nonzero(d2 > 0.05)
+    C["maus"] = np.vstack([np.column_stack([xs[c], ys[r]]) for r, c in (m1, m2)])
+    print(f"  campo: ligações ainda acima do declive: {len(C['maus'])}, máx. {max(d1.max(), d2.max()):.2f} m")
     C["Z"] = Z.astype(float)
     np.savez_compressed(fc, Z=Z)
 

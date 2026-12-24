@@ -482,7 +482,7 @@ def escarpa(e, m, mq):
     se = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
     zb = np.where(np.minimum(se, se[-1] - se) < 6, np.minimum(zb, pe - 0.5), zb)
     zb = np.maximum(zb, np.where(np.isfinite(zbot) & ~livre, zbot + 0.02, -np.inf))
-    campo.barreira(e["id"], *(K.desvio(lin, -o) for o in (oc + 0.03, (oc + a) / 2, a - 0.07)))
+    campo.barreira(e["id"], *(K.desvio(lin, -o) for o in (oc + 0.03, (oc + a) / 2, np.where(topo - pn > 1.3, a + 0.04, a - 0.07))))
     com = not (e["id"] in NOVAS or e.get("sem_cordao")) and hm > 3.4
     zcv = np.where(np.isfinite(zbot), np.maximum(zc, zbot + 0.25), zc)
     if com:

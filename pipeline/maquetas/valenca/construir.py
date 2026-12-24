@@ -354,6 +354,7 @@ for g in ["Terreno", "Muralhas", "Guaritas", "Portas", "Igrejas", "Estatua", "Vi
 passo("materiais")
 acabamento.materiais()
 
+SO_CAMPO = "--so-campo" in sys.argv      # para afinar o relevo: pára depois do terreno
 passo("escarpas")
 terreno.preparar()
 escarpas.preparar()
@@ -377,6 +378,11 @@ MEDIDAS.setdefault("ancoras", {}).update({k: [round(x, 1), round(z, 1), round(-y
 passo("terreno")
 terreno.construir()
 terreno.guarda_caminho()
+if SO_CAMPO:
+    import pickle
+    pickle.dump(dict(C={k: v for k, v in terreno.campo.C.items() if k in ("Z", "maus")}, B=terreno.campo.BARREIRAS), open(AQUI / "saida" / "campo.pkl", "wb"))
+    passo("fim")
+    os._exit(0)
 
 passo("portas, calçadas e guaritas")
 portas.construir()

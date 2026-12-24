@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+from scipy.spatial import cKDTree
 
 from . import base as b
 from .base import K, CNH
@@ -100,6 +101,24 @@ def _perto(x, y, p, r=14):
     return np.nonzero((np.abs(x - p.o[0]) < r) & (np.abs(y - p.o[1]) < r))[0]
 
 
+def _so_perto(f):
+    """Corre f só nos pontos a menos de 14 m de uma canhoneira (nas grelhas são 5 %)."""
+    def g(x, y, *z):
+        k = np.nonzero(cKDTree([p.o for p in PECAS]).query(np.column_stack([x, y]), distance_upper_bound=14)[0] < 14)[0]
+        r = f(x[k], y[k], *(v[k] for v in z))
+        if z:
+            out = z[0].copy()
+            out[k] = r
+            return out
+        out = []
+        for v in r if isinstance(r, tuple) else (r,):
+            q = np.zeros(len(x), v.dtype)
+            q[k] = v
+            out.append(q)
+        return tuple(out) if isinstance(r, tuple) else out[0]
+    return g
+
+
 def limite(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float)
     z = np.full(x.shape, np.inf)
@@ -128,6 +147,7 @@ def entalhe(lin, topo, zmin, dmax=0.75):
 
 
 def preparar():
+    print('  terrapleno atrás das gargantas, abaixo da soleira:', sorted((round(p.zf - p.pz, 2), p.id) for p in PECAS)[-30:])
     from . import escarpas
     for p in PECAS:
         p.alcance(escarpas.ESC)
@@ -144,6 +164,7 @@ def preparar():
         b.CHAO.append(("plataforma", shapely.union_all(plats)))
 
 
+@_so_perto
 def no_rasgo(x, y):
     """Células do MDT dentro ou à beira de um rasgo: não contam para o alto dos merlões."""
     m = np.zeros(len(x), bool)
@@ -154,6 +175,7 @@ def no_rasgo(x, y):
     return m
 
 
+@_so_perto
 def plataformas(x, y):
     """(cota, máscara): o chão nivelado atrás de cada garganta, 5 cm abaixo da soleira."""
     z, m = np.zeros(len(x)), np.zeros(len(x), bool)
@@ -165,6 +187,7 @@ def plataformas(x, y):
     return z, m
 
 
+@_so_perto
 def subir(x, y, z):
     """Merlões dos dois lados do rasgo à cota da crista, a desaparecer aos poucos no terreno medido."""
     r = lambda v, a, c: np.clip((v - a) / (c - a), 0, 1)  # noqa: E731
@@ -178,6 +201,7 @@ def subir(x, y, z):
     return z
 
 
+@_so_perto
 def rasgar(x, y, z):
     """O fundo do rasgo, entre os muros."""
     z = z.copy()

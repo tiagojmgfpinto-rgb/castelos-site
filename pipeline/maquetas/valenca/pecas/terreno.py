@@ -14,7 +14,7 @@ from scipy.spatial import cKDTree
 
 from kit import chao, chao_blender
 
-from . import acabamento, base as b, campo, portas
+from . import acabamento, base as b, campo, casamatas, portas
 from .base import K
 
 DADOS = Path(__file__).resolve().parents[1] / "dados"
@@ -211,10 +211,12 @@ def construir():
     from .guaritas import LISTA
     _juntar()
     coroas = linhas_caminho()
+    tiras = campo.tiras()
+    casamatas.assentar(tiras)
     campo.calcular(ZB, lambda x, y: faixa(x, y), F, [degrau] + b.EDICOES, b.FIXOS,
                    dict(corte=canhoneiras.no_rasgo, plataforma=canhoneiras.plataformas, subir=canhoneiras.subir, coroa=portas.fechos),
                    [[g["x"], g["y"]] for g in LISTA], coroas, acabamento.CACHE)
-    b.CHAO.append(("faixa", campo.tiras()))
+    b.CHAO.append(("faixa", tiras))
     X, Y = np.meshgrid(K.LXS, K.LYS)
     Z = relevo(X, Y).reshape(X.shape)
     dominio = CONTORNO.difference(shapely.union_all(b.BURACOS)) if b.BURACOS else CONTORNO
@@ -229,7 +231,7 @@ def construir():
     pts = np.vstack([np.array(b.PONTOS, float).reshape(-1, 2), pontos_escarpas()])
     perto = campo.C["arv"].query(np.column_stack([X.ravel(), Y.ravel()]), distance_upper_bound=11)[0].reshape(X.shape) < 11
     fino = chao.pontos_quadtree(K.LXS, K.LYS, Z, tol=0.07, nivel_max=3, dentro=perto, alisar=0)
-    tiras = b.CHAO[-1][1].buffer(0.02)
+    tiras = tiras.buffer(0.02)
     pts = np.vstack([pts, fino])
     shapely.prepare(tiras)
     pts = pts[~shapely.contains_xy(tiras, *pts.T)]

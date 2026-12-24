@@ -29,11 +29,17 @@ def preparar():
     costas = K.desvio(q1, 0.56 - a1)
     corte = corte.intersection(shapely.Polygon(np.vstack([costas, [(costas[-1][0], -335), (costas[0][0], -335)]])))
     TERRACO = shapely.Polygon([(-15.3, -300), (3.2, -300), (3.6, -309.0), (6.2, -320.0), (6.6, -330), (-15.0, -330)]).intersection(corte.buffer(0))
-    print("  terraço da Coroada:", TERRACO.geom_type, round(TERRACO.area, 1), [round(v, 1) for v in TERRACO.bounds])
+
+
+def assentar(tiras):
+    """O lajeado acaba na aresta de dentro das capas verdadeiras (depois de afinadas na nuvem): corta-se pelas barreiras do campo."""
+    global TERRACO
+    g = TERRACO.buffer(0.35, join_style="mitre").intersection(shapely.box(-15.3, -340, 90, -290)).difference(tiras)
+    TERRACO = max(shapely.get_parts(g.difference(shapely.box(7.5, -340, 90, -290))), key=lambda p: p.area)
+    print("  terraço da Coroada:", round(TERRACO.area, 1), [round(v, 1) for v in TERRACO.bounds])
     b.nivelar(TERRACO, b.plano3((-7.0, -305.0, 80.0), (3.0, -305.0, 80.0), (-3.0, -322.0, 79.65)), 0.25)
     b.CHAO.append(("terraco", TERRACO))
-    c = shapely.get_coordinates(TERRACO.segmentize(1.5))
-    b.PONTOS += [tuple(p) for p in c]
+    b.PONTOS += [tuple(p) for p in shapely.get_coordinates(TERRACO.segmentize(1.5))]
     b.PONTOS += [tuple(p) for p in shapely.get_coordinates(TERRACO.buffer(0.5, join_style="mitre").segmentize(1.5))]
     b.evitar(TERRACO)
 
