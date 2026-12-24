@@ -98,9 +98,11 @@ def construir():
         dist = float(np.hypot(*(c - [g["x"], g["y"]])))
         # mísula: três anéis e o bico, a recuar para o cunhal
         zb = zc - 0.05
-        for i, (e0, e1, a) in enumerate(((h + 0.12, h + 0.12, 0.22), (h + 0.02, h - 0.10, 0.24), (h - 0.14, h - 0.26, 0.24), (h - 0.34, 0.12, 0.42))):
-            anel(m, c - fr * 0.10 * i, u, e1, ch * e1 / h, zb - a, zb if i else z0, e0, ch * e0 / h, fundo=True)
-            zb -= a
+        for i, (e, a) in enumerate(((h + 0.14, 0.20), (h + 0.02, 0.18), (h - 0.11, 0.18))):       # cada anel sai 10 cm da garganta
+            anel(m, c - fr * 0.09 * i, u, e, ch * e / h, zb - a, zb if i else z0, fundo=True)
+            anel(m, c - fr * 0.09 * i, u, e - 0.13, ch * (e - 0.13) / h, zb - a - 0.07, zb - a, e - 0.10, ch * (e - 0.10) / h, topo=False)
+            zb -= a + 0.07
+        anel(m, c - fr * 0.30, u, 0.12, ch * 0.12 / h, zb - 0.42, zb, h - 0.26, ch * (h - 0.26) / h, fundo=True)
         # corpo com os vãos recuados
         w = np.array([-u[1], u[0]])
         zv = z0 + 1.22

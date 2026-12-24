@@ -124,6 +124,13 @@ def construir(cota_malha, tapado):
     rng = np.random.default_rng(1661)
     grupos, fora = {k: [] for k in TIPOS}, {"obra": 0, "muro": 0, "baixa": 0, "bordo": 0}
     dados = json.loads((DADOS / "arvores.json").read_text())
+    # G23: quatro copas da nuvem que tapavam a porta de Santo Estêvão, a canhoneira C102 e a boca norte da Porta do Meio,
+    # recuadas e estreitadas (copa a mais de 2 m do vão e do corte)
+    MEXIDAS = {(66.5, 160.5): (65.5, 165.4, 3.0), (70.0, 161.0): (70.8, 166.0, 2.8), (35.5, -36.0): (37.8, -39.8, 1.8), (72.0, -55.5): (69.5, -54.0, 2.4)}
+    for a in dados:
+        if (a[0], a[1]) in MEXIDAS:
+            a[0], a[1], a[4] = MEXIDAS.pop((a[0], a[1]))
+    assert not MEXIDAS, MEXIDAS
     viz = {e: (cKDTree([a[:2] for a in dados if a[5] == e]), k) for e, k in (("pinheiro", 0.72), ("platano", 0.68))}
     for x, y, chao, h, r, esp in dados:
         pt = shapely.Point(x, y)

@@ -59,14 +59,14 @@ def foto(nome, tid, n, metros, forca, **kw):
 # material: (imagem, cor média sRGB com a luz do visor já descontada, rugosidade)
 IMAGENS = {     # nome: (função, metros em u e v, força do relevo, argumentos)
     "alvenaria": (pedra.alvenaria, (9.0, 4.5), 5.0, {}),
-    "solta": (pedra.pedra_solta, (5.0, 5.0), 7.0, dict(nx=1024, ny=1024, mx=5.0, my=5.0, fiada=0.24, comp=0.30, junta=(0.02, 0.05), solta=True, liquen=9.0, erva=0.05, semente=5)),
+    "solta": (pedra.pedra_solta, (5.0, 5.0), 7.0, dict(nx=1024, ny=1024, mx=5.0, my=5.0, fiada=0.24, comp=0.30, junta=(0.02, 0.05), solta=True, liquen=9.0, erva=0.0, bossa=0.35, semente=5)),
     "lavrada": (pedra.lavrada, (4.0, 4.0), 3.0, {}),
     "lisa": (pedra.lavrada, (3.0, 3.0), 3.0, dict(n=512, m=3.0, fiadas=False, liquen=16.0, sujo=0.55, semente=95)),
     "lajedo": (pedra.lajedo, (4.0, 4.0), 3.0, {}),
     "passeio": (pedra.lajedo, (3.6, 3.6), 2.5, dict(n=512, m=3.6, fiada=0.45, comp=(0.7, 1.3), erva=0.0, junta=0.010, desvio=0.07, semente=137)),
 }
 ACABADOS = {
-    "alvenaria": ("alvenaria", "#696158", 0.95), "parapeito": ("alvenaria", "#6f685f", 0.95), "muro_interior": ("alvenaria", "#6a6258", 0.95),
+    "alvenaria": ("alvenaria", "#6b6052", 0.95), "parapeito": ("alvenaria", "#716759", 0.95), "muro_interior": ("alvenaria", "#6c6152", 0.95),
     "guarda": ("alvenaria", "#7b7267", 0.95), "canhoneira": ("alvenaria", "#8a8174", 0.95), "solta": ("solta", "#6e6458", 0.95),
     "cantaria": ("lisa", "#a08a66", 0.92), "aduela": ("lisa", "#a38c67", 0.92), "relevo": ("lisa", "#aa9a7c", 0.93), "relevo_fundo": ("lisa", "#7c6a50", 0.95),
     "cordao": ("lavrada", "#8f887c", 0.93), "capa": ("lavrada", "#8b857a", 0.93), "cunhal": ("lavrada", "#857d72", 0.93), "guarita": ("lisa", "#c0bcb3", 0.92),
@@ -174,8 +174,8 @@ def _solo_img():
         g = e.mean(-1) / e.mean()
         px = n / (2 * MEIO)
         i = (np.arange(n) / px / 8.0 * 512).astype(int) % 512
-        return np.clip(t * (1 + (g[np.ix_(i, i)][..., None] - 1) * 0.45), 0, 1), np.zeros((8, 8))
-    return guardar(["solo", n, (AQUI / "dados" / "solo.jpg").stat().st_mtime], faz)[0]
+        return np.clip(t * (1 + (g[np.ix_(i, i)][..., None] - 1) * 0.28), 0, 1), np.zeros((8, 8))
+    return guardar(["solo3", n, (AQUI / "dados" / "solo.jpg").stat().st_mtime], faz)[0]
 
 
 def coser_nos(P, F, tol=0.012, dz=0.12):
@@ -267,7 +267,7 @@ def solo_natural(pecas, cortes=()):
     material("chao_encosta", (1, 1, 1), 0.98, imagem("chao_encosta", np.clip(te * k, 0, 1)))
     me.materials.append(MATS["chao_solo"]), me.materials.append(MATS["chao_encosta"])
     me.polygons.foreach_set("material_index", ing.astype(np.int32))
-    me.polygons.foreach_set("use_smooth", (~pique).tolist())
+    me.polygons.foreach_set("use_smooth", (~ing).tolist())
     p, n3 = q.reshape(-1, 3), np.repeat(nr, 3, 0)
     uv = (p[:, :2] + MEIO) / (2 * MEIO)
     h = np.maximum(np.hypot(n3[:, 0], n3[:, 1]), 1e-6)

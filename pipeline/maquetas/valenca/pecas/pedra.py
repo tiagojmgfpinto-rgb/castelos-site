@@ -54,7 +54,7 @@ def pintas(ny, nx, mp, num_m2, raio, semente, zonas=None):
         if zonas is not None and r.random() > zonas[y, x]:
             continue
         q = (raio[0] + (raio[1] - raio[0]) * r.random() ** 2.2) * mp
-        a, f = r.uniform(0.12, 0.3, 3), r.uniform(0, 6.28, 3)
+        a, f = r.uniform(0.06, 0.2, 3), r.uniform(0, 6.28, 3)
         borda = q * (1 + a[0] * np.sin(2 * an + f[0]) + a[1] * np.sin(3 * an + f[1]) + a[2] * np.sin(5 * an + f[2]))
         m = np.clip((borda - d) / 1.2 + 0.5, 0, 1) * r.uniform(0.55, 1.0)
         s = np.ix_((np.arange(-k, k + 1) + y) % ny, (np.arange(-k, k + 1) + x) % nx)
@@ -118,7 +118,7 @@ def colcha(tid, nx, ny, mp, metros, lado=0.95, borda=0.24, semente=5, cand=600):
     return O[..., :3].astype(float), O[..., 3].astype(float)
 
 
-def alvenaria(nx=2048, ny=1024, mx=9.0, my=4.5, metros=2.1, croma=0.30, contraste=0.85, erva=0.08, liquen=5.0, semente=71):
+def alvenaria(nx=2048, ny=1024, mx=9.0, my=4.5, metros=2.1, croma=0.30, contraste=1.05, erva=0.06, liquen=8.0, semente=71):
     """Alvenaria das escarpas a partir da fotografia rustic_stone_wall da Poly Haven (CC0): blocos toscamente aparelhados de
     20-60 x 20-30 cm em fiadas irregulares, juntas finas de terra, pouco relevo; a cor puxada ao granito queimado das fotos.
     Devolve (cor sRGB, relevo) de média neutra."""
@@ -140,13 +140,15 @@ def alvenaria(nx=2048, ny=1024, mx=9.0, my=4.5, metros=2.1, croma=0.30, contrast
     # pedra a pedra o granito varia de cinzento a castanho, em manchas do tamanho de uma ou duas pedras
     v = ruido_p(ny, nx, int(my * 3), int(mx * 2), semente + 1, 2) - 0.5
     u = ruido_p(ny, nx, int(my * 3), int(mx * 2), semente + 2, 2) - 0.5
-    T *= np.exp(1.1 * v)[..., None] * (1 + u[..., None] * np.array([0.36, 0.0, -0.34]))
+    T *= np.exp(0.8 * v)[..., None] * (1 + u[..., None] * np.array([0.26, 0.0, -0.16]))
     g = _granito(mp)[0]
     T *= np.clip(np.tile(g, (ny // g.shape[0] + 1, nx // g.shape[1] + 1))[:ny, :nx], 0.4, 1.7)[..., None] ** 0.55       # grão do granito
     hh = h - ndi.gaussian_filter(h, 0.22 * mp, mode="wrap")
     j = np.clip((np.quantile(hh, 0.14) - hh) / (0.6 * hh.std()), 0, 1)                  # juntas: o fundo do relevo da fotografia
     med = T.reshape(-1, 3).mean(0)
     arg = 0.60 + 1.40 * ruido_p(ny, nx, int(my * 3), int(mx * 3), semente + 5, 4)          # argamassa de terra, lavada aqui e ali
+    sombra = np.clip(ndi.gaussian_filter(j, 1.6, mode="wrap") * 1.6 - j, 0, 1)                       # o fio de sombra à volta de cada pedra
+    T *= (1 - 0.45 * sombra)[..., None]
     T = T * (1 - 0.72 * j[..., None]) + med * np.array([1.16, 1.02, 0.80]) * (arg * 0.72 * j)[..., None]
     mg = np.clip((ruido_p(ny, nx, int(my * 1.5), int(mx * 1.5), semente + 11, 4) - (0.70 - erva)) / 0.10, 0, 1) * np.clip(ndi.gaussian_filter(j, 1.3, mode="wrap") * 2.2, 0, 1)
     vd = med * np.array([0.72, 0.74, 0.30]) * (0.6 + 0.8 * ruido_p(ny, nx, int(my * 14), int(mx * 14), semente + 12, 2))[..., None]
@@ -218,7 +220,7 @@ def pedra_solta(nx=2048, ny=1024, mx=12.0, my=6.0, fiada=0.275, comp=0.46, junta
         zona = np.clip((ruido_p(ny, nx, int(my * 1.2), int(mx * 1.2), semente + 8, 3) - 0.38) * 3.0, 0.05, 1)
         m = pintas(ny, nx, mp, liquen * 2.2, (0.009, 0.034), semente + 9, zona) * b
         T = T * (1 - 0.78 * m[..., None]) + lin(hexa("#c4c2b8")) * 0.78 * m[..., None] * (0.8 + 0.2 * g)[..., None]
-    jc = med * (0.26 if solta else 0.36) * (0.8 + 0.4 * ruido_p(ny, nx, int(my * 6), int(mx * 6), semente + 10, 3))[..., None]
+    jc = med * np.array([1.12, 1.0, 0.82]) * (0.55 if solta else 0.36) * (0.8 + 0.4 * ruido_p(ny, nx, int(my * 6), int(mx * 6), semente + 10, 3))[..., None]
     musgo = np.clip((ruido_p(ny, nx, int(my * 1.5), int(mx * 1.5), semente + 11, 4) - (0.5 + 0.16 - erva)) / 0.05, 0, 1)
     larga = np.clip(1 - (J - larg / 2 - 0.022 * ruido_p(ny, nx, int(my * 9), int(mx * 9), semente + 13, 3)) / 0.008, 0, 1) * musgo
     T = T * b[..., None] + jc * (1 - b[..., None])
@@ -259,9 +261,10 @@ def lavrada(n=1024, m=4.0, fiadas=True, media=0.50, liquen=6.0, sujo=0.30, semen
         j = ndi.gaussian_filter(j, 0.6, mode="wrap")
     T = (0.45 + 0.55 * np.clip(g, 0.3, 1.8))[..., None] * tom[..., None] * np.ones(3)
     q = ruido_p(n, n, 5, 5, semente + 5, 4)[..., None]
-    T = T * (1 + (q - 0.5) * np.array([0.9, 0.45, -0.3]))
-    s_ = np.clip((ruido_p(n, n, 9, 9, semente + 6, 4) - (0.5 + 0.13 - sujo * 0.4)) / 0.10, 0, 1)
-    T = T * (1 - 0.62 * s_[..., None]) + T.mean(-1, keepdims=True) * np.array([0.55, 0.55, 0.52]) * 0.62 * s_[..., None]
+    T = T * (1 + (q - 0.5) * np.array([0.42, 0.30, 0.12]))
+    # líquen escuro em pintas de palmo para baixo, sem manchas grandes que se leiam como camuflado
+    s_ = np.clip((ruido_p(n, n, int(m * 9), int(m * 9), semente + 6, 3) - (0.5 + 0.13 - sujo * 0.3)) / 0.10, 0, 1)
+    T = T * (1 - 0.40 * s_[..., None]) + T.mean(-1, keepdims=True) * np.array([0.52, 0.51, 0.48]) * 0.40 * s_[..., None]
     zona = np.clip((ruido_p(n, n, 4, 4, semente + 8, 3) - 0.40) * 3.2, 0.03, 1)
     pm = pintas(n, n, mp, liquen * 2.5, (0.008, 0.042), semente + 9, zona)
     T = T * (1 - 0.7 * pm[..., None]) + np.array([1.55, 1.58, 1.55]) * 0.7 * pm[..., None]
@@ -329,9 +332,9 @@ def tons_pano(p, s, abaixo, pe, tipo):
     c = l_[:, None] * (1 + quente[:, None] * np.array([0.09, 0.0, -0.12]))
     if tipo == "face":
         # escorrência escura sob o cordão: largura, força e comprimento irregulares
-        f = np.clip((ruido(s, s * 0, 1.9, 10) - 0.34) * 2.4, 0, 1) * (0.5 + 0.5 * ruido(s, s * 0, 11.0, 12))
-        L = 1.0 + 6.5 * ruido(s, s * 0, 3.1, 11) ** 1.5
-        q = 0.60 * f * np.clip(1 - np.maximum(abaixo, 0) / L, 0, 1)
+        f = np.clip((ruido(s, s * 0, 1.35, 10) - 0.42) * 3.2, 0, 1) * (0.35 + 0.65 * ruido(s, s * 0, 13.0, 12))
+        L = 1.2 + 7.5 * ruido(s, s * 0, 2.1, 11) ** 1.4
+        q = 0.58 * f * np.clip(1 - np.maximum(abaixo, 0) / L, 0, 1)
         c *= (1 - q)[:, None] * (1 - q[:, None] * np.array([0.05, 0.0, -0.05]))
         # humidade e musgo no pé
         m = np.clip(1 - np.maximum(pe, 0) / (0.7 + 2.2 * ruido(s, s * 0, 4.0, 13)), 0, 1) * (0.35 + 0.65 * ruido(s, s * 0, 6.0, 14))

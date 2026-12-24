@@ -64,6 +64,7 @@ def acertar(D):
     sai = [troco(e0, 2, 33), troco(e2, 4, 24)]
     sai[0]["aresta"][-1] = -0.5
     D["e000"] = junta("e000", *sai)
+    D["e000"]["linha"][-1] = [67.9, -103.5]            # encosta ao topo da guarda da calçada do Meio, sem fresta junto à alminha
     D["e000r"] = troco(e0, 35, 42, id="e000r")          # revelim da Coroada
     # Porta do Meio: o parapeito sobe a 78,7 e o cordão a 77,4 junto à porta
     a, c = np.array(e1["linha"][18]), np.array(e7["linha"][1])
@@ -240,8 +241,8 @@ def varrer(m, linha, perfil, mats, fechar=True, zc=None):
     u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(linha, axis=0), axis=1))]) + float(linha[0][0]) * 0.37
     pe = cols[0][:, 2] + 1.0
     if zc is not None:
-        # nós a cada 1,8 m só para a cor por vértice: a geometria é a mesma, os pontos ficam nas arestas direitas
-        ss = [np.linspace(a_, c_, max(1, int(math.ceil((c_ - a_) / 1.8))) + 1)[:-1] for a_, c_ in zip(u, u[1:])]
+        # nós a cada 0,9 m só para a cor por vértice: a geometria é a mesma, os pontos ficam nas arestas direitas
+        ss = [np.linspace(a_, c_, max(1, int(math.ceil((c_ - a_) / 0.9))) + 1)[:-1] for a_, c_ in zip(u, u[1:])]
         ss = np.concatenate(ss + [[u[-1]]])
         f = lambda v: np.column_stack([np.interp(ss, u, v[:, i]) for i in range(v.shape[1])])  # noqa: E731
         linha, cols, pe, zc = f(np.asarray(linha, float)), [f(c) for c in cols], np.interp(ss, u, pe), np.interp(ss, u, zc)
@@ -513,9 +514,12 @@ def escarpa(e, m, mq):
     else:
         rc = 0.0
         perfil = [(a + bt * (topo - 0.2 - zf), zf), (a, topo - 0.2), (a + 0.04, topo - 0.2), (a + 0.04, topo)]
-        mats = [SOL if e["id"] in ("gS", "gN") else ALV, CAP, CAP]
+        mats = [ALV, CAP, CAP]
+        if e["id"] in ("gS", "gN"):                    # pedra solta até ao cimo, sem capa lavrada (V10)
+            perfil[2:] = [(a, topo)]
+            mats = [SOL, SOL]
     perfil += [(oc, topo), (oc, np.where(livre, np.maximum(zb, zbot), zb))]
-    mats += [CAP, MIN]
+    mats += [SOL if e['id'] in ('gS', 'gN') else CAP, MIN]
     varrer(m, lin, perfil, mats, zc=zcv if com else topo)
     for ch in bocas:
         k = PANO_BOCA[ch]
@@ -554,6 +558,8 @@ def escarpa(e, m, mq):
                 break                                  # debaixo do chão
             for lado, (tt, nn) in enumerate(((-t1, n1), (t2, n2))):
                 c = 1.0 if (j + lado) % 2 == 0 else 0.55
+                if z1 > np.interp(se[i] + (c if lado else -c), se, topo_) - 0.12:
+                    continue                           # o pano desse lado já é mais baixo: não fica silhar no ar
                 P = lambda x, z, d: (*(lin[i] + bis * (a[i] + bt[i] * (zt - z) + d) * es + tt * x), z)  # noqa: E731,B023
                 fr_ = [P(0, z0, .04), P(c, z0, .04), P(c, z1, .04), P(0, z1, .04)]
                 tr_ = [P(0, z0, -.06), P(c, z0, -.06), P(c, z1, -.06), P(0, z1, -.06)]

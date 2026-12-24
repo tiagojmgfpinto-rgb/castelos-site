@@ -70,7 +70,7 @@ def main():
         L = json.loads(Path(sys.argv[i + 1]).read_text())["normais"]
         a, b_ = (int(v) for v in sys.argv[i + 2].split("-"))
         lista = []
-        for j, (_, x, y, z, nx, ny, nz) in enumerate([v for v in L if v[0] == "pique"][a:b_]):
+        for j, (_, x, y, z, nx, ny, nz) in enumerate([v for v in L if v[0] == (sys.argv[i + 3] if len(sys.argv) > i + 3 else "pique")][a:b_]):
             h = max(math.hypot(nx, ny), 1e-6)
             lista.append(dict(id=f"{a + j} ({x:.0f} {y:.0f} {z:.0f})", pos=[x + 7 * nx / h + 2 * ny / h, z + 4.5, -(y + 7 * ny / h - 2 * nx / h)], alvo=[x, z, -y], fov=50, w=600, h=450))
     S = Path(saida)

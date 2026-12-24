@@ -98,9 +98,29 @@ def preparar():
             PASSEIO[:] = [ln]
             b.CHAO.append(("passeio", fx))
         b.evitar(larga.buffer(0.5))
+    # a rua chega calçada e direita ao muro da contraescarpa, a sul da alminha (MDT: 72,4 a 72,7 até ao muro)
+    rua = shapely.Polygon([(64.0, -101.5), (67.2, -102.6), (68.0, -104.4), (72.0, -108.7), (76.2, -112.4), (73.6, -115.2), (66.0, -109.5), (63.0, -105.0)])
+    b.nivelar(rua, lambda x, y: 72.38 + 0.022 * np.clip(-102 - np.asarray(y, float), 0, 14), 1.2)
+    b.CHAO.append(("calcada", rua))
     # caminho fundo da Gaviarra: calçada de c. 4 m entre os dois muros
     cam = shapely.LineString([(71.9, 318.1), (69.6, 316.5), (65.6, 317.6), (58.6, 323.2), (52.4, 328.2)])
     fundo = shapely.Polygon([(72.5, 316.4), (66.4, 315.0), (60.2, 319.9), (56.2, 322.9), (52.0, 324.9), (52.8, 330.4), (57.3, 328.0), (65.9, 322.3), (70.7, 318.7)])
+    # a faixa de erva entre o muro sul e a escarpa sobe do cimo do muro para o pé dela (V10)
+    muro = shapely.LineString([(73.2, 314.6), (66.3, 314.7), (60.0, 319.6), (56.0, 322.6), (51.0, 324.4)])
+    atras = shapely.difference(muro.buffer(4.5, single_sided=True), shapely.union_all([fundo, muro.buffer(0.30), shapely.box(72.4, 300, 90, 330), shapely.box(40, 300, 52.2, 330)]))
+    atras = max(shapely.get_parts(atras), key=lambda g: -g.centroid.y)
+    shapely.prepare(atras)
+
+    def encosta(x, y, z):
+        d = shapely.contains_xy(atras, x, y)
+        if d.any():
+            pt = shapely.points(x[d], y[d])
+            q = shapely.get_coordinates(shapely.line_interpolate_point(muro, shapely.line_locate_point(muro, pt)))
+            alto = np.interp(q[:, 0], [51.0, 56.0, 60.0, 66.3, 73.2], [46.75, 46.95, 47.4, 47.8, 47.9])
+            z = z.copy()
+            z[d] = np.where(z[d] < alto + 2.5, alto - 0.04 + 0.32 * np.maximum(shapely.distance(muro, pt) - 0.3, 0), z[d])
+        return z
+    b.EDICOES.append(encosta)
     b.CHAO.append(("erva", fundo))
     b.CHAO.append(("calcada", cam.buffer(2.05, cap_style="flat").intersection(fundo.buffer(1.0))))
     b.evitar(fundo)
