@@ -565,7 +565,17 @@ def igreja_estevao(m, cota):
                                             (-10.0, -29.2), (-10.0, -24.3), (-15.3, -24.3), (-15.3, -14.0), (-14.4, -14.0), (-14.4, -8.8), (-10.0, -8.8))]
     lajeado = [q.p(s, 0, d)[:2] for s, d in ((-12.6, 4.2), (1.6, 8.2), (5.0, 9.6), (15.0, 9.6), (15.0, -5.3), (10.0, -5.3), (10.0, 0.0), (-10.0, 0.0),
                                              (-10.0, -8.8), (-15.0, -8.8), (-15.0, 4.2))]
-    return dict(planta=planta, lajeado=lajeado, ancora=q.p(ts, 96.5, td))
+    # o largo está à cota do primeiro degrau, e o chão passa por baixo dos degraus (o MDT tapava-os)
+    pl = lambda *v: Polygon([q.p(s, 0, d)[:2] for s, d in v])  # noqa: E731
+    orla = [a - f * 0.35, b - f * 0.35, b + f * (nd * esp), a + f * (nd * esp)]
+    o2 = np.array(q.p(*[a[0], 0, a[1]])[:2])
+    fx = np.array(q.p((a + f)[0], 0, (a + f)[1])[:2]) - o2
+    descer = lambda x, y: 69.27 - 0.155 * (np.clip(np.floor(((np.asarray(x) - o2[0]) * fx[0] + (np.asarray(y) - o2[1]) * fx[1]) / esp), -1, nd - 1) + 1) - 0.17  # noqa: E731
+    ter = [(pl((-12.6, 0.0), (1.6, 0.0), (b - f * 0.3), (a - f * 0.3)), 69.25, dict(margem=0.0)),
+           (pl(*orla), descer, dict(margem=0.45, so_baixar=True)),
+           (pl(a + f * (nd * esp), b + f * (nd * esp), b + f * (nd * esp + 1.2), a + f * (nd * esp + 1.2)), 67.55, dict(margem=0.6, so_baixar=True))]
+    pts = [q.p(*[(a + (b - a) * t + f * v)[0], 0, (a + (b - a) * t + f * v)[1]])[:2] for t in np.linspace(0, 1, 15) for v in (-0.5, -0.3, 0.7, 1.4, 2.1, nd * esp + 0.05, nd * esp + 1.0)]
+    return dict(planta=planta, lajeado=lajeado, ancora=q.p(ts, 96.5, td), terreno=ter, pontos=pts)
 
 
 def _caixa_livre(p0, p1, v, z0, z1):
@@ -944,7 +954,12 @@ def igreja_misericordia(m, cota):
     a = lambda s, d: q.p(s, 0, d)[:2]  # noqa: E731
     planta = [a(*v) for v in ((-4.2, 1.3), (7.7, 1.3), (7.7, -4.2), (4.2, -4.2), (4.2, -9.0), (10.1, -9.0), (10.1, -17.7), (3.8, -17.7), (3.8, -19.0), (-3.9, -19.0), (-3.9, -14.4), (-5.9, -14.4), (-5.9, -9.6), (-4.2, -9.6))]
     lajeado = [a(*v) for v in ((-3.6, 1.1), (-7.6, 1.1), (-9.0, -4.0), (-8.0, -14.2), (-5.6, -14.2), (-5.6, -9.9), (-3.6, -9.9))]
-    return dict(planta=planta, lajeado=lajeado, ancora=q.p(ts, 83.6, td))
+    # a rua passa rente ao muro do adro (o MDT espalhava o terrapleno para a frente do muro, em picos)
+    o2, tx = np.array(a(0, 0)), np.array(a(1, 0)) - np.array(a(0, 0))
+    rua = lambda x, y: np.interp((np.asarray(x) - o2[0]) * tx[0] + (np.asarray(y) - o2[1]) * tx[1], np.arange(-9, 12, 2.0), [64.85, 64.6, 64.4, 64.15, 63.95, 63.7, 63.5, 63.2, 62.95, 62.7, 62.5])  # noqa: E731
+    ter = [(Polygon([a(*v) for v in ((-7.55, 0.1), (7.3, 0.1), (7.3, 2.6), (-7.55, 2.6))]), rua, dict(margem=0.5, so_baixar=True))]
+    pts = [a(s, d) for s in np.arange(-7.6, 7.5, 1.0) for d in (0.05, 1.0, 1.5, 2.6)]
+    return dict(planta=planta, lajeado=lajeado, ancora=q.p(ts, 83.6, td), terreno=ter, pontos=pts)
 
 
 # ================================================================ Bom Jesus
@@ -1274,7 +1289,7 @@ def igrejas(ctx):
     """Constrói as igrejas. ctx: dict com `cota` (função (x, y) → altitude do terreno), `zref` (cota zero da cena, por
     omissão 0: as peças são desenhadas em altitude e descem zref), `pai`, `pai_estatua` e `so` (lista de elementos)."""
     M = materiais()
-    r = dict(plantas=[], lajeados=[], ancoras={}, medidas={}, objetos=[])
+    r = dict(plantas=[], lajeados=[], ancoras={}, medidas={}, objetos=[], terreno=[], pontos=[])
     zref = ctx.get("zref", 0.0)
     for nome, el, fn in LISTA:
         if ctx.get("so") and el not in ctx["so"]:
@@ -1287,6 +1302,8 @@ def igrejas(ctx):
         r["plantas"].append([[float(a), float(b)] for a, b in d["planta"]])
         if d.get("lajeado"):
             r["lajeados"].append([[float(a), float(b)] for a, b in d["lajeado"]])
+        r["terreno"] += [(p, z, k) for p, z, k in d.get("terreno", [])]
+        r["pontos"] += [tuple(map(float, p)) for p in d.get("pontos", [])]
         x, y, z = (float(v) for v in d["ancora"])
         r["ancoras"][el] = [x, y, z - zref]
         r["medidas"][el] = {"triangulos": tri}

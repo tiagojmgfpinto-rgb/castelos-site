@@ -22,7 +22,7 @@ CENTRO, RAIO = (-4.0, 0.0), 440.0
 CONTORNO = shapely.Point(CENTRO).buffer(RAIO, quad_segs=120)
 PALETA = {"asfalto": {"cor": (0.42, 0.42, 0.43)}, "calcada": {"cor": (0.64, 0.61, 0.57)}, "lajeado": {"cor": (0.62, 0.615, 0.61)}, "saibro": {"cor": (0.74, 0.69, 0.59)},
           "balastro": {"cor": (0.46, 0.43, 0.40), "metros": 5.0}, "agua": {"cor": (0.23, 0.33, 0.36)}}
-NATURAIS = ("terra", "relva", "erva", "mato")
+NATURAIS = ("terra", "relva", "erva", "mato", "canhoneira0", "canhoneira1", "canhoneira2")
 F = {}
 
 

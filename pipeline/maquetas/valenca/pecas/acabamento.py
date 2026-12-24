@@ -73,6 +73,8 @@ def materiais():
     for nome, cor in (("cantaria", "#998463"), ("cordao", "#8a7f6e"), ("capa", "#8d8474"), ("cunhal", "#857a6a"), ("guarita", "#9e9a93"), ("tunel", "#6d6353"), ("laje", "#9b958c"),
                       ("aduela", "#9c8765"), ("relevo_fundo", "#6b5c45")):
         pedra(nome, can, cor, mc)
+    # armas, bolas e remates: granito lavrado, claro de líquen, sem a textura dos silhares por cima do relevo
+    material("relevo", hexa("#a39a88"), 0.95)
     material("calcada_peca", hexa("#8b837a"), 0.95)
     MATS["calcada"] = MATS["calcada_peca"]
     material("sombra", (0.07, 0.065, 0.06), 1.0)

@@ -56,7 +56,7 @@ def acertar(D):
     e001 + e007, Porta do Meio: a mesma coisa de (46,7, -66,3) a (80,0, -78,5), com o cordão e o parapeito a subir na
       porta (porta-meio-sul.jpg); os muros da calçada (pontas de e000 e de e002) passam para caminhos.py;
     e024 + e049, Gaviarra: o alto de e024 (61,8) e o de e049 (54,0) na ponta apanhavam a muralha principal: são os muros
-      do caminho fundo, com 47,2 a 48,5 (nuvem; NE-gaviarra e V10), e a porta está no flanco e084;
+      do caminho fundo, com 47,2 a 48,5 (nuvem; NE-gaviarra e V10), e a porta está no flanco e084 (agora ligado a e015);
     n007: a ponta junto à ponte do revelim é a própria ponte."""
     D["e035"]["linha"][6] = [81.4, -64.25]      # saída de dentro da Porta do Meio: o canto da nuvem caía a meio do vão (1,9 m)
     m = lambda i: D.pop(i)  # noqa: E731
@@ -86,8 +86,13 @@ def acertar(D):
     e3["linha"].insert(2, [49.4, 323.55])
     for k, v in (("topo", 62.4), ("pe", 54.0), ("aresta", -1.1), ("fim", 1.0)):
         e3[k].insert(2, v)
-    # flanco da porta da Gaviarra: o cordão passa por cima do arco, a 52,6 (V10 e nuvem)
-    D["e084"]["cordao"] = [52.7, 52.5]
+    # flanco da porta da Gaviarra: um só pano até à guarita G03, com a aresta 0,55 m atrás do traçado (perfis do MDS) e o
+    # cordão corrido a 53,7 (V10, com a câmara no caminho fundo: 53,5 nas armas e 53,6 na guarita)
+    e84, e15 = m("e084"), m("e015")
+    D["e015"] = junta("e015", troco(e84, 0, 2), troco(e15, 1, len(e15["linha"])))
+    D["e015"]["aresta"][:3] = [-0.55, -0.55, -0.55]
+    D["e015"]["topo"][:2] = [55.1, 54.95]
+    D["e015"]["cordao"] = [53.8, 53.75, 53.9] + [None] * (len(e15["linha"]) - 2)
     for k in CH + ("linha",):
         D["n007"][k] = D["n007"][k][:4]
     D["n007"]["linha"][3] = [-15.2, -398.0]
@@ -254,7 +259,7 @@ def _nos(lin, arrs, novos):
 
 
 AFINS = {}
-MANUAIS = {"gS", "gN", "e024", "e084", "e033"}       # refeitos à mão em acertar()
+MANUAIS = {"gS", "gN", "e024", "e033"}       # refeitos à mão em acertar()
 
 
 def afinar(eid, lin, topo, a, pe):

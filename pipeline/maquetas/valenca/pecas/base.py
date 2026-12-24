@@ -31,10 +31,8 @@ PASSAGENS = []  # eixos (x, y, z do chão) dos túneis, para o verificar_chao.py
 
 # materiais das peças, por índice (a mesma lista em todos os objetos; os que não se usam não entram no GLB)
 MAT = ["cantaria", "alvenaria", "sombra", "madeira_verde", "ferro", "cordao", "capa", "cunhal", "guarita", "laje", "calcada",
-       "tunel", "aduela", "relevo_fundo", "parapeito", "guarda", "cinza_viz", "madeira_azul", "muro_interior"]
-CAN, ALV, SOM, MV, FER, COD, CAP, CUN, GTA, LAJ, CLC, TUN, ADU, ARF, PAR, GUA, VIZ, MAZ, MIN = range(len(MAT))
-ARM = ARF
-FRO = CAN
+       "tunel", "aduela", "relevo_fundo", "parapeito", "guarda", "cinza_viz", "madeira_azul", "muro_interior", "relevo"]
+CAN, ALV, SOM, MV, FER, COD, CAP, CUN, GTA, LAJ, CLC, TUN, ADU, ARF, PAR, GUA, VIZ, MAZ, MIN, REL = range(len(MAT))
 
 
 def ligar(g):
@@ -365,33 +363,3 @@ def interp_t(loc, ts, zs):
     """Cota que varia só ao longo de t num referencial Loc."""
     return lambda x, y: np.interp(loc.st(x, y)[1], ts, zs)
 
-
-def armas(f, s, z, h, d, mat=FRO):
-    """Armas em alto-relevo (F08, F11): cartela de volutas à volta de um campo fundo com o escudo, coroa fechada de
-    arcos por cima e uma carranca com folhagem por baixo. h = altura total."""
-    P = lambda pts: shapely.Polygon([(s + x * h, z + y * h) for x, y in pts])
-    circ = lambda x, y, r, q=6: shapely.Point(s + x * h, z + y * h).buffer(r * h, quad_segs=q)
-    caixa = lambda x0, y0, x1, y1: shapely.box(s + x0 * h, z + y0 * h, s + x1 * h, z + y1 * h)
-    e = lambda g, d0, d1: f.extrudir(g, d + d0, d + d1, mat)
-    cr = h / 2.0          # os relevos crescem com o tamanho
-    campo = caixa(-0.19, 0.27, 0.19, 0.67)
-    cart = shapely.union_all([caixa(-0.30, 0.14, 0.30, 0.70)] + [circ(sg * x, y, r) for sg in (-1, 1) for x, y, r in
-                             ((0.29, 0.66, 0.085), (0.32, 0.52, 0.06), (0.30, 0.39, 0.075), (0.33, 0.25, 0.07), (0.24, 0.12, 0.10), (0.10, 0.07, 0.09))])
-    e(cart.difference(campo), 0.0, 0.17 * cr)
-    f.extrudir(shapely.union_all([cart, campo, caixa(-0.26, 0.6, 0.26, 0.98)]).buffer(0.035 * h, join_style="round"), d, d + 0.035 * cr, ARM)     # sujidade à volta do relevo: lê-se de frente
-    for sg in (-1, 1):       # volutas e folhas em ressalto
-        for x, y, r, k in ((0.29, 0.665, 0.062, 0.30), (0.265, 0.545, 0.05, 0.27), (0.27, 0.42, 0.058, 0.31), (0.29, 0.26, 0.055, 0.28), (0.235, 0.12, 0.072, 0.31), (0.11, 0.085, 0.055, 0.27)):
-            e(circ(sg * x, y, r), 0.17 * cr, k * cr)
-            e(circ(sg * x, y, r * 0.45, 4), k * cr, (k + 0.05) * cr)
-    e(P([(-0.09, 0.02), (0.09, 0.02), (0.12, 0.13), (0.07, 0.21), (-0.07, 0.21), (-0.12, 0.13)]), 0.05 * cr, 0.34 * cr)
-    a = np.linspace(0, math.pi, 9)
-    esc = lambda w, y0, y1: P([(-w, y1), (-w, y0 + w)] + [(-w * math.cos(t), y0 + w - w * math.sin(t)) for t in a[1:-1]] + [(w, y0 + w), (w, y1)])
-    e(esc(0.125, 0.31, 0.58), 0.05 * cr, 0.12 * cr)
-    e(esc(0.09, 0.345, 0.555), 0.12 * cr, 0.16 * cr)
-    # coroa: aro, cinco florões e os arcos que fecham em cima
-    e(P([(-0.24, 0.70), (0.24, 0.70), (0.27, 0.78), (-0.27, 0.78)]), 0.0, 0.36 * cr)
-    e(P([(-0.24, 0.78)] + [(-0.25 * math.cos(t), 0.78 + 0.17 * math.sin(t)) for t in a] + [(0.24, 0.78)]), 0.0, 0.22 * cr)
-    for x, y in ((-0.23, 0.83), (-0.125, 0.89), (0.0, 0.92), (0.125, 0.89), (0.23, 0.83)):
-        e(shapely.box(s + (x - 0.028) * h, z + 0.78 * h, s + (x + 0.028) * h, z + y * h), 0.22 * cr, 0.34 * cr)
-        e(circ(x, y, 0.045, 3), 0.05 * cr, 0.38 * cr)
-    e(circ(0, 0.965, 0.04, 4), 0.1 * cr, 0.3 * cr)

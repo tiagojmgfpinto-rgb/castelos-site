@@ -71,15 +71,35 @@ class Peca:
         return rx * self.d[0] + ry * self.d[1], np.abs(rx * self.w[0] + ry * self.w[1])
 
     def limite(self, x, y):
+        """Cota máxima do chão por causa do corte: fundo, lados a 72° e, para lá das pontas, uma rampa (nunca um salto)."""
         u, w = self.uw(x, y)
-        z = self.fundo(u) + K_LADO * np.maximum(w - self.h(u), 0)
-        return np.where((u > -0.5) & (u < self.um + 1.6) & (z < self.zf + self.alt + 0.7), z, np.inf)
+        return self.fundo(u) + K_LADO * np.maximum(w - self.h(u), 0) + 3.0 * np.maximum(np.maximum(-0.5 - u, u - self.um - 1.6), 0)
 
-    def merlao(self, x, y):
-        """Cota dos merlões ao lado do corte: a crista medida por dentro, a descer com pouca pendente até à escarpa."""
+    def alto(self, u):
+        """Alto liso do merlão ao longo do eixo: da crista de dentro, a descer direito até à aresta da escarpa (V01, V07)."""
+        fora = self.zf + self.alt - 0.35 * self.um if self.alvo is None else self.alvo + 0.45
+        fora = np.clip(fora, self.zf + 0.25, self.zf + self.alt)
+        return self.zf + self.alt + (fora - self.zf - self.alt) * np.clip(u / self.um, 0, 1) - 3.5 * np.maximum(0.1 - u, 0)
+
+    def larg_talude(self, u):
+        return np.maximum(self.alto(np.maximum(u, 0.1)) - self.fundo(u), 0.2) / K_LADO
+
+    def terra(self, x, y, z):
+        """Merlões de terra lisos dos dois lados, a desaparecer aos poucos no terreno medido."""
         u, w = self.uw(x, y)
-        f = np.maximum(np.maximum(self.h(u) + self.alt / K_LADO - w, w - self.h(u) - 2.4), np.maximum(3.5 * (0.1 - u), 0.35 * (u - 0.6)))
-        return self.zf + self.alt - 0.75 * np.maximum(f, 0)
+        m = np.maximum(self.alto(u), self.zf - 0.10)
+        r = lambda v, a, c: np.clip((v - a) / (c - a), 0, 1)  # noqa: E731
+        p = r(u, -1.3, -0.8) * r(u, self.um + 0.3, self.um - 0.5) * r(w - self.h(u), 4.2, 2.6) * r(np.abs(m - z), 2.0, 1.2)
+        return z + p * (m - z)
+
+    def aneis(self):
+        """Fundo, lados e ombro do corte, em planta: as arestas entram na malha do chão."""
+        us = np.array([-0.5, 0.1, self.um * 0.5, self.um + 0.5])
+        h = self.h(us)
+        t = self.larg_talude(us)
+        f = lambda d: shapely.Polygon([self.p(u, -x) for u, x in zip(us, d)] + [self.p(u, x) for u, x in zip(us[::-1], d[::-1])])  # noqa: E731
+        dentro = shapely.Polygon([self.p(-0.32, -3.0), self.p(0.12, -3.0), self.p(0.12, 3.0), self.p(-0.32, 3.0)])
+        return f(h), f(h + t).union(dentro), f(h + t + 0.45)
 
     def plataforma(self):
         return shapely.Polygon([self.p(-3.9, -1.9), self.p(-0.5, -1.5), self.p(-0.5, 1.5), self.p(-3.9, 1.9)])
@@ -128,12 +148,10 @@ def preparar():
         pl = p.plataforma()
         if p.obra in LAJEADAS:
             plats.append(pl)
-        for u in np.arange(-0.4, p.um + 0.3, 0.6):
-            h, al = float(p.h(u)), max(p.zf + p.alt - float(p.fundo(u)), 0.3)
-            for w in (h * 0.98, h + al / K_LADO, h + al / K_LADO + 1.0):
-                b.PONTOS += [tuple(p.p(u, w)), tuple(p.p(u, -w))]
-        b.PONTOS += [tuple(p.p(-0.55, w)) for w in (-1.4, 0, 1.4)]
-        b.PONTOS += [tuple(p.p(u, sg * w)) for u in (-0.32, 0.12) for w in (p.h0 + 0.35, 1.5, 2.3, 3.1) for sg in (-1, 1)]     # face de dentro
+    # as arestas do corte são fronteiras de três classes que só existem para a malha (terreno.py veste-as como solo)
+    an = [p.aneis() for p in PECAS]
+    for k in (2, 1, 0):
+        b.CHAO.append((f"canhoneira{k}", shapely.union_all([a[k] for a in an])))
     if plats:
         b.CHAO.append(("lajeado", shapely.union_all(plats)))
 
@@ -143,16 +161,14 @@ def preparar():
             k = _perto(x, y, p)
             if not len(k):
                 continue
-            xx, yy, zz = x[k], y[k], z[k]
-            u, w = p.uw(xx, yy)
-            m = p.merlao(xx, yy)
-            zz = np.where((u > -0.3) & (u < p.um - 0.6) & (w < p.h(u) + 4.0) & (m > zz) & (m - zz < 1.2), m, zz)
-            # o alto do merlão é liso: tira os altos de menos de 0,5 m que a nuvem traz do mato
-            zz = np.where((u > 0.1) & (u < p.um - 1.0) & (w < p.h(u) + 2.4) & (zz > m) & (zz - m < 0.35), m, zz)
+            xx, yy = x[k], y[k]
+            zz = p.terra(xx, yy, z[k])
             lm = p.limite(xx, yy)
-            zz = np.minimum(zz, lm)
-            dentro = (u >= -3.95) & (u <= -0.45) & (w <= 1.95)       # plataforma nivelada, 5 cm abaixo da soleira
-            zz = np.where(dentro, np.clip(zz, p.zf - 0.35, p.zf - 0.05), zz)
+            c = np.maximum(0.22 - np.abs(zz - lm), 0)
+            zz = np.minimum(zz, lm) - np.where(lm - p.zf > 0.3, c * c / 0.88, 0)      # ombro boleado
+            u, w = p.uw(xx, yy)
+            fora = np.maximum(np.maximum(np.maximum(-3.95 - u, u + 0.45), w - 1.95), 0)       # plataforma nivelada, 5 cm abaixo da soleira
+            zz = np.clip(zz, p.zf - 0.35 - 2.5 * fora, p.zf - 0.05 + 2.5 * fora)
             z[k] = zz
         return z
     b.EDICOES.append(corte)

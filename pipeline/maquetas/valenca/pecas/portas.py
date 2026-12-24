@@ -11,8 +11,9 @@ import math
 import numpy as np
 import shapely
 
+from . import armas
 from . import base as b
-from .base import K, ADU, ALV, CAN, CAP, COD, FER, GUA, MAZ, MV, SOM, TUN, CLC, LAJ
+from .base import K, ADU, ALV, ARF, CAN, CAP, COD, FER, GUA, MAZ, MV, REL, SOM, TUN, CLC, LAJ
 
 caixa = shapely.box
 Pg = shapely.Polygon
@@ -116,7 +117,7 @@ def boca(m, f, r, omb, z, d1, sai=0.35):
 def bola(m, f, s, z, d, r, pe=0.22):
     x, y, _ = f.p(s, z, d)
     b.cilindro(m, (x, y), 0.10, z, z + pe, CAN, k=8)
-    m.esfera((x, y, z + pe + r * 0.95), r, CAN, k=12)
+    m.esfera((x, y, z + pe + r * 0.95), r, REL, k=16)
 
 
 def coluna(f, s0, s1, z0, z1, d0, d1, mat=CAN):
@@ -146,6 +147,7 @@ def coroada(m, f, v):
     for sg in (-1, 1):
         for s0, s1 in ((1.98, 2.86), (3.10, 4.02)):
             coluna(f, sg * (s0 - 0.07), sg * (s1 + 0.07), z - 0.7, z + 0.42, 0.12, 0.62)          # soco
+            coluna(f, sg * 2.80, sg * 3.16, z - 0.7, z + 5.95, 0.12, 0.38)                        # entre as duas pilastras: rego baixo, não uma fenda
             coluna(f, sg * (s0 + 0.05), sg * (s1 - 0.05), z + 0.42, z + 5.35, 0.12, 0.40)         # fuste, no fundo das juntas
             n = 8
             h = (5.35 - 0.42) / n
@@ -162,12 +164,12 @@ def coroada(m, f, v):
         f.extrudir(caixa(-4.0 - sal * 0.4, z + z0, 4.0 + sal * 0.4, z + z1), -1.6, sal, CAN, tras=True)
         for sg in (-1, 1):
             coluna(f, sg * (1.95 - sal * 0.2), sg * (4.0 + sal * 0.4), z + z0, z + z1, sal - 0.02, sal + 0.26)
-    b.armas(f, 0, z + 4.95, 1.35, 0.22)                       # escudo coroado no fecho
+    armas.coroada_fecho(f, 0, z + 4.88, 0.22, REL, ARF)       # escudo coroado no fecho
     # ático com as armas reais, flancos em voluta e frontão curvo
     zt = z + 6.72
     f.extrudir(caixa(-1.12, zt, 1.12, zt + 2.35), -0.75, 0.22, CAN, tras=True)
-    f.extrudir(caixa(-0.98, zt + 0.12, 0.98, zt + 2.22), 0.2, 0.27, CAN)
-    b.armas(f, 0, zt + 0.28, 1.85, 0.27)
+    f.extrudir(caixa(-1.04, zt + 0.04, 1.04, zt + 2.30).difference(caixa(-1.0, zt + 0.08, 1.0, zt + 2.26)), 0.2, 0.25, CAN)      # filete
+    armas.coroada_reais(f, 0, zt + 0.10, 0.225, REL, ARF)
     for sg in (-1, 1):
         q = [(1.12, 0.0), (1.42, 0.0), (1.30, 0.45), (1.22, 0.9), (1.30, 1.4), (1.36, 1.75), (1.12, 1.9)]
         f.extrudir(Pg([(sg * s, zt + h) for s, h in q]), -0.6, 0.12, CAN, tras=True)
@@ -191,9 +193,9 @@ def coroada(m, f, v):
         f.extrudir(Pg([(sg * s, zt + h) for s, h in c] + [(sg * 1.85, zt), (sg * 4.28, zt)]), -0.5, 0.14, CAN, tras=True)
         for rr, d1 in ((0.36, 0.56), (0.25, 0.63), (0.12, 0.70)):
             f.extrudir(shapely.Point(sg * 1.80, zt + 1.30).buffer(rr, quad_segs=6), -0.45, d1, CAN, tras=True)
-        f.bloco(sg * 2.92, sg * 3.42, zt, zt + 0.98, -0.95, -0.45, CAN)       # plinto atrás da cornija
-        f.bloco(sg * 2.86, sg * 3.48, zt + 0.98, zt + 1.08, -1.01, -0.39, CAN)
-        bola(m, f, sg * 3.17, zt + 1.08, -0.70, 0.30)
+        f.bloco(sg * 2.92, sg * 3.42, zt, zt + 1.34, -0.95, -0.45, CAN)       # plinto atrás da cornija
+        f.bloco(sg * 2.86, sg * 3.48, zt + 1.34, zt + 1.44, -1.01, -0.39, CAN)
+        bola(m, f, sg * 3.17, zt + 1.44, -0.70, 0.30)
 
 
 def meio(m, f, v):
@@ -213,32 +215,29 @@ def meio(m, f, v):
         for z0, z1, sal in ((4.45, 4.58, 0.03), (4.58, 4.80, 0.0), (4.80, 5.05, 0.08)):
             coluna(f, sg * (s0 - sal), sg * (s1 + sal), z + z0, z + z1, 0.10, 0.36 + sal)
     zt = cornija(f, -2.72, 2.72, z + 5.05, ((0.28, 0.22), (0.13, 0.34), (0.16, 0.46)), -1.5)
-    b.armas(f, 0, zt + 0.02, 2.05, 0.05)
-    f.extrudir(caixa(-0.62, zt, 0.62, zt + 1.9), -0.7, 0.05, CAN, tras=True)
-    for sg in (-1, 1):                                   # enrolamentos aos lados das armas
-        q = [(0.60, 0.0), (1.42, 0.0), (1.42, 0.30), (1.10, 0.55), (0.85, 1.0), (0.60, 1.35)]
-        f.extrudir(Pg([(sg * s, zt + h) for s, h in q]), -0.55, 0.10, CAN, tras=True)
-        for rr, d1 in ((0.30, 0.20), (0.17, 0.27)):
-            f.extrudir(shapely.Point(sg * 1.20, zt + 0.42).buffer(rr, quad_segs=6), -0.5, d1, CAN, tras=True)
-        f.bloco(sg * 1.92, sg * 2.62, zt, zt + 0.18, -0.55, 0.12, CAN)
-        f.bloco(sg * 1.98, sg * 2.56, zt + 0.18, zt + 1.0, -0.50, 0.07, CAN)
-        f.bloco(sg * 1.92, sg * 2.62, zt + 1.0, zt + 1.13, -0.56, 0.13, CAN)
-        bola(m, f, sg * 2.27, zt + 1.13, -0.22, 0.33, pe=0.16)
+    armas.meio(f, 0, zt, 0.02, REL, ARF)
+    f.extrudir(Pg([(-1.05, zt), (1.05, zt), (0.62, zt + 1.0), (0.50, zt + 1.75), (-0.50, zt + 1.75), (-0.62, zt + 1.0)]), -0.6, 0.0, CAN, tras=True)
+    for sg in (-1, 1):                                   # plinto, pirâmide e bola (V09)
+        f.bloco(sg * 1.85, sg * 2.55, zt, zt + 0.62, -0.52, 0.12, CAN)
+        f.bloco(sg * 1.77, sg * 2.63, zt + 0.62, zt + 0.78, -0.60, 0.20, CAN)
+        x, y, _ = f.p(sg * 2.20, 0, -0.20)
+        m.cilindro((x, y), 0.44, zt + 0.78, zt + 1.36, CAN, k=12, r1=0.10)
+        m.esfera((x, y, zt + 1.36 + 0.30), 0.33, REL, k=16)
 
 
 def gaviarra(m, f, v):
     """V10: arco redondo entre duas pilastras lisas com capitel, sem frontão; armas a cavalo do cordão; portão de madeira
     azul-esverdeado aberto para dentro."""
     z, r, omb = v["p"][2], v["r"], v["omb"]
-    pano = caixa(-2.05, z - 0.8, 2.05, z + 4.35).difference(b.arco(0, z, r, omb, k=24)).difference(caixa(-r, z - 1, r, z + 0.01))
-    f.extrudir(pano, -1.5, 0.08, CAN, tras=True)
-    f.extrudir(caixa(-r - 0.01, z - 0.8, r + 0.01, z - 0.02), -1.5, 0.08, CAN)
-    f.aduelas(0, z, r, omb, 0.40, 0.15, n=11, d0=0.08)
+    pano = caixa(-2.05, z - 0.8, 2.05, z + 4.15).difference(b.arco(0, z, r, omb, k=24)).difference(caixa(-r, z - 1, r, z + 0.01))
+    f.extrudir(pano, -1.5, 0.08, CAP, tras=True)
+    f.extrudir(caixa(-r - 0.01, z - 0.8, r + 0.01, z - 0.02), -1.5, 0.08, CAP)
+    f.aduelas(0, z, r, omb, 0.40, 0.15, n=11, d0=0.08, mat=CAP)
     for sg in (-1, 1):
         s0, s1 = 1.38, 2.0
         coluna(f, sg * (s0 - 0.05), sg * (s1 + 0.05), z - 0.6, z + 0.35, 0.08, 0.40)
-        coluna(f, sg * s0, sg * s1, z + 0.35, z + 4.45, 0.08, 0.32)
-        for z0, z1, sal in ((4.45, 4.55, 0.05), (4.55, 4.75, 0.02), (4.75, 4.92, 0.12)):
+        coluna(f, sg * s0, sg * s1, z + 0.35, z + 3.95, 0.08, 0.32)
+        for z0, z1, sal in ((3.95, 4.05, 0.05), (4.05, 4.25, 0.02), (4.25, 4.42, 0.12)):
             coluna(f, sg * (s0 - sal), sg * (s1 + sal), z + z0, z + z1, -1.0, 0.32 + sal)
         # imposta à altura da nascença
         coluna(f, sg * (r - 0.02), sg * (r + 0.42), z + omb - 0.09, z + omb + 0.09, 0.08, 0.20)
@@ -258,14 +257,13 @@ def gaviarra(m, f, v):
             q(esp(shapely.LineString([a_, c_]).buffer(0.05, cap_style="flat").intersection(shapely.box(s0 + .1, y0, s1 - .1, y1))), 0.03, 0.06, MAZ)
     for sg in (-1, 1):                                    # frades à entrada
         x, y, _ = f.p(sg * 1.05, z, 0.62)
-        b.cilindro(m, (x, y), 0.17, z - 0.3, z + 0.50, CAN, k=10, r1=0.14)
+        b.cilindro(m, (x, y), 0.17, z - 0.3, z + 0.50, CAP, k=10, r1=0.14)
 
 
 def armas_gaviarra(m, f, z, inc):
     """Cartela das armas coroada, acima do cordão (52,6), encostada ao parapeito."""
     f2 = b.Face(m, f.p(0, z, -inc * 6.3 + 0.10)[:2], f.n)
-    f2.extrudir(caixa(-0.75, z + 6.05, 0.75, z + 7.75), -0.45, 0.02, CAN, tras=True)
-    b.armas(f2, 0, z + 5.85, 2.3, 0.02)
+    armas.gaviarra(f2, 0, z + 6.2, 0.06, REL, ARF)
 
 
 def arco_liso(m, f, v, larg=0.42):
@@ -290,15 +288,14 @@ APRUMO = {("coroada", "fora"), ("meio", "fora"), ("gaviarra", "fora")}
 def seteiras(m, f, z):
     from .escarpas import FAIXAS
     fx = next(d for d in FAIXAS if d["id"] == "e000")
-    face = fx["xy"] + fx["nr"] * (fx["a"] + (fx["pf"] - fx["a"]) * 0.65)[:, None]          # a face à altura das seteiras
     for s, h in ((-6.0, 2.05), (-4.95, 2.05), (4.85, 2.35), (5.9, 2.35)):
-        q = np.array(f.p(s, z + h, 0.0)[:2])
+        zm = z + h + 0.26                                 # a face verdadeira a meio da seteira
+        face = fx["xy"] + fx["nr"] * (fx["a"] + (fx["pf"] - fx["a"]) * (fx["zc"] - zm) / np.maximum(fx["zc"] - fx["pe"], 0.5))[:, None]
+        q = np.array(f.p(s, zm, 0.0)[:2])
         k = np.argsort(np.hypot(*(face - q).T))[:3]
-        dd = float(np.mean((face[k] - q) @ f.n))
-        f0, f = f, FaceT(m, f.o + f.n * dd, f.n, f.inc, f.z0)
-        f.extrudir(caixa(s - 0.06, z + h, s + 0.06, z + h + 0.52), -0.25, 0.06, SOM)
-        f.extrudir(caixa(s - 0.16, z + h - 0.10, s + 0.16, z + h + 0.62).difference(caixa(s - 0.06, z + h, s + 0.06, z + h + 0.52)), -0.25, 0.07, ALV)
-        f = f0
+        g = FaceT(m, f.o + f.n * (float(np.mean((face[k] - q) @ f.n))), f.n, f.inc, f.z0)
+        g.extrudir(caixa(s - 0.06, z + h, s + 0.06, z + h + 0.52), -0.25, 0.012, SOM)
+        g.extrudir(caixa(s - 0.15, z + h - 0.09, s + 0.15, z + h + 0.61).difference(caixa(s - 0.06, z + h, s + 0.06, z + h + 0.52)), -0.25, 0.03, ALV)
 
 
 def construir():
