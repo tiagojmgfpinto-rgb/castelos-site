@@ -27,6 +27,16 @@ pip install bpy==5.2.3 numpy scipy shapely   # Python 3.13
 python pipeline/maquetas/valenca/construir.py --vistas
 ```
 
+### Dados para a próxima versão (base redonda: centro (−4, 0), raio 440 m)
+
+Preparados em 24 dez. 2026; o `construir.py` 0.7 ainda não os usa todos e, com eles, já não reproduz a maqueta publicada.
+
+- `lidar_alargar.py` → `lidar.npz` até ±470 m, sem mudar os valores antigos.
+- `ortofoto.py` → `orto2025.jpg` (DGT, só para ler); `chao.py` → `chao.json`; `solo.py` → `solo.jpg`.
+- `envolvente.py` → `envolvente.json`; `arvores.py` → `arvores.json`.
+- `tracar_novas.py` → `escarpas_novas.json`; `caminho_coberto.py` → `caminho_coberto.json`.
+- `guaritas.json` e `canhoneiras.json`: lidas à mão no relevo e confirmadas uma a uma na nuvem e na ortofoto (não têm guião).
+
 Os ficheiros de `dados/` estão no repositório, por isso os passos 1 a 3 só são precisos para refazer as medições.
 O `bpy` do PyPI não traz o Draco: o script comprime o GLB com `npx @gltf-transform/cli draco` (é preciso Node).
 Opções do `construir.py`: `--sem-glb` (só a cena), `--vistas` (capa e vistas de verificação em `vistas/`), `--capa` (só a capa), `--so=a,b` (só estas vistas), `--sufixo=x` (acrescenta x ao nome das vistas), `--amostras=N` (amostras do Cycles). Há uma vista de perto de cada porta (`p_<porta>`) e de cada igreja (`i_<igreja>`). Cada construção grava em `dados/medidas.json` o que se mediu e os pontos das placas.
