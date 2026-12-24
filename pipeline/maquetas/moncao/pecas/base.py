@@ -154,7 +154,7 @@ def podar_enterradas(fora):
         b = np.array([inv[v[0]] * nm + m for m, v in P for _ in v])
         n = (inv.max() + 1) * nm
         _, lab = csgraph.connected_components(sparse.coo_matrix((np.ones(len(a)), (a, b)), (n, n)), directed=False)
-        alto = V[:, 2] > K.cota_t(V[:, 0], V[:, 1]) + 0.02
+        alto = V[:, 2] > K.cota_t(V[:, 0], V[:, 1]) + (0.10 if ob.name.startswith("Socalcos") else 0.02)
         vivos = {lab[inv[q] * nm + m] for m, v in P for q in v if alto[q]}
         morre = [k for k, (m, v) in enumerate(P) if lab[inv[v[0]] * nm + m] not in vivos]
         if ob.name.startswith(("Escarpas", "Socalcos")):     # quadriláteros das pontas dos panos, inteiros debaixo do chão

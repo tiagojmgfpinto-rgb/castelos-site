@@ -526,9 +526,9 @@ def construir_terreno():
     fundo = float(bz.min()) - 10.0
     kk = len(bxy)
     anel = np.column_stack([bxy, bz])
-    verts = anel.tolist() + [[p[0], p[1], fundo] for p in anel]
+    verts = anel.tolist() + [[p[0], p[1], fundo] for p in anel] + [[*bxy.mean(0), fundo]]
     fs = [[i, (i + 1) % kk, kk + (i + 1) % kk, kk + i] for i in range(kk)]
-    fs.append(list(range(2 * kk - 1, kk - 1, -1)))
+    fs += [[kk + (i + 1) % kk, kk + i, 2 * kk] for i in range(kk)]     # fundo em leque: o polígono inteiro dava agulhas que a quantização virava
     mb = bpy.data.meshes.new("base")
     mb.from_pydata(verts, [], fs)
     mb.update()

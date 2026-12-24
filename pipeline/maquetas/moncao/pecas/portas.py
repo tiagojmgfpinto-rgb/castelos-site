@@ -468,9 +468,7 @@ def salvaterra(p, Pw, bt):
     p.extr(P.planta, ret(-R - 0.05, R + 0.05, d0 - 0.85, d0 + 0.01), sole - 0.5, sole + 0.045, "lajeado_porta")   # soleira de dentro
     I = Plano(B, -Pw.n)
     p.aduelas(I, 0, sole + O + 0.02, R, R + 0.42, -0.35, 0.05, 15, blo, junta=0.014)
-    for sg in (-1, 1):
-        q = sorted((sg * R, sg * (R + 0.45)))
-        p.fiadas(I, q[0], q[1], sole - 0.3, sole + O, -0.35, 0.05, blo, 0.5, dentes=(0, 0.14) if sg > 0 else (0.14, 0), junta=0.014)
+    p.fiadas(I, R, R + 0.45, sole - 0.3, sole + O, -0.35, 0.05, blo, 0.5, dentes=(0, 0.14), junta=0.014)   # a outra ombreira fica dentro do muro da rua
     return P
 
 

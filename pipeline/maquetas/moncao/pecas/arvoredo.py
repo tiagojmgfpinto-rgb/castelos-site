@@ -51,8 +51,8 @@ def _copa(ac, x, y, z, h, r, rng, sem):
     a0 = rng.uniform(0, 6.28)
     for k in range(n):
         a = a0 + 6.283 * k / n + rng.normal(0, 0.3)
-        d, rr = r * rng.uniform(0.42, 0.58), r * rng.uniform(0.46, 0.62)
-        d = min(d, 0.86 * rr)                                             # cada tufo agarra o tronco: nenhuma copa fica solta ao lado
+        d, rr = r * rng.uniform(0.42, 0.58), r * rng.uniform(0.50, 0.66)
+        d = min(d, 0.72 * rr)                                             # cada tufo agarra o tronco: nenhuma copa fica solta ao lado
         o, rz = np.array([x + d * math.cos(a), y + d * math.sin(a), b + alt * rng.uniform(0.32, 0.60)]), min(rr * 1.05, alt * 0.38)
         ka._tufo(ac, o, (rr, rr, rz), 1, rng, sem + k + 1, 1.0, 0,
                  tom=rng.uniform(0.86, 1.12))

@@ -35,6 +35,12 @@ def ler(glb):
         a = j["accessors"][i]
         v = j["bufferViews"][a["bufferView"]]
         k = TIPOS[a["type"]]
+        passo, t = v.get("byteStride", 0), NUM[a["componentType"]]
+        o = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        if passo > k * np.dtype(t).itemsize:            # atributos entrelaçados (GLB descodificado pelo gltf-transform)
+            q = np.frombuffer(bin_, np.uint8, passo * (a["count"] - 1) + k * np.dtype(t).itemsize, o)
+            i = np.arange(a["count"])[:, None] * passo + np.arange(k * np.dtype(t).itemsize)
+            return q[i].copy().view(t).reshape(-1, k)
         return np.frombuffer(bin_, NUM[a["componentType"]], a["count"] * k, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, k)
     out = []
     for nd in j["nodes"]:

@@ -435,7 +435,7 @@ def materiais(n=2048):
     from . import arq
     from .base import K
     img = {}
-    for k, px in (("rosal", n), ("norte", n), ("corrida", n // 2), ("musgo", 1024)):
+    for k, px in (("rosal", n), ("norte", n), ("corrida", 3 * n // 8), ("musgo", 1024)):
         c, h = imagem_de(k, px)
         c, h = c[::-1], h[::-1]
         r = 2 if px >= 2048 else 1            # relevo a metade: o grão ao píxel não se vê e pesa
@@ -449,6 +449,6 @@ def materiais(n=2048):
     a("porta_alvenaria", (1.0, 1.0, 1.0), "rosal")
     a("porta_alvenaria_musgo", (1.0, 1.0, 1.0), "musgo")
     a("porta_alvenaria_norte", (0.98, 0.97, 0.95), "norte")
-    a("cordao", (0.88, 0.85, 0.79), "corrida", forca=0.6)
-    a("capa_parapeito", (0.84, 0.82, 0.77), "corrida", forca=0.7)
+    a("cordao", (0.846, 0.810, 0.748), "corrida", forca=0.6)
+    a("capa_parapeito", (0.81, 0.785, 0.735), "corrida", forca=0.7)
     a("socalco_capa", (0.78, 0.76, 0.71), "corrida", forca=0.7)
