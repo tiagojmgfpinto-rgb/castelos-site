@@ -374,6 +374,7 @@ canhoneiras.construir()
 guaritas.construir()
 (AQUI / "saida").mkdir(exist_ok=True)
 (AQUI / "saida" / "passagens.json").write_text(json.dumps(pb.PASSAGENS))
+(AQUI / "saida" / "panos.json").write_text(json.dumps([dict(id=e["id"], linha=np.round(np.array(e["linha"], float), 2).tolist(), topo=np.round(np.array(e["topo"], float), 2).tolist(), pe=np.round(np.array(e["pe"], float), 2).tolist()) for e in escarpas.ESC]))
 
 passo("casario")
 # 6951d651: o OSM desenha como "edifício" o patamar lajeado por cima da Porta da Coroada

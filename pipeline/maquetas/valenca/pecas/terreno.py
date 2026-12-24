@@ -20,9 +20,9 @@ from .base import K
 DADOS = Path(__file__).resolve().parents[1] / "dados"
 CENTRO, RAIO = (-4.0, 0.0), 440.0
 CONTORNO = shapely.Point(CENTRO).buffer(RAIO, quad_segs=120)
-PALETA = {"asfalto": {"cor": (0.42, 0.42, 0.43)}, "calcada": {"cor": (0.64, 0.61, 0.57)}, "lajeado": {"cor": (0.62, 0.615, 0.61)}, "saibro": {"cor": (0.74, 0.69, 0.59)},
+PALETA = {"asfalto": {"cor": (0.60, 0.59, 0.57)}, "calcada": {"cor": (0.64, 0.61, 0.57)}, "lajeado": {"cor": (0.62, 0.615, 0.61)}, "saibro": {"cor": (0.74, 0.69, 0.59)},
           "balastro": {"cor": (0.46, 0.43, 0.40), "metros": 5.0}, "agua": {"cor": (0.23, 0.33, 0.36)}}
-NATURAIS = ("terra", "relva", "erva", "mato", "canhoneira0", "canhoneira1", "canhoneira2")
+NATURAIS = ("terra", "relva", "erva", "mato", "canhoneira0", "canhoneira1", "canhoneira2", "faixa")
 F = {}
 
 
@@ -30,6 +30,7 @@ def _juntar():
     from .escarpas import FAIXAS
     c = lambda k: np.concatenate([d[k] for d in FAIXAS])  # noqa: E731
     F.update(xy=c("xy"), nr=c("nr"), a=c("a"), pf=c("pf"), topo=c("topo"), pe=c("pe"), ob=c("ob"), fim=c("fim"))
+    F["terra"] = np.concatenate([np.full(len(d["xy"]), "zc" in d and not d.get("muro", False)) for d in FAIXAS])
     F["arv"] = cKDTree(F["xy"])
     F["id"] = np.concatenate([np.full(len(d["xy"]), i) for i, d in enumerate(FAIXAS)])
 
@@ -66,7 +67,8 @@ def faixa(x, y, dmax=12.0):
     return k, d, ok
 
 
-def relevo(x, y):
+def relevo(x, y, mergulho=True):
+    """Cota do chão; sem `mergulho`, a que teria se não descesse por baixo do maciço (para a faixa de terra, que o tapa)."""
     x, y = np.asarray(x, float).ravel(), np.asarray(y, float).ravel()
     z = K.amostra(ZB, x, y).copy()
     k, d, ok = faixa(x, y)
@@ -74,15 +76,26 @@ def relevo(x, y):
     # cota medida, para apagar o resto da face que o MDT espalha
     # (nos cunhais, onde a faixa de terra quase não tem largura, desce logo na aresta: senão as lascas saem pela face)
     lb = F["ob"][k] + np.where(F["ob"][k] > F["a"][k] - 1.0, 0.03, 0.4)
-    fr = ok & (d > lb) & (d < F["pf"][k] + 5.0)
+    fr = mergulho & ok & (d > lb) & (d < F["pf"][k] + 5.0)
     lim = F["pe"][k] - 0.12 + 0.5 * np.maximum(d - F["pf"][k] - 0.5, 0)
+    # no primeiro palmo atrás da aresta basta passar 0,7 m por baixo: a descer logo ao pé, via-se um bico no fundo dos cunhais
+    raso = F["terra"][k] & (d < np.minimum(F["ob"][k] + 0.75, F["a"][k] - 0.35))
+    lim = np.where(raso, np.maximum(lim, np.minimum(F["topo"][k] - 0.7, z - 0.6)), lim)
     z = np.where(fr, np.minimum(z, lim), z)
-    tras = ok & (d <= lb) & (d > -7)
+    tras = ok & (d <= lb) & (d > -7) if mergulho else ok & (d > -7) & (d < F["pf"][k] - 0.3)
     z = np.where(tras, np.minimum(z, F["topo"][k] + 1.6), z)
     # logo para lá da aresta de trás já corre por baixo da faixa de terra
-    z = np.where(tras & (d > F["ob"][k] + 0.02), z - 0.08 - 0.8 * (d - F["ob"][k]), z)
+    z = np.where(mergulho & tras & (d > F["ob"][k] + 0.02), z - 0.08 - 0.8 * (d - F["ob"][k]), z)
+    antes = z
     for f in b.EDICOES:
         z = f(x, y, z)
+    # as edições não voltam a levantar o chão por cima da faixa de terra e do maciço das escarpas
+    sob = mergulho & ok & F["terra"][k] & (d > F["ob"][k] + 0.02) & (d < F["pf"][k] - 0.1)
+    z = np.where(sob, np.minimum(z, antes), z)
+    if mergulho and "abertura" in F:
+        i = np.unique(F["abertura"].query(shapely.points(x, y), predicate="intersects")[0])
+        if len(i):
+            z[i] = np.maximum(z[i], np.minimum(relevo(x[i], y[i], mergulho=False), F["topo"][k[i]] + 1.0) - 0.03)
     return z
 
 
@@ -148,14 +161,43 @@ def preparar():
 
 def coser_faixas():
     """A aresta de trás de cada faixa de terra toma a cota do terreno nos mesmos pontos: sem degrau nem frincha."""
+    from . import canhoneiras
+    cortes = shapely.STRtree(canhoneiras.LINHAS)
+    faixas_ = []
     for t in K.TERRAPLENO:
+        # um nó em cada sítio onde a aresta de um corte passa a faixa: a terra e o chão partem-se nos mesmos pontos
+        q = K.desvio(t[0], -t[3])
+        ln = shapely.LineString(q)
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+        novos = [float(ln.project(shapely.Point(c))) for i in cortes.query(ln, predicate="intersects") for c in shapely.get_coordinates(ln.intersection(canhoneiras.LINHAS[i]))]
+        novos = [x for x in sorted(novos) if np.abs(s - x).min() > 0.012]
+        novos = [x for i, x in enumerate(novos) if i == 0 or x - novos[i - 1] > 0.012]
+        if novos:
+            k = np.clip(np.searchsorted(s, novos, side="right") - 1, 0, len(s) - 2)
+            f = (np.array(novos) - s[k]) / np.maximum(s[k + 1] - s[k], 1e-9)
+            t[:] = [np.insert(v, k + 1, (v[k].T + (v[k + 1] - v[k]).T * f).T, axis=0) for v in map(np.asarray, t)]
         lin, oc, zb, ob, zi, fundo, zbot = t
         q = K.desvio(lin, -ob)
-        r = relevo(q[:, 0], q[:, 1])
+        # a mesma linha é fronteira na malha do chão (uma tira escondida debaixo da faixa), para não haver ziguezague
+        fr = K.desvio(lin, -np.minimum(ob + 0.3, oc - 0.02))
+        faixas_ += [shapely.Polygon([q[i], q[i + 1], fr[i + 1], fr[i]]) for i in range(len(q) - 1) if np.linalg.norm(q[i + 1] - q[i]) > 1e-3]
+        r = relevo(q[:, 0], q[:, 1], mergulho=False)
         r = np.where(r < zi - 1.2, zi, r)              # nos cunhais agudos o ponto já cai debaixo do outro pano
         r = np.where(oc - ob < 0.45, np.maximum(r, zb - 0.1), r)
         zi = np.maximum(r, zbot + 0.1)
         t[4], t[5] = zi, np.maximum(np.minimum(zb, zi) - 1.6, zbot + 0.02)
+    g = shapely.make_valid(np.array(faixas_, dtype=object))
+    b.CHAO.append(("faixa", shapely.union_all(g[shapely.area(g) > 1e-4], grid_size=0.001)))
+    # no fundo dos cunhais agudos as duas faixas não se tocam: na abertura entre elas o chão fica à vista e não mergulha
+    tiras = []
+    for lin, oc, _, ob, *_ in K.TERRAPLENO:
+        q, r = K.desvio(lin, -ob), K.desvio(lin, -oc)
+        tiras += [shapely.Polygon([q[i], q[i + 1], r[i + 1], r[i]]) for i in range(len(q) - 1) if np.linalg.norm(q[i + 1] - q[i]) > 1e-3]
+    t = shapely.make_valid(np.array(tiras, dtype=object))
+    u = shapely.union_all(t[shapely.area(t) > 1e-4], grid_size=0.001)
+    ab = u.buffer(0.7, join_style="mitre").buffer(-0.7, join_style="mitre").difference(u.buffer(0.005))
+    ab = shapely.union_all([p for p in shapely.get_parts(ab) if p.area > 0.02])
+    F["abertura"] = shapely.STRtree([p.buffer(0.02) for p in shapely.get_parts(ab)])
 
 
 def construir():
@@ -168,9 +210,10 @@ def construir():
     # as correções das peças, por ordem; as lascas de milímetros que sobram ficam com a classe mais próxima na malha
     pol = lambda g: shapely.union_all([p for p in shapely.get_parts(g) if p.geom_type == "Polygon" and p.area > 0.02])  # noqa: E731
     for c, g in b.CHAO:
-        g = shapely.set_precision(shapely.make_valid(g), 0.01)
-        classes = {k: pol(shapely.difference(v, g, grid_size=0.01)) if v.intersects(g) else v for k, v in classes.items()}
-        classes[c] = pol(shapely.union(classes.get(c, shapely.Polygon()), g, grid_size=0.01))
+        g = shapely.set_precision(shapely.make_valid(g), 0.002 if c == "faixa" else 0.01)
+        gr = 0.002 if c == "faixa" else 0.01
+        classes = {k: pol(shapely.difference(v, g, grid_size=gr)) if v.intersects(g) else v for k, v in classes.items()}
+        classes[c] = pol(shapely.union(classes.get(c, shapely.Polygon()), g, grid_size=gr))
     pts = np.vstack([np.array(b.PONTOS, float).reshape(-1, 2), pontos_escarpas()])
     pecas = chao.malhas_adaptativas(classes, K.LXS, K.LYS, Z, dominio, tol=0.40 if K.RASCUNHO else 0.28, nivel_max=5, segmento=2.0, pontos_extra=pts)
     for V, _ in pecas.values():
@@ -181,7 +224,8 @@ def construir():
     for n, o in obs.items():
         if n in ("asfalto", "calcada", "lajeado", "saibro", "balastro"):
             o["elemento"] = "caminhos"
-    acabamento.solo_natural([pecas[k] for k in NATURAIS if k in pecas], K.TERRAPLENO)
+    nat = [k for k in NATURAIS if k in pecas]
+    acabamento.solo_natural([pecas[k] for k in nat], K.TERRAPLENO, {i for i, k in enumerate(nat) if k.startswith("canhoneira")})
     nf = sum(len(f) for _, f in pecas.values())
     K.MEDIDAS["terreno"] = {"triangulos": nf, "area_ha": round(CONTORNO.area / 1e4, 1), "buracos": len(b.BURACOS)}
     K.MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0} for k, g in classes.items()}

@@ -89,7 +89,7 @@ class Peca:
         u, w = self.uw(x, y)
         m = np.maximum(self.alto(u), self.zf - 0.10)
         r = lambda v, a, c: np.clip((v - a) / (c - a), 0, 1)  # noqa: E731
-        p = r(u, -1.3, -0.8) * r(u, self.um + 0.3, self.um - 0.5) * r(w - self.h(u), 4.2, 2.6) * r(np.abs(m - z), 2.0, 1.2)
+        p = r(u, -1.3, -0.8) * r(u, self.um + 0.3, self.um - 0.5) * r(w - self.h(u), 4.2, 2.6) * np.where(m > z, r(m - z, 3.2, 2.2), r(z - m, 2.0, 1.2))
         return z + p * (m - z)
 
     def aneis(self):
@@ -106,6 +106,7 @@ class Peca:
 
 
 PECAS = [Peca(c) for c in DADOS]
+LINHAS = []          # arestas dos cortes em planta, para as faixas de terra (terreno.coser_faixas)
 
 
 def _perto(x, y, p, r=14):
@@ -152,6 +153,7 @@ def preparar():
     an = [p.aneis() for p in PECAS]
     for k in (2, 1, 0):
         b.CHAO.append((f"canhoneira{k}", shapely.union_all([a[k] for a in an])))
+    LINHAS[:] = [shapely.set_precision(p, 0.01).exterior for a in an for p in a]
     if plats:
         b.CHAO.append(("lajeado", shapely.union_all(plats)))
 

@@ -177,6 +177,38 @@ def ligar(es, dmax=16.0):
     K.MEDIDAS["escarpas_ligadas"] = feitos
 
 
+def unir(es, dmax=0.35):
+    """Panos que se tocam nas pontas passam a um só: varridos à parte, cada um acabava a direito e nos cunhais as duas
+    pontas atravessavam-se (São Jerónimo, V01) ou deixavam uma fenda a pique."""
+    semc = lambda e: bool(e["id"] in NOVAS or e.get("sem_cordao"))  # noqa: E731
+    feitos, i = [], 0
+    while i < len(es):
+        a = es[i]
+        for j, c in enumerate(es):
+            if c is a or {a["id"], c["id"]} & MANUAIS or np.hypot(*(np.array(a["linha"][-1]) - c["linha"][0])) > dmax or abs(a["topo"][-1] - c["topo"][0]) > 1.7:
+                continue
+            t1, t2 = unit(np.array(a["linha"][-1]) - a["linha"][-2]), unit(np.array(c["linha"][1]) - c["linha"][0])
+            ang = math.degrees(math.acos(float(np.clip(t1 @ t2, -1, 1))))
+            if ang > 120 or (semc(a) != semc(c) and ang < 25):
+                continue
+            for k in ("linha",) + CH:
+                meio = (np.array(a[k][-1]) + np.array(c[k][0])) / 2
+                a[k] = [*a[k][:-1], meio.tolist() if k == "linha" else float(meio), *c[k][1:]]
+            if "cordao" in a or "cordao" in c:
+                n = len(c["linha"])
+                ca = a.get("cordao") or [None] * (len(a["linha"]) - n + 1)
+                a["cordao"] = [*ca[:-1], ca[-1], *(c.get("cordao") or [None] * n)[1:]]
+            if semc(a) or semc(c):
+                a["sem_cordao"] = True
+            feitos.append(a["id"] + "+" + c["id"])
+            es.pop(j)
+            i = -1
+            break
+        i += 1
+    print("  panos unidos nas pontas:", len(feitos), ", ".join(feitos))
+    K.MEDIDAS["escarpas_unidas"] = feitos
+
+
 def preparar():
     D = {e["id"]: e for e in json.loads((DADOS / "escarpas.json").read_text())}
     N = json.loads((DADOS / "escarpas_novas.json").read_text())
@@ -187,6 +219,7 @@ def preparar():
     coser(novas, [e for e in D.values() if e["id"][0] != "n"])
     ESC[:] = list(D.values())
     ligar(ESC)
+    unir(ESC)
     # flanco SE do revelim do Sol: o pavimento do fosso passava 5 m para cima do terrapleno (ortofoto: palha até à aresta)
     b.CHAO.append(("terra", shapely.Polygon([(193.2, -5.2), (214.6, 15.6), (209.8, 20.4), (188.4, -0.4)])))
     # a estrada do fosso dá a volta à ponta do Faro (ortofoto 2025); o traçado do OSM passava por cima do baluarte
@@ -521,7 +554,7 @@ def construir():
         f[[0, -1]] = True
         k = np.ones(len(q))
         FAIXAS.append(dict(id=eid, xy=q, nr=np.column_stack([t[:, 1], -t[:, 0]]) * lado, a=k * 0, pf=k * 0.3, topo=k * topo, pe=z, zc=k * topo, ob=k * -1.2,
-                           fim=f, alto=False, s=s, cordao=False))
+                           fim=f, alto=False, s=s, cordao=False, muro=True))
     al = np.concatenate([d["topo"] - d["pe"] for d in FAIXAS])
     comp = float(sum(np.linalg.norm(np.diff(np.array(e["linha"]), axis=0), axis=1).sum() for e in ESC))
     K.MEDIDAS["escarpas_afinadas"] = AFINS

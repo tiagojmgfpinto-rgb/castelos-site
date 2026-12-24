@@ -63,12 +63,12 @@ def preparar():
     for k, o in OBRAS.items():
         f, ln = _cota_eixo(k, o)
         e = o["esp"]
-        g = tabuleiro(o, e - 0.06)
+        g = tabuleiro(o, e - 0.16)
         b.nivelar(g, f, 0.0)
         for ladoP, sg in (("O", 1), ("E", -1)):
-            q = K.densificar(K.desvio(np.array(o[ladoP], float), sg * (e - 0.05)), 1.0)
-            b.PONTOS += [tuple(p) for p in q]
-        larga = tabuleiro(o, 0.1)
+            # o degrau para o fosso cabe todo na grossura da guarda
+            b.PONTOS += [tuple(p) for p in K.densificar(K.desvio(np.array(o[ladoP], float), sg * 0.05), 0.5)]
+        larga = tabuleiro(o, e - 0.12)
         b.PONTOS += [tuple(p) for p in shapely.get_coordinates(tabuleiro(o, e).segmentize(0.8))]
         b.CHAO.append(("calcada", larga))
         if k == "meio":

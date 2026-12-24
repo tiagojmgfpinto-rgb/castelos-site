@@ -98,11 +98,13 @@ def _solo_img():
     return guardar(["solo", n, (AQUI / "dados" / "solo.jpg").stat().st_mtime], faz)[0]
 
 
-def solo_natural(pecas, terraplenos):
+def solo_natural(pecas, terraplenos, cortes=()):
     """As classes naturais e as faixas de terra atrás das capas num só objeto: `chao_solo` (planta) e `chao_encosta` nas
     faces a mais de 40° do lado de fora das muralhas, com a UV ao longo da encosta."""
     V, F, n0 = [], [], 0
-    for v, f in pecas:
+    liso = []                    # os cortes das canhoneiras e as faixas de terra levam sempre o solo: sem riscas de outra cor
+    for i, (v, f) in enumerate(pecas):
+        liso.append(np.full(len(f), i in cortes))
         V.append(np.asarray(v, float)), F.append(np.asarray(f) + n0)
         n0 += len(v)
     for lin, oc, zb, ob, zi, fundo, _ in terraplenos:
@@ -116,13 +118,15 @@ def solo_natural(pecas, terraplenos):
         a0, a1, b0, b1, c0, c1 = n0 + i, n0 + i + 1, n0 + k + i, n0 + k + i + 1, n0 + 2 * k + i, n0 + 2 * k + i + 1
         F += [np.stack(t, 1) for t in ((a0, a1, b1), (a0, b1, b0), (b0, b1, c1), (b0, c1, c0))]
         n0 += 3 * k
-    V, F = np.vstack(V), np.vstack(F)
+    liso.append(np.ones(sum(map(len, F)) - sum(map(len, liso)), bool))
+    V, F, liso = np.vstack(V), np.vstack(F), np.concatenate(liso)
     # vértices iguais (bordos entre classes) unem-se
     u, inv = np.unique(np.round(V * 500).astype(np.int64), axis=0, return_inverse=True)
     P = np.zeros((len(u), 3))
     P[inv.ravel()] = V
     F = inv.ravel()[F]
-    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    bom = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
+    F, liso = F[bom], liso[bom]
     me = bpy.data.meshes.new("chao_solo")
     me.vertices.add(len(P))
     me.vertices.foreach_set("co", P.astype(np.float32).ravel())
@@ -134,7 +138,8 @@ def solo_natural(pecas, terraplenos):
     q = P[F]
     nr = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
     nr /= np.maximum(np.linalg.norm(nr, axis=1), 1e-12)[:, None]
-    ing = np.abs(nr[:, 2]) < math.cos(math.radians(50))
+    pique = np.abs(nr[:, 2]) < math.cos(math.radians(50))
+    ing = pique & ~liso
     t = _solo_img()
     material("chao_solo", (1, 1, 1), 0.97, imagem("chao_solo", t[::-1]))
     te = guardar(["encosta", 512], lambda: solo.textura_erva_fina(512, 8.0, 19))[0]
@@ -142,7 +147,7 @@ def solo_natural(pecas, terraplenos):
     material("chao_encosta", (1, 1, 1), 0.98, imagem("chao_encosta", np.clip(te * k, 0, 1)))
     me.materials.append(MATS["chao_solo"]), me.materials.append(MATS["chao_encosta"])
     me.polygons.foreach_set("material_index", ing.astype(np.int32))
-    me.polygons.foreach_set("use_smooth", (~ing).tolist())
+    me.polygons.foreach_set("use_smooth", (~pique).tolist())
     p, n3 = q.reshape(-1, 3), np.repeat(nr, 3, 0)
     uv = (p[:, :2] + MEIO) / (2 * MEIO)
     h = np.maximum(np.hypot(n3[:, 0], n3[:, 1]), 1e-6)

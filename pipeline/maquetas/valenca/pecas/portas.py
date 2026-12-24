@@ -229,6 +229,7 @@ def gaviarra(m, f, v):
     """V10: arco redondo entre duas pilastras lisas com capitel, sem frontão; armas a cavalo do cordão; portão de madeira
     azul-esverdeado aberto para dentro."""
     z, r, omb = v["p"][2], v["r"], v["omb"]
+    coluna = lambda *a: globals()["coluna"](*a, mat=CAP)  # noqa: E731
     pano = caixa(-2.05, z - 0.8, 2.05, z + 4.15).difference(b.arco(0, z, r, omb, k=24)).difference(caixa(-r, z - 1, r, z + 0.01))
     f.extrudir(pano, -1.5, 0.08, CAP, tras=True)
     f.extrudir(caixa(-r - 0.01, z - 0.8, r + 0.01, z - 0.02), -1.5, 0.08, CAP)
