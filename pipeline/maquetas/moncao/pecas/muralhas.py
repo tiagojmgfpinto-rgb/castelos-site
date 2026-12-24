@@ -1,0 +1,324 @@
+"""Muralhas da 1.0: um só varrimento por segmento, a partir de dados/muralhas.json (tracado.py).
+
+Cada segmento é um plano em talude com os vértices em mitra: as faces vizinhas partilham a aresta do cunhal a qualquer
+altura. O perfil (fotografias 40 a 43, 47 e 50 a 57) é: face em talude até ao cordão (meia-cana), parapeito com capa
+saliente, face de dentro até ao terrapleno. Nos parapeitos largos (baluarte S, obra baixa a nascente e frente NE) o
+topo é relvado entre duas fiadas de pedra e as canhoneiras cortam só o parapeito, com o chão à cota do cordão.
+"""
+import math
+
+import numpy as np
+import shapely
+
+from .base import K, ler, un
+
+DADOS = ler("muralhas.json")
+ALV, CAN, REL = 0, 1, 2
+RC = 0.16          # raio do cordão
+CORTINA = 1.2      # do cordão ao topo do parapeito
+FUNDO = 1.2        # alicerce abaixo do pé
+ESPESSURA_LIVRE = 3.2   # muro solto da Porta de Salvaterra (3,5 m na nuvem)
+SOCALCO = ("socalco", "ponta")
+
+SEGS = []          # tudo o que o construtor, o terreno e o verificador precisam, por segmento
+
+
+def _prepara():
+    if SEGS:
+        return
+    for nome, l in DADOS.items():
+        P = np.array(l["pts"], float)
+        fechada = np.hypot(*(P[0] - P[-1])) < 0.05
+        n = len(l["segs"])
+        for i, g in enumerate(l["segs"]):
+            a, b = P[i], P[i + 1]
+            u = un(b - a)
+            t = g["tipo"]
+            s, topo, pe = (np.array(g[k], float) for k in ("s", "topo", "pe"))
+            topo = np.maximum(topo, pe + 0.35)
+            ter = np.array([np.nan if v is None else v for v in g["ter"]], float)
+            hp = float(np.nanmedian(topo - ter)) if np.isfinite(ter).any() else 0.0
+            hp = hp if 0 <= hp <= 1.6 else (1.15 if t in ("baluarte", "grosso", "escarpa2") and hp > 0 else 0.0)
+            alto = float(np.median(topo - pe))
+            zc = np.full(len(s), g["zc"]) if "zc" in g else topo - (CORTINA if t in ("baluarte", "grosso", "livre") else 0.75 if t == "grade" else 0.5)
+            SEGS.append(dict(linha=nome, i=i, n=n, a=a, b=b, u=u, nr=np.array([u[1], -u[0]]), L=float(np.hypot(*(b - a))), tipo=t, s=s,
+                             topo=topo, pe=pe, zc=zc, bt=g["bt"], w=g["w"], hp=hp, alto=alto, cortes=sorted(g.get("cortes", [])),
+                             cordao=t not in SOCALCO and t != "escarpa2" and alto > 3.0,
+                             ant=(i - 1 if i else (n - 1 if fechada else None)), seg=(i + 1 if i + 1 < n else (0 if fechada else None))))
+    base = {}
+    for k, g in enumerate(SEGS):
+        base.setdefault(g["linha"], k)
+    for g in SEGS:
+        g["ant"] = None if g["ant"] is None else SEGS[base[g["linha"]] + g["ant"]]
+        g["seg"] = None if g["seg"] is None else SEGS[base[g["linha"]] + g["seg"]]
+
+
+def esquina(V, g, h, o, oh):
+    """Ponto do vértice V à distância o do plano de g e oh do plano do vizinho h (para fora)."""
+    if h is None:
+        return V + g["nr"] * o
+    M = np.array([g["nr"], h["nr"]])
+    if abs(np.linalg.det(M)) < 0.09:  # quase em linha reta
+        return V + un(g["nr"] + h["nr"]) * o
+    return V + np.linalg.solve(M, [o, oh])
+
+
+def dados_escarpa():
+    """O mesmo que a escarpa() da 0.9 deixava em ESC_DADOS, para as portas, o casario e as árvores."""
+    _prepara()
+    out = []
+    for g in SEGS:
+        ss = np.arange(0.2, max(g["L"] - 0.1, 0.3), 0.4)
+        v = lambda k: np.interp(ss, g["s"], g[k])
+        m = len(ss)
+        out.append(dict(xy=g["a"] + g["u"] * ss[:, None], nr=np.tile(g["nr"], (m, 1)), a=np.zeros(m), bt=np.full(m, g["bt"]), topo=v("topo"),
+                        pe=v("pe"), zc=v("zc"), id=f"{g['linha']}{g['i']}", alto=g["tipo"] not in SOCALCO, h=v("topo") - v("pe")))
+    return out
+
+
+def para_terreno():
+    _prepara()
+    por = {}
+    for g in SEGS:
+        por.setdefault(g["linha"], []).append(g)
+    out = []
+    for nome, gs in por.items():
+        pts = [gs[0]["a"]] + [g["b"] for g in gs]
+        dd = []
+        for g in gs:
+            pe = float(np.max(g["bt"] * (g["zc"] - g["pe"])))
+            w = ESPESSURA_LIVRE if g["tipo"] == "livre" else g["w"]
+            dd.append((w, max(pe, 0.2), g["topo"][0], g["topo"][-1], g["tipo"] in ("sem", "grade", "escarpa2") + SOCALCO and g["hp"] < 0.35))
+        # o muro solto não separa cotas: a linha parte-se aí
+        ini = 0
+        for i, g in enumerate(gs + [None]):
+            if g is None or g["tipo"] == "livre":
+                if i > ini:
+                    out.append((pts[ini:i + 1], dd[ini:i], True))
+                if g is not None:
+                    out.append((pts[i:i + 2], [dd[i]], False))
+                ini = i + 1
+    return out
+
+
+def _arco(g, portas):
+    """Estações e cota do intradorso onde uma porta atravessa o segmento."""
+    out = []
+    for d in portas.values():
+        v = d.get("vao")
+        n0 = un(d["normal"])
+        if not v or n0 @ g["nr"] < 0.97:
+            continue
+        p0 = np.array(d["ponto"], float)
+        t = np.array([-n0[1], n0[0]])
+        den = g["u"] @ t
+        s0 = float((p0 - g["a"]) @ t / den)
+        q = g["a"] + g["u"] * s0
+        if not (1.0 < s0 < g["L"] - 1.0) or np.hypot(*(q - p0)) > 4.5:
+            continue
+        out.append((s0, v["r"], v["omb"], d["soleira"]))
+    return out
+
+
+def _perfil(g, s, zbot):
+    """Listas (kind, afastamento, cota) na estação s: a de baixo (até ao cordão) e a de cima (parapeito)."""
+    topo, zc, pe = (float(np.interp(s, g["s"], g[k])) for k in ("topo", "zc", "pe"))
+    t, w = g["tipo"], g["w"]
+    zf = max(pe - FUNDO, zbot)
+    dentro = topo - g["hp"] - 0.8
+    if t in SOCALCO:
+        sal = 0.05 if g["alto"] > 1.0 else 0.0
+        return [("t", 0, min(zf, topo - 0.3)), ("t", 0, topo - 0.22)], \
+               [("t", 0, topo - 0.22), ("c", sal, topo - 0.22), ("c", sal, topo), ("c", -0.5, topo), ("c", -0.55, topo - 0.12), ("c", -w, topo - 0.3), ("c", -w, topo - 1.0)], \
+               [ALV], [CAN, CAN, CAN, CAN, ALV, ALV]
+    if t == "escarpa2":  # segunda linha: talude forte e remate arredondado, sem cordão
+        return [("t", 0, min(zf, topo - 0.5)), ("t", 0, topo - 0.30)], \
+               [("t", 0, topo - 0.30), ("c", -0.06, topo - 0.10), ("c", -0.22, topo), ("c", -0.65, topo), ("c", -0.85, topo - 0.10), ("c", -0.95, topo - 0.3), ("c", -0.95, dentro)], \
+               [ALV], [CAN, CAN, CAN, CAN, CAN, ALV]
+    if g["cordao"]:
+        baixo = [("t", 0, zf), ("t", 0, zc - RC), ("c", RC * 0.7, zc - RC * 0.7), ("c", RC, zc), ("c", RC * 0.7, zc + RC * 0.7), ("c", 0, zc + RC)]
+        mb = [ALV, CAN, CAN, CAN, CAN]
+    else:
+        baixo, mb = [("t", 0, zf), ("t", 0, zc + RC)], [ALV]
+    z1 = zc + RC
+    if t == "livre":
+        z2 = topo - 0.78
+        cima = [("c", -0.05, z1), ("c", -0.05, topo - 0.14), ("c", 0.03, topo - 0.14), ("c", 0.03, topo), ("c", -0.95, topo), ("c", -0.95, topo - 0.14),
+                ("c", -0.88, topo - 0.14), ("c", -0.88, z2), ("c", -ESPESSURA_LIVRE, z2), ("c", -ESPESSURA_LIVRE, zf)]
+        return baixo, cima, mb, [ALV, CAN, CAN, CAN, CAN, CAN, ALV, CAN, ALV]
+    if t == "grosso":
+        cima = [("c", -0.05, z1), ("c", -0.05, topo - 0.14), ("c", 0.03, topo - 0.14), ("c", 0.03, topo), ("c", -0.65, topo), ("c", -0.7, topo + 0.03),
+                ("c", -w + 0.45, topo + 0.03), ("c", -w + 0.4, topo), ("c", -w, topo), ("c", -w, dentro)]
+        return baixo, cima, mb, [ALV, CAN, CAN, CAN, CAN, REL, CAN, CAN, ALV]
+    if t in ("sem", "grade"):
+        cima = [("c", -0.03, z1), ("c", -0.03, topo - 0.12), ("c", 0.04, topo - 0.12), ("c", 0.04, topo), ("c", -0.75, topo), ("c", -0.75, dentro)]
+        return baixo, cima, mb, [ALV, CAN, CAN, CAN, ALV]
+    cima = [("c", -0.05, z1), ("c", -0.05, topo - 0.14), ("c", 0.03, topo - 0.14), ("c", 0.03, topo), ("c", -w - 0.05, topo), ("c", -w - 0.05, topo - 0.14),
+            ("c", -w, topo - 0.14), ("c", -w, dentro)]
+    return baixo, cima, mb, [ALV, CAN, CAN, CAN, CAN, CAN, ALV]
+
+
+def _pontos(g, s, perfil, ponta):
+    """3D dos pontos do perfil na estação s; ponta = 'a' ou 'b' nos extremos (mitra com o vizinho)."""
+    zc = float(np.interp(s, g["s"], g["zc"]))
+    out = []
+    for k, o, z in perfil:
+        d = o + (g["bt"] * (zc - RC - z) if k == "t" else 0.0)
+        if ponta:
+            h = g["ant"] if ponta == "a" else g["seg"]
+            V = g["a"] if ponta == "a" else g["b"]
+            dh = d
+            if h is not None and k == "t":
+                zh = float(h["zc"][-1 if ponta == "a" else 0])
+                dh = o + h["bt"] * (zh - RC - z)
+                if h["tipo"] in SOCALCO or abs(zh - zc) > 0.8:
+                    dh = o + h["bt"] * (zc - RC - z)
+            p = esquina(V, g, h, d, dh)
+        else:
+            p = g["a"] + g["u"] * s + g["nr"] * d
+        out.append((float(p[0]), float(p[1]), float(z)))
+    return out
+
+
+def _varre(m, g, ss, qual, zb, tampa0, tampa1):
+    aneis, mats = [], None
+    for s in ss:
+        pa = "a" if s < 1e-6 else "b" if s > g["L"] - 1e-6 else None
+        prf = _perfil(g, s, zb(s))
+        mats = prf[2 + qual]
+        aneis.append(_pontos(g, s, prf[qual], pa))
+    for A, B in zip(aneis[:-1], aneis[1:]):
+        for j in range(len(A) - 1):
+            m.face([A[j], B[j], B[j + 1], A[j + 1]], mats[j])
+    for t, R in ((tampa0, aneis[0]), (tampa1, aneis[-1])):
+        if t:
+            m.face(R, ALV)
+    return aneis
+
+
+def _igual(g, h):
+    """As duas faces encontram-se no vértice sem degrau (não precisa de tampa)."""
+    if h is None or h["tipo"] != g["tipo"] or abs(h["w"] - g["w"]) > 0.3 or abs(h["hp"] - g["hp"]) > 3:
+        return False
+    return True
+
+
+def construir(portas):
+    """Malhas das muralhas, dos socalcos e dos cunhais. Devolve o comprimento por tipo."""
+    _prepara()
+    m, ms, mq, mg = K.Malha(), K.Malha(), K.Malha(), K.Malha()
+    comp = {}
+    for g in SEGS:
+        comp[g["tipo"]] = comp.get(g["tipo"], 0) + g["L"]
+        alvo = ms if g["tipo"] in SOCALCO else m
+        arcos = _arco(g, portas) if g["tipo"] not in SOCALCO else []
+
+        def zb(s):
+            for s0, r, omb, sole in arcos:
+                if abs(s - s0) <= r + 1e-3:
+                    return sole + omb + math.sqrt(max(r * r - (s - s0) ** 2, 0.0))
+            return -1e9
+        ss = set(np.round(g["s"], 3)) | {0.0, g["L"]}
+        for s0, r, _o, _s in arcos:
+            ss |= {round(s0 + x, 3) for x in np.concatenate([np.linspace(-r, r, 25), [-r - 0.012, r + 0.012]])}
+        ss = sorted(ss)
+        ta = not _igual(g, g["ant"]) or abs(g["topo"][0] - g["ant"]["topo"][-1]) > 0.02
+        tb = not _igual(g, g["seg"]) or abs(g["topo"][-1] - g["seg"]["topo"][0]) > 0.02
+        _varre(alvo, g, ss, 0, zb, False, False)
+        # o parapeito parte-se nas canhoneiras
+        meia = 0.36
+        lims = [0.0]
+        for c in g["cortes"]:
+            if 1.0 < c < g["L"] - 1.0:
+                lims += [c - meia, c + meia]
+        lims.append(g["L"])
+        for k in range(0, len(lims), 2):
+            s0, s1 = lims[k], lims[k + 1]
+            tr = [s0] + [s for s in ss if s0 + 1e-3 < s < s1 - 1e-3] + [s1]
+            if k + 2 < len(lims):  # chão da canhoneira, com as bocas alargadas para fora
+                c0, c1 = s1, lims[k + 2]
+                f = []
+                for s, sg in ((c0, -1), (c1, 1)):
+                    q = g["a"] + g["u"] * s
+                    z = float(np.interp(s, g["s"], g["zc"])) + RC
+                    f.append([(*(q + g["nr"] * 0.02), z), (*(q - g["nr"] * (g["w"] + 0.2)), z + 0.02)])
+                alvo.face([f[0][0], f[1][0], f[1][1], f[0][1]], CAN)
+            _varre(alvo, g, tr, 1, zb, ta if k == 0 else True, tb if k + 2 >= len(lims) else True)
+        if ta or tb:  # tampa do muro de baixo nas pontas
+            for t, s in ((ta, 0.0), (tb, g["L"])):
+                if t:
+                    prf = _perfil(g, s, -1e9)
+                    A = _pontos(g, s, prf[0], "a" if s == 0 else "b")
+                    B = _pontos(g, s, [("c", -min(g["w"], 1.0) if g["tipo"] != "livre" else -ESPESSURA_LIVRE, z) for z in (prf[0][-1][2], prf[0][0][2])], "a" if s == 0 else "b")
+                    alvo.face(A + B, ALV)
+        if g["tipo"] == "grade":
+            _gradeamento(mg, g)
+    # cunhais de silhares alternados nos ângulos salientes com cordão
+    for g in SEGS:
+        h = g["seg"]
+        if h is None or g["tipo"] in SOCALCO or h["tipo"] in SOCALCO or not (g["cordao"] or h["cordao"]):
+            continue
+        cr = g["u"][0] * h["u"][1] - g["u"][1] * h["u"][0]
+        if cr < 0.30:  # exterior à direita: vértice saliente = viragem à esquerda
+            continue
+        V = g["b"]
+        zc = min(g["zc"][-1], h["zc"][0])
+        z0 = max(g["pe"][-1], h["pe"][0]) - 0.6
+        for j, z in enumerate(np.arange(z0, zc - RC - 0.42, 0.44)):
+            zt = z + 0.42
+            for lado, (gg, sg) in enumerate(((g, -1), (h, 1))):
+                c = 1.0 if (j + lado) % 2 == 0 else 0.55
+                q = []
+                for zz in (z, zt):
+                    d1, d2 = g["bt"] * (g["zc"][-1] - RC - zz) + 0.035, h["bt"] * (h["zc"][0] - RC - zz) + 0.035
+                    P0 = esquina(V, g, h, d1, d2)
+                    q.append((P0, P0 + gg["u"] * sg * c))
+                n3 = gg["nr"] * -0.12
+                (a0, a1), (b0, b1) = q
+                f = [(*a0, z), (*a1, z), (*b1, zt), (*b0, zt)]
+                t = [(p[0] + n3[0], p[1] + n3[1], p[2]) for p in f]
+                mq.face(f, 0)
+                mq.face([f[3], f[2], t[2], t[3]], 0)
+                mq.face([f[0], f[1], t[1], t[0]], 0)
+                mq.face([f[1], f[2], t[2], t[1]], 0)
+    gr = K.GRUPOS["Muralhas"]
+    m.objeto("Escarpas", "escarpas", ["alvenaria", "cantaria", "relva"], gr, uv=4.0)
+    ms.objeto("Socalcos", "escarpas", ["socalco", "socalco_capa"], gr, uv=4.0)
+    mq.objeto("Cunhais", "escarpas", ["cantaria"], gr, uv=3.0)
+    mg.objeto("Gradeamento_norte", "escarpas", ["cantaria", "ferro"], gr, uv=2.0)
+    return {k: round(v, 1) for k, v in comp.items()}
+
+
+def _gradeamento(m, g):
+    """Frente norte (fotografias 62 e 63): prumos de granito e três barras de ferro sobre a capa."""
+    n = max(1, int(round(g["L"] / 2.6)))
+    z = lambda s: float(np.interp(s, g["s"], g["topo"]))
+    p = lambda s: g["a"] + g["u"] * s - g["nr"] * 0.35
+    for i in range(n + (0 if g["seg"] is not None and g["seg"]["tipo"] == "grade" else 1)):
+        s = min(max(g["L"] * i / n, 0.1), g["L"] - 0.1) if (i and i < n) or g["ant"] is None or g["ant"]["tipo"] != "grade" else 0.0
+        m.caixa(p(s), g["u"], 0.16, 0.16, z(s) - 0.05, z(s) + 0.95, 0)
+    for h in (0.3, 0.6, 0.88):
+        a, b = p(0), p(g["L"])
+        K.barra(m, (*a, z(0) + h), (*b, z(g["L"]) + h), 0.035, 1)
+
+
+# ---------------------------------------------------------------- guaritas (posições; a forma é a da peça guaritas)
+# Posições provadas na nuvem (saliência de 1,6 a 2 m acima da crista, com 0,5 m de largura) ou na fotografia; ver
+# refs/moncao/volta1/guaritas.md. (linha, vértice) = ângulo onde assenta.
+GUARITAS = {"G07": ("Eb", 1), "G11": ("S", 1), "G13": ("N", 5), "G15": ("E", 3), "G16": ("O", 3), "G18": ("SO", 6), "G19": ("SO", 4),
+            "G20": ("N", 26), "G24": ("S", 6), "N1": ("S", 9), "N2": ("S", 11), "N3": ("S", 12), "N4": ("S", 5), "N5": ("S", 4), "N7": ("N", 21)}
+
+
+def guaritas():
+    """[(id, centro, bissetriz para fora, cota do cordão, topo)] nos ângulos da tabela."""
+    _prepara()
+    por = {(g["linha"], g["i"]): g for g in SEGS}
+    out = []
+    for gid, (ln, v) in GUARITAS.items():
+        g, h = por[(ln, v - 1)], por[(ln, v)]
+        b = un(g["nr"] + h["nr"])
+        zc = min(g["zc"][-1], h["zc"][0]) if gid != "G20" else g["zc"][-1]
+        topo = min(g["topo"][-1], h["topo"][0]) if gid != "G20" else g["topo"][-1]
+        zc = max(zc, topo - 0.75)
+        out.append((gid, g["b"] + b * 0.15, b, float(zc), float(topo)))
+    return out

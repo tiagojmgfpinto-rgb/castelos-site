@@ -87,7 +87,7 @@ def main():
     # água: longe do solo e à cota do rio, ou a norte das folhas
     norte = Y > Y_LIDAR
     perto = ndi.distance_transform_edt(~tem) * PASSO
-    agua = (perto > 4) & (mdt < NIVEL + 1.0) & (Y > 180)
+    agua = (perto > 4) & (mdt < NIVEL + 1.3) & (Y > 180)
     mdt = np.where(agua | norte, NIVEL, mdt)
     gal = shapely.contains_xy(GALIZA, X, Y)
     dg = ndi.distance_transform_edt(gal) * PASSO

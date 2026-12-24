@@ -24,7 +24,9 @@ from scipy import ndimage as ndi
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parents[1]))
+sys.path.insert(0, str(AQUI))
 from kit import chao  # noqa: E402
+from pecas import natural  # noqa: E402
 
 CFG = json.loads((AQUI.parents[2] / "src" / "data" / "maquetas" / "moncao.json").read_text())
 F = json.loads((AQUI / "dados" / "fontes.json").read_text())
@@ -46,12 +48,7 @@ def geom(f):
     return None
 
 
-# A vila amuralhada, pelo lado de dentro dos panos (dados/escarpas.json) e das linhas de muralha do OSM, vista na
-# ortofoto: a frente norte sobre o rio, o baluarte a nordeste, a frente sul pela Rua da Independência e a poente
-# pelo Largo da Estação.
-INTRAMUROS = chao.poligono([(-349, 190), (-234, 211), (-134, 197), (-106, 186), (9, 165), (80, 147), (109, 126),
-                            (109, 83), (80, 61), (9, -60), (-63, -89), (-113, -60), (-220, -67), (-291, -46),
-                            (-334, 19), (-377, 104), (-391, 154)])
+INTRAMUROS = natural.INTRAMUROS  # pela aresta das muralhas (dados/muralhas.json)
 VERDES = shapely.union_all([geom(f) for f in F["usos"] if f["classe"] in ("garden", "village_green", "park", "grass",
                                                                            "playground")]).intersection(INTRAMUROS)
 # arruamentos de fora das muralhas: até 12 m das casas do OSM, o chão claro e neutro não é saibro mas passeio e largo
@@ -69,7 +66,7 @@ def estradas():
     if _ESTRADAS:
         return _ESTRADAS[0]
     masc = chao.mascara_asfalto(AQUI)
-    fora = shapely.box(-498, -298, 498, 298)
+    fora = shapely.box(-511, -467, 511, 467)
     fs = []
     for f in F["caminhos"]:
         if f["classe"] not in LARGURA or f["geometria"]["type"] != "LineString":
@@ -108,6 +105,7 @@ CORRECOES = [
      "classe; ficam as bermas e os canteiros verdes"),
     ("calcada", chao.pela_classe(URBANO, "saibro"),
      "passeios, largos e parques de fora das muralhas: o chão claro até 12 m das casas é calcetado, não saibro"),
+    *natural.correcoes(chao),
     ("terra", FEIRA, "recinto da feira junto ao rio: terreiro de terra batida (as tendas são provisórias)"),
     ("agua", leito(), "leito do rio Minho, debaixo do plano de água"),
 ]
