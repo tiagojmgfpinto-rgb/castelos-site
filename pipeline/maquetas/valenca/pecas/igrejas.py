@@ -43,11 +43,11 @@ CAN, GRA, GRE, CAL, CALV, TEL, TEC, MAV, MAA, MAE, FER, FEV, BRO, VID, SOM, MUR,
 ESCALA = {CAN: 4.0, GRA: 4.0, GRE: 4.0, CAL: 3.0, CALV: 4.0, TEL: 3.0, TEC: 3.0, MUR: 4.0, LAJ: 4.0, GRV: 4.0, GRT: 4.0, GRM: 4.0}
 # cor de cada material (sRGB), acertada na vitrina com a luz do visor
 CORES = {
-    CAN: (0.68, 0.61, 0.48), GRA: (0.47, 0.44, 0.38), GRE: (0.59, 0.53, 0.42), CAL: (0.93, 0.92, 0.89), CALV: (0.86, 0.85, 0.82), GRV: (0.55, 0.54, 0.51),
-    TEL: (0.62, 0.39, 0.29), TEC: (0.45, 0.43, 0.41), MAV: (0.15, 0.24, 0.20), MAA: (0.13, 0.155, 0.175), MAE: (0.18, 0.14, 0.11), FER: (0.13, 0.14, 0.15),
+    CAN: (0.73, 0.63, 0.45), GRA: (0.47, 0.44, 0.38), GRE: (0.63, 0.55, 0.41), CAL: (0.96, 0.95, 0.91), CALV: (0.96, 0.95, 0.91), GRV: (0.55, 0.54, 0.51),
+    TEL: (0.64, 0.41, 0.28), TEC: (0.45, 0.43, 0.41), MAV: (0.15, 0.24, 0.20), MAA: (0.13, 0.155, 0.175), MAE: (0.18, 0.14, 0.11), FER: (0.13, 0.14, 0.15),
     FEV: (0.17, 0.30, 0.26), BRO: (0.25, 0.36, 0.32), VID: (0.10, 0.11, 0.14), SOM: (0.05, 0.05, 0.05), MUR: (0.50, 0.46, 0.40), LAJ: (0.62, 0.58, 0.51),
     REL: (0.66, 0.60, 0.52), CXL: (0.86, 0.85, 0.82), CHU: (0.55, 0.56, 0.56),
-    GRT: (0.62, 0.56, 0.45), GRM: (0.50, 0.46, 0.40), BRE: (0.26, 0.23, 0.18)}
+    GRT: (0.68, 0.59, 0.44), GRM: (0.50, 0.46, 0.40), BRE: (0.26, 0.23, 0.18)}
 
 
 # ================================================================ peças comuns
@@ -1175,7 +1175,7 @@ def materiais():
         MUR: ("old_stone_wall", 512, 1.5, CORES[MUR], 0.95, 54, dict(saturacao=0.5)),
         TEL: ("roof_09", 512, 0.9, CORES[TEL], 0.85, 55, dict(saturacao=0.5)),
         TEC: ("roof_09", 256, 0.8, CORES[TEC], 0.85, 56, dict(saturacao=0.1)),
-        CALV: ("plastered_stone_wall", 512, 0.8, CORES[CALV], 0.92, 57, dict(saturacao=0.15)),
+        CALV: ("plastered_stone_wall", 512, 0.9, CORES[CALV], 0.92, 57, dict(saturacao=0.15)),
         GRV: ("plastered_stone_wall", 256, 1.2, CORES[GRV], 0.92, 58, dict(saturacao=0.15)),
         LAJ: ("large_sandstone_blocks", 512, 0.6, CORES[LAJ], 0.93, 59, dict(saturacao=0.2)),
     }
