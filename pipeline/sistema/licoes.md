@@ -116,3 +116,13 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Fiadas finas acrescentadas até ao fim de um pano largo passam para lá da mitra do canto e o topo dobra sobre si: acabar antes da mitra e olhar para as «costas» no `verificar_chao.py`, que subiram de 22 para 45.
 - O `tecnico.py` corrido no GLB publicado dá falsos defeitos, porque o Draco separa os vértices das costuras. `verificar_publicado.py` compara peça a peça com o bruto.
 - O `volta.py` passa dos 10 minutos: correr em segundo plano e sem limite de tempo apertado.
+
+### Valença 0.8 (24 dez. 2026, nota 9,5)
+
+- Confirmar na nuvem e nas fotografias onde está cada porta antes de lhe mexer: a da Gaviarra estava 22 m ao lado do sítio certo desde a primeira versão, em cima de um portal pequeno.
+- A terra dos parapeitos entre canhoneiras faz picos e lâminas que nem o `tecnico.py` nem as láminas de longe mostram: só o revisor os viu, de perto (nota 7,0). `verificar_agulhas.py` conta-os; correr antes da revisão 1.
+- Alisar essa terra traz outro defeito: o pé dos panos ondula (falsa-braga sul) e os muretes das canhoneiras ficam em arco quando nas fotografias são retos. Alisar só entre obras e deixar os topos e os pés dos muros com cota própria.
+- As câmaras ao nível do chão ajustam-se com pontos da fotografia antes de congelar: cinco das doze estavam erradas e obrigaram a um segundo congelamento.
+- Antes de mandar tirar um elemento, o coordenador vê a fotografia da própria vista: a faixa de lajes da calçada do Meio foi retirada por engano e teve de voltar.
+- A alvenaria de foto com pedras arredondadas lê-se como seixo. Medir a cor não chega: comparar também a forma das pedras de perto, e ver se a textura se repete num pano largo.
+- Os agentes longos podem ser cortados pelo limite de uso: commit por peça e uma nota de estado, para o seguinte continuar sem refazer.
