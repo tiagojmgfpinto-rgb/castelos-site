@@ -2493,7 +2493,7 @@
   "oliveira": 3,
   "mata": 1473,
   "arvores": 2788,
-  "triangulos": 569421
+  "triangulos": 542903
  },
  "texturas_foto": {
   "dark_wooden_planks": {
@@ -2538,7 +2538,7 @@
  },
  "triangulos_por_objeto": {
   "arvores_folhosa": 161576,
-  "arvores_mata": 191003,
+  "arvores_mata": 164485,
   "arvores_oliveira": 780,
   "arvores_pinheiro": 74006,
   "arvores_platano": 114176,

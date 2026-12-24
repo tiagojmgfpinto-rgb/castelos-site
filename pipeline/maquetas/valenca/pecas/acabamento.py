@@ -165,7 +165,7 @@ def lajes(pecas):
 
 
 def _solo_img():
-    n = 3072
+    n = 2688
 
     def faz():
         t = np.asarray(Image.open(AQUI / "dados" / "solo.jpg").convert("RGB").resize((n, n), Image.BICUBIC), np.float32) / 255

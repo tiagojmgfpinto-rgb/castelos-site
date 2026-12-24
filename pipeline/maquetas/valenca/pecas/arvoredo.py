@@ -79,6 +79,10 @@ def _baixar(t, nome, H):
     a += (a.max(1, keepdims=True) - a > 0.5)                          # a face que cruza a costura fica contínua
     # no cimo a altura muda pouco: conta também a distância ao tronco, para não haver riscas
     u = np.stack([a * k, (t[..., 2] - 0.6 * np.hypot(t[..., 0], t[..., 1])) / 2.2], -1).reshape(-1, 2)
+    if nome == "folhosa":                                             # as da vila veem-se de perto: a caixa de cada face, sem riscas
+        n = np.abs(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]))
+        e = np.array([[1, 2], [0, 2], [0, 1]])[n.argmax(1)]
+        u = np.take_along_axis(t, np.repeat(e[:, None], 3, 1), 2).reshape(-1, 2) / 2.2
     return v, f, c, u
 
 

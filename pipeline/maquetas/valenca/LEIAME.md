@@ -1,6 +1,6 @@
 # Maqueta 3D da Fortaleza de Valença (estado atual)
 
-Versão 0.7, **provisória**. Gerada por código, à escala 1:1 e georreferenciada (origem no centro do polígono da fortificação no OSM, 42.030224, −8.645232; x para este, y para norte; no visor, −z é o norte; as cotas são altitudes). Abrange a praça Magistral, a Coroada, o revelim da Porta da Coroada, os fossos e as esplanadas (30,8 ha). O relevo, o traçado das escarpas, as cotas, as alturas e as pegadas são medidos no LiDAR da DGT de 2025.
+Versão 0.8, **provisória** (24 dez. 2026). Gerada por código, à escala 1:1 e georreferenciada (origem no centro do polígono da fortificação no OSM, 42.030224, −8.645232; x para este, y para norte; no visor, −z é o norte; as cotas são altitudes). A base é um círculo de centro (−4, 0) e raio 440 m (60,8 ha), com a praça Magistral, a Coroada, os revelins, os fossos, o caminho coberto, as esplanadas e a envolvente próxima. O relevo, o traçado das escarpas, as cotas, as alturas e as pegadas são medidos no LiDAR da DGT de 2025.
 
 ## Como reconstruir
 
@@ -24,12 +24,12 @@ python pipeline/maquetas/valenca/chao.py
 
 # 5. maqueta em Blender (módulo bpy) -> public/maquetas/valenca/valenca.glb (Draco) e capa.jpg
 pip install bpy==5.2.3 numpy scipy shapely   # Python 3.13
-python pipeline/maquetas/valenca/construir.py --vistas
+python pipeline/maquetas/valenca/construir.py
 ```
 
-### Dados para a próxima versão (base redonda: centro (−4, 0), raio 440 m)
+### Dados da 0.8 (base redonda: centro (−4, 0), raio 440 m)
 
-Preparados em 24 dez. 2026; o `construir.py` 0.7 ainda não os usa todos e, com eles, já não reproduz a maqueta publicada.
+Preparados em 24 dez. 2026 e todos usados pelo `construir.py`:
 
 - `lidar_alargar.py` → `lidar.npz` até ±470 m, sem mudar os valores antigos.
 - `ortofoto.py` → `orto2025.jpg` (DGT, só para ler); `chao.py` → `chao.json`; `solo.py` → `solo.jpg`.
@@ -39,18 +39,20 @@ Preparados em 24 dez. 2026; o `construir.py` 0.7 ainda não os usa todos e, com 
 
 Os ficheiros de `dados/` estão no repositório, por isso os passos 1 a 3 só são precisos para refazer as medições.
 O `bpy` do PyPI não traz o Draco: o script comprime o GLB com `npx @gltf-transform/cli draco` (é preciso Node).
-Opções do `construir.py`: `--sem-glb` (só a cena), `--vistas` (capa e vistas de verificação em `vistas/`), `--capa` (só a capa), `--so=a,b` (só estas vistas), `--sufixo=x` (acrescenta x ao nome das vistas), `--amostras=N` (amostras do Cycles). Há uma vista de perto de cada porta (`p_<porta>`) e de cada igreja (`i_<igreja>`). Cada construção grava em `dados/medidas.json` o que se mediu e os pontos das placas.
+Opção do `construir.py`: `--rascunho` (malha e aduelas mais grossas, GLB sem Draco em `saida/`, c. 70 s). Cada construção completa (c. 90 s) grava em `dados/medidas.json` o que se mediu e os pontos das placas. A `capa.jpg` é uma imagem da vitrina (`pipeline/sistema/vitrina`), com a luz do site: câmara em (60, 190, 560) a olhar para (−3, 50, 230), 40°.
 
 ## O que se mede no LiDAR e o que é estimativa
 
 - **Escarpas** (`tracar.py`): máscara das células do MDT com declive acima de 58° e mais de 2 m de desnível numa janela de 3 m; esqueleto, troços ligados e simplificados (Douglas-Peucker, 0,6 m), cantos afiados, peças juntas nas esquinas e partidas onde o lado baixo muda. Cada peça fica com o lado baixo (o fosso) à direita. Mede-se metro a metro o topo (máximo até 6 m para dentro), o pé (percentil 15 entre 0,5 e 6 m para fora), a aresta e o fim do talude, com mediana móvel de 5 pontos. Ficam só as peças a menos de 60 m do contorno da fortificação do OSM.
-- **Perfil dos panos**: talude entre 1/10 e 1/4 da altura (pela largura da faixa da escarpa no MDT), cordão de meia-cana, parapeito de alvenaria de 1,1 m acima do cordão nos panos com mais de 5 m, terrapleno de 3 m por trás e cunhais de cantaria nos ângulos salientes. Onde um muro baixo encosta a um pano alto, a mudança de altura faz-se a 0,8 m do canto, sem rampa. Nos muros estreitos (as calçadas entre muros das portas da Coroada e do Meio), mede-se para dentro a distância à outra face: a face não passa do meio do muro e o maciço chega só ao meio, abaixo do chão lajeado da calçada, que fica plano à cota da soleira.
-- **Guaritas**: nos ângulos salientes com mais de 45°, em panos altos com mais de 8 m de cada lado e a mais de 6 m de outra guarita (saem 37; a Burgenwelt conta 34). A forma segue uma fotografia.
+- **Perfil dos panos** (`pecas/escarpas.py`): talude entre 1/10 e 1/4 da altura, cordão de meia-cana, parapeito baixo de alvenaria com capa, faixa de terra por trás cosida ao chão e cunhais de cantaria nos salientes. Os panos refeitos em relação à 0.7 estão em `acertar()`, com o motivo de cada um. As calçadas das portas são de `pecas/caminhos.py`.
+- **Guaritas**: 34, uma em cada posição de `dados/guaritas.json` (cúpula isolada na nuvem), com a mesma forma: mísula de três anéis, corpo chanfrado de 1,4 × 2 m, vãos de 25 cm, cornija, cúpula e bola.
+- **Canhoneiras** (`pecas/canhoneiras.py`): as 169 de `dados/canhoneiras.json`. Cada uma é um corte na terra entre dois muros direitos de alvenaria de 0,32 m, a abrir para fora, com 0,88 a 1,15 m de fundura; plataforma de lajes só em Santa Bárbara, São Jerónimo, Faro e nos revelins da Coroada e da Gaviarra. O alto do muro acompanha a terra que segura.
+- **Caminho coberto** (`terreno.guarda_caminho`): remate de pedra de 0,5 m na crista da esplanada, 1,3 km, pela linha de `dados/caminho_coberto.json`; interrompe-se nas estradas e onde a nuvem não mostra degrau.
 - **Terreno**: MDT de 50 cm, rebaixado ao plano da face debaixo e à frente das escarpas (o MDT põe a face em rampa), numa malha adaptativa (`kit.chao.malhas_adaptativas`: pontos a 8 m no plano e a 0,5 m nas escarpas e nos taludes, numa só triangulação restrita).
-- **Chão** (desde a 0.7, 25 nov. 2026, método "metro a metro"): já não é a ortoimagem drapeada. `chao.py` → `dados/chao.json`: proposta automática pela cor da nuvem de pontos, classes e declive (erva seca, relva, mato debaixo das copas, saibro dos terreiros e carreiros) e correções à mão: calçada de granito nas duas vilas (Magistral e Coroada, traçadas pelo lado de dentro dos terraplenos), relva nos jardins do OSM e asfalto nas estradas de fora, com o traçado do OSM (10–20 m ao lado) assente na faixa cinzenta da ortoimagem. Cada classe é um objeto `Chao_<classe>` com material nítido (`kit/chao_blender.py`, paleta `PALETA_CHAO`).
-- **Portas**: posição do OSM, encostada à escarpa mais próxima com a normal certa; soleira no chão à frente da face. A Porta da Coroada (calçada de 3 a 4 m, à cota 73,4) e a face sul da Porta do Meio (calçada de 3 a 8 m, à cota 71,8) têm posição e soleira fixas, guardas de granito sobre os muros da calçada e frontispícios pelas fotografias. As outras frontarias são tipos (frontão por fora, arco de túnel por dentro).
+- **Chão**: classes nítidas de `dados/chao.json` (palha, relva, mato, terra, saibro, calçada, lajeado, asfalto), sem ortofoto drapeada. O solo natural é um só objeto (`Chao_solo`) com a imagem de `solo.py`: da ortofoto usa-se só o lugar relativo (mais verde, mais seco) para escolher o tom de uma paleta medida nos drones de agosto. As classes naturais e as faixas de terra partilham os nós (`acabamento.coser_nos`); sem isso a compressão das posições abria fios escuros.
+- **Portas** (`pecas/portas.py`, `armas.py`): posição e soleira medidas na nuvem; Coroada, Meio (face sul) e Gaviarra pelas fotografias; as restantes são vãos simples. Túneis abertos de um lado ao outro.
 - **Igrejas**: pegada, cumeeiras e altura das torres no MDS; fachadas de Santo Estêvão, da Misericórdia, de Santa Maria dos Anjos e do Bom Jesus pelas fotografias (a pegada vem do OSM). A capela do Senhor do Encontro é uma hipótese lida no telhado.
-- **Casario**: quarteirões do OSM partidos em casas de c. 7,5 m de frente (duas filas se tiverem mais de 13 m de fundo), mais as casas do LiDAR que o OSM não tem; altura no MDS, telhado de quatro águas. Desde 12 nov. 2026 num só cinzento claro (paredes e telhados), como em Melgaço, para o destaque ficar nas muralhas, portas e igrejas. Ficam de fora as casas que caem nas igrejas e à frente das portas.
-- **Árvores**: posições e alturas das copas na nuvem de pontos; folhosas ou pinheiros (altos e estreitos).
-- **Pedra** (12 nov. 2026): texturas fotográficas do kit (`kit/fotos.py`, Poly Haven, CC0) com o tom das fotografias de Valença: alvenaria irregular cinzento-acastanhada com pintas de líquen branco nas escarpas (`old_stone_wall`, 4 m por imagem), silhares claros nos cunhais, cordões e portas (`stone_brick_wall_001`, 3 m) e telha `roof_09`. Créditos em `dados/medidas.json` (`texturas_foto`).
-- **Estimativas**: perfil e espessura dos panos, parapeitos, guaritas, frontarias das portas além da Coroada, fachadas sem fotografia, forma das árvores e da estátua.
+- **Casario** (`pecas/leves.py`): volumes simples do OSM e do LiDAR com a altura medida, num só cinzento claro; inclui a pousada, a câmara, os paióis e as casas novas da base alargada.
+- **Árvores** (`pecas/arvoredo.py`): 2788, nas posições e alturas da nuvem; copas do kit aligeiradas, baixas e cheias; pinhal e plátanos com raios que se tocam; oliveiras no adro de Santa Maria dos Anjos.
+- **Pedra** (`pecas/pedra.py`): a alvenaria é gerada pedra a pedra (30–60 × 20–35 cm, juntas com erva, pintas de líquen de 2–6 cm) sobre o granito `rock_01` da Poly Haven, em imagens de 12 × 6 m de média neutra. A cor vem do material e de uma cor por vértice que varia ao longo de cada pano (escorrência sob o cordão, humidade no pé, musgo a norte e na entrada da Gaviarra), para não haver repetição ao longe. Um material por elemento (`acabamento.ACABADOS`). Reboco, madeira, metal, telha e calçada também da Poly Haven (CC0); créditos em `dados/medidas.json` (`texturas_foto`).
+- **Estimativas**: perfil e espessura dos panos, largura regular das canhoneiras e do remate do caminho coberto, desenho das armas, fachadas sem fotografia (a capela do Senhor do Encontro e a estátua são hipóteses), espécie e forma das árvores.
