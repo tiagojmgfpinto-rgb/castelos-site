@@ -58,6 +58,7 @@ def acertar(D):
     e024 + e049, Gaviarra: o alto de e024 (61,8) e o de e049 (54,0) na ponta apanhavam a muralha principal: são os muros
       do caminho fundo, com 47,2 a 48,5 (nuvem; NE-gaviarra e V10), e a porta está no flanco e084;
     n007: a ponta junto à ponte do revelim é a própria ponte."""
+    D["e035"]["linha"][6] = [81.4, -64.25]      # saída de dentro da Porta do Meio: o canto da nuvem caía a meio do vão (1,9 m)
     m = lambda i: D.pop(i)  # noqa: E731
     e0, e1, e2, e7 = m("e000"), m("e001"), m("e002"), m("e007")
     sai = [troco(e0, 2, 33), troco(e2, 4, 24)]
