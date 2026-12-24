@@ -36,17 +36,27 @@ LINHAS = {
         (-313.77, 35.72), (-310.85, 36.01)],
         seg={**{i: dict(tipo=G) for i in range(8, 18)}, 18: dict(tipo=G, topo=[35.7, 35.8]),
              26: dict(tipo="livre", bt=0.10, topo=38.963, zc=37.863),      # contrato das portas (plano, topo e cordão)
-             30: dict(topo=[39.6, 39.6]), 39: dict(bt=0.10, topo=[40.1, 39.85, 39.9, 40.318]), 40: dict(bt=0.10, topo=40.318, zc=39.218), 41: dict(bt=0.10, topo=[40.318, 40.3, 40.1]),
+             30: dict(topo=[39.6, 39.6]), 33: dict(topo=[36.33, 36.6]), 34: dict(topo=[36.6, 38.2, 39.0]), 39: dict(bt=0.10, topo=[40.1, 39.85, 39.9, 40.318]), 40: dict(bt=0.10, topo=40.318, zc=39.218), 41: dict(bt=0.10, topo=[40.318, 40.3, 40.1]),
              42: dict(tipo=S, topo=[39.6, 38.2]), 43: dict(tipo=S, topo=[38.2, 39.0]), 44: dict(tipo=S, topo=39.0)}),
     # pano de dentro da Porta do Rosal, com as pontas a morrer no terrapleno
     "RD": dict(tipo=B, pts=[(-330.7, 92.9), (-332.33, 98.0), (-349.8, 103.7), (-351.4, 98.7)],
                seg={i: dict(bt=0.10, topo=42.392, zc=41.292, w=0.8) for i in range(3)}),
+    # segunda linha do baluarte noroeste: escarpa muito deitada por trás do caminho de ronda (nuvem, ortofoto, fotos 40, 46 e 47)
+    # entre as duas pontas é rampa de erva
+    "NOe": dict(tipo=E2, pts=[(-396.5, 152.6), (-401.2, 157.4), (-407.0, 153.6)],
+                seg={0: dict(bt=0.6, topo=[37.9, 40.2]), 1: dict(bt=0.75, topo=[40.2, 40.3, 39.4])}),
+    "NOi": dict(tipo=E2, pts=[(-418.0, 149.6), (-424.0, 148.2), (-433.0, 145.0), (-457.0, 137.0), (-433.0, 121.8), (-426.0, 117.4)],
+                seg={0: dict(bt=0.75, topo=[40.3, 41.5]), 1: dict(bt=0.75, topo=[41.5, 41.7]), 2: dict(bt=0.75, topo=[41.7, 41.65, 41.5]),
+                     3: dict(bt=0.75, topo=[41.5, 41.9, 41.8]), 4: dict(bt=0.75, topo=[41.8, 39.4])}),
     "O": dict(tipo=S,  pts=[(-340.52, 30.61), (-346.0, 23.8), (-348.8, -41.79), (-289.0, -60.7), (-263.8, -42.0), (-242.2, -62.7)],
               seg={1: dict(topo=[40.0, 40.35]), 2: dict(topo=[40.35, 40.6]), 4: dict(topo=[41.0, 41.3])}),
     "Oi": dict(tipo=E2, pts=[(-326.09, 24.11), (-341.13, 8.48), (-340.87, -37.46), (-299.29, -50.29), (-276.99, -32.52)]),
-    "SO": dict(tipo=S, pts=[(-97.85, -128.32), (-150.28, -124.2), (-185.97, -119.13), (-206.33, -118.34), (-215.73, -130.83),
+    "SO": dict(tipo=S, pts=[(-97.85, -128.32), (-112.0, -125.0), (-136.0, -122.1), (-150.28, -122.8), (-185.97, -119.13), (-206.33, -118.34), (-215.73, -130.83),
                             (-194.43, -186.46), (-113.29, -167.54), (-103.33, -145.24), (-97.85, -128.32)],
-               seg={0: dict(tipo=SO), 1: dict(tipo=SO), 6: dict(topo=[41.2, 41.0, 40.4])}),
+               # a gola é um talude com um socalco baixo ao pé; o lado nascente estava medido sobre silvas
+               seg={0: dict(tipo=SO, topo=[37.3, 37.6], pe=[35.3, 35.3]), 1: dict(tipo=SO, topo=[37.6, 38.0, 38.2], pe=[35.3, 35.3]),
+                    2: dict(tipo=SO, topo=[38.2, 36.9], pe=[35.3, 35.3]), 3: dict(tipo=SO, topo=[36.9, 36.6, 36.7, 37.3, 38.6], pe=[35.3, 35.4]),
+                    4: dict(topo=[38.6, 40.4, 41.85]), 8: dict(topo=[41.2, 41.0, 40.4], pe=[37.5, 37.3, 36.97])}),
     "S": dict(tipo=B, pts=[
         (-48.4, -126.4), (-49.89, -138.79), (54.43, -160.92), (73.9, -165.91), (71.09, -207.7), (139.46, -259.7), (190.53, -224.59),
         (188.01, -197.76), (287.84, -170.48), (299.07, -194.43), (357.85, -196.64), (342.5, -129.81), (310.46, -118.55), (313.47, -73.0)],
@@ -84,10 +94,19 @@ LINHAS = {
     "EWn": dict(tipo=SO, pts=[(-74.8, -126.4), (-77.8, -126.0), (-78.3, -117.5), (-80.5, -114.8), (-86.0, -112.6), (-98.0, -110.0), (-110.0, -108.3), (-130.0, -106.9)],
                 seg={0: dict(topo=[34.0, 36.9], pe=[27.6, 27.8]), 1: dict(topo=[36.9, 35.6], pe=[27.8, 29.5]), **{i: dict(topo=35.6) for i in range(2, 7)}}),
     # socalcos (classe C com degrau real, sem prova de muralha)
-    "S018": dict(tipo=SO, e="e018", desloca=1.6),
+    "S018": dict(tipo=SO, e="e018", desloca=1.6, seg={i: dict(topo=[11.25, 11.2]) for i in range(4)}),
     "S026": dict(tipo=SO, pts=[(-243.5, -38.3), (-262.0, -20.8), (-268.0, -17.6), (-276.0, -22.3), (-279.0, -21.5), (-297.5, -5.5)]),
     "S035": dict(tipo=SO, pts=[(75.0, -67.0), (55.0, -69.5), (47.0, -74.0), (5.0, -76.0)]),
-    "S051": dict(tipo=SO, e="e051"),
+    # muro da estrada abaixo do baluarte nascente: a ponta nascente desce com a rampa; o de cima sustenta o largo
+    "S051": dict(tipo=SO, pts=[(259.5, 79.6), (240.0, 73.2), (229.5, 69.2), (222.9, 64.4), (216.0, 63.9), (209.0, 61.2), (203.0, 58.0)],
+                 seg={0: dict(topo=[13.7, 15.4, 16.8, 18.0], pe=[13.2, 13.4]), **{i: dict(topo=17.95, pe=[13.6, 13.6]) for i in range(1, 6)}}),
+    "S051b": dict(tipo=SO, pts=[(255.0, 73.1), (238.5, 71.4)], seg={0: dict(topo=18.1, pe=[15.4, 16.7, 17.6])}),
+    # gola do baluarte quadrado: o murete por onde o relvado cai para a calçada (nuvem e ortofoto)
+    "GNO": dict(tipo=SO, pts=[(-366.5, 165.2), (-346.8, 170.0)], seg={0: dict(topo=[37.2, 37.9, 37.6], pe=[35.0, 35.6, 36.5])}),
+    # lado nascente do terrapleno do Rosal: muro de quintais, encoberto pelas casas (nuvem: 42 m em cima, 32 a 36 m em baixo)
+    "RDe": dict(tipo=SO, pts=[(-303.4, 45.6), (-307.5, 55.0), (-314.5, 66.0), (-320.5, 76.0), (-326.0, 85.0), (-330.9, 92.6)],
+                seg={0: dict(topo=[40.3, 41.6], pe=[37.5, 37.0]), 1: dict(topo=[41.6, 42.2], pe=[37.0, 34.5]), 2: dict(topo=[42.2, 42.5], pe=[34.5, 34.5]),
+                     3: dict(topo=[42.5, 42.6], pe=[34.5, 33.6]), 4: dict(topo=[42.6, 42.0], pe=[33.6, 32.2])}),
     "S085": dict(tipo=SO, pts=[(-309.5, 24.2), (-319.0, 27.3), (-324.5, 28.2), (-334.0, 29.6), (-340.52, 30.61)],
                  seg={0: dict(topo=[38.6, 38.9]), 1: dict(topo=[38.9, 39.0]), 2: dict(topo=[39.0, 39.4]), 3: dict(topo=[39.4, 40.0])}),
     "S099": dict(tipo=SO, pts=[(-234.5, 208.5), (-248.0, 208.5)]),
@@ -95,10 +114,14 @@ LINHAS = {
 # o MDT oficial passa por baixo destes terraplenos (vieram na classe 1 ou 6): cota da nuvem
 TERRAPLENOS = [
     [(-372.0, 191.0), (-351.2, 191.2), (-347.2, 171.9), (-366.2, 166.4)],
-    [(-399.5, 121.0), (-392.0, 126.0), (-362.0, 108.0), (-350.5, 103.5), (-349.8, 103.0), (-332.6, 97.6), (-328.0, 88.0), (-322.0, 76.0),
-     (-312.0, 64.0), (-304.0, 52.0), (-302.0, 45.0), (-305.0, 38.0), (-331.0, 40.0), (-321.5, 49.0), (-350.6, 83.2), (-356.0, 88.0)],
+    [(-399.5, 121.0), (-392.0, 126.0), (-362.0, 108.0), (-350.5, 103.5), (-349.8, 103.0), (-332.6, 97.6), (-330.7, 92.7), (-326.0, 85.0), (-320.5, 76.0),
+     (-314.5, 66.0), (-307.5, 55.0), (-303.4, 45.6), (-305.0, 38.0), (-331.0, 40.0), (-321.5, 49.0), (-350.6, 83.2), (-356.0, 88.0)],
     [(109.0, 83.6), (185.0, 56.7), (180.5, 38.3), (134.3, 57.0), (117.9, 64.3), (106.0, 70.0)],
 ]
+
+
+TALUDE = [(-397.0, 124.0), (-385.0, 119.0), (-352.0, 98.0), (-350.2, 104.0), (-352.0, 113.0), (-366.0, 121.0), (-392.0, 136.0)]
+SILVAS = [([(-112.0, -163.0), (-106.0, -163.0), (-94.0, -141.0), (-101.2, -141.0)], 37.4)]
 
 
 def cheia(a, d_max=8.0):
@@ -212,6 +235,18 @@ def main():
     inf[:, int((100 - X0) / P):int((190 - X0) / P)] = cheia(np.load(sys.argv[2])["baixo"])[:, int((100 - X0) / P):int((190 - X0) / P)]  # talude relvado
     inf = ndi.percentile_filter(np.where(np.isfinite(inf), inf, 0), 30, size=5)
     v = np.where(masc, am(inf, np.stack([X, Y], -1)), 0.0)
+    mdt = lid["mdt"] / 100.0 if lid["mdt"].dtype.kind == "i" else lid["mdt"].astype(float)
+    # talude relvado a poente da Porta do Rosal: do bordo do terrapleno desce até ao chão medido, sem degrau
+    m = shapely.contains_xy(shapely.Polygon(TALUDE), X, Y) & ~masc
+    d, (r, c) = ndi.distance_transform_edt(~masc, return_indices=True)
+    v = np.where(m, np.maximum(mdt, np.maximum(v[r, c], mdt) - 0.85 * d * 0.5), v)
+    liso = ndi.gaussian_filter(np.where(masc | m, v, mdt), 3.0)
+    v = np.where(m, liso, v)
+    masc = masc | m
+    # silvas que o MDT tomou por chão
+    for pl, z in SILVAS:
+        m = shapely.contains_xy(shapely.Polygon(pl), X, Y)
+        v, masc = np.where(m, np.minimum(mdt, z), v), masc | m
     np.savez_compressed(AQUI / "dados" / "terrapleno.npz", masc=masc, cm=np.round(v * 100).astype(np.int16))
     print("terraplenos:", masc.sum() * 0.25, "m²; cotas", np.percentile(v[masc], [5, 50, 95]).round(1))
 

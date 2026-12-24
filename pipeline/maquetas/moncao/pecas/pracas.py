@@ -157,13 +157,13 @@ def paiol(mats, LAJ, ALV, CAN):
         for t in range(k):
             pa, pb = f[i] + (f[j] - f[i]) * t / k, f[i] + (f[j] - f[i]) * (t + 1) / k
             qa, qb = g[i] + (g[j] - g[i]) * t / k, g[i] + (g[j] - g[i]) * (t + 1) / k
-            za, zb = (max(float(K.cota_t(*p)) for p in (p0, q0)) for p0, q0 in ((pa, qa), (pb, qb)))
-            h = MURO_PAIOL[i]
-            m.face([(*pa, za - 1.5), (*pb, zb - 1.5), (*pb, max(h, zb + 1.2)), (*pa, max(h, za + 1.2))], ALV)
-            m.face([(*pa, max(h, za + 1.2)), (*pb, max(h, zb + 1.2)), (*qb, max(h, zb + 1.2)), (*qa, max(h, za + 1.2))], CAN)
-            m.face([(*qa, max(h, za + 1.2)), (*qb, max(h, zb + 1.2)), (*qb, zb - 1.5), (*qa, za - 1.5)], ALV)
+            za, zb = (min(float(K.cota_t(*p)) for p in (p0, q0)) for p0, q0 in ((pa, qa), (pb, qb)))
+            ha, hb = (MURO_PAIOL[i] + (MURO_PAIOL[j] - MURO_PAIOL[i]) * v / k for v in (t, t + 1))
+            m.face([(*pa, za - 1.0), (*pb, zb - 1.0), (*pb, hb), (*pa, ha)], ALV)
+            m.face([(*pa, ha), (*pb, hb), (*qb, hb), (*qa, ha)], CAN)
+            m.face([(*qa, ha), (*qb, hb), (*qb, zb - 1.0), (*qa, za - 1.0)], ALV)
     m.objeto("Paiol", "paiol", mats, K.GRUPOS["Vila"], uv=3.0)
 
 
 MEDIDAS_PAIOL = (38.5, 36.8)   # cumeeira e beiral (nuvem; chão do recinto a 33,3 m)
-MURO_PAIOL = (36.4, 36.8, 37.8, 36.8)  # topo dos muros pela ordem S, E, N, O
+MURO_PAIOL = (37.6, 36.4, 37.5, 38.9)  # topo do muro nos cantos SO, SE, NE, NO (nuvem; a poente encosta ao talude)

@@ -24,8 +24,9 @@ TERRAPLENOS = shapely.union_all([shapely.make_valid(shapely.Polygon(p)) for p in
     linha("SO"),
     linha("O", 0, 5) + linha("Oi")[::-1], linha("Oi") + [(-279, -21), (-298, -5), (-310, 24)],
     linha("Eb") + [(230, 33), (254, 26)], linha("NE") + linha("N", 1, 3)[::-1],
-    linha("N", 39, 46) + [(-302, 45), (-304, 52), (-312, 64), (-322, 76), (-329, 88), (-332.4, 97.8), (-349.7, 103.5), (-362, 108), (-392, 126)],  # Rosal
+    linha("N", 39, 46) + linha("RDe") + [(-332.4, 97.8), (-349.7, 103.5), (-351, 113), (-366, 121), (-392, 136)],  # Rosal
     [(-48.4, -128), (54.4, -160.9), (89, -162), (89, -148), (-45, -114)],                # faixa por trás da cortina sul
+    linha("N", 32, 40) + [(-392, 126), (-378, 136), (-382, 149), (-389.5, 149.5), (-393, 153.5), (-391, 156)],            # baluarte noroeste
     linha("N", 27, 32), linha("N", 0, 2) + linha("Ni"),
     linha("E") + [(300, 0)],
 )]).buffer(0)
@@ -100,6 +101,31 @@ def passadico(encosta):
             total += g.length
     m.objeto("Passadico", "caminhos", ["madeira"], K.GRUPOS["Vila"], uv=2.0)
     return round(total, 1)
+
+
+PINHEIRO = (-341.0, 92.4)
+
+
+def pinheiro_manso():
+    """Pinheiro manso do terrapleno do Rosal (fotografias 20, 21 e 23): tronco aberto em pernadas e copa em chapéu, com
+    c. 11 m de largo e 8 m de alto. Posição pelo cruzamento das duas vistas; já não está na nuvem nem na ortofoto de 2025."""
+    x, y = PINHEIRO
+    z = float(K.cota_t(x, y))
+    def ramo(p, q, r0, r1):
+        b = len(K.MV)
+        p, q = np.array(p), np.array(q)
+        for k in range(6):
+            a = k * np.pi / 3
+            v = np.array([np.cos(a), np.sin(a), 0])
+            K.MV.extend([tuple(p + v * r0), tuple(q + v * r1)])
+        K.MF.extend([[b + 2 * k, b + 2 * ((k + 1) % 6), b + 2 * ((k + 1) % 6) + 1, b + 2 * k + 1] for k in range(6)])
+        K.MC.extend([(0.40, 0.31, 0.25)] * 12)
+    ramo((x, y, z - 0.3), (x + 0.2, y, z + 1.8), 0.34, 0.26)
+    cor = (0.25, 0.35, 0.17)
+    lobos = [(0, 0, 6.3, 3.4, 1.7)] + [(3.3 * np.cos(a), 3.3 * np.sin(a), 5.2 + 0.25 * (-1) ** k, 2.3, 1.35) for k, a in enumerate(np.arange(7) * 2 * np.pi / 7 + 0.3)]
+    for dx, dy, h, r, rz in lobos:
+        ramo((x + 0.2, y, z + 1.7), (x + dx * 0.8, y + dy * 0.8, z + h - 0.5), 0.17, 0.08)
+        K._lobo(x + dx, y + dy, z + h, r, rz, cor, z + 3.8, z + 8.0, 2, 0.10)
 
 
 def correcoes(chao):

@@ -283,11 +283,28 @@ def construir(portas):
                     q3 = np.array(face)
                     nf = np.cross(q3[1] - q3[0], q3[2] - q3[1])
                     mq.face(face if nf @ np.array(dir_, float) > 0 else face[::-1], 0)
+    escadas(mq)
     objeto(m, "Escarpas", "escarpas", ["alvenaria", "cantaria", "relva"], "Muralhas")
     objeto(ms, "Socalcos", "escarpas", ["socalco", "socalco_capa"], "Muralhas")
     objeto(mq, "Cunhais", "escarpas", ["cantaria"], "Muralhas", uv=3.0)
     mg.objeto("Gradeamento_norte", "escarpas", ["cantaria", "ferro"], K.GRUPOS["Muralhas"], uv=2.0)
     return {k: round(v, 1) for k, v in comp.items()}
+
+
+# escadas de lajes: (pé, topo, cota do pé, cota do topo, largura)
+ESCADAS = [((-388.6, 151.6), (-396.6, 150.9), 35.5, 38.25, 2.8)]   # subida ao baluarte noroeste (ortofoto, nuvem e foto 47)
+
+
+def escadas(m):
+    for a, b, z0, z1, larg in ESCADAS:
+        a, b = np.array(a), np.array(b)
+        n = int(round((z1 - z0) / 0.17))
+        L = float(np.hypot(*(b - a)))
+        u = (b - a) / L
+        for k in range(n):
+            t0, t1 = L * k / n, L * (k + 1) / n + (0.6 if k == n - 1 else 0.05)
+            z = z0 + (z1 - z0) * (k + 1) / n
+            m.caixa(a + u * (t0 + t1) / 2, u, t1 - t0, larg, z - 2.4, z, 0)
 
 
 def _gradeamento(m, g):
@@ -306,7 +323,7 @@ def _gradeamento(m, g):
 # ---------------------------------------------------------------- guaritas (posições; a forma é a da peça guaritas)
 # Posições provadas na nuvem (saliência de 1,6 a 2 m acima da crista, com 0,5 m de largura) ou na fotografia; ver
 # refs/moncao/volta1/guaritas.md. (linha, vértice) = ângulo onde assenta.
-GUARITAS = {"G07": ("Eb", 1), "G11": ("S", 1), "G13": ("N", 5), "G15": ("E", 3), "G16": ("O", 3), "G18": ("SO", 6), "G19": ("SO", 4),
+GUARITAS = {"G07": ("Eb", 1), "G11": ("S", 1), "G13": ("N", 5), "G15": ("E", 3), "G16": ("O", 3), "G18": ("SO", 8), "G19": ("SO", 6),
             "G20": ("N", 26), "G24": ("S", 6), "N1": ("S", 9), "N2": ("S", 11), "N3": ("S", 12), "N4": ("S", 5), "N5": ("S", 4), "N7": ("N", 21)}
 
 

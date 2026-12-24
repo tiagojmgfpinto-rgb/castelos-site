@@ -2114,6 +2114,8 @@ for x, y, topo, _, r in [a for a in LID["arvores"] if not _miolo.contains(shapel
     r, alt, tronco_ = aj
     plantar(x, y, z, r, alt, especie, tronco=tronco_)
     n_arv += 1
+natural.pinheiro_manso()
+n_arv += 1
 me = bpy.data.meshes.new("vegetacao")
 me.from_pydata(MV, [], MF)
 me.update()
