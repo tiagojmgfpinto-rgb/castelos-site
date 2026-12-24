@@ -2,8 +2,8 @@
   "monumento": "valenca",
   "titulo": "Fortaleza de Valença",
   "variante": "estado-atual",
-  "versao": "0.7 provisória",
-  "data": "2026-11-25",
+  "versao": "0.8 provisória",
+  "data": "2026-12-24",
   "origem": {
     "lat": 42.030224,
     "lon": -8.645232,
@@ -15,7 +15,7 @@
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "orto": {
-      "titulo": "Ortoimagem de 50 cm feita com a cor dos pontos do LiDAR 2025 da DGT (CC BY 4.0). Serve só para traçar as fronteiras das classes do chão (erva, relva, mato, saibro, calçada, asfalto); não entra como textura.",
+      "titulo": "DGT, Ortofotos de 2025, 25 cm, e ortoimagem de 50 cm feita com a cor dos pontos do LiDAR 2025 (CC BY 4.0): fronteiras das classes do chão, posição das canhoneiras e lugar das manchas mais verdes e mais secas do solo natural. A fotografia não entra como textura.",
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "osm": {
@@ -27,19 +27,34 @@
     },
     "fotos": {
       "titulo": "Fotografias da fortaleza (vistas aéreas, portas da Coroada e do Meio, guarita, rua e igrejas) fornecidas pelo autor do projeto como referência, novembro de 2026"
+    },
+    "drone": {
+      "titulo": "Fotografias aéreas de Vitor Oliveira, 20 de agosto de 2024, Wikimedia Commons (CC BY-SA 4.0): remates das muralhas, canhoneiras, terraço da Porta da Coroada, caminho coberto, arvoredo e cores de verão",
+      "url": "https://commons.wikimedia.org/wiki/File:Valen%C3%A7a_-_Portugal_%F0%9F%87%B5%F0%9F%87%B9_(54630246002).jpg"
+    },
+    "polyhaven": {
+      "titulo": "Texturas da Poly Haven (CC0 1.0): alvenaria, granito, calçada de cubos, reboco, madeira, metal e telha",
+      "url": "https://polyhaven.com"
     }
   },
   "limitacoes": [
-    "Não foi usada planta cotada. As escarpas (os panos de muralha em talude) foram traçadas automaticamente no MDT de 50 cm, onde o declive passa de 58° e o desnível de 2 m em 3 m, e encostadas à aresta medida (erro esperado de 0,5 a 1 m em planta). Os troços muito baixos ou tapados por casas e árvores podem faltar ou estar partidos.",
-    "Topo e pé de cada pano medidos no LiDAR de metro a metro e filtrados ao longo dele (erro de 0,3 a 0,5 m na vertical). O perfil é esquemático: talude de 1/10 a 1/4, cordão de meia-cana, parapeito de alvenaria de 1,1 m nos panos com mais de 5 m e terrapleno por trás. As canhoneiras e as banquetas não se modelam, porque não se lêem no LiDAR com esta resolução.",
-    "As guaritas ficam nos ângulos salientes dos baluartes e dos revelins com mais de 45° e panos de mais de 8 m a cada lado: saem 37, perto das 34 que a Burgenwelt conta. A forma (mísula em degraus, corpo chanfrado com seteiras, cúpula e pináculo em bola) segue a fotografia de uma guarita; não se mediu cada uma.",
-    "As portas estão na posição do OpenStreetMap, corrigida pelo LiDAR (a soleira é a cota do chão à frente da face). A Porta da Coroada e a face sul da Porta do Meio seguem fotografias, com as calçadas entre muros sobre o fosso lidas no MDT; as frontarias das outras portas são tipos (frontão triangular por fora, arco de túnel por dentro) e não desenhos de cada uma. Larguras, alturas e brasões são aproximados.",
-    "As igrejas e capelas têm a pegada (OSM), as cumeeiras e a altura das torres medidas no MDS de 50 cm; as fachadas de Santo Estêvão, da Misericórdia, de Santa Maria dos Anjos e do Bom Jesus seguem fotografias, com medidas de vãos e cantarias aproximadas. A capela do Senhor do Encontro não tem fotografia e a fachada é uma hipótese.",
-    "O casario é feito de volumes simples: os quarteirões do OpenStreetMap partidos em casas de c. 7,5 m de frente, com a altura medida no MDS e telhado de quatro águas; as cores das paredes são sorteadas. Não se representam o Paiol do Açougue, os quartéis, a Casa do Governador nem outros edifícios militares como peças próprias.",
-    "A estátua de São Teotónio é esquemática (vulto de hábito, capa, mitra e báculo sobre o pedestal); a posição é a do OpenStreetMap.",
-    "O terreno é o MDT de 50 cm numa malha adaptativa (pontos a 8 m no plano e a 0,5 m nas escarpas e nos taludes); junto ao pé das escarpas foi rebaixado ao plano da face, para o pano ficar à vista. O chão é feito de classes nítidas (erva seca, relva, mato, saibro, calçada nas vilas, asfalto nas estradas de fora) traçadas sobre a ortoimagem e o LiDAR, com materiais próprios: a ortoimagem já não se cola como textura. As fronteiras das vilas foram traçadas à mão e a calçada de granito das ruas não foi confirmada rua a rua. As árvores estão nas posições e alturas medidas na nuvem de pontos, com forma esquemática. A maqueta abrange a fortaleza e os fossos, com 30,8 ha; a cidade nova e o rio Minho ficam de fora."
+    "Não foi usada planta cotada. As escarpas (os panos de muralha em talude) foram traçadas automaticamente no MDT de 50 cm e encostadas à aresta medida (erro esperado de 0,5 a 1 m em planta); nas portas da Coroada, do Meio e da Gaviarra foram refeitas pela nuvem de pontos e pelas fotografias. Troços muito baixos ou tapados por casas e árvores podem faltar ou estar partidos.",
+    "Topo e pé de cada pano medidos no LiDAR de metro a metro e filtrados ao longo dele (erro de 0,3 a 0,5 m na vertical). O perfil é esquemático: talude de 1/10 a 1/4, cordão de meia-cana, parapeito baixo de alvenaria e terrapleno por trás.",
+    "As guaritas são as 34 que a nuvem de pontos mostra, o mesmo número da Burgenwelt. A forma segue fotografias e é igual em todas; não se mediu cada uma.",
+    "As canhoneiras são 169, lidas uma a uma na nuvem e na ortofoto. A Burgenwelt conta 214: as que faltam não se leem hoje no terreno e não foram inventadas, e sete leituras duvidosas foram retiradas. A largura, a fundura (0,9 a 1,15 m) e os dois muros de cada uma são regularizados; as plataformas lajeadas só estão nas obras onde os drones as mostram (Santa Bárbara, São Jerónimo, Faro e os revelins da Coroada e da Gaviarra).",
+    "A pedra, o líquen, a erva nas juntas e a escorrência sob o cordão são texturas feitas a partir de uma fotografia de alvenaria da Poly Haven, com a escala e a cor medidas nas fotografias da fortaleza; não reproduzem cada pedra. A linha fina de erva que os drones mostram a meia altura de alguns panos não está feita.",
+    "As portas da Coroada, do Meio (face sul) e da Gaviarra seguem fotografias; as outras faces são vãos simples. As armas são interpretações simplificadas do relevo gasto. O remate de pedra do caminho coberto segue a linha da nuvem e do drone, com largura regular de 0,5 m.",
+    "As igrejas e capelas têm a pegada do OpenStreetMap, rodada até 10° onde a nuvem de pontos o prova, e as alturas do LiDAR; as fachadas seguem fotografias, com vãos e cantarias aproximados. A capela do Senhor do Encontro e a estátua de São Teotónio não têm fotografia de perto e são hipóteses.",
+    "O casario e os edifícios militares e modernos (pousada, câmara, paióis, quartéis) são volumes simples em cinzento neutro, com a altura medida no LiDAR, para o destaque ficar nas muralhas, nas portas e nas igrejas.",
+    "O terreno é o MDT de 50 cm numa malha adaptativa, com o chão em classes nítidas no estado de agosto; o estaleiro de 2025 na frente poente da Coroada não está representado. Dentro da vila as ruas são todas calçada, sem confirmação rua a rua. As árvores estão nas posições e alturas da nuvem, com forma e espécie esquemáticas. A base é um círculo de 440 m de raio: a cidade nova e quase todo o rio Minho ficam de fora."
   ],
   "distancia": 1050,
+  "detalheChao": { "forca": 1.5, "escalas": [1.2, 4.1], "fade": [70, 280] },
+  "sol": [
+    160,
+    220,
+    140
+  ],
   "placas": [
     "porta_coroada",
     "igreja_estevao",
@@ -63,10 +78,12 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Duas praças fortificadas, a Coroada a sul e a Magistral a norte, unidas e cercadas por panos de muralha em talude, de granito, com cordão e parapeito. Desenham baluartes, meios-baluartes, revelins e contraguardas em estrela, ao modo francês do século XVII (traçado de Vauban), sobre a muralha medieval. Os fossos e as esplanadas de terra rodeiam tudo.",
-      "medidas": "88 panos traçados, com c. 7.1 km. Sobem em mediana 7.4 m acima do pé e até 17 m (LiDAR).",
+      "descricao": "Duas praças fortificadas, a Coroada a sul e a Magistral a norte, unidas e cercadas por panos de muralha em talude, de granito, com cordão e parapeito. Na Magistral ficam os baluartes do Socorro, do Carmo, de São João, da Lapa, da Esperança, do Faro e de São Francisco; na Coroada, os de Santa Ana, de São Jerónimo e de Santa Bárbara e os meios-baluartes de São José e de Santo António. À frente há revelins, fossos secos, caminho coberto e esplanadas de terra, ao modo francês do século XVII (traçado de Vauban), sobre a muralha medieval. Nos parapeitos abrem-se canhoneiras entre dois muros de alvenaria.",
+      "medidas": "112 panos traçados, com c. 8,7 km. Sobem em mediana 5,3 m acima do pé e até 16,4 m (LiDAR). 169 canhoneiras e 1,3 km de remate do caminho coberto.",
       "fontes": [
         "lidar",
+        "orto",
+        "drone",
         "burgenwelt",
         "osm",
         "fotos"
@@ -85,19 +102,19 @@
       "nome": "Guaritas",
       "grupo": "Fortificação",
       "estado": "estado-atual",
-      "confianca": "média",
-      "descricao": "Guaritas de granito nos ângulos salientes dos baluartes e revelins: mísula em degraus, corpo de cantos chanfrados com seteiras, cornija, cúpula e pináculo em bola.",
-      "medidas": "37 na maqueta; a Burgenwelt conta 34.",
+      "confianca": "alta",
+      "descricao": "Guaritas de granito nos ângulos salientes dos baluartes e dos revelins: mísula de três anéis sobre o cordão, corpo de cantos chanfrados com vãos quadrados pequenos, cornija, cúpula e bola sobre pé.",
+      "medidas": "34, uma em cada posição que a nuvem de pontos prova; corpo de c. 1,4 × 2 m.",
       "fontes": [
-        "burgenwelt",
+        "lidar",
         "fotos",
-        "lidar"
+        "burgenwelt"
       ],
       "resumo": "Guaritas de pedra nos salientes dos baluartes",
       "ancora": [
-        11.6,
+        11.5,
         75.7,
-        407.7
+        409.4
       ]
     },
     {
@@ -107,17 +124,18 @@
       "estado": "estado-atual",
       "confianca": "alta",
       "descricao": "A entrada principal da praça da Coroada, a meio do pano sul: frontispício barroco de cantaria com dois pares de pilastras de almofadado, arco de volta perfeita, escudo coroado no fecho, entablamento e ático com as armas reais entre volutas, rematado em arco com cruz e pináculos em bola. Chega-se por uma calçada estreita entre muros com guardas baixas de granito, sobre o fosso, que liga ao revelim.",
-      "medidas": "Soleira a c. 73.4 m; o pano sobe a 80 m (LiDAR). Frontispício com c. 10 m.",
+      "medidas": "Soleira a c. 73,5 m; vão de 2,9 × 4,8 m (LiDAR e fotografias). Por cima há um terraço lajeado de c. 390 m².",
       "fontes": [
         "fotos",
+        "drone",
         "osm",
         "lidar"
       ],
       "resumo": "Frontispício barroco com as armas reais, sobre a calçada do fosso",
       "ancora": [
-        -3.0,
-        84.4,
-        327.0
+        -2.9,
+        84.5,
+        326.8
       ]
     },
     {
@@ -126,17 +144,18 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "O revelim triangular em frente à Porta da Coroada abre-se por uma porta interior, para o pátio, e por um túnel com saída no pano sudoeste, para o caminho que vem de fora.",
-      "medidas": "Soleiras a c. 71.4 m e 67.9 m (LiDAR).",
+      "descricao": "O revelim triangular em frente à Porta da Coroada abre-se por uma porta interior, para o pátio, e por um túnel com saída no pano sudoeste, para a ponte e o caminho que vem de fora. São vãos simples no pano, sem frontão.",
+      "medidas": "Soleiras a c. 71,3 m e 69,9 m (LiDAR).",
       "fontes": [
         "osm",
-        "lidar"
+        "lidar",
+        "drone"
       ],
       "resumo": "Passagem pelo revelim, à frente da Coroada",
       "ancora": [
-        0.3,
-        82.4,
-        377.4
+        -13.0,
+        80.9,
+        391.1
       ]
     },
     {
@@ -145,18 +164,19 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Túnel através do maciço que separa a Coroada da praça Magistral. A face sul, para o fosso, tem moldura de cantaria com pilastras de almofadado, arco de volta perfeita e entablamento, e por cima as armas reais coroadas entre enrolamentos e duas bolas sobre plintos; chega-se a ela por uma calçada estreita entre muros com guardas, que atravessa o fosso. A face norte abre para a vila.",
-      "medidas": "Soleira a sul a c. 71.8 m, a norte a c. 70.9 m; o maciço sobe a 78 m (LiDAR).",
+      "descricao": "Túnel através do maciço que separa a Coroada da praça Magistral. A face sul, para o fosso, tem moldura de cantaria com pilastras, arco de volta perfeita e entablamento, e por cima as armas reais coroadas entre enrolamentos e duas bolas sobre plintos; chega-se a ela por uma calçada de cubos entre dois passeios de laje, com guardas baixas e uma alminha. A face norte, sóbria, abre para a vila.",
+      "medidas": "Soleira a sul a c. 71,8 m, a norte a c. 71,2 m; vão de 2,8 × 4,0 m (LiDAR e fotografias).",
       "fontes": [
         "fotos",
+        "drone",
         "osm",
         "lidar"
       ],
       "resumo": "Túnel entre a Coroada e a Magistral, com as armas reais",
       "ancora": [
-        79.2,
-        81.9,
-        60.0
+        73.2,
+        82.8,
+        78.5
       ]
     },
     {
@@ -165,18 +185,20 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Porta da frente nascente da praça Magistral, virada ao rio e à Galiza. Foi mandada rebentar pelas tropas do marechal Soult, em 1809, e reconstruída.",
-      "medidas": "Soleira por fora a c. 59.2 m e por dentro a c. 62.9 m (LiDAR).",
+      "descricao": "Porta da frente nascente da praça Magistral: um arco simples num pano liso. Por dentro ficam as casamatas, com portas verdes, janelas gradeadas e óculos ovais. Foi mandada rebentar pelas tropas do marechal Soult, em 1809, e reconstruída.",
+      "medidas": "Soleira por fora a c. 59,2 m e por dentro a c. 62,8 m (LiDAR).",
       "fontes": [
+        "fotos",
+        "drone",
         "osm",
         "lidar",
         "burgenwelt"
       ],
       "resumo": "Porta nascente, rebentada pelos franceses em 1809",
       "ancora": [
-        154.2,
+        154.8,
         70.2,
-        34.6
+        35.1
       ]
     },
     {
@@ -184,18 +206,20 @@
       "nome": "Porta da Gaviarra",
       "grupo": "Portas",
       "estado": "estado-atual",
-      "confianca": "média",
-      "descricao": "Porta da ponta norte da praça Magistral, que desce para o vale do Minho: túnel com frontaria de frontão por fora e arco por dentro.",
-      "medidas": "Soleira por fora a c. 44.3 m e por dentro a c. 54.9 m (LiDAR).",
+      "confianca": "alta",
+      "descricao": "Porta da ponta norte da praça Magistral, que desce para o vale do Minho, ao fundo de um caminho entre dois muros de pedra. Tem arco redondo entre duas pilastras lisas, portão de madeira azul-esverdeado com travessas em cruz, dois frades à entrada e, por cima do cordão, as armas coroadas entre enrolamentos.",
+      "medidas": "Soleira por fora a c. 46,3 m e por dentro a c. 54,9 m; vão de 2,4 × 3,7 m (LiDAR e fotografias).",
       "fontes": [
+        "fotos",
+        "drone",
         "osm",
         "lidar"
       ],
       "resumo": "Porta norte, para o vale do Minho",
       "ancora": [
-        73.6,
-        55.3,
-        -319.0
+        54.6,
+        57.3,
+        -327.7
       ]
     },
     {
@@ -213,9 +237,9 @@
       ],
       "resumo": "Matriz de fachada caiada, frontão e torre com coroa de ferro",
       "ancora": [
-        93.2,
-        92.0,
-        -145.5
+        94.4,
+        96.5,
+        -143.9
       ]
     },
     {
@@ -233,9 +257,9 @@
       ],
       "resumo": "Românica, de granito, com portal de arquivoltas",
       "ancora": [
-        18.2,
-        85.5,
-        -256.3
+        19.1,
+        86.0,
+        -257.1
       ]
     },
     {
@@ -253,9 +277,9 @@
       ],
       "resumo": "Rosácea na fachada e relevo no portal lateral",
       "ancora": [
-        4.8,
-        82.0,
-        -277.2
+        4.2,
+        83.6,
+        -277.3
       ]
     },
     {
@@ -273,9 +297,9 @@
       ],
       "resumo": "Capela barroca da Coroada, junto a São Teotónio",
       "ancora": [
-        16.0,
-        88.0,
-        207.6
+        16.2,
+        87.9,
+        207.4
       ]
     },
     {
@@ -292,16 +316,16 @@
       ],
       "resumo": "Pequena capela da Coroada",
       "ancora": [
-        27.5,
-        82.0,
-        284.5
+        23.6,
+        83.6,
+        280.9
       ]
     },
     {
       "id": "estatua",
       "nome": "Estátua de São Teotónio",
       "grupo": "Igrejas",
-      "estado": "estado-atual",
+      "estado": "hipotese",
       "confianca": "baixa",
       "descricao": "Estátua de bronze de São Teotónio, natural de Ganfei (Valença) e primeiro santo português, sobre pedestal de granito na praça da Coroada.",
       "fontes": [
@@ -310,18 +334,18 @@
       "resumo": "São Teotónio, o primeiro santo português",
       "ancora": [
         31.9,
-        80.5,
+        80.3,
         215.0
       ]
     },
     {
       "id": "vila",
-      "nome": "Casario intramuros",
+      "nome": "Casario",
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "baixa",
-      "descricao": "As casas da vila dentro das muralhas, em volumes simples com telhados de quatro águas. As ruas estreitas e as lojas ocupam a Coroada e a Magistral.",
-      "medidas": "99 edifícios do OpenStreetMap e do LiDAR, partidos em 410 casas com a altura medida no MDS.",
+      "descricao": "As casas da vila dentro das muralhas e as mais próximas de fora, em volumes simples de cinzento neutro. As ruas estreitas e as lojas ocupam a Coroada e a Magistral.",
+      "medidas": "187 edifícios do OpenStreetMap e do LiDAR, com a altura medida no LiDAR.",
       "fontes": [
         "osm",
         "lidar"
@@ -339,11 +363,12 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "O monte da fortaleza, com os fossos secos e as esplanadas de erva à volta das muralhas, tirado do modelo digital do terreno. O chão é feito de classes nítidas: erva seca dourada, relva, mato debaixo das copas, saibro dos terreiros e carreiros, calçada de granito nas ruas das vilas e asfalto nas estradas de fora.",
-      "medidas": "30,8 ha, MDT de 50 cm em malha adaptativa (LiDAR); classes do chão traçadas na ortoimagem e no LiDAR.",
+      "descricao": "O monte da fortaleza, com os fossos secos, o caminho coberto e as esplanadas de erva à volta das muralhas, tirado do modelo digital do terreno. O chão é feito de classes nítidas no estado de agosto: palha nos parapeitos e nas esplanadas, relva verde nos fossos, mato debaixo das copas, saibro nos terreiros, calçada nas ruas da vila e asfalto nas estradas.",
+      "medidas": "60,8 ha num círculo de 440 m de raio; MDT de 50 cm em malha adaptativa (LiDAR).",
       "fontes": [
         "lidar",
-        "orto"
+        "orto",
+        "drone"
       ],
       "resumo": "Fossos e esplanadas"
     },
@@ -353,10 +378,11 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Árvores nas posições e alturas medidas na nuvem de pontos, com forma esquemática.",
-      "medidas": "665 árvores (LiDAR).",
+      "descricao": "Árvores nas posições e alturas medidas na nuvem de pontos, com forma esquemática: pinhal a sudeste, avenida de plátanos a nascente e matas nas encostas.",
+      "medidas": "2788 árvores (LiDAR).",
       "fontes": [
-        "lidar"
+        "lidar",
+        "drone"
       ],
       "resumo": "Arvoredo medido no LiDAR"
     }
