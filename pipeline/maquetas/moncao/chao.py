@@ -122,6 +122,9 @@ def main():
     xs, ys, _ = chao.grelha(lid)
     dom = shapely.box(xs[0], ys[0], xs[-1], ys[-1])
     cl = chao.aplicar({"relva": dom}, CORRECOES, dom)
+    canteiros = shapely.union_all([*natural.pracas.CANT_RELVA, *natural.pracas.RELVADOS, natural.TALUDE_SAL]).buffer(0.5)
+    solta = shapely.union_all([p for p in shapely.get_parts(cl["relva"]) if p.area < 25 and not canteiros.contains(p)])   # retalhos entre pavimentos
+    cl["relva"], cl["calcada"] = cl["relva"].difference(solta), cl["calcada"].union(solta)
     chao.gravar(AQUI / "dados" / "chao.json", cl, {"fonte": "ortofoto DGT 2025 (CC BY 4.0), OSM e LiDAR, com as zonas traçadas à mão",
                                                     "correcoes": [c[2] for c in CORRECOES]})
     for n, g in cl.items():

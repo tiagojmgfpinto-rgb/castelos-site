@@ -32,11 +32,11 @@ METROS = 7.0
 RECEITAS = {
     # tamanhos: (largura, altura, dispersão, passagens); paleta: (cor, peso) dos blocos; junta, musgo (fração), líquen
     "rosal": dict(tam=((0.80, 0.50, 0.24, 260), (0.52, 0.34, 0.25, 700), (0.28, 0.19, 0.25, 2500), (0.14, 0.09, 0.25, 3500)), calco=0.10,
-                  paleta=(("#bd9c84", 24), ("#b68c74", 10), ("#c4ae92", 26), ("#ad9c88", 20), ("#8f8070", 14), ("#d0c1a8", 6)),
-                  junta="#a08c70", musgo=0.02, liquen=0.10, desvio=0.13, semente=21),
+                  paleta=(("#d0a687", 24), ("#c8926e", 13), ("#d9bd97", 28), ("#bfa98c", 17), ("#998874", 12), ("#e2d1b3", 6)),
+                  junta="#b59d79", musgo=0.02, liquen=0.10, desvio=0.13, semente=21),
     "norte": dict(tam=((0.66, 0.36, 0.22, 330), (0.46, 0.28, 0.25, 900), (0.26, 0.16, 0.25, 2600), (0.13, 0.08, 0.25, 3500)), calco=0.09,
                   paleta=(("#a9a18e", 36), ("#b5a992", 22), ("#958d7c", 24), ("#bcb5a3", 10), ("#a8957b", 8)),
-                  junta="#746b59", musgo=0.10, liquen=0.16, desvio=0.14, semente=48),
+                  junta="#7a6f5c", musgo=0.06, liquen=0.16, desvio=0.14, semente=48),
 }
 
 
@@ -193,10 +193,90 @@ def corrida(n=1024, metros=7.0, comp=(0.7, 1.25), junta=0.012, semente=5, desvio
     return np.clip(v[..., None] * np.array([1.0, 0.985, 0.96]), 0, 1) ** (1 / 2.2), 0.6 * face + 0.3 * gr[ii % L, jj % L]
 
 
+def silharia(n, metros, fiada, comp, desvio=0.10, junta=0.010, liquen=0.0, semente=81, cor_junta=0.50):
+    """Cantaria em fiadas de altura desigual, com o tom a mudar de pedra para pedra (foto 81: Matriz) e a face tirada da
+    fotografia rock_01. Média neutra (a cor é a do material); periódica."""
+    r = np.random.default_rng(semente)
+    pxm = n / metros
+    hs = []
+    while sum(hs) < metros - 0.5 * fiada[0]:
+        hs.append(r.uniform(*fiada))
+    ys = np.r_[0, np.cumsum(hs)] * metros / sum(hs)
+    gl, gr = rocha(pxm)
+    L = gl.shape[0]
+    X, Y = np.meshgrid((np.arange(n) + 0.5) / pxm, (np.arange(n) + 0.5) / pxm)
+    t = pfbm(n, 40, semente + 1, 3) - 0.5
+    X, Y = X + 0.02 * t, Y + 0.015 * (pfbm(n, 40, semente + 2, 3) - 0.5)
+    cor, alt = np.zeros((n, n, 3)), np.zeros((n, n))
+    ii, jj = np.mgrid[0:n, 0:n]
+    k = np.clip(np.searchsorted(ys, Y % metros, side="right") - 1, 0, len(ys) - 2)
+    for f in range(len(ys) - 1):
+        ws = []
+        while sum(ws) < metros - 0.5 * comp[0]:
+            ws.append(r.uniform(*comp))
+        xs = np.r_[0, np.cumsum(ws)] * metros / sum(ws)
+        m = k == f
+        x = (X[m] - r.uniform(0, 1)) % metros
+        q = np.clip(np.searchsorted(xs, x, side="right") - 1, 0, len(ws) - 1)
+        y = Y[m] % metros
+        d = np.minimum(np.minimum(x - xs[q], xs[q + 1] - x), np.minimum(y - ys[f], ys[f + 1] - y))
+        face = np.clip((d - junta / 2) / 0.007, 0, 1)
+        o1, o2 = r.integers(0, L, len(ws)), r.integers(0, L, len(ws))
+        g = np.clip(gl[(ii[m] + o1[q]) % L, (jj[m] + o2[q]) % L], 0.45, 1.7)
+        tom = np.exp(r.normal(0, desvio, len(ws)))
+        qu = r.normal(0, 0.035, len(ws))
+        c = (0.80 * tom[q] * (0.55 + 0.45 * g))[:, None] * np.column_stack([1 + qu[q], np.ones(len(q)), 1 - 1.3 * qu[q]])
+        cor[m] = c * face[:, None] + cor_junta * np.array([1.0, 0.96, 0.9]) * (1 - face[:, None])
+        alt[m] = 0.55 * face + 0.35 * gr[(ii[m] + o1[q]) % L, (jj[m] + o2[q]) % L] * face + 0.12 * tom[q]
+    man = pfbm(n, 9, semente + 5, 5)
+    cor *= (0.86 + 0.28 * man)[..., None]
+    if liquen:
+        fi = pfbm(n, 26, semente + 7, 5)
+        for q_, c_ in ((liquen, (0.92, 0.91, 0.86)), (liquen * 0.7, (0.30, 0.29, 0.26))):
+            fi = np.roll(fi, n // 3, 1)
+            w = (np.clip((fi - np.quantile(fi, 1 - q_)) / 0.05, 0, 1) * 0.6)[..., None]
+            cor = cor * (1 - w) + np.array(c_) * w
+    return np.clip(cor, 0, 1) ** (1 / 2.2), alt
+
+
+def bloco(n, metros=2.0, semente=3):
+    """Granito sem juntas, para as peças cortadas uma a uma."""
+    gl, gr = rocha(n / metros)
+    L = gl.shape[0]
+    # a foto tem 1,5 m: cose-se a 2 m com duas amostras desencontradas
+    i = np.arange(n)
+    w = np.clip((pfbm(n, 6, semente, 4) - 0.42) / 0.16, 0, 1)
+    a, b = np.ix_(i % L, i % L), np.ix_((i + L // 2) % L, (i + L // 3) % L)
+    borda = np.clip(np.minimum(np.minimum(i, n - 1 - i) / (0.15 * n), 1), 0, 1)
+    bo = np.minimum.outer(borda, borda)
+    m = lambda T: (T[a] * w + T[b] * (1 - w)) * bo + T[np.ix_((i + n // 2) % n % L, (i + n // 2) % n % L)] * (1 - bo)
+    gl, gr = (gl + gl.T[::-1]) / 2, (gr + gr.T[::-1]) / 2      # duas orientações: a fotografia tem veio e lia-se como riscas
+    g, h = np.clip(m(gl), 0.5, 1.6), m(gr)
+    man = pfbm(n, 5, semente + 1, 5)
+    v = 0.86 * (0.66 + 0.34 * g) * (0.84 + 0.32 * man)
+    esc = pfbm(n, 14, semente + 2, 5)
+    w = np.clip((esc - np.quantile(esc, 0.88)) / 0.06, 0, 1) * 0.30
+    v = v * (1 - w) + 0.34 * w
+    return np.clip(v[..., None] * np.array([1.0, 0.985, 0.96]), 0, 1) ** (1 / 2.2), h
+
+
+def musgosa(n):
+    """A alvenaria do Rosal com musgo (foto 23: contrafortes e muros laterais por dentro da porta)."""
+    c, h = imagem_de("rosal", n)
+    r = pfbm(n, 7, 91, 5) + 0.30 * pfbm(n, 60, 92, 3) - 0.35 * h
+    w = (np.clip((r - np.quantile(r, 0.42)) / 0.14, 0, 1) * 0.86)[..., None]
+    g = pfbm(n, 160, 93, 3)[..., None]
+    verde = lin(np.array([0.33, 0.37, 0.15])) * (0.55 + 0.9 * g)
+    return np.clip(lin(c) * 0.80 * (1 - w) + verde * w, 0, 1) ** (1 / 2.2), h * 0.8 + 0.3 * w[..., 0] * g[..., 0]
+
+
 def imagem_de(nome, n):
-    f = {"rosal": lambda: alvenaria("rosal", n), "norte": lambda: alvenaria("norte", n), "corrida": lambda: corrida(n)}[nome]
+    f = {"rosal": lambda: alvenaria("rosal", n), "norte": lambda: alvenaria("norte", n), "corrida": lambda: corrida(n), "musgo": lambda: musgosa(n),
+         "aparelho": lambda: silharia(n, 5.0, (0.28, 0.42), (0.42, 1.05), 0.13, semente=81),
+         "guarita": lambda: silharia(n, 4.0, (0.38, 0.48), (0.5, 1.0), 0.09, liquen=0.16, semente=57),
+         "bloco": lambda: bloco(n)}[nome]
     fotos.USADAS.add("rock_01")
-    return guardar([nome, n, inspect.getsource(alvenaria), inspect.getsource(_assentar), inspect.getsource(corrida), RECEITAS.get(nome)], f)
+    return guardar([nome, n, inspect.getsource(alvenaria), inspect.getsource(_assentar), inspect.getsource(corrida), inspect.getsource(silharia), inspect.getsource(bloco), inspect.getsource(musgosa) if nome == "musgo" else "", RECEITAS.get(nome)], f)
 
 
 # ---------------------------------------------------------------- tom e UV das muralhas
@@ -285,7 +365,7 @@ def materiais(n=2048):
     from . import arq
     from .base import K
     img = {}
-    for k, px in (("rosal", n), ("norte", n), ("corrida", n // 2)):
+    for k, px in (("rosal", n), ("norte", n), ("corrida", n // 2), ("musgo", 1024)):
         c, h = imagem_de(k, px)
         c, h = c[::-1], h[::-1]
         r = 2 if px >= 2048 else 1            # relevo a metade: o grão ao píxel não se vê e pesa
@@ -297,6 +377,7 @@ def materiais(n=2048):
     a("alvenaria_segunda", (0.93, 0.95, 0.88), "norte")        # segunda linha, mais musgosa (foto 47)
     a("socalco", (0.90, 0.88, 0.85), "norte")
     a("porta_alvenaria", (1.0, 1.0, 1.0), "rosal")
+    a("porta_alvenaria_musgo", (1.0, 1.0, 1.0), "musgo")
     a("porta_alvenaria_norte", (0.98, 0.97, 0.95), "norte")
     a("cordao", (0.88, 0.85, 0.79), "corrida", forca=0.6)
     a("capa_parapeito", (0.84, 0.82, 0.77), "corrida", forca=0.7)

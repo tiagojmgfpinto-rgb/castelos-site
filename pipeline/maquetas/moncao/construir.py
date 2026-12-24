@@ -498,12 +498,15 @@ def construir_terreno():
     classes = solo.alisar(classes, CONTORNO)
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio)
     ang, met = solo_natural.mosaico(512 if RASCUNHO else 1024)
-    obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta={**PALETA_CHAO, "mosaico": {"cor": (1, 1, 1), "metros": met}})
+    solo_natural.adro(512 if RASCUNHO else 1024)
+    obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta={**PALETA_CHAO, "mosaico": {"cor": (1, 1, 1), "metros": met}, "adro": {"cor": (1, 1, 1), "metros": 5.2}})
+    solo_natural.rodar_lajes(obs["lajeado"], natural.LAJEADOS, 3.6)
+    solo_natural.rodar_uv(obs["adro"], math.radians(62), 5.2)
     solo_natural.rodar_uv(obs["mosaico"], ang, met)
     relvado = shapely.union_all([natural.TERRAPLENOS, natural.ESPORAO, natural.ILHA_ROSAL, *pracas.RELVADOS, *pracas.CANT_RELVA])
     casas = [shapely.Polygon(geom(f)) for f in F["edificios"] if f["geometria"]["type"] == "Polygon"]
     solo_natural.vestir(obs["relva"], classes, relvado, casas, 2048 if RASCUNHO else 4096)
-    for n in ("asfalto", "calcada", "saibro", "terra", "lajeado", "mosaico"):
+    for n in ("asfalto", "calcada", "saibro", "terra", "lajeado", "mosaico", "adro"):
         if n in obs:
             obs[n]["elemento"] = "caminhos"
     MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(dominio).area), 1),
@@ -543,10 +546,7 @@ def cota_t(x, y):
 # ---------------------------------------------------------------- casario (volumes simples)
 
 
-CORES_PAREDE = [0, 0, 0, 0, 0, 0, 2, 3, 3, 4]  # cal (a maioria), ocre, granito à vista, rosa (fotografias)
-
-
-def casa(m, poly, altura):
+def casa(m, poly, altura, mat=None):
     """Volume simples: paredes até à cornija (cume no MDS menos a altura do telhado) e telhado de quatro
     águas de telha vermelha. Sem eco no LiDAR, usa a altura dada."""
     if area(poly) < 0:
@@ -556,7 +556,7 @@ def casa(m, poly, altura):
     cume = medir(desvio(poly, 0.4, True) if abs(area(poly)) > 12 else poly)
     medido = not math.isnan(cume) and cume > float(np.median(zt)) + 2.0
     z1 = max(cume - altura_telhado(poly), float(np.median(zt)) + 2.6) if medido else float(np.median(zt)) + altura
-    m.prisma(poly, z0, z1, int(rng.choice(CORES_PAREDE)), topo=False)
+    m.prisma(poly, z0, z1, 0 if mat is None else mat, topo=False)
     s = simplificar(poly)
     if len(s) == 4 and abs(area(s)) > 0.85 * abs(area(poly)):
         telhado_4aguas(m, s, z1, mat=1)
@@ -623,10 +623,11 @@ material("madeira", (0.46, 0.37, 0.28), 0.85)
 material("bronze", (0.24, 0.30, 0.25), 0.5)
 # casas da vila: um só cinzento claro, paredes e telhados, para o destaque ficar nas muralhas, portas e igrejas
 material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
+material("reboco_casa", (0.88, 0.87, 0.83), 0.93)
 material("laje_paiol", (0.55, 0.52, 0.47), 0.9)
 material("agua_tanque", (0.12, 0.22, 0.18), 0.2)
 material("base", (0.33, 0.26, 0.20), 0.95)
-material("rio", (1, 1, 1), 0.1, None, vcor=True, normal=imagem("ondas_normal", normais(textura_ondas(), 1.2)), forca=0.3)
+material("rio", (1, 1, 1), 0.1, None, vcor=True, normal=imagem("ondas_normal", normais(textura_ondas(), 1.2)), forca=0.12)
 arq.ligar(globals())  # materiais e ferramentas das peças de arquitetura (pecas/)
 arq.materiais()
 pedra.materiais(1024 if RASCUNHO else 2048)
@@ -721,6 +722,9 @@ def livre(poly, folga=1.5, so_fora=False):
     return True
 
 
+# a casa que se vê pelo vão de Salvaterra é rebocada, branca suja (fotos 30 e 31); a planta do OSM está 1,2 m a sul da ortofoto
+REBOCADAS = {"0ded5a76"}
+
 for f in F["edificios"]:
     if f["geometria"]["type"] != "Polygon" or f["id"][:8] in PROPRIOS:
         continue
@@ -731,6 +735,10 @@ for f in F["edificios"]:
         continue
     if apoio(poly) < 0.4:
         SEM_APOIO.append([round(float(v), 1) for v in poly.mean(0)])
+        continue
+    if f["id"][:8] in REBOCADAS:
+        n_med += casa(m, poly + np.array([-0.15, 1.2]), 6.0, 2)[1]
+        pegadas.append(poly)
         continue
     h = f.get("altura") or ((f.get("pisos") or 2) * 3.0 + 0.6)
     # os quarteirões do OSM partem-se em casas; cada casa é recusada à parte junto às igrejas e portas
@@ -751,12 +759,12 @@ for c_ in json.loads((AQUI / "dados" / "casas.json").read_text()):
     for pp in partir(poly):
         n_med += casa(m, pp, 6.0)[1]
     pegadas.append(poly)
-m.objeto("Casario", "vila", ["cinza_viz"] * 5, GRUPOS["Vila"], uv=3.0)  # as 5 cores antigas, todas a cinzento
+m.objeto("Casario", "vila", ["cinza_viz", "cinza_viz", "reboco_casa"], GRUPOS["Vila"], uv=3.0)
 MEDIDAS["vila"] = {"edificios": len(pegadas), "do_osm": n_osm, "do_lidar": len(pegadas) - n_osm, "medidos": n_med, "recusas": RECUSAS, "sem_apoio": len(SEM_APOIO)}
 
 print("vegetação…")
 pg_shp = shapely.union_all([shapely.Polygon(p).buffer(1.0) for p in pegadas] + [shapely.Polygon(z).buffer(1.5) for z in EVITAR])
-arvoredo.construir(pg_shp)
+arvoredo.construir(pg_shp, chao.ler(AQUI / "dados" / "chao.json")["asfalto"])
 
 
 def ancora(x, y, acima=2.0):

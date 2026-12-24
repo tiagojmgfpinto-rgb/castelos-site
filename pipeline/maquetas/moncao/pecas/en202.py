@@ -1,8 +1,7 @@
 """Ponte pedonal da EN202 e os dois encontros de cantaria (fotografia 49, Street View).
 
 Tabuleiro medido no LiDAR: cota 35,1, 5,6 m de largura, rodado 6,3° em relação ao eixo este-oeste.
-O vão está na tolerância da medida congelada (16,5 ± 1 m). ATENÇÃO: a fotografia e o LiDAR apontam ambos para um vão
-de c. 10,5 m (encontro nascente até x ≈ −56,5); para o adotar basta VAO = 10.5, que o resto acompanha.
+O vão mede 10,5 m na fotografia e na nuvem (condição da planta: 10,5 ± 1 m).
 """
 import math
 
@@ -127,6 +126,11 @@ def construir(pai):
     for z in (1.15, 1.6):
         _linha(p, P, [(a, ZT + z), (b, ZT + z)], d)
     _linha(p, P, [(b, ZT + 1.45), (c, ZT + 1.38), (c, ZT + 0.02)], d, 0.085)
+    # pilaretes de aço na berma do passeio, à direita (foto 49)
+    for t in np.linspace(0, 1, 9):
+        x, y = -57.2 - 3.2 * t, -141.0 - 11.5 * t
+        zt = float(K.cota_t(x, y))
+        p.torno((x, y, zt - 0.15), [(0.06, 0), (0.06, 1.0), (0.05, 1.03)], "pilarete", k=10)
     p.objeto("Ponte_EN202", "ponte_en202", pai)
     z = lambda s0, s1, d0, d1: np.array([P.p(s, 0, d)[:2] for s, d in ((s0, d0), (s1, d0), (s1, d1), (s0, d1))])
     return {"ponte_en202": [z(leste, oeste, 1.0, -LARG - 1.0), z(-v + 1, v - 1, -LARG - 14, 10)]}

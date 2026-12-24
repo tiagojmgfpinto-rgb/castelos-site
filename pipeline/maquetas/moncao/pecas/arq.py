@@ -70,25 +70,15 @@ def material(nome, cor, rug=0.9, img=None, nrm=None, metros=1.0, forca=0.6, meta
 
 
 def materiais():
-    """Materiais das peças, um por elemento. As texturas finas (fotográficas) entram na fase de acabamento:
-    basta trocar as imagens aqui, os nomes ficam."""
-    neutra = [((1.0, 1.0, 1.0), 0.6), ((1.03, 0.99, 0.955), 0.16), ((0.88, 0.88, 0.88), 0.24)]
-    # aparelho das igrejas e portas (silhares com fiadas de 0,30 a 0,40 m) e das guaritas (0,40 a 0,48 m)
-    apa, h_apa = K.textura_silhares(n=1024, metros=4.0, fiada=(0.30, 0.40), comp=(0.5, 1.1), cor=(0.92, 0.89, 0.85), desvio=0.05,
-                                    paleta=neutra, junta_m=0.010, junta_cor=(0.68, 0.65, 0.60), liquen=0.04, semente=81)
-    gua, h_gua = K.textura_silhares(n=1024, metros=4.0, fiada=(0.40, 0.48), comp=(0.5, 1.0), cor=(0.90, 0.88, 0.85), desvio=0.07,
-                                    paleta=neutra, junta_m=0.014, junta_cor=(0.66, 0.63, 0.59), liquen=0.22, semente=57)
-    # grão sem juntas, para as peças cortadas uma a uma (aduelas, cornijas, cunhais)
-    n = 512
-    yy, xx = np.mgrid[0:n, 0:n] / n
-    man = K.fbm(xx * 8, yy * 8, 2.0, 5)
-    gra = K.fbm(xx * 64, yy * 64, 2.0, 6)
-    man, gra = [(a - a.min()) / np.ptp(a) for a in (man, gra)]
-    v = 0.84 + 0.16 * man + 0.12 * (gra - 0.5)
-    grao = np.clip(v[..., None] * np.array([1.0, 0.985, 0.965]), 0, 1)
-    I = {"apa": K.imagem("aparelho", apa), "gua": K.imagem("aparelho_guarita", gua), "grao": K.imagem("grao_granito", grao),
-         "n_apa": K.imagem("aparelho_normal", K.normais(h_apa, 3.0)), "n_gua": K.imagem("aparelho_guarita_normal", K.normais(h_gua, 4.0)),
-         "n_grao": K.imagem("grao_granito_normal", K.normais(gra * 0.5 + man * 0.5, 3.0))}
+    """Materiais das peças, um por elemento; as imagens de pedra são as de pecas/pedra.py."""
+    from . import pedra as pd
+    apa, h_apa = pd.imagem_de("aparelho", 1024)     # igrejas: fiadas de 0,28 a 0,42 m, tom a mudar de pedra para pedra
+    gua, h_gua = pd.imagem_de("guarita", 1024)      # guaritas e frontispício: 0,38 a 0,48 m, com líquen
+    gra, h_gra = pd.imagem_de("bloco", 512)         # peças cortadas uma a uma (aduelas, cornijas, cunhais)
+    im = lambda nome, t: K.imagem(nome, t[::-1])
+    I = {"apa": im("aparelho", apa), "gua": im("aparelho_guarita", gua), "grao": im("grao_granito", gra),
+         "n_apa": im("aparelho_normal", K.normais(h_apa[::-1], 5.0)[::-1]), "n_gua": im("aparelho_guarita_normal", K.normais(h_gua[::-1], 5.0)[::-1]),
+         "n_grao": im("grao_granito_normal", K.normais(h_gra[::-1], 4.0)[::-1])}
     pedra = lambda nome, cor, rug=0.9: material(nome, cor, rug, I["grao"], I["n_grao"], 2.0, 0.5)
     # guaritas (M04)
     material("guarita_pedra", (0.97, 0.92, 0.85), 0.92, I["gua"], I["n_gua"], 4.0, 0.45)
@@ -105,7 +95,7 @@ def materiais():
     material("tunel_pedra", (0.74, 0.68, 0.60), 0.95, I["gua"], I["n_gua"], 4.0, 0.8)
     pedra("lajeado_porta", (0.66, 0.63, 0.58), 0.95)
     # igrejas (M08, M09)
-    material("matriz_aparelho", (0.93, 0.845, 0.705), 0.92, I["apa"], I["n_apa"], 4.0, 0.7)
+    material("matriz_aparelho", (0.93, 0.845, 0.705), 0.92, I["apa"], I["n_apa"], 5.0, 0.7)
     pedra("igreja_cunhal", (0.88, 0.80, 0.665))
     pedra("igreja_cornija", (0.83, 0.755, 0.63))
     pedra("igreja_portal", (0.88, 0.80, 0.675))

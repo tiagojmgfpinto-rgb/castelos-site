@@ -21,10 +21,15 @@ from . import natural, pracas
 from . import solo_natural as sn
 from .base import K
 
-CORES = {"persistentes": (0.27, 0.34, 0.17), "caducas": (0.45, 0.41, 0.30), "mata": (0.30, 0.35, 0.20), "laranja": (0.55, 0.33, 0.14),
+CORES = {"persistentes": (0.27, 0.34, 0.17), "caducas": (0.47, 0.44, 0.34), "mata": (0.30, 0.35, 0.20), "laranja": (0.55, 0.33, 0.14),
          "oliva": (0.45, 0.42, 0.15), "manso": (0.24, 0.32, 0.15)}
 # à frente das portas não se planta: nas fotografias 20, 21, 30 e 31 vê-se o pano inteiro
 LIMPO = shapely.union_all([shapely.Point(-358, 74).buffer(24), shapely.Polygon([(-300, 200), (-228, 192), (-228, 212), (-300, 226)])])
+
+
+# árvores de folha caduca sem folhas na ortofoto: a alameda e o Souto a nascente, o estacionamento a sul e o fosso
+CADUCAS = shapely.union_all([shapely.box(215, 55, 430, 92), shapely.box(215, 150, 430, 232), shapely.Polygon([(60, -60), (90, -45), (240, 60), (225, 72), (150, 45), (70, -20)]),
+                             shapely.Polygon([(-58, -140), (60, -165), (130, -265), (195, -230), (195, -262), (110, -285), (-60, -170)])])
 
 
 def _copa(ac, x, y, z, h, r, rng, sem):
@@ -74,13 +79,13 @@ def _galiza(orto):
     return out
 
 
-def construir(tapado):
-    """tapado: polígono onde não se planta (casas, monumentos, praças)."""
+def construir(tapado, rodado):
+    """tapado: polígono onde não se planta (casas, monumentos, praças); rodado: asfalto, onde os vultos baixos são carros."""
     orto = np.asarray(Image.open(sn.ORTO).convert("RGB"), np.float32)
     dentro = K.CONTORNO.buffer(-2.0)
     esc = shapely.union_all([shapely.LineString(d["xy"]) for d in K.ESC_DADOS])
     ruas = shapely.union_all([natural.EN202, LIMPO])
-    for g in (dentro, esc, tapado, ruas):
+    for g in (dentro, esc, tapado, ruas, rodado):
         shapely.prepare(g)
     miolo = pracas.MIOLO.union(pracas.POENTE).union(shapely.Point(pracas.ROTUNDA).buffer(9.0))
     lista = []
@@ -92,6 +97,8 @@ def construir(tapado):
         z = float(K.cota_t(x, y))
         h = topo - K.ZREF - z
         if h < 2.5 or r < (1.0 if d < 60 else 1.35):
+            continue
+        if h < 5 and r < 1.8 and rodado.contains(pt):      # carros, sinais e candeeiros
             continue
         lista.append([x, y, z, h, float(np.clip(r, 1.2, 5.5)), d])
     # as copas que a nuvem parte em duas ficam numa só: sai a mais baixa quando os centros quase se tocam
@@ -108,11 +115,11 @@ def construir(tapado):
     for x, y, z, h, r, d in lista:
         c, l_ = int((x - sn.X0) * 4), int((sn.Y1 - y) * 4)
         q = orto[max(l_ - 5, 0):l_ + 6, max(c - 5, 0):c + 6].reshape(-1, 3)
-        nome = "caducas" if (q[:, 1] - q[:, 0]).mean() < 6 else "persistentes"
+        nome = "caducas" if (q[:, 1] - q[:, 0]).mean() < 6 or CADUCAS.contains(shapely.Point(x, y)) else "persistentes"
         if y > 195 and x < 20:
             nome = "mata"
             r = min(r * 1.25, 5.5)
-        r = min(r * 1.1, h * 0.60)
+        r = min(max(r * 1.1, h * 0.30), h * 0.60, 6.0)
         perto = d < 22 or natural.INTRAMUROS.contains(shapely.Point(x, y))
         (grupos if perto and r > 1.5 else leves)[nome].append(dict(x=x, y=y, z=z, h=h, raio=r, tipo="folhosa"))
     for i, (x, y) in enumerate(pracas.ARVORES):
@@ -120,10 +127,11 @@ def construir(tapado):
         grupos["laranja" if i % 3 == 1 or i > 11 else "oliva"].append(dict(x=x, y=y, z=z, h=7.4 + 0.5 * math.sin(i * 2.1), raio=3.3, tipo="folhosa"))
     x, y = natural.PINHEIRO
     grupos["manso"].append(dict(x=x, y=y, z=float(K.cota_t(x, y)), h=8.2, raio=5.4, tipo="folhosa"))
-    for x, y, h, r in _galiza(orto):
+    galiza = _galiza(orto)
+    for x, y, h, r in galiza:
         leves["mata"].append(dict(x=x, y=y, z=float(K.cota_t(x, y)), h=h, raio=r))
     obra = Obra(excluir=("Terreno", "Base", "Vegetacao", "Chao_", "arvores"))
-    med = {"arvores": 0, "triangulos": 0, "retiradas": 0, "galiza_pela_ortofoto": 0}
+    med = {"arvores": 0, "triangulos": 0, "retiradas": 0, "galiza_pela_ortofoto": len(galiza)}
     rng = np.random.default_rng(1656)
     for i, nome in enumerate(CORES):
         MATS.pop("arvore_copa_folhosa", None), MATS.pop("arvore_copa_conifera", None)

@@ -17,7 +17,9 @@ import shapely
 import shapely.affinity
 from shapely.geometry import LineString, Polygon
 
-from . import arq, pedra
+from kit import solo
+
+from . import arq, natural, pedra
 from .arq import K, Peca, Plano, arco, circ, ret, unit
 from .guaritas import guarita
 from .igrejas import fiada_grade, perfil_cornija
@@ -27,7 +29,7 @@ ROSAL = dict(ponto=(-351.45, 81.28), normal=(-0.66, -0.75), soleira=30.85, r=1.0
 # face de dentro: aresta do LiDAR de (−350,8; 104,9) a (−333,0; 93,8)
 DENTRO = dict(ponto=(-342.09, 99.95), normal=(0.53, 0.848), soleira=31.30, r=1.05, omb=2.35, topo=41.62)
 # Salvaterra: o pano fica em ponto + 0,6 n (aresta de cima); o frontispício avança até ponto + 2,0 n
-SALVA = dict(ponto=(-232.6, 202.5), normal=(-0.99, -0.12), soleira=33.0, r=1.15, omb=2.30, frente=2.0, fundo=-2.45, topo=39.0,
+SALVA = dict(ponto=(-232.6, 202.5), normal=(-0.99, -0.12), soleira=33.0, r=1.075, omb=2.34, frente=2.0, fundo=-2.45, topo=39.0,
              rp=1.70, ombp=2.90)  # por trás do arco a passagem alarga e sobe (na foto 31 não se vê abóbada nenhuma)
 
 quadro = lambda D: Plano(D["ponto"], D["normal"])
@@ -68,6 +70,8 @@ def terreno(X, Y, Z):
     s, d = _local(ROSAL, X, Y)
     m = (np.abs(s) < 5.0) & (d > -1.45) & (d < 9)
     Z[m] = np.minimum(M[m], 30.83)
+    m = (s > -6.3) & (s < 5.6) & (d > -1.45) & (d < 5.8)   # lajeado: um só plano
+    Z[m] = 30.83 - 0.012 * np.maximum(d[m], 0)
     m = (np.abs(s) < 2.7) & (d > -1.45) & (d < 3.6)
     Z[m] = 30.83
     m = (np.abs(s) < 5.0) & (d < -1.7) & (d > -7)
@@ -84,6 +88,11 @@ def terreno(X, Y, Z):
     rampa = 32.99 - 0.045 * np.maximum(d - 2.0, 0) + 0.02 * np.maximum(-d - 1.0, 0)
     m = (s > -5.6) & (s < 6.6) & (d > 1.75) & (d < 24)
     Z[m] = np.minimum(M, rampa + 0.02)[m]
+    sm = np.interp(d, [a[1] for a in natural.MURO_CURVO], [a[0] for a in natural.MURO_CURVO])   # talude de erva por trás do muro curvo
+    m = (s >= sm - 0.05) & (s < -5.0) & (d > 1.75) & (d < 30)
+    Z[m] = np.minimum(Z, rampa + 0.02)[m]
+    m = (s < sm - 0.05) & (s > sm - 1.6) & (d > 3.4) & (d < 30)
+    Z[m] = np.maximum(Z, rampa + 0.70 * np.clip((33 - d) / 6, 0.4, 1))[m]
     m = (np.abs(s) < 2.1) | ((s > 0) & (s < 2.4))
     m = m & (d > -18) & (d <= 1.75)
     Z[m] = rampa[m]
@@ -91,7 +100,7 @@ def terreno(X, Y, Z):
     Z[m] = np.minimum(M, rampa + 0.1)[m]
     m = (s >= 2.4) & (s < 4.6) & (d >= -2.5) & (d < 0.3)
     Z[m] = rampa[m]
-    m = (s >= 2.4) & (s < 4.6) & (d < -2.5) & (d > -14.5)
+    m = (s >= 2.4) & (s < 4.6) & (d < -2.5) & (d > -5.6)
     Z[m] = np.maximum(Z, np.interp(-d, [2.0, 7.0, 14.5], [36.5, 36.4, 34.9]))[m]
     return Z
 
@@ -140,20 +149,21 @@ def _passagem(p, A, B, r, omb, zA, zB, eA, eB, btA=0.0, passo=1.2, boca=0.9):
         p.folha(q, "lajeado_porta", (0, 0, 1))
 
 
-def _muro_corte(p, P, perfil, s0, s1, mat="porta_alvenaria", capa=None, esp=0.07):
+def _muro_corte(p, P, perfil, s0, s1, mat="porta_alvenaria", capa=None, esp=0.045):
     """Muro de perfil (d, z) entre s0 e s1; capa = material de uma camada fina por cima (musgo)."""
     p.extr(P.corte, perfil, s0, s1, mat)
     if capa:
         for (a, za), (b, zb) in zip(perfil[:-1], perfil[1:]):
             if abs(b - a) > 0.25 and min(za, zb) > 33.2:
-                p.extr(P.corte, [(a, za - 0.02), (b, zb - 0.02), (b, zb + esp), (a, za + esp)], s0 - 0.03, s1 + 0.03, capa)
+                p.extr(P.corte, [(a, za - 0.02), (b, zb - 0.02), (b, zb + esp), (a, za + esp)], s0 + 0.02, s1 - 0.02, capa)
 
 
 def materiais():
     """Materiais próprios das portas; a alvenaria é a dos panos (pecas/pedra.py)."""
     if "porta_alvenaria" not in K.MATS:
         pedra.materiais(1024)
-    arq.material("musgo", (0.36, 0.40, 0.17), 1.0)
+    t, h = solo.textura_erva_fina(256, 1.5, 41)
+    arq.material("musgo", (1, 1, 1), 1.0, K.imagem("musgo", np.clip(t * np.array([0.40, 0.44, 0.17]), 0, 1)), K.imagem("musgo_n", K.normais(np.asarray(h, float), 1.5)), 1.5, 0.8)
     arq.material("salva_silhar", (0.88, 0.81, 0.70), 0.93, bpy.data.images["aparelho_guarita"], bpy.data.images["aparelho_guarita_normal"], 4.0, 0.6)
     arq.material("salva_bloco", (0.88, 0.81, 0.70), 0.93, bpy.data.images["grao_granito"], bpy.data.images["grao_granito_normal"], 2.0, 0.7)
     arq.material("salva_cornija", (0.86, 0.775, 0.65), 0.93, bpy.data.images["grao_granito"], bpy.data.images["grao_granito_normal"], 2.0, 0.7)
@@ -182,13 +192,13 @@ def rosal_fora(p, F0, n, sole, bt, zc, pg):
             if i == 4:  # imposta: ressalto de 5 cm para dentro do vão
                 q = sorted((sg * (r - 0.05), sg * (r + 0.02)))
                 p.extr(P.face, ret(q[0], q[1], zn - 0.24, zn), -0.6, 0.03, "porta_cunhal")
-    # lajeado claro à frente e grelha de escoamento
+    # grelha de escoamento e, à direita de quem entra, o degrau de cantaria rente ao pano; o lajeado é do chão (natural.LAJES)
     H = Plano(F0, n)
-    p.extr(H.planta, ret(-1.9, 1.9, 0.02, 2.7), sole - 0.4, sole + 0.005, "lajeado_porta")
+    p.extr(H.planta, [(-4.4, -0.3), (-12.0, -0.3), (-12.0, 1.0), (-4.9, 1.25), (-4.4, 0.9)], sole - 0.8, sole + 0.24, "lajeado_porta", lado="porta_cunhal")
     p.extr(H.planta, ret(-r + 0.02, r - 0.02, 0.03, 0.27), sole - 0.05, sole + 0.02, "ferro_forjado")
     p.caixa(H, -2.20, -1.85, sole + 1.25, sole + 1.48, -0.3, 0.05, "placa_metal")
-    # guarita: 0,6 m para a esquerda do eixo (condição G09: 0,9 ± 0,3; nas fotos 22 e 83 são menos de 0,5)
-    c = P.p(0.60, zc, 0.12)
+    # guarita: 0,45 m para a esquerda do eixo (condição G09)
+    c = P.p(0.45, zc, 0.12)
     guarita(pg, c[:2], n, zc, ponta=True, porta=1)
     return P
 
@@ -220,7 +230,7 @@ def rosal_dentro(p):
             p.extr(P.face, ret(q[0] + 0.03, q[1] - 0.03, sole + i * h + 0.1, sole + (i + 1) * h + (0.03 if i < 4 else -0.1)), -0.45, 0.032, "junta")
     # contrafortes em rampa, com o cimo musgoso
     for a, b in ((1.88, 3.22), (-3.26, -1.95)):
-        _muro_corte(p, P, [(-0.3, 38.55), (0.0, 38.50), (0.75, 38.05), (2.05, 32.2), (2.35, 30.6), (-0.3, 30.6)], a, b, alv, "musgo")
+        _muro_corte(p, P, [(-0.3, 38.55), (0.0, 38.50), (0.75, 38.05), (2.05, 32.2), (2.35, 30.6), (-0.3, 30.6)], a, b, "porta_alvenaria_musgo", "musgo")
     # portas: lintel, ombreiras, folha envidraçada à esquerda e de tábuas verdes à direita
     for s, w, z0, z1 in portas:
         p.caixa(P, s - w - 0.5, s + w + 0.5, z1, z1 + 0.42, -0.4, 0.04, "porta_cunhal")
@@ -256,8 +266,8 @@ def rosal_dentro(p):
     dd = 0.27
     for sg in (-1, 1):
         a, b = sorted((sg * 6.62, sg * 7.42))
-        _muro_corte(p, P, [(-0.3, 38.50), (0.0, 38.46), (4.55, 36.35), (4.75, 36.25), (4.75, 30.6), (-0.3, 30.6)], a, b, alv, "musgo")
-        _muro_corte(p, P, [(4.7, 35.05), (9.75, 34.35), (9.75, 30.6), (4.7, 30.6)], a, b, alv, "musgo")
+        _muro_corte(p, P, [(-0.3, 38.50), (0.0, 38.46), (4.55, 36.35), (4.75, 36.25), (4.75, 30.6), (-0.3, 30.6)], a, b, "porta_alvenaria_musgo", "musgo")
+        _muro_corte(p, P, [(4.7, 35.05), (9.75, 34.35), (9.75, 30.6), (4.7, 30.6)], a, b, "porta_alvenaria_musgo", "musgo")
         a, b = sorted((sg * 7.42, sg * 10.05))
         perfil = [(-0.2, zpat), (1.6, zpat)]
         for i in range(1, n_d + 1):
@@ -266,7 +276,7 @@ def rosal_dentro(p):
         p.extr(P.corte, perfil + [(fim, 30.6), (-0.2, 30.6)], a, b, "lajeado_porta", lado="lajeado_porta")
         a, b = sorted((sg * 10.05, sg * 10.6))
         zf = 39.9 if sg > 0 else 38.6
-        _muro_corte(p, P, [(-0.3, zf), (4.0, zf - 0.5), (fim, 35.4 if sg > 0 else 35.0), (fim, 30.6), (-0.3, 30.6)], a, b, alv, "musgo")
+        _muro_corte(p, P, [(-0.3, zf), (4.0, zf - 0.5), (fim, 35.4 if sg > 0 else 35.0), (fim, 30.6), (-0.3, 30.6)], a, b, "porta_alvenaria_musgo", "musgo")
     # corrimão de madeira junto ao arco da direita (foto 23)
     for h in (0.45, 0.95):
         p.barra(P.p(-7.75, zpat + h, 0.35), P.p(-7.75, zpat - 2.3 + h, 5.2), 0.09, "madeira_gradeamento", 0.05)
@@ -332,7 +342,7 @@ def salvaterra(p, Pw, bt):
     aberto até ao pano da muralha."""
     P = Pw.sub(0, SALVA["frente"])
     sole, r, omb = SALVA["soleira"], SALVA["r"], SALVA["omb"]
-    zn = sole + omb                      # 35,30: o fecho fica a 36,45, como na foto
+    zn = sole + omb                      # 35,34: o fecho fica a 36,42, como na foto
     re, wi, wo, wb = r + 0.42, 1.44, 2.08, 2.34
     zr, zf, zl = 36.90, 37.24, 37.55     # fundo dos rasgos, cimo do friso, lábio da cornija
     cc, ri = 0.92, 1.22                  # meia largura do bloco central e bordo de dentro dos meios frontões
@@ -456,11 +466,50 @@ def salvaterra_praca(p, P):
         n_ = np.array([e[1], -e[0]]) * 0.05
         a, b = A + n_, B + n_
         p.barra(P.p(a[0], ch(a[1]) + h, a[1]), P.p(b[0], ch(b[1]) + h, b[1]), 0.05, "corten")
-    # muro baixo de suporte à direita, com o talude de erva por trás
-    p.extr(P.corte, [(-0.2, 33.55), (12.0, 33.15), (12.0, 31.8), (-0.2, 32.3)], -6.30, -5.80, "porta_alvenaria_norte")
-    # por dentro, à esquerda de quem entra: o muro que segura o terrapleno, ao longo da rua
+    # muro curvo baixo de alvenaria à direita, a segurar o talude de erva
     f = SALVA["frente"]
-    p.extr(P.corte, [(-f - 2.35, 36.95), (-f - 7.0, 36.75), (-f - 14.6, 35.25), (-f - 14.6, 32.4), (-f - 2.35, 32.4)], 1.62, 2.95, "porta_alvenaria_norte")
+    cv = shapely.LineString([(a, b - f) for a, b in natural.MURO_CURVO])
+    t = np.linspace(0, cv.length, 41)
+    q = np.array([cv.interpolate(v).coords[0] for v in t])
+    g = np.gradient(q, axis=0)
+    g = np.column_stack([-g[:, 1], g[:, 0]]) / np.hypot(*g.T)[:, None] * 0.22
+    z = np.array([ch(v[1]) for v in q])
+    alt = z + 0.80 * np.minimum(1.0, 0.45 + np.arange(41) / 9) * np.where(np.arange(41) < 30, 1, 1 - 0.07 * (np.arange(41) - 29))
+    m = pedra.Muro()
+    for i in range(40):
+        k = i + 1
+        for sg in (-1, 1):
+            a, b = q[i] + sg * g[i], q[k] + sg * g[k]
+            f4 = [P.p(a[0], z[i] - 0.9, a[1]), P.p(b[0], z[k] - 0.9, b[1]), P.p(b[0], alt[k], b[1]), P.p(a[0], alt[i], a[1])]
+            uv = [(t[i], z[i] - 0.9), (t[k], z[k] - 0.9), (t[k], alt[k]), (t[i], alt[i])]
+            m.face(f4 if sg > 0 else f4[::-1], "porta_alvenaria_norte", uv if sg > 0 else uv[::-1])
+        a, b, c, d = q[i] + g[i], q[k] + g[k], q[k] - g[k], q[i] - g[i]
+        m.face([P.p(a[0], alt[i], a[1]), P.p(b[0], alt[k], b[1]), P.p(c[0], alt[k], c[1]), P.p(d[0], alt[i], d[1])], "socalco_capa",
+               [(t[i], 0.0), (t[k], 0.0), (t[k], 0.44), (t[i], 0.44)])
+    for i in (0, 40):
+        a, b = q[i] + g[i], q[i] - g[i]
+        m.face([P.p(a[0], z[i] - 0.9, a[1]), P.p(b[0], z[i] - 0.9, b[1]), P.p(b[0], alt[i], b[1]), P.p(a[0], alt[i], a[1])], "porta_alvenaria_norte")
+    m.objeto("Muro_curvo_Salvaterra", "porta_salvaterra", "Portas")
+    # vãos da casa rebocada que se vê pelo arco (foto 31): porta, janelas e sacadas de ferro; só o que o vão mostra
+    a, b = np.array([1.9, -4.7 + 0.15 - f]), np.array([-6.0, -17.0 + 0.15 - f])
+    u = (b - a) / np.hypot(*(b - a))
+    h = np.array([u[1], -u[0]]) if (np.array([u[1], -u[0]]) @ np.array([-1.0, 0.6])) > 0 else np.array([-u[1], u[0]])
+    o, w = P.p(*a[:1], 0, a[1]), P.p(a[0] + h[0], 0, a[1] + h[1])
+    C = Plano(o[:2], (w[0] - o[0], w[1] - o[1]))
+    sg = 1 if (np.array(P.p(b[0], 0, b[1])[:2]) - np.array(o[:2])) @ np.asarray(C.t)[:2] > 0 else -1
+    zc = 33.15
+    for x, larg, z0, z1, mat in ((3.4, 0.95, 0.0, 2.35, "madeira_gradeamento"), (5.6, 0.95, 0.9, 2.3, "vidro_escuro"), (8.0, 0.95, 0.0, 2.35, "madeira_gradeamento"), (10.2, 0.95, 0.9, 2.3, "vidro_escuro"),
+                                (3.4, 0.95, 3.2, 5.2, "vidro_escuro"), (5.6, 0.95, 3.2, 5.2, "vidro_escuro"), (8.0, 0.95, 3.2, 5.2, "vidro_escuro"), (10.2, 0.95, 3.2, 5.2, "vidro_escuro")):
+        s0, s1 = sorted((sg * (x - larg / 2), sg * (x + larg / 2)))
+        p.caixa(C, s0 - 0.12, s1 + 0.12, zc + z0 - (0.1 if z0 else 0.3), zc + z1 + 0.14, -0.1, 0.035, "igreja_cunhal")
+        p.caixa(C, s0, s1, zc + z0, zc + z1, 0.0, 0.045, mat)
+        if z0 > 3:
+            p.caixa(C, s0 - 0.25, s1 + 0.25, zc + z0 - 0.12, zc + z0, 0.0, 0.45, "igreja_cunhal")
+            p.barra(C.p(s0 - 0.22, zc + z0 + 0.95, 0.42), C.p(s1 + 0.22, zc + z0 + 0.95, 0.42), 0.04, "ferro_forjado")
+            for t in np.linspace(s0 - 0.22, s1 + 0.22, 11):
+                p.barra(C.p(t, zc + z0, 0.42), C.p(t, zc + z0 + 0.95, 0.42), 0.018, "ferro_forjado")
+    # por dentro, à esquerda de quem entra: o muro que segura o terrapleno, ao longo da rua
+    p.extr(P.corte, [(-f - 2.35, 36.95), (-f - 5.3, 36.80), (-f - 5.3, 32.4), (-f - 2.35, 32.4)], 1.62, 2.95, "porta_alvenaria_norte")
 
 
 # ================================================================ entrada

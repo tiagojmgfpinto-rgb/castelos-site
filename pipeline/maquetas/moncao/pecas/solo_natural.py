@@ -5,7 +5,7 @@ DGT limpa e recolorida, como em Almeida e Peniche: nada de ortofoto drapeada.
 2. a cor de cada sítio (mais verde, mais seca, mais terra) escolhe um tom de uma paleta curta, medida nas fotografias de
    dia (condicoes.json, M06); da ortofoto fica o desenho dos relvados, dos carreiros e da terra gasta;
 3. por cima vai grão de erva e, no visor, o relevo de 3 m.
-As faces a mais de 50° levam a textura pela face (`chao_encosta`): a planta não as pode vestir sem esticar."""
+As faces a mais de 57° levam a textura pela face (`chao_encosta`): a planta não as pode vestir sem esticar."""
 import inspect
 import math
 
@@ -28,7 +28,7 @@ X0, Y1, LADO = -512.0, 467.0, 934.0          # enquadramento da ortofoto na cena
 # (vermelho − verde da ortofoto, em sRGB de 0 a 255; cor)
 PAL = [(-22, "#5f7a37"), (-14, "#728a43"), (-7, "#87954f"), (0, "#99935f"), (9, "#a6926a"), (22, "#b39d78")]
 CLARO = "#c9b996"
-RELVA = "#85964d"                            # relva tratada (terraplenos, praças), M06
+RELVA = "#7f9544"                            # relva tratada (terraplenos, praças), M06
 SOLO = None
 
 
@@ -126,7 +126,7 @@ def mosaico(n=1024, sub=2):
         cu = (u - 0.5 * (j % 2)) % 1.0
         du, dv = cu - np.round(cu), v - j / 2
         d = np.hypot(du, dv)
-        k = (d <= 0.5) & (dv >= 0) & ~feito
+        k = (d <= 0.5) & ~feito
         lado[k], aro[k] = (du[k] > 0), d[k]
         feito |= k
     px = n / (sub * W)
@@ -152,6 +152,28 @@ def mosaico(n=1024, sub=2):
     return ang, sub * W
 
 
+def adro(n):
+    """Lajes grandes de granito do adro da Matriz (foto 81): as lajes_retas do kit ao dobro do tamanho, mais escuras."""
+    t, h = solo.textura_lajes_retas(n=n, metros=3.6, largura=0.45, comp=(0.40, 0.90))
+    MATS["chao_adro"] = material("chao_adro", (1, 1, 1), 0.92, imagem("chao_adro", np.clip(t * np.array([0.66, 0.60, 0.53]), 0, 1)), vcor=True,
+                                 normal=imagem("chao_adro_n", normais(h, 3.0)), forca=0.8)
+
+
+def rodar_lajes(ob, zonas, metros):
+    """UV do lajeado alinhada com cada porta: zonas = [(polígono, graus)]."""
+    me = ob.data
+    co, lv = np.empty(len(me.vertices) * 3), np.empty(len(me.loops), int)
+    me.vertices.foreach_get("co", co), me.loops.foreach_get("vertex_index", lv)
+    P = co.reshape(-1, 3)[lv]
+    C = P.reshape(-1, 3, 3).mean(1)
+    a = np.zeros(len(C))
+    for g, graus in zonas:
+        a[shapely.contains_xy(g.buffer(0.05), C[:, 0], C[:, 1])] = math.radians(graus)
+    a = np.repeat(a, 3)
+    u = np.column_stack([P[:, 0] * np.cos(a) + P[:, 1] * np.sin(a), -P[:, 0] * np.sin(a) + P[:, 1] * np.cos(a)]) / metros
+    me.uv_layers[0].data.foreach_set("uv", u.astype(np.float32).ravel())
+
+
 def rodar_uv(ob, ang, metros):
     me = ob.data
     co, lv = np.empty(len(me.vertices) * 3), np.empty(len(me.loops), int)
@@ -162,7 +184,7 @@ def rodar_uv(ob, ang, metros):
 
 
 def vestir(ob, classes, relvado, casas, n):
-    """Material chao_solo na classe natural; as faces a mais de 50° com a textura pela face."""
+    """Material chao_solo na classe natural; as faces a mais de 57° com a textura pela face."""
     esc = [shapely.LineString(d["xy"]).buffer(2.4) for d in K.ESC_DADOS]
     arv = [shapely.Point(a[0], a[1]).buffer(float(np.clip(a[4], 1, 6)) + 0.6, quad_segs=3) for a in K.LID["arvores"]]
     tapar = shapely.union_all(esc + arv + [c.buffer(2.0) for c in casas])
@@ -189,7 +211,7 @@ def vestir(ob, classes, relvado, casas, n):
     V, lv, nr = np.empty(len(me.vertices) * 3, np.float32), np.empty(nl, np.int32), np.empty(nf * 3, np.float32)
     me.vertices.foreach_get("co", V), me.loops.foreach_get("vertex_index", lv), me.polygons.foreach_get("normal", nr)
     nr = nr.reshape(-1, 3)
-    ing = nr[:, 2] < math.cos(math.radians(50))
+    ing = nr[:, 2] < math.cos(math.radians(57))
     me.materials.clear()
     me.materials.append(mt), me.materials.append(mt2)
     me.polygons.foreach_set("material_index", ing.astype(np.int32))

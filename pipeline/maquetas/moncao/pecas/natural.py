@@ -40,26 +40,43 @@ SAIBRO = shapely.Polygon([(108, -184), (112, -170), (117, -163), (124, -157), (1
 ASFALTO = shapely.union_all([shapely.Polygon(p) for p in (
     [(-419, 103.5), (-401, 118), (-357.5, 85.8), (-343.5, 73.5), (-322.5, 49.5), (-333.5, 41.2), (-313, 36.5), (-300, 26), (-318, 27.8), (-341, 31.8), (-349, 30), (-358, 36), (-366, 45),
      (-371, 58), (-392, 77)],                                                                                   # largo e estacionamento do Rosal
-    [(-346.5, 197.4), (-345.3, 180), (-347.0, 172.8), (-252, 191.5), (-253, 199.8), (-281, 195.2), (-281, 200.5)],     # estacionamento do fosso NO
+    [(-346.5, 197.4), (-345.3, 178.4), (-253, 195.6), (-253, 199.8), (-281, 195.2), (-281, 200.5)],     # estacionamento do fosso NO
     [(-374, 206), (-366, 217), (-355, 222), (-330, 219.5), (-290, 211), (-262, 207), (-252, 206.5),
      (-252, 203), (-290, 206.5), (-330, 214.5), (-352, 218), (-362, 213), (-371, 203.5)],                              # estrada da encosta poente
     [(-56, -160), (-50.5, -140.5), (52.5, -162.5), (51, -195.5), (71, -209.5), (139, -261), (190, -226.3), (187, -199.2), (287, -171.8), (298.2, -195.6), (357, -198), (343.8, -130),
      (339, -114), (322, -110), (324, -76), (335, -74), (347, -90), (356, -140), (368, -190), (371, -209), (350, -214.5), (250, -219), (232, -225), (190, -250),
      (150, -276), (128, -276), (75, -232), (30, -205), (-12, -190), (-38, -172)],                                       # parque a sul, fosso SE e o da rua nascente
     [(84, -41), (103, -26), (140, 1), (170, 24), (196, 42), (222, 50), (228, 58), (205, 57), (180, 46), (158, 28), (128, 6), (95, -17), (75, -30)],   # alameda e estacionamento a nascente
+    [(-71.5, -128), (-57, -131), (-58.5, -140), (-61, -152), (-66, -170), (-75, -186), (-92, -186), (-78, -160), (-72, -150)],   # EN202 a sul da ponte
     [(-355, 35), (-345, 37), (-312, 33.5), (-300, 23), (-272, -4), (-206, -62), (-213, -68), (-262, -21.5), (-267.5, -18.5), (-279, -5), (-304, 16), (-315, 25.5), (-340, 31)],   # avenida a poente
 )])
 CALCADA_FORA = shapely.union_all([shapely.Polygon(p) for p in (
-    [(-61.5, -158), (-56, -140), (-49.5, -139.6), (-20, -146.5), (-24, -152), (-45, -150)],                             # passeio junto ao corte da EN202 (foto 49)
-    [(-362, 90.5), (-341, 72), (-346, 67), (-366, 84)],                                                                # à frente da Porta do Rosal (fotos 20 e 21)
-    [(-281, 195), (-252, 199.5), (-252, 191.5), (-242, 193.5), (-232.6, 196), (-234.6, 208.5), (-262, 207.5), (-262, 203.5), (-252, 200.5)],   # praça de Salvaterra
+    [(-60, -186), (-66, -170), (-61, -152), (-58.5, -140), (-57, -131), (-56.5, -112), (-52, -112), (-50, -139.6), (-20, -146.5), (-24, -152), (-38, -156), (-48, -168),
+     (-45, -186)],                                                                                                     # passeio e largo junto ao corte da EN202 (foto 49)
+    [(-78, -119), (-70, -119), (-69.5, -112), (-53, -112), (-48, -98), (-80, -98)],                                     # rua do lado de dentro do corte
+    [(-364, 92), (-341, 72), (-346, 67), (-368, 86)],                                                                   # à frente da Porta do Rosal (fotos 20 e 21)
+    [(-281, 195), (-252, 199.5), (-252, 189), (-242, 191), (-232, 193), (-234.0, 208.5), (-262, 207.5), (-262, 203.5), (-252, 200.5)],   # praça de Salvaterra
     [(-347, 172), (-233.5, 194.6), (-196, 176), (-200, 170), (-232, 184), (-345, 163)],                                 # rua clara por dentro da cortina NO
 )])
-LAJES = shapely.union_all([shapely.Polygon(p) for p in (
-    [(-353.9, 82.9), (-349.6, 79.1), (-355.0, 69.5), (-361.5, 75.0)],                                                  # faixa de lajes do Rosal
-    [(-234.6, 207.7), (-233.3, 196.6), (-242.7, 195.4), (-243.6, 207.9)],                                              # frente da Porta de Salvaterra (foto 30)
-    [(3, 104.5), (13, 128), (2, 134), (-9, 112)],                                                                      # adro da Matriz (foto 81)
-)])
+
+
+def _porta(x, y, nx, ny):
+    """Referencial de uma porta: s para a esquerda de quem vê de fora, d para fora (o mesmo de pecas/portas.py)."""
+    n = un((nx, ny))
+    return lambda ps: shapely.Polygon([(x + n[1] * s_ + n[0] * d, y - n[0] * s_ + n[1] * d) for s_, d in ps])
+
+
+SAL, ROS, DEN = _porta(-232.6, 202.5, -0.99, -0.12), _porta(-351.45, 81.28, -0.66, -0.75), _porta(-342.09, 99.95, 0.53, 0.848)
+# muro curvo baixo à direita da Porta de Salvaterra (foto 30): eixo (s, d); por trás é talude de erva
+MURO_CURVO = [(-6.2, 3.0), (-5.6, 4.4), (-5.35, 7.0), (-5.3, 11.0), (-5.4, 16.0), (-5.7, 22.0), (-6.1, 28.0), (-6.6, 33.0)]
+# talude de erva ao pé da cortina noroeste, em toda a frente (nuvem: 5 m de largo e 2 a 3 m de alto; na ortofoto está à sombra)
+TALUDE_SAL = SAL(MURO_CURVO + [(-11.0, 33.0), (-11.0, 0.4), (-6.2, 0.4)]).union(shapely.Polygon([(-347, 172.8), (-262, 188.5), (-263, 193.6), (-348, 178.0)]))
+LARGO_DENTRO = DEN([(-10.6, -0.3), (10.6, -0.3), (10.6, 12), (-10.6, 12)])
+# faixas de lajes: (polígono, direção das fiadas em graus)
+LAJEADOS = [(ROS([(-6.0, -0.6), (5.2, -0.6), (4.6, 5.4), (-6.0, 5.4)]), -48.7), (SAL([(-6.2, 1.6), (6.0, 1.6), (6.0, 10.6), (-5.3, 10.6), (-5.35, 7.0), (-5.6, 4.4), (-6.2, 3.0)]), 83.1),
+            (DEN([(-0.42, 0.0), (0.42, 0.0), (0.42, 9.5), (-0.42, 9.5)]), 58.0), (SAL([(-0.42, 10.6), (0.42, 10.6), (5.0, 26), (4.1, 26)]), 83.1)]
+LAJES = shapely.union_all([g for g, _ in LAJEADOS])
+ADRO = shapely.Polygon([(3, 104.5), (13, 128), (2, 134), (-9, 112)])                                                  # adro da Matriz (foto 81)
 # margens do Minho a montante da folha do LiDAR, traçadas na ortofoto: a água é o que fica entre as duas linhas
 MARGEM_S = [(-520, 392), (-497, 403), (-470, 403), (-400, 402), (-381, 397), (-365, 388), (-350, 375), (-340, 362), (-325, 346), (-310, 333), (-300, 326), (-280, 317), (-262, 316),
             (-245, 319), (-225, 311), (-205, 299), (-195, 288), (-180, 280), (-165, 273.5), (-141, 275), (-136, 290), (-131, 293), (-124, 282), (-108, 268), (-95, 256),
@@ -70,7 +87,7 @@ MARGEM_N = [(-215, 475), (-190, 455), (-165, 437), (-150, 425), (-140, 417), (-1
 RIO_N = shapely.Polygon(MARGEM_S + [(-62, 250), (450, 250)] + MARGEM_N[::-1] + [(-520, 475)]).buffer(0)
 OBRA_S = shapely.Polygon([(-352, -46), (-290, -65), (-264, -46), (-243, -66), (-250, -90), (-300, -95), (-350, -80)])  # terraplenagem de 2025
 ILHA_ROSAL = shapely.Polygon([(-359, 56), (-357, 60), (-352, 60), (-348, 57), (-348.5, 51), (-342, 47), (-333, 43), (-338, 41.3), (-348, 42), (-356, 47)]).buffer(-1).buffer(1)
-EN202 = shapely.Polygon([(-71.5, -152), (-55, -152), (-53.5, -138), (-53.6, -112), (-69.5, -112), (-70.0, -138)])
+EN202 = shapely.Polygon([(-71.5, -152), (-61, -152), (-58.5, -140), (-57, -131), (-56.5, -112), (-69.5, -112), (-70, -138)])
 ENCOSTA = shapely.Polygon([(-515, 280), (-330, 215), (-150, 206), (-108, 190), (-45, 164), (60, 152), (125, 135), (70, 160), (60, 250), (-330, 330), (-515, 300)])
 
 
@@ -109,6 +126,9 @@ def margens(agua, mdt, xs, ys, nivel=3.0):
     zona = (Y > 250) & ((X < -62) | (Y > 285))
     rio = shapely.contains_xy(RIO_N, X, Y)
     agua = np.where(zona, rio, agua)
+    furos, k = ndi.label(~agua)
+    ar = np.bincount(furos.ravel())
+    agua = agua | (ar[furos] < 6000)                        # penedos à flor da água: menos de 1500 m², sem cota
     d = ndi.distance_transform_edt(~agua) * (xs[1] - xs[0])
     baixo = nivel + 0.25 + np.minimum(0.16 * d, 2.2)
     return agua, np.where(zona & ~agua, np.maximum(mdt, baixo), mdt)
@@ -158,14 +178,21 @@ def passadico(encosta):
 PINHEIRO = (-341.0, 92.4)      # pinheiro manso do Rosal: cruzamento das fotografias 20/21 e 23; já não está na nuvem nem na ortofoto de 2025
 
 
+def ao_muro(g):
+    """O pavimento encosta ao pé das muralhas: a tira de sombra que a ortofoto deixa entre os dois não é erva."""
+    muros = [shapely.LineString(l["pts"]) for l in M.values()]
+    fora = shapely.union_all([m.buffer(-3.4, single_sided=True) for m in muros] + [m.buffer(0.5) for m in muros])     # o lado de fora é o da direita
+    return g.union(g.buffer(3.0).intersection(fora))
+
+
 def correcoes(chao):
     """Correções às classes do chão (chao.py), por ordem. "relva" é todo o solo natural: a cor vem da ortofoto limpa."""
     P = pracas
     obra = OBRA_S.difference(shapely.make_valid(shapely.Polygon(linha("O", 0, 5) + [(-279, -20)])))
     return [
         ("relva", ENCOSTA_N, "encosta norte: relva entre os socalcos e o passadiço"),
-        ("asfalto", ASFALTO, "estacionamentos do Rosal, do fosso noroeste e do fosso sudeste, e as ruas à volta (ortofoto 2025)"),
-        ("calcada", CALCADA_FORA, "passeios e largos calcetados de fora das muralhas (fotografias 20, 21, 30 e 49)"),
+        ("asfalto", ao_muro(ASFALTO), "estacionamentos do Rosal, do fosso noroeste e do fosso sudeste, e as ruas à volta (ortofoto 2025)"),
+        ("calcada", ao_muro(CALCADA_FORA).difference(ao_muro(ASFALTO).difference(CALCADA_FORA)), "passeios e largos calcetados de fora das muralhas (fotografias 20, 21, 30 e 49)"),
         ("relva", TERRAPLENOS.union(ESPORAO).union(FOSSO_E), "terraplenos dos baluartes e esporão: relvado (ortofoto 2025)"),
         ("asfalto", ASFALTO.intersection(FOSSO_E), "alameda a nascente"),
         ("relva", ILHA_ROSAL, "canteiro do largo do Rosal"),
@@ -182,5 +209,8 @@ def correcoes(chao):
         ("terra", shapely.union_all(P.CANT_TERRA), "canteiros de arbustos da praça a poente"),
         ("lajeado", P.MIRADOURO, "miradouro do chafariz"),
         ("lajeado", shapely.Polygon(P.RECINTO).buffer(-0.5), "recinto do paiol"),
-        ("lajeado", LAJES, "lajes à frente das portas do Rosal e de Salvaterra e no adro da Matriz"),
+        ("calcada", LARGO_DENTRO, "largo por dentro da Porta do Rosal (foto 23)"),
+        ("relva", TALUDE_SAL, "talude de erva por trás do muro curvo de Salvaterra (foto 30)"),
+        ("lajeado", LAJES, "lajes à frente das portas do Rosal e de Salvaterra e caleira por dentro do Rosal"),
+        ("adro", ADRO, "adro da Matriz em lajes grandes de granito"),
     ]
