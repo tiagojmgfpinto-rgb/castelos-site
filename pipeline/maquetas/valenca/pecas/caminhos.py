@@ -1,0 +1,150 @@
+"""Calçadas entre muros, guardas e pontes (G11, G13): Coroada, Meio e a ponte do revelim da Coroada; caminho fundo da
+Gaviarra. O tabuleiro é o próprio chão, nivelado entre as guardas e pavimentado por classes; os muros vão do fundo do
+fosso ao alto da guarda. O traçado das bordas é o da ortofoto de 2025 (e o da nuvem)."""
+import numpy as np
+import shapely
+
+from . import base as b
+from .base import K, ALV, CAN, CAP, FER, GTA, GUA
+
+# bordas de fora, da porta para longe: (id, linha, lado do fosso: 1 = à direita de quem se afasta da porta)
+COROADA = dict(
+    O=[(-5.35, -326.1), (-5.05, -331.2), (-4.1, -336.8), (-1.7, -345.6), (0.6, -355.3)],
+    E=[(-1.05, -325.3), (-0.55, -329.6), (1.9, -332.4), (4.4, -337.8), (7.6, -346.6), (10.9, -356.6)], soleira=73.45, guarda=0.95, esp=0.55)
+MEIO = dict(
+    O=[(71.5, -76.9), (71.2, -79.0), (65.9, -84.9), (61.0, -98.9)],
+    E=[(75.6, -78.3), (74.6, -81.6), (74.3, -85.6), (71.0, -93.6), (68.3, -100.3), (68.5, -104.0)], soleira=71.8, guarda=0.8, esp=0.5)
+_n, _t = np.array([-0.66, -0.75]), np.array([0.75, -0.66])
+_o = np.array([-12.8, -390.9])
+REVELIM = dict(O=[tuple(_o - _t * 2.2 + _n * d) for d in (0.0, 4.0, 8.1)], E=[tuple(_o + _t * 2.2 + _n * d) for d in (0.0, 3.4, 6.8)], soleira=69.9, guarda=1.0, esp=0.45)
+OBRAS = {"coroada": COROADA, "meio": MEIO, "revelim": REVELIM}
+FUNDO = {"coroada": 69.4, "meio": 68.0, "revelim": 67.4}
+
+
+def muros():
+    """Muros para o terreno: (id, linha, cota de cima, pé, lado)."""
+    for k, o in OBRAS.items():
+        yield k + "O", o["O"], o["soleira"], FUNDO[k], 1
+        yield k + "E", o["E"], o["soleira"], FUNDO[k], -1
+
+
+def tabuleiro(o, dentro):
+    """Polígono entre as bordas, recuado `dentro` metros da face de fora."""
+    W = K.desvio(np.array(o["O"], float), dentro)
+    E = K.desvio(np.array(o["E"], float), -dentro)
+    return shapely.make_valid(shapely.Polygon(np.vstack([W, E[::-1]])))
+
+
+ZT = {}
+
+
+def _cota_eixo(k, o):
+    """Cota do tabuleiro ao longo do eixo: a da soleira junto à porta e a da nuvem daí para fora."""
+    W, E = shapely.LineString(o["O"]), shapely.LineString(o["E"])
+    t = np.linspace(0, 1, 13)
+    eixo = np.array([(np.array(W.interpolate(x, True).coords[0]) + np.array(E.interpolate(x, True).coords[0])) / 2 for x in t])
+    z = K.cota(eixo[:, 0], eixo[:, 1])
+    z[:3] = o["soleira"]
+    z = np.convolve(np.pad(z, 2, mode="edge"), np.ones(5) / 5, "valid")
+    z[0] = o["soleira"]
+    ln = shapely.LineString(eixo)
+    s = np.array([ln.project(shapely.Point(p)) for p in eixo])
+
+    def f(x, y):
+        return np.interp(shapely.line_locate_point(ln, shapely.points(np.asarray(x, float), np.asarray(y, float))), s, z)
+    ZT[k] = f
+    return f, ln
+
+
+def preparar():
+    for k, o in OBRAS.items():
+        f, ln = _cota_eixo(k, o)
+        e = o["esp"]
+        g = tabuleiro(o, e - 0.06)
+        b.nivelar(g, f, 0.0)
+        for ladoP, sg in (("O", 1), ("E", -1)):
+            q = K.densificar(K.desvio(np.array(o[ladoP], float), sg * (e - 0.05)), 1.0)
+            b.PONTOS += [tuple(p) for p in q]
+        larga = tabuleiro(o, 0.1)
+        b.CHAO.append(("calcada", larga))
+        if k == "meio":
+            # dois passeios de laje junto às guardas e uma fiada de lajes ao meio dos cubos (V09)
+            W, E = shapely.LineString(o["O"]), shapely.LineString(o["E"])
+            fx = W.buffer(e + 1.75).union(E.buffer(e + 1.75)).intersection(larga)
+            meia = ln.buffer(0.42, cap_style="flat")
+            livre = shapely.Point(o["O"][0]).buffer(6.0)                     # junto à porta só há cubos e a fiada do meio
+            fx = fx.difference(ln.buffer(1.05)).difference(livre.intersection(ln.buffer(1.2)))
+            b.CHAO.append(("lajeado", shapely.union_all([p for p in shapely.get_parts(fx.union(meia.intersection(larga))) if p.area > 0.5])))
+        b.evitar(larga.buffer(0.5))
+    # caminho fundo da Gaviarra: calçada de c. 4 m entre os dois muros
+    cam = shapely.LineString([(71.9, 318.1), (69.6, 316.5), (65.6, 317.6), (58.6, 323.2), (52.4, 328.2)])
+    fundo = shapely.Polygon([(72.5, 316.4), (66.4, 315.0), (60.2, 319.9), (56.2, 322.9), (52.0, 324.9), (52.8, 330.4), (57.3, 328.0), (65.9, 322.3), (70.7, 318.7)])
+    b.CHAO.append(("erva", fundo))
+    b.CHAO.append(("calcada", cam.buffer(1.75, cap_style="flat").intersection(fundo.buffer(1.0))))
+    b.evitar(fundo)
+
+
+def guarda(m, ln, k, o, sg, balaustres):
+    """Muro do fosso até à guarda, seguido, com capa; junto à porta da Coroada, 4 m de balaústres entre soco e corrimão."""
+    e = o["esp"]
+    q = K.densificar(np.array(ln, float), 2.0)
+    eixo = K.desvio(q, sg * e / 2)
+    zt = ZT[k](eixo[:, 0], eixo[:, 1])
+    fr = K.desvio(q, -sg * 0.9)
+    pe = np.minimum(K.cota(fr[:, 0], fr[:, 1]), zt) - 1.2
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(eixo, axis=0), axis=1))])
+    if not balaustres:
+        b.murete(m, eixo, e, pe, zt + o["guarda"], GUA, capa=CAP, sal=0.04, hcapa=0.16)
+        return
+    L0, L1 = 0.75, 4.3
+    f = lambda x: np.array([np.interp(x, s, eixo[:, 0]), np.interp(x, s, eixo[:, 1])])  # noqa: E731
+    i0 = np.unique(np.concatenate([[x for x in s if x < L1 - 0.1], [L1]]))
+    p0 = np.array([f(x) for x in i0])
+    zp = np.interp(i0, s, zt)
+    b.murete(m, p0, e, np.interp(i0, s, pe), zp + 0.22, GUA)                                         # soco
+    b.murete(m, p0, 0.42, zp + 0.74, zp + 0.95, CAN)                                                # corrimão
+    n = int((L1 - L0) / 0.26)
+    u = b.un(p0[-1] - p0[0])
+    for i in range(n + 1):
+        x = L0 + (L1 - L0 - 0.35) * i / n
+        c, z = f(x), float(np.interp(x, s, zt))
+        for r0, r1, a0, a1 in ((0.07, 0.10, 0.20, 0.40), (0.10, 0.06, 0.40, 0.66), (0.06, 0.09, 0.66, 0.76)):
+            b.cilindro(m, c, r0, z + a0, z + a1, CAN, k=6, r1=r1, topo=False)
+    m.caixa(f(0.35), u, 0.75, 0.46, float(zt[0]) + 0.1, float(zt[0]) + 0.90, CAN)
+    c, z = f(L1 + 0.1), float(np.interp(L1, s, zt))
+    m.caixa(c, u, 0.72, 0.72, float(np.interp(L1, s, pe)), z + 1.02, GUA)                            # pilar
+    m.caixa(c, u, 0.80, 0.80, z + 1.02, z + 1.10, CAP)
+    i1 = np.unique(np.concatenate([[L1 + 0.1], [x for x in s if x > L1 + 0.6]]))
+    p1 = np.array([f(x) for x in i1])
+    b.murete(m, p1, e, np.interp(i1, s, pe), np.interp(i1, s, zt) + o["guarda"], GUA, capa=CAP, sal=0.04, hcapa=0.16)
+
+
+def alminha(m):
+    """Nicho de granito com grade sobre a guarda nascente da calçada do Meio. Posição pela fotografia: as duas guaritas do
+    fundo são G30 e G20, o que põe o olho e o nicho junto a (68,3, -101,5)."""
+    c = np.array([68.28, -101.6])
+    n = b.un((-0.96, 0.28))
+    z = float(ZT["meio"](*c)) + MEIO["guarda"] - 0.02
+    f = b.Face(m, c + n * 0.25 + np.array([0.24, 0]), n)
+    g = shapely.box(-0.47, z, 0.47, z + 1.30)
+    vao = b.arco(0, z + 0.10, 0.29, 0.62, k=12)
+    f.extrudir(g.difference(vao), -0.50, 0.0, CAN, tras=True)
+    f.extrudir(vao, -0.50, -0.42, GTA, tras=True)
+    x0, z0, x1, z1 = vao.bounds
+    for i in range(1, 7):
+        x = x0 + (x1 - x0) * i / 7
+        f.extrudir(shapely.box(x - 0.012, z0, x + 0.012, z1).intersection(vao), -0.06, -0.035, FER)
+    f.extrudir(shapely.box(x0, z0 + 0.36, x1, z0 + 0.39), -0.065, -0.03, FER)
+    f.extrudir(shapely.box(-0.10, z + 0.12, 0.10, z + 0.62).union(shapely.Point(0, z + 0.70).buffer(0.08)), -0.42, -0.30, GUA)
+    f.bloco(-0.012, 0.012, z + 1.30, z + 1.50, -0.26, -0.235, FER)
+    f.bloco(-0.07, 0.07, z + 1.40, z + 1.425, -0.26, -0.235, FER)
+
+
+def construir():
+    for k, o in OBRAS.items():
+        m = K.Malha()
+        guarda(m, o["O"], k, o, 1, k == "coroada")
+        guarda(m, o["E"], k, o, -1, k == "coroada")
+        if k == "meio":
+            alminha(m)
+        b.objeto(m, {"coroada": "Calcada_Coroada", "meio": "Calcada_Meio", "revelim": "Ponte_Revelim"}[k], "porta_" + k, "Portas", uv=2.5)

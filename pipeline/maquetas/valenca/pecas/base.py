@@ -16,6 +16,7 @@ import math
 
 import numpy as np
 import shapely
+import shapely.affinity
 
 
 class Contexto:
@@ -25,6 +26,7 @@ class Contexto:
 
 K = Contexto()
 EDICOES, BURACOS, CHAO, PONTOS = [], [], [], []
+PORTAO = []
 PASSAGENS = []  # eixos (x, y, z do chão) dos túneis, para o verificar_chao.py
 
 # materiais das peças, por índice (a mesma lista em todos os objetos; os que não se usam não entram no GLB)

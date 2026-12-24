@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+import shapely.ops
 from scipy.spatial import cKDTree
 
 from kit.geometria import angulos, unit
@@ -79,11 +80,20 @@ def acertar(D):
                    [44.6, 44.8, 45.4, 45.8, 46.3], aresta=-0.3, fim=0.6, sem_cordao=True)
     D["gN"] = nova("gN", [(53.0, 330.7), (57.4, 328.3), (66.0, 322.6), (70.9, 318.9)], [47.5, 47.6, 47.9, 48.2], [46.2, 45.9, 45.0, 44.6],
                    aresta=-0.3, fim=0.6, sem_cordao=True)
+    # a cortina assenta na bateria (54) até ao flanco da porta e só daí para nascente desce ao fosso (46,2)
+    e3 = D["e003"]
+    e3["linha"].insert(2, [49.4, 323.55])
+    for k, v in (("topo", 62.4), ("pe", 54.0), ("aresta", -1.1), ("fim", 1.0)):
+        e3[k].insert(2, v)
     # flanco da porta da Gaviarra: o cordão passa por cima do arco, a 52,6 (V10 e nuvem)
     D["e084"]["cordao"] = [52.7, 52.5]
     for k in CH + ("linha",):
         D["n007"][k] = D["n007"][k][:4]
-    D["n007"]["linha"][3] = [-13.2, -399.4]
+    D["n007"]["linha"][3] = [-15.2, -398.0]
+    # a contraescarpa do revelim chega à ponte (nuvem: o talude segue de (-23, -392) a (-19,5, -395,3))
+    D["e028"]["linha"].insert(0, [-19.6, -395.4])
+    for k in CH:
+        D["e028"][k].insert(0, D["e028"][k][0])
     NOVAS.update({"gS", "gN", "e024"})
 
 
@@ -205,15 +215,17 @@ def _vaos(lin, arrs):
         lin, arrs, _ = _nos(lin, arrs, [s0 + w * x for x in np.linspace(-1, 1, 25)] + [s0 - w - 0.02, s0 + w + 0.02, s0 - w - 0.6, s0 + w + 0.6])
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
     zbot, perto = np.full(len(lin), -np.inf), np.full(len(lin), np.nan)
+    livre = np.zeros(len(lin), bool)
     for ch, s0, w, k, v, q, nr in marcas:
         x = (s - s0) * k
         m_ = np.abs(s - s0) <= w + 1e-3
         r = v["r"] + 0.03
         zbot[m_] = v["p"][2] + v["omb"] + np.sqrt(np.clip(r * r - x[m_] ** 2, 0, None))
         perto[np.abs(s - s0) <= w + 0.55] = v["p"][2]
+        livre |= m_ & bool(v.get("solto"))
         i = int(np.argmin(np.abs(s - s0)))
         PANO_BOCA[ch] = dict(i=i, q=q, nr=nr)
-    return lin, arrs, zbot, perto, [mm[0] for mm in marcas]
+    return lin, arrs, zbot, perto, [mm[0] for mm in marcas], livre
 
 
 def _meio(lin):
@@ -249,7 +261,7 @@ def escarpa(e, m, mq):
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
     lin, arrs, s = _nos(lin, arrs, [x for p, q in zip(s, s[1:]) if q - p > 3.6 for x in np.linspace(p, q, int(math.ceil((q - p) / 3.0)) + 1)[1:-1]])
     lin, arrs, _ = _nos(lin, arrs, canhoneiras.vertices(lin))
-    lin, arrs, zbot, sole, bocas = _vaos(lin, arrs)
+    lin, arrs, zbot, sole, bocas, livre = _vaos(lin, arrs)
     topo, pe, a, fim, zc = arrs
     md = _meio(lin)
     # nós extra dos dois lados dos cunhais agudos, onde a capa e o maciço deixam de caber até à bissetriz
@@ -280,7 +292,7 @@ def escarpa(e, m, mq):
     topo_ = topo
     topo = canhoneiras.entalhe(lin, topo, zc + 0.35)
     zi = np.minimum(zi, canhoneiras.limite(q[:, 0], q[:, 1]))
-    zi = np.maximum(zi, np.where(np.isfinite(zbot), zbot + 0.1, -np.inf))
+    zi = np.maximum(zi, np.where(np.isfinite(zbot) & ~livre, zbot + 0.1, -np.inf))
     solto = zi < topo_ - 0.8
     zb = np.where(solto, zi, np.minimum(topo - 0.06, np.maximum(zi, topo - 0.35)))
     oc = np.maximum(a - 0.62, np.minimum(a - 0.12, -lim))
@@ -301,11 +313,11 @@ def escarpa(e, m, mq):
         rc = 0.0
         perfil = [(a + bt * (topo - 0.2 - zf), zf), (a, topo - 0.2), (a + 0.04, topo - 0.2), (a + 0.04, topo)]
         mats = [ALV, CAP, CAP]
-    perfil += [(oc, topo), (oc, zb)]
+    perfil += [(oc, topo), (oc, np.where(livre, np.maximum(zb, zbot), zb))]
     mats += [CAP, MIN]
     varrer(m, lin, perfil, mats)
     # a faixa de terra vai para o chão (material do solo), com as costas até 1,6 m abaixo para fechar
-    fundo = np.maximum(np.minimum(zb, zi) - 1.6, zbot + 0.02)
+    fundo = np.maximum(np.minimum(zb, zi) - 1.6, np.where(livre, -np.inf, zbot + 0.02))
     K.TERRAPLENO.append((lin, oc, zb, ob, zi, fundo))
     for ch in bocas:
         k = PANO_BOCA[ch]

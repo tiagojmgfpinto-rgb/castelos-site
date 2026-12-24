@@ -127,7 +127,12 @@ def construir():
     Z = relevo(X, Y).reshape(X.shape)
     dominio = CONTORNO.difference(shapely.union_all(b.BURACOS)) if b.BURACOS else CONTORNO
     classes = chao.ler(DADOS / "chao.json")
-    classes = chao.aplicar(classes, [(c, g, "") for c, g in b.CHAO], CONTORNO)
+    # as correções das peças, por ordem; as lascas de milímetros que sobram ficam com a classe mais próxima na malha
+    pol = lambda g: shapely.union_all([p for p in shapely.get_parts(g) if p.geom_type == "Polygon" and p.area > 0.02])  # noqa: E731
+    for c, g in b.CHAO:
+        g = shapely.set_precision(shapely.make_valid(g), 0.01)
+        classes = {k: pol(shapely.difference(v, g, grid_size=0.01)) if v.intersects(g) else v for k, v in classes.items()}
+        classes[c] = pol(shapely.union(classes.get(c, shapely.Polygon()), g, grid_size=0.01))
     pts = np.vstack([np.array(b.PONTOS, float).reshape(-1, 2), pontos_escarpas()])
     pecas = chao.malhas_adaptativas(classes, K.LXS, K.LYS, Z, dominio, tol=0.40 if K.RASCUNHO else 0.28, nivel_max=5, segmento=2.0, pontos_extra=pts)
     for V, _ in pecas.values():

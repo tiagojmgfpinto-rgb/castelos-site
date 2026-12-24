@@ -27,7 +27,7 @@ class Peca:
         az = math.radians(c["az"])
         self.d = np.array([math.sin(az), math.cos(az)])
         self.w = np.array([-self.d[1], self.d[0]])
-        self.zf = float(c["soleira"])
+        self.zf = float(K.cota(*self.o) if c["soleira"] is None else c["soleira"])
         self.alt = float(np.clip(c["fundura"] or 0.95, 0.7, 1.3))
         self.h0 = float(np.clip((c["largura"] or 2.0) * 0.28, 0.40, 0.65))     # meia largura da garganta
         self.um, self.alvo = 5.5, None

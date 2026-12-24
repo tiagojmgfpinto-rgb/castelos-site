@@ -40,6 +40,7 @@
     "O terreno é o MDT de 50 cm numa malha adaptativa (pontos a 8 m no plano e a 0,5 m nas escarpas e nos taludes); junto ao pé das escarpas foi rebaixado ao plano da face, para o pano ficar à vista. O chão é feito de classes nítidas (erva seca, relva, mato, saibro, calçada nas vilas, asfalto nas estradas de fora) traçadas sobre a ortoimagem e o LiDAR, com materiais próprios: a ortoimagem já não se cola como textura. As fronteiras das vilas foram traçadas à mão e a calçada de granito das ruas não foi confirmada rua a rua. As árvores estão nas posições e alturas medidas na nuvem de pontos, com forma esquemática. A maqueta abrange a fortaleza e os fossos, com 30,8 ha; a cidade nova e o rio Minho ficam de fora."
   ],
   "distancia": 1050,
+  "sol": [160, 220, 140],
   "placas": [
     "porta_coroada",
     "igreja_estevao",
