@@ -29,7 +29,9 @@ EXTRA = json.loads((AQUI / "vistas_igrejas.json").read_text())
 LIVRES = {  # sem fotografia do mesmo ponto: olho e alvo em (x, y, altitude)
     "L_estevao_NE": ([120, 192, 92], [97, 158, 76], 42), "L_estevao_SE": ([128, 128, 95], [99, 154, 77], 42), "L_vila_O": ([-32, 238, 98], [14, 262, 70], 42),
     "L_anjos_S": ([18, 222, 78], [27, 257, 70], 42), "L_bomjesus_N": ([28, -186, 84], [9, -205, 78], 48), "L_encontro": ([2, -272, 82], [27, -283, 77], 42),
-    "L_estatua": ([33, -226, 79], [31.9, -215, 77], 48), "L_miser_NO": ([-16, 288, 76], [5, 275, 71], 48), "L_anjos_NE": ([58, 285, 88], [25, 262, 69], 42)}
+    "P_miser_torre": ([-5, 270, 73], [3, 276, 75], 45), "P_miser_cunhal": ([-6, 266, 70], [4, 268.5, 70], 40), "P_estevao_capitel": ([71, 160, 78], [83, 161, 80], 45),
+    "P_estevao_coroa": ([80, 139, 91], [94.4, 143.9, 90], 50), "P_bomjesus_coroa": ([24, -216, 83], [16, -207.5, 83.5], 45), "P_miser_relevo": ([4, 260, 71], [9.3, 267, 71], 45),
+    "P_anjos_portal": ([8, 264, 68], [17, 262.5, 68], 45), "L_estatua": ([33, -226, 79], [31.9, -215, 77], 48), "L_miser_NO": ([-16, 288, 76], [5, 275, 71], 48), "L_anjos_NE": ([58, 285, 88], [25, 262, 69], 42)}
 
 
 def construir():
@@ -93,7 +95,7 @@ def ver(so=None):
             foto, rec, desl = folhas[k]
             f = Image.open(foto).convert("RGB").crop(rec)
             if desl:  # rolamento em torno do eixo ótico e recorte
-                r = r.rotate(math.degrees(desl[2]), Image.BICUBIC).crop((*desl[:2], desl[0] + f.width, desl[1] + f.height))
+                r = r.rotate(-math.degrees(desl[2]), Image.BICUBIC).crop((*desl[:2], desl[0] + f.width, desl[1] + f.height))
             r = r.resize(f.size)
             n = Image.new("RGB", (2 * f.width + 8, f.height), "white")
             n.paste(f, (0, 0))

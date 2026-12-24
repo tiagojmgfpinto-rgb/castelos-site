@@ -100,7 +100,8 @@ class Q:
         self._tampa(pol, d1, mat, self.ed)
         if tras:
             self._tampa(pol, d0, mat, -self.ed)
-        for an in [pol.exterior, *pol.interiors]:
+        for i, an in enumerate([pol.exterior, *pol.interiors]):  # mat_lado só nas ombreiras quando há furos
+            ml = mat_lado if mat_lado and (i or not pol.interiors) else mat
             c = np.array(an.coords)
             for a, b in zip(c[:-1], c[1:]):
                 e = b - a
@@ -108,7 +109,7 @@ class Q:
                     continue
                 n = np.array([e[1], -e[0]])  # exterior do polígono orientado ccw (furos cw)
                 fora = np.r_[self.es * n[0], n[1]]
-                self.m.face([self.p(*a, d0), self.p(*b, d0), self.p(*b, d1), self.p(*a, d1)], mat_lado or mat, fora=fora)
+                self.m.face([self.p(*a, d0), self.p(*b, d0), self.p(*b, d1), self.p(*a, d1)], ml, fora=fora)
 
     def _tampa(self, pol, d, mat, fora):
         fora = np.r_[fora, 0.0]

@@ -35,18 +35,19 @@ from shapely.geometry import Polygon
 from .solidos import PI, Obra, Q, arco, ret
 
 # materiais
-CAN, GRA, GRE, CAL, CALV, TEL, TEC, MAV, MAA, MAE, FER, FEV, BRO, VID, SOM, MUR, LAJ, REL, CXL, GRV, CHU = (
+CAN, GRA, GRE, CAL, CALV, TEL, TEC, MAV, MAA, MAE, FER, FEV, BRO, VID, SOM, MUR, LAJ, REL, CXL, GRV, CHU, GRT, GRM, BRE = (
     "igr_cantaria", "igr_granito_anjos", "igr_granito_escuro", "igr_cal", "igr_cal_velha", "igr_telha", "igr_telha_cinza",
     "igr_madeira_verde", "igr_madeira_azul", "igr_madeira_escura", "igr_ferro", "igr_ferro_verde", "igr_bronze",
-    "igr_vidro", "igr_sombra", "igr_muro_adro", "igr_laje", "igr_relevo", "igr_caixilho", "igr_granito_cal", "igr_chumbo")
+    "igr_vidro", "igr_sombra", "igr_muro_adro", "igr_laje", "igr_relevo", "igr_caixilho", "igr_granito_cal", "igr_chumbo", "igr_granito_torre", "igr_granito_miser", "igr_bronze_estatua")
 # metros por imagem de cada material com textura
-ESCALA = {CAN: 3.0, GRA: 4.0, GRE: 3.0, CAL: 3.0, CALV: 4.0, TEL: 3.0, TEC: 3.0, MUR: 4.0, LAJ: 4.0, GRV: 4.0}
+ESCALA = {CAN: 4.0, GRA: 4.0, GRE: 4.0, CAL: 3.0, CALV: 4.0, TEL: 3.0, TEC: 3.0, MUR: 4.0, LAJ: 4.0, GRV: 4.0, GRT: 4.0, GRM: 4.0}
 # cor de cada material (sRGB), acertada na vitrina com a luz do visor
 CORES = {
-    CAN: (0.69, 0.60, 0.44), GRA: (0.47, 0.44, 0.38), GRE: (0.52, 0.48, 0.40), CAL: (0.93, 0.92, 0.89), CALV: (0.86, 0.85, 0.82), GRV: (0.55, 0.54, 0.51),
-    TEL: (0.62, 0.39, 0.29), TEC: (0.45, 0.43, 0.41), MAV: (0.15, 0.24, 0.20), MAA: (0.13, 0.16, 0.19), MAE: (0.18, 0.14, 0.11), FER: (0.13, 0.14, 0.15),
-    FEV: (0.17, 0.30, 0.26), BRO: (0.25, 0.36, 0.32), VID: (0.10, 0.12, 0.18), SOM: (0.05, 0.05, 0.05), MUR: (0.50, 0.46, 0.40), LAJ: (0.62, 0.58, 0.51),
-    REL: (0.66, 0.60, 0.52), CXL: (0.86, 0.85, 0.82), CHU: (0.55, 0.56, 0.56)}
+    CAN: (0.68, 0.61, 0.48), GRA: (0.47, 0.44, 0.38), GRE: (0.59, 0.53, 0.42), CAL: (0.93, 0.92, 0.89), CALV: (0.86, 0.85, 0.82), GRV: (0.55, 0.54, 0.51),
+    TEL: (0.62, 0.39, 0.29), TEC: (0.45, 0.43, 0.41), MAV: (0.15, 0.24, 0.20), MAA: (0.13, 0.155, 0.175), MAE: (0.18, 0.14, 0.11), FER: (0.13, 0.14, 0.15),
+    FEV: (0.17, 0.30, 0.26), BRO: (0.25, 0.36, 0.32), VID: (0.10, 0.11, 0.14), SOM: (0.05, 0.05, 0.05), MUR: (0.50, 0.46, 0.40), LAJ: (0.62, 0.58, 0.51),
+    REL: (0.66, 0.60, 0.52), CXL: (0.86, 0.85, 0.82), CHU: (0.55, 0.56, 0.56),
+    GRT: (0.62, 0.56, 0.45), GRM: (0.50, 0.46, 0.40), BRE: (0.26, 0.23, 0.18)}
 
 
 # ================================================================ peças comuns
@@ -220,6 +221,8 @@ def paredes_sineira(q, s, d, hs, hd, z0, z1, vaos, esp, mat, mold=0.2, mat_m=CAN
         a = arco(c, w, zs, zn, k=12)
         cima = topo(h) if topo else [(h, z1), (-h, z1)]
         cont = [(-h, z0), (h, z0)] + cima
+        if k > 1:  # as paredes laterais cabem entre as da frente e de trás: nada de faces coplanares nos cantos
+            cont = list(Polygon(cont).intersection(shapely.box(-h + esp, z0 - 1, h - esp, z1 + 5)).exterior.coords)[:-1]
         F.placa(cont, f - esp, f, mat[k] if isinstance(mat, (tuple, list)) else mat, furos=[a], tras=True, mat_lado=mat_m)
         F.moldura(a, arco(c, w + 2 * mold, zs - 0.015, zn, k=12), f - 0.03, f + sal, mat_m)
     q.caixa(s - hs + 0.05, s + hs - 0.05, z0 - 0.05, z0 + 0.02, d - hd + 0.05, d + hd - 0.05, mat_dentro)
@@ -356,12 +359,12 @@ def igreja_estevao(m, cota):
         telhado(q, d0, d1, linha)
     corpo(-20.2, -0.95, 4.70, 81.12, 81.12, 82.0, [(-5.22, 82.0), (0, 84.5), (5.22, 82.0)], lambda sg: (-16.8, -11.55) if sg > 0 else (-16.8,))
     corpo(-28.55, -20.2, 4.35, 80.62, 80.62, 81.45, [(-4.85, 81.45), (0, 83.75), (4.85, 81.45)], lambda sg: (-25.4, -22.1))
-    q.em(0, -20.2, 1).pano([(-4.7, 81.0), (4.7, 81.0), (4.7, 81.85), (0, 84.3), (-4.7, 81.85)], 0.0, CAL)  # empena da nave sobre a capela-mor
+    q.em(0, -20.2, 1).pano([(-4.7, 81.0), (4.7, 81.0), (4.7, 82.12), (0, 84.37), (-4.7, 82.12)], 0.0, CAL)  # empena da nave sobre a capela-mor
     for sg in (-1, 1):  # pilastra na passagem da nave à capela-mor
         q.lado(sg * 4.70, sg).caixa(-20.25, -19.4, 78.0, 81.6, -0.4, 0.14, CAN, sem="tb")
     # testeira nascente: cunhais, cornija, empena, cruz e pináculos
     E = q.em(0, -28.6, 1)
-    E.pano([(-4.35, 66.6), (4.35, 66.6), (4.35, 81.3), (0, 83.4), (-4.35, 81.3)], 0, CAL)
+    E.pano([(-4.35, 66.6), (4.35, 66.6), (4.35, 81.52), (0, 83.6), (-4.35, 81.52)], 0, CAL)
     for sg in (-1, 1):
         q.lado(sg * 4.35, sg).pano(ret(-28.6, -26.2, 66.6, 80.7), 0, CAL)
         q.caixa(*sorted((sg * 3.65, sg * 4.45)), 66.6, 81.0, -28.70, -27.85, CAN, sem="bc")
@@ -399,7 +402,7 @@ def igreja_estevao(m, cota):
         L.caixa(fim, -2.6, 78.7, 79.05, 9.25, 9.35, CAN, sem="t")
         cornija(L, fim, -2.6, 79.03, 79.32, 0.32, d=9.3)
         L.caixa(fim, -2.6, z0, g + 0.45, 9.27, 9.37, CAN, sem="tbed")
-        q.em(sg * 7.0, fim, 1).pano([(-2.35, 77.2), (2.35, 77.2)] + ([(2.35, 80.85), (-2.35, 79.4)] if sg < 0 else [(2.35, 79.4), (-2.35, 80.85)]), 0, CAL)
+        q.em(sg * 7.0, fim, 1).pano([(-2.35, 77.2), (2.35, 77.2)] + ([(2.35, 79.4), (-2.35, 80.85)] if sg < 0 else [(2.35, 80.85), (-2.35, 79.4)]), 0, CAL)
         if sg > 0:  # pilastra de canto do tramo alto, com o capitel que se vê por cima do anexo
             L.caixa(-9.85, -9.05, 74.0, 78.0, 9.0, 9.40, CAN, sem="tb")
             L.quadrado(-9.45, 9.15, [(0.40, 0.24, 77.95), (0.45, 0.30, 78.0), (0.45, 0.30, 78.1), (0.42, 0.28, 78.2), (0.62, 0.48, 78.62), (0.66, 0.50, 78.75)], CAN, base=True)
@@ -415,7 +418,7 @@ def igreja_estevao(m, cota):
         for dd in (-19.6, -25.85):
             L.caixa(dd - 0.38, dd + 0.38, 66.6 if dd < -25 else 74.0, 76.75, 9.2, 9.42, CAN, sem="tb")
         B = q.em(sg * 7.0, -26.2, 1)
-        c = [(-2.35, 66.6), (2.35, 66.6)] + ([(2.35, 78.85), (-2.35, 77.3)] if sg < 0 else [(2.35, 77.3), (-2.35, 78.85)])
+        c = [(-2.7, 66.6), (2.35, 66.6), (2.35, 77.42), (-2.7, 79.0)] if sg < 0 else [(-2.35, 66.6), (2.7, 66.6), (2.7, 79.0), (-2.35, 77.42)]
         B.pano(c, 0, CAL, [janela(B, 0, 0.7, 74.6, 76.0, 0, 0.2, 0, 0.35, grade=(3, 5, FER))])
         B.caixa(-2.3, 2.3, 66.6, 69.6, -0.03, 0.07, CAN, sem="tbed")
         q.caixa(*sorted((sg * 8.6, sg * 9.40)), 66.6, 77.4, -26.32, -25.6, CAN, sem="bc")
@@ -432,15 +435,15 @@ def igreja_estevao(m, cota):
     for dd in (-23.5, -15.05):
         N.caixa(dd - 0.36, dd + 0.36, 69.8, 73.25, 4.4, 4.68, CAN, sem="tb")
         N.quadrado(dd, 4.5, [(0.5, 0.32, 66.6), (0.5, 0.32, 69.7), (0.36, 0.18, 69.95)], CAN, topo=False)
-    q.em(11.55, -23.9, 1).pano([(-2.3, 66.6), (2.3, 66.6), (2.3, 73.85), (-2.3, 75.05)], 0, CAL)
+    q.em(11.55, -23.9, 1).pano([(-2.3, 66.6), (2.3, 66.6), (2.3, 75.05), (-2.3, 73.95)], 0, CAL)
     # anexos do norte: o do meio, com porta e postigo, e o alto, em gaveto
     agua(N, -15.35, -9.45, -0.05, 76.6, 4.95, 74.98)
     N.pano(ret(-15.0, -9.4, z0, 74.9), 4.5, CAL, [janela(N, -12.05, 0.45, 74.05, 74.55, 0, 0.24, 4.5, 0.2), dict(poly=ret(-12.55, -11.6, g, 71.35), prof=0.3, fundo=MAE, lado=CAN)])
     N.moldura(ret(-12.55, -11.6, g - 0.3, 71.35), ret(-12.8, -11.35, g - 0.3, 71.62), 4.47, 4.56, CAN)
-    q.em(11.55, -15.1, 1).pano([(-2.25, 73.0), (2.25, 73.0), (2.25, 74.85), (-2.25, 76.45)], 0, CAL)
+    q.em(11.55, -15.1, 1).pano([(-2.25, 73.0), (2.25, 73.0), (2.25, 76.45), (-2.25, 74.95)], 0, CAL)
     agua(N, -9.55, -5.55, -0.05, 77.95, 3.85, 76.5)
     N.pano(ret(-9.4, -5.85, z0, 76.45), 3.45, CAL, [janela(N, -7.35, 0.36, 75.45, 75.95, 0, 0.2, 3.45, 0.2)])
-    q.em(11.0, -9.42, 1).pano([(-1.75, 74.5), (1.75, 74.5), (1.75, 76.45), (-1.75, 77.85)][::1], 0, CAL)
+    q.em(11.0, -9.42, 1).pano([(-1.75, 74.5), (1.75, 74.5), (1.75, 77.8), (-1.75, 76.45)], 0, CAL)
     q.em(11.0, -5.85, 0).pano([(-1.75, z0), (1.75, z0), (1.75, 76.45), (-1.75, 77.8)], 0, CAL,
                               [janela(q.em(11.0, -5.85), 0.35, 0.5, 74.9, 75.45, 0, 0.2, 0, 0.2), dict(poly=ret(-1.3, -0.35, g, 71.4), prof=0.3, fundo=MAE, lado=CAN)])
     q.em(11.0, -5.85).moldura(ret(-1.3, -0.35, g - 0.3, 71.4), ret(-1.52, -0.13, g - 0.3, 71.65), -0.03, 0.06, CAN)
@@ -451,7 +454,7 @@ def igreja_estevao(m, cota):
     agua(S, -24.2, -13.95, -0.05, 75.2, 5.75, 73.75)
     S.pano(ret(-23.9, -13.9, 66.6, 73.7), 5.35, CAL)
     cornija(S, -24.0, -13.9, 73.4, 73.66, 0.22, d=5.35)
-    q.em(-11.95, -23.9, 1).pano([(-2.7, 66.6), (2.7, 66.6), (2.7, 75.05), (-2.7, 73.7)], 0, CAL)
+    q.em(-11.95, -23.9, 1).pano([(-2.7, 66.6), (2.7, 66.6), (2.7, 73.7), (-2.7, 75.05)], 0, CAL)
     q.em(-12.0, -13.95, 0).pano([(-2.65, 66.6), (2.65, 66.6), (2.65, 75.0), (-2.65, 73.7)], 0, CAL)
 
     # ---- torre
@@ -616,18 +619,18 @@ def igreja_anjos(m, cota):
     q = frame(m, 16.6, 262.25, 262.5)
     g, z0 = 66.05, 64.6
     # ---- fachada
-    portal, W = arco(0.15, 2 * 1.62, g + 0.12, 69.35, k=16), 0.0
+    portal, W = arco(0.15, 2 * 1.62, g + 0.28, 69.35, k=16), 0.0
     fresta = janela(q, 0.13, 0.92, 72.68, 73.62, 0, 0.17, W, 0.4, GRA, sal=0.03, grade=(4, 4, FEV))
     q.pano([(-4.75, z0), (4.95, z0), (4.95, 73.65), (0, 75.95), (-4.75, 73.7)], W, GRA, [dict(poly=portal, prof=0.0, lado=GRA), fresta])
-    dentro, dp = portal_romanico(q, 0.15, g + 0.12, 69.35, 0.90, 3, 0.24, 0.24, W, GRA)
+    dentro, dp = portal_romanico(q, 0.15, g + 0.28, 69.35, 0.90, 3, 0.24, 0.24, W, GRA)
     q.moldura(arco(0.15, 3.24, 69.3, 69.35, k=16), arco(0.15, 3.58, 69.3, 69.35, k=16), W - 0.02, W + 0.09, GRA)
     for sg in (-1, 1):  # impostas corridas
         q.caixa(*sorted((0.15 + sg * 1.58, 0.15 + sg * 1.92)), 69.22, 69.36, W - 0.02, W + 0.10, GRA)
-    vao = ret(0.15 - 0.80, 0.15 + 0.80, g + 0.12, 69.18)
+    vao = ret(0.15 - 0.80, 0.15 + 0.80, g + 0.28, 69.18)
     q._tampa(Polygon(dentro).difference(Polygon(vao)), dp, GRA, q.ed)
     q.nicho(vao, dp, 0.30, GRA, SOM)
-    folhas(q, 0.15 - 0.80, 0.15 + 0.80, g + 0.12, 69.18, dp - 0.26, MAA, linhas=3)
-    q.caixa(-1.9, 2.5, g - 0.6, g + 0.13, -0.9, 1.35, LAJ, sem="tb")  # patim do portal
+    folhas(q, 0.15 - 0.80, 0.15 + 0.80, g + 0.28, 69.18, dp - 0.26, MAA, linhas=3)
+    q.caixa(-1.9, 2.5, g - 0.6, g + 0.29, -0.9, 1.35, LAJ, sem="tb")  # patim do portal
     q.faixa([(-5.0, 73.72), (0, 76.14), (5.25, 73.62)], 0.20, -0.45, 0.10, GRA)
     q.quadrado(0, -0.18, [(0.26, 0.24, 75.95), (0.26, 0.24, 76.25), (0.18, 0.17, 76.45), (0.22, 0.2, 76.52), (0.12, 0.12, 76.62)], GRA)
     cruz(q, 0, 76.6, -0.18, 1.40, GRA, 0.15, 0.50)
@@ -650,7 +653,7 @@ def igreja_anjos(m, cota):
     N.pano(ret(-17.4, 0.0, z0, 73.36), 0, GRE, vn)
     beira(N, -17.4, -0.4, 73.04, 73.28, 0.30, 0, GRE, passo=0.68, inicio=0.3, w=0.2, h=0.26, sal=0.26)
     E = q.em(0, -17.4, 1)
-    E.pano([(-4.95, z0), (4.75, z0), (4.75, 73.7), (0, 75.9), (-4.95, 73.6)], 0, GRE)
+    E.pano([(-4.95, z0), (4.75, z0), (4.75, 73.75), (0, 76.06), (-4.95, 73.68)], 0, GRE)
     E.faixa([(-5.25, 73.72), (0, 76.24), (5.05, 73.78)], 0.22, -0.40, 0.10, GRE)
     q.quadrado(0, -17.25, [(0.2, 0.18, 76.05), (0.2, 0.18, 76.4), (0.1, 0.1, 76.5)], GRE)
     q.torneado(0, -17.25, [(0.1, 76.45), (0.24, 76.62), (0.2, 76.8), (0, 76.92)], GRE)
@@ -661,7 +664,7 @@ def igreja_anjos(m, cota):
         L.pano(ret(-24.0, -17.4, 62.6, 71.98), 0, GRE, [janela(L, -21.4, 0.30, 69.4, 70.8, 0, 0.12, 0, 0.4, GRE, sal=0.02, fundo=SOM)])
         beira(L, -24.0, -17.4, 71.68, 71.90, 0.28, 0, GRE, passo=0.66, inicio=0.3, w=0.2, h=0.26, sal=0.24)
     E = q.em(0, -24.0, 1)
-    E.pano([(-3.55, 62.6), (3.55, 62.6), (3.55, 72.1), (0, 73.75), (-3.55, 72.1)], 0, GRE)
+    E.pano([(-3.55, 62.6), (3.55, 62.6), (3.55, 72.18), (0, 73.87), (-3.55, 72.18)], 0, GRE)
     E.faixa([(-3.95, 72.16), (0, 74.05), (3.95, 72.16)], 0.22, -0.40, 0.10, GRE)
     cruz(q, 0, 74.0, -23.85, 0.85, GRE, 0.13, 0.28)
     # ---- sacristia norte (nuvem: água de 71,2 a 69,6)
@@ -676,39 +679,39 @@ def igreja_anjos(m, cota):
     T = [q.em(ts, td, k) for k in range(4)]
     h1, h2 = 2.10, 1.86
     for k, F in enumerate(T):
-        v = [janela(F, 0.05, 0.36, 72.28, 72.93, 0, 0.18, h1, 0.4, GRA, sal=0.03, fundo=SOM)] if k == 3 else []
+        v = [janela(F, 0.05, 0.36, 72.28, 72.93, 0, 0.18, h1, 0.4, GRT, sal=0.03, fundo=SOM)] if k == 3 else []
         F.pano(ret(-h1, h1, 65.0, 75.2), h1, CALV, v)
         F.caixa(-1.36, 1.36, 65.0, 66.72, h1 - 0.03, h1 + 0.07, GRE, sem="tbed")
     for a in (-1, 1):
         for b in (-1, 1):
             c, w = h1 + 0.09 - 0.42, 0.42
             s, d = ts + a * c, td + b * c
-            q.caixa(s - w, s + w, 66.98, 74.84, d - w, d + w, GRA, sem="bc")
+            q.caixa(s - w, s + w, 66.98, 74.84, d - w, d + w, GRT, sem="bc")
             q.quadrado(s, d, [(w + 0.16, w + 0.16, 65.0), (w + 0.16, w + 0.16, 66.48), (w + 0.12, w + 0.12, 66.56), (w + 0.12, w + 0.12, 66.70), (w + 0.05, w + 0.05, 66.78),
-                              (w + 0.07, w + 0.07, 66.88), (w - 0.01, w - 0.01, 67.0)], GRA, topo=False)
-            q.quadrado(s, d, [(w - 0.01, w - 0.01, 74.80), (w + 0.05, w + 0.05, 74.88), (w + 0.05, w + 0.05, 75.0), (w + 0.12, w + 0.12, 75.12), (w + 0.12, w + 0.12, 75.22)], GRA, base=True)
+                              (w + 0.07, w + 0.07, 66.88), (w - 0.01, w - 0.01, 67.0)], GRT, topo=False)
+            q.quadrado(s, d, [(w - 0.01, w - 0.01, 74.80), (w + 0.05, w + 0.05, 74.88), (w + 0.05, w + 0.05, 75.0), (w + 0.12, w + 0.12, 75.12), (w + 0.12, w + 0.12, 75.22)], GRT, base=True)
             c2, w2 = h2 + 0.08 - 0.33, 0.33
-            q.caixa(ts + a * c2 - w2, ts + a * c2 + w2, 76.0, 79.12, td + b * c2 - w2, td + b * c2 + w2, GRA, sem="bc")
-            pinaculo_garrafa(q, ts + a * 1.86, td + b * 1.86, 79.6, 1.62, GRA)
+            q.caixa(ts + a * c2 - w2, ts + a * c2 + w2, 76.0, 79.12, td + b * c2 - w2, td + b * c2 + w2, GRT, sem="bc")
+            pinaculo_garrafa(q, ts + a * 1.86, td + b * 1.86, 79.6, 1.62, GRT)
     h = h1 + 0.09
     q.quadrado(ts, td, [(h, h, 75.18), (h + 0.02, h + 0.02, 75.50), (h + 0.10, h + 0.10, 75.56), (h + 0.14, h + 0.14, 75.68), (h + 0.36, h + 0.36, 75.80),
-                        (h + 0.38, h + 0.38, 75.93), (h2, h2, 76.06)], GRA, base=True)
+                        (h + 0.38, h + 0.38, 75.93), (h2, h2, 76.06)], GRT, base=True)
     paredes_sineira(q, ts, td, h2, h2, 76.0, 79.15, [(0.0, 1.08, 76.05, 77.98), (0, 1.08, 76.05, 77.98), (0.0, 1.05, 76.05, 78.02), (0.0, 1.05, 76.05, 78.02)], 0.55,
-                    [GRV, GRA, GRA, CALV], mold=0.17, mat_m=GRA)
+                    [GRV, GRT, GRT, CALV], mold=0.17, mat_m=GRT)
     h = h2 + 0.08
-    q.quadrado(ts, td, [(h, h, 79.08), (h + 0.07, h + 0.07, 79.18), (h + 0.09, h + 0.09, 79.30), (h + 0.30, h + 0.30, 79.40), (h + 0.32, h + 0.32, 79.53), (h - 0.2, h - 0.2, 79.62)], GRA, base=True)
+    q.quadrado(ts, td, [(h, h, 79.08), (h + 0.07, h + 0.07, 79.18), (h + 0.09, h + 0.09, 79.30), (h + 0.30, h + 0.30, 79.40), (h + 0.32, h + 0.32, 79.53), (h - 0.2, h - 0.2, 79.62)], GRT, base=True)
     for k in (0, 3):
         F = q.em(ts, td, k)
         sino(F, 0, 1.45, 76.62, 0.36)
         cabecalho(F, 0, 1.45, 77.22, 0.86, 1.05, 1.3)
     # agulha oitavada com gola, esfera armilar de ferro de 0,8 m e catavento
-    q.torneado(ts, td, [(1.06, 79.55), (0.98, 79.72), (0.25, 81.78)], GRA, k=8, liso=False, k0=PI / 8)
-    q.torneado(ts, td, [(0.33, 81.74), (0.35, 81.86), (0.24, 81.92), (0.20, 82.32), (0.30, 82.38), (0.30, 82.48), (0.16, 82.56), (0.24, 82.68), (0.16, 82.82), (0, 82.86)], GRA, k=8)
-    esfera_armilar(q, ts, td, 83.22, 0.40)
-    q.m.barra(q.p(ts, 82.8, td), q.p(ts, 84.95, td), 0.022, FER)
+    q.torneado(ts, td, [(1.08, 79.55), (1.0, 79.75), (0.27, 83.62)], GRA, k=8, liso=False, k0=PI / 8)
+    q.torneado(ts, td, [(0.34, 83.58), (0.36, 83.70), (0.25, 83.76), (0.21, 84.18), (0.31, 84.24), (0.31, 84.34), (0.17, 84.42), (0.25, 84.55), (0.17, 84.70), (0, 84.76)], GRT, k=8)
+    esfera_armilar(q, ts, td, 85.12, 0.42)
+    q.m.barra(q.p(ts, 84.7, td), q.p(ts, 87.45, td), 0.022, FER)
     V = q.em(ts, td)
-    V.placa([(-0.42, 83.92), (-0.1, 83.82), (0.25, 83.92), (0.32, 84.12), (0.1, 84.05), (-0.05, 84.2), (-0.22, 84.05), (-0.42, 84.14)], -0.012, 0.012, FER, tras=True)
-    V.caixa(-0.24, 0.24, 84.58, 84.62, -0.015, 0.015, FER)
+    V.placa([(-0.42, 85.98), (-0.1, 85.88), (0.25, 85.98), (0.32, 86.18), (0.1, 86.11), (-0.05, 86.26), (-0.22, 86.11), (-0.42, 86.20)], -0.012, 0.012, FER, tras=True)
+    V.caixa(-0.24, 0.24, 86.90, 86.94, -0.015, 0.015, FER)
 
     # ---- capela caiada a sudeste: cumeeira norte-sul, empena caiada a sul com cunhais, pináculos e cruz
     dc, hc = -15.70, 4.15
@@ -717,19 +720,19 @@ def igreja_anjos(m, cota):
     C.placa([(dc - hc - 0.35, cz(hc + 0.35)), (dc, cz(0)), (dc + hc + 0.35, cz(hc + 0.35)), (dc + hc + 0.35, cz(hc + 0.35) - 0.13), (dc, cz(0) - 0.13), (dc - hc - 0.35, cz(hc + 0.35) - 0.13)],
             -6.0, -0.35, TEL, tras=True)
     C.placa([(dc - 0.15, 73.12), (dc + 0.15, 73.12), (dc + 0.08, 73.28), (dc - 0.08, 73.28)], -5.9, -0.35, TEL)
-    C.pano([(dc - hc, 65.4), (dc + hc, 65.4), (dc + hc, 71.0), (dc, 73.0), (dc - hc, 71.0)], 0, CAL)
-    C.faixa([(dc - hc - 0.42, 71.28), (dc, 73.52), (dc + hc + 0.42, 71.28)], 0.16, -0.60, 0.42, GRA)
-    C.faixa([(dc - hc - 0.25, 71.20), (dc, 73.36), (dc + hc + 0.25, 71.20)], 0.30, -0.45, 0.20, GRA)
+    C.pano([(dc - hc, 65.4), (dc + hc, 65.4), (dc + hc, 71.12), (dc, 73.1), (dc - hc, 71.12)], 0, CAL)
+    C.faixa([(dc - hc - 0.42, 71.28), (dc, 73.52), (dc + hc + 0.42, 71.28)], 0.16, -0.60, 0.42, GRT)
+    C.faixa([(dc - hc - 0.25, 71.20), (dc, 73.36), (dc + hc + 0.25, 71.20)], 0.30, -0.45, 0.20, GRT)
     C.placa([(dc - 0.05, 71.42), (dc + 0.05, 71.42), (dc + 0.05, 71.60), (dc + 0.2, 71.60), (dc + 0.2, 71.70), (dc + 0.05, 71.70), (dc + 0.05, 71.86), (dc - 0.05, 71.86), (dc - 0.05, 71.70),
              (dc - 0.2, 71.70), (dc - 0.2, 71.60), (dc - 0.05, 71.60)], -0.01, 0.03, GRE)  # cruz embutida na empena
-    C.quadrado(dc, -0.2, [(0.50, 0.32, 73.2), (0.46, 0.30, 73.86), (0.62, 0.42, 73.95), (0.62, 0.42, 74.05)], GRA)
-    cruz(C, dc, 74.02, -0.2, 1.62, GRA, 0.20, 0.44, flor=False)
+    C.quadrado(dc, -0.2, [(0.50, 0.32, 73.2), (0.46, 0.30, 73.86), (0.62, 0.42, 73.95), (0.62, 0.42, 74.05)], GRT)
+    cruz(C, dc, 74.02, -0.2, 1.62, GRT, 0.20, 0.44, flor=False)
     for x in (dc + hc, dc - hc):
         sg = 1 if x > dc else -1
         C.quadrado(x - sg * 0.32, -0.32, [(0.52, 0.52, 65.4), (0.52, 0.52, 67.0), (0.42, 0.42, 67.12), (0.42, 0.42, 70.72), (0.47, 0.47, 70.78), (0.47, 0.47, 70.88), (0.62, 0.62, 71.04),
-                                          (0.62, 0.62, 71.2)], GRA)
-        C.quadrado(x - sg * 0.30, -0.3, [(0.36, 0.36, 71.15), (0.34, 0.34, 71.72), (0.46, 0.46, 71.80), (0.46, 0.46, 71.90)], GRA)
-        pinaculo_garrafa(C, x - sg * 0.30, -0.3, 71.9, 1.15, GRA, base=0.36)
+                                          (0.62, 0.62, 71.2)], GRT)
+        C.quadrado(x - sg * 0.30, -0.3, [(0.36, 0.36, 71.15), (0.34, 0.34, 71.72), (0.46, 0.46, 71.80), (0.46, 0.46, 71.90)], GRT)
+        pinaculo_garrafa(C, x - sg * 0.30, -0.3, 71.9, 1.15, GRT, base=0.36)
     # paredes de granito a poente (com janela) e a nascente
     P = q.em(-7.65, dc + hc, 0)
     P.pano(ret(-2.9, 2.9, 65.4, 71.10), 0, GRE, [janela(P, -0.95, 0.55, 68.35, 69.35, 0, 0.17, 0, 0.35, GRE, sal=0.03, grade=(2, 4, FER))])
@@ -753,17 +756,18 @@ def igreja_anjos(m, cota):
     O.grade(dc - 0.51, dc + 0.51, 68.02, 69.62, fo - 0.13, 5, 0, FEV, r=0.014, topo=lambda s: 69.62 + 0.2 * math.sqrt(max(0, 1 - ((s - dc) / 0.51) ** 2)))
     O.perfil([(fo - 0.02, 67.62), (fo + 0.10, 67.66), (fo + 0.22, 67.84), (fo + 0.26, 67.86), (fo + 0.26, 67.98), (fo - 0.02, 67.98)], dc - 0.82, dc + 0.82, CAN)
     O.placa([(dc - 0.62, 65.6), (dc + 0.62, 65.6), (dc + 0.72, 67.64), (dc - 0.72, 67.64)], fo - 0.02, fo + 0.10, CAN)
-    O.faixa(cur, 0.17, -0.02, fo + 0.36, GRA)
-    O.faixa([(dc + (x - dc) * 0.93, z - 0.13) for x, z in cur], 0.13, fo - 0.3, fo + 0.18, GRA)
+    O.faixa(cur, 0.17, fo - 0.5, fo + 0.36, GRT)
+    ta = [(1.60, 70.24), (0.8, 70.62), (0, 71.02)]
+    ta = [(dc + x, z) for x, z in ta] + [(dc - x, z) for x, z in ta[1::-1]]
+    O.placa(ta + [(x, z - 0.13) for x, z in ta[::-1]], 0.0, fo - 0.45, TEL)
+    O.faixa([(dc + (x - dc) * 0.93, z - 0.13) for x, z in cur], 0.13, fo - 0.3, fo + 0.18, GRT)
     for sg in (-1, 1):
         O.quadrado(dc + sg * (ho - 0.17), fo - 0.17, [(0.40, 0.40, 65.4), (0.40, 0.40, 66.98), (0.33, 0.33, 67.12), (0.25, 0.25, 67.24), (0.25, 0.25, 69.98), (0.34, 0.34, 70.06), (0.34, 0.34, 70.16)],
-                   GRA)
-        O.quadrado(dc + sg * 0.98, fo + 0.05, [(0.2, 0.2, 70.3), (0.2, 0.2, 70.72), (0.26, 0.26, 70.78)], GRA)
-        O.torneado(dc + sg * 0.98, fo + 0.05, [(0.12, 70.76), (0.24, 70.92), (0.2, 71.05), (0, 71.12)], GRA)
-        w = dc + sg * (ho + 0.02)
-        O.perfil([(0, 70.4), (fo + 0.1, 70.4), (fo + 0.1, 70.55), (0, 70.55)], *sorted((w - sg * 0.05, w + sg * 0.32)), TEL)
-    O.quadrado(dc, fo + 0.05, [(0.34, 0.26, 71.1), (0.30, 0.24, 71.55), (0.5, 0.34, 71.66), (0.5, 0.34, 71.78)], GRA)
-    cruz(O, dc, 71.75, fo + 0.05, 1.12, GRA, 0.16, 0.34)
+                   GRT)
+        O.quadrado(dc + sg * 0.98, fo + 0.05, [(0.2, 0.2, 70.3), (0.2, 0.2, 70.72), (0.26, 0.26, 70.78)], GRT)
+        O.torneado(dc + sg * 0.98, fo + 0.05, [(0.12, 70.76), (0.24, 70.92), (0.2, 71.05), (0, 71.12)], GRT)
+    O.quadrado(dc, fo + 0.05, [(0.34, 0.26, 71.1), (0.30, 0.24, 71.55), (0.5, 0.34, 71.66), (0.5, 0.34, 71.78)], GRT)
+    cruz(O, dc, 71.75, fo + 0.05, 1.12, GRT, 0.16, 0.34)
 
     a = lambda s, d: q.p(s, 0, d)[:2]  # noqa: E731
     planta = [a(*v) for v in ((-8.2, 0.9), (5.4, 0.9), (5.4, -11.0), (8.4, -11.0), (8.4, -17.6), (4.1, -17.6), (4.1, -24.5), (-4.1, -24.5), (-4.1, -20.4), (-11.2, -20.4), (-11.2, -17.2), (-12.8, -17.2),
@@ -785,10 +789,10 @@ def igreja_misericordia(m, cota):
     # ---- fachada
     ros = [(-0.22 + 0.86 * math.cos(2 * PI * i / 24), 71.42 + 0.86 * math.sin(2 * PI * i / 24)) for i in range(24)]
     por = arco(-0.24, 1.48, g + 0.02, 67.58, k=12)
-    q.pano([(-3.6, 63.6), (3.6, 63.6), (3.6, 72.75), (0, 74.2), (-3.6, 72.75)], 0, CAL, [dict(poly=ros, prof=0.32, fundo=VID, lado=CAN), dict(poly=por, prof=0.45, fundo=SOM, lado=CAN)])
+    q.pano([(-3.6, 63.6), (3.6, 63.6), (3.6, 72.85), (0, 74.36), (-3.6, 72.85)], 0, CAL, [dict(poly=ros, prof=0.32, fundo=VID, lado=GRM), dict(poly=por, prof=0.45, fundo=SOM, lado=GRM)])
     c = lambda r, k=24: [(-0.22 + r * math.cos(2 * PI * i / k), 71.42 + r * math.sin(2 * PI * i / k)) for i in range(k)]  # noqa: E731
-    q.moldura(ros, c(1.09), -0.02, 0.08, CAN)
-    q.moldura(c(0.93), c(1.03), 0.07, 0.12, CAN)
+    q.moldura(ros, c(1.09), -0.02, 0.08, GRM)
+    q.moldura(c(0.93), c(1.03), 0.07, 0.12, GRM)
     # vitral de doze pétalas (contadas na fotografia desenrolada) à volta de um óculo pequeno, em chumbo claro
     for i in range(12):
         t = 2 * PI * i / 12 + PI / 12
@@ -804,19 +808,19 @@ def igreja_misericordia(m, cota):
             m.barra(q.p(-0.22 + uu[0] * 0.78 + sg * vv[0] * 0.10, 71.42 + uu[1] * 0.78 + sg * vv[1] * 0.10, -0.29), top, 0.012, CHU)
         t0, t1 = 2 * PI * i / 12, 2 * PI * (i + 1) / 12
         m.barra(q.p(-0.22 + 0.18 * math.cos(t0), 71.42 + 0.18 * math.sin(t0), -0.29), q.p(-0.22 + 0.18 * math.cos(t1), 71.42 + 0.18 * math.sin(t1), -0.29), 0.013, CHU)
-    q.moldura(por, arco(-0.24, 2.06, g + 0.0, 67.58, k=12), -0.02, 0.09, CAN)
+    q.moldura(por, arco(-0.24, 2.06, g + 0.0, 67.58, k=12), -0.02, 0.09, GRM)
     folhas(q, -0.98, 0.50, g + 0.02, 67.55, -0.38, MAV, linhas=2)
     q.placa(arco(-0.24, 1.46, 67.56, 67.58, k=12), -0.40, -0.33, MAV)
     for a, b in ((-3.6, -1.27), (0.79, 3.6)):
-        q.caixa(a, b, 63.6, 66.02, -0.02, 0.06, GRE, sem="tbed")
+        q.caixa(a, b, 63.6, 66.02, -0.02, 0.06, GRM, sem="tbed")
     for sg in (-1, 1):
         q.quadrado(sg * 3.55, -0.2, [(0.32, 0.36, 61.6), (0.32, 0.36, 66.15), (0.27, 0.31, 66.25), (0.27, 0.31, 71.98), (0.33, 0.37, 72.04), (0.33, 0.37, 72.12), (0.40, 0.44, 72.22), (0.40, 0.44, 72.34),
-                                    (0.34, 0.38, 72.40), (0.34, 0.38, 72.85)], CAN, topo=False)
+                                    (0.34, 0.38, 72.40), (0.34, 0.38, 72.85)], GRM, topo=False)
     emp = lambda s: 74.55 - 0.445 * abs(s)  # noqa: E731
-    q.faixa([(-4.0, emp(4.0)), (0, 74.55), (4.0, emp(4.0))], 0.24, -0.55, 0.34, CAN)
-    cachorros(q, [(s, emp(s) - 0.20 - 0.05) for s in (-3.6, -2.85, -1.9, -0.95, 0, 0.95, 1.9, 2.85, 3.6)], 0, CAN, w=0.22, h=0.36, sal=0.30)
-    q.quadrado(0, -0.1, [(0.24, 0.24, 74.3), (0.24, 0.24, 74.72), (0.15, 0.15, 74.9)], CAN)
-    cruz(q, 0, 74.85, -0.1, 1.22, CAN, 0.12, 0.42, flor=False)
+    q.faixa([(-4.0, emp(4.0)), (0, 74.55), (4.0, emp(4.0))], 0.24, -0.55, 0.34, GRM)
+    cachorros(q, [(s, emp(s) - 0.20 - 0.05) for s in (-3.6, -2.85, -1.9, -0.95, 0, 0.95, 1.9, 2.85, 3.6)], 0, GRM, w=0.22, h=0.36, sal=0.30)
+    q.quadrado(0, -0.1, [(0.24, 0.24, 74.3), (0.24, 0.24, 74.72), (0.15, 0.15, 74.9)], GRM)
+    cruz(q, 0, 74.85, -0.1, 1.22, GRM, 0.12, 0.42, flor=False)
 
     # ---- nave e capela-mor
     for a, b, bs in ((-13.95, -8.66, 4.05), (-8.66, -5.30, 3.42), (-5.30, -0.5, 4.05)):  # o beirado interrompe-se no portal lateral
@@ -824,26 +828,26 @@ def igreja_misericordia(m, cota):
     telhado(q, -18.75, -13.9, [(-3.6, 71.25), (0, 72.85), (3.6, 71.25)])
     q.em(0, -13.95, 1).pano([(-3.6, 71.0), (3.6, 71.0), (3.6, 72.3), (0, 73.95), (-3.6, 72.3)], 0, CAL)
     E = q.em(0, -18.6, 1)
-    E.pano([(-3.25, 62.4), (3.25, 62.4), (3.25, 71.25), (0, 72.7), (-3.25, 71.25)], 0, CAL)
-    E.faixa([(-3.7, 71.32), (0, 73.05), (3.7, 71.32)], 0.2, -0.35, 0.14, CAN)
+    E.pano([(-3.25, 62.4), (3.25, 62.4), (3.25, 71.4), (0, 72.9), (-3.25, 71.4)], 0, CAL)
+    E.faixa([(-3.7, 71.32), (0, 73.05), (3.7, 71.32)], 0.2, -0.35, 0.14, GRM)
     dcp = -6.98
     for sg in (-1, 1):
         L = q.lado(sg * 3.6, sg)
         v = []
         if sg < 0:
-            v = [dict(poly=ret(dcp - 0.93, dcp + 0.93, 66.0, 69.45), prof=0.30, fundo=SOM, lado=CAN), janela(L, -9.45, 0.56, 68.1, 69.85, 0, 0.14, 0, 0.35, grade=(3, 6, FER))]
+            v = [dict(poly=ret(dcp - 0.93, dcp + 0.93, 66.0, 69.45), prof=0.30, fundo=SOM, lado=GRM), janela(L, -9.45, 0.56, 68.1, 69.85, 0, 0.14, 0, 0.35, grade=(3, 6, FER), mat=GRM)]
             v.append(dict(poly=arco(dcp, 1.0, 70.90, 72.28, k=12), prof=0.0))
         L.pano(ret(-13.95, 0, 64.8 if sg < 0 else zb, 72.3), 0, CAL, v)
         for a, b in ((-13.95, -8.66), (-5.30, -0.45)) if sg < 0 else ((-13.95, -0.45),):
-            beira(L, a, b, 71.98, 72.22, 0.30, 0, CAN)
-        cachorros(L, [d for d in (-0.85, -1.6, -2.35, -3.12, -3.9, -4.68, -5.35, -8.78, -9.45, -10.12, -10.85, -11.55, -12.22, -12.9, -13.6)], 72.0, CAN, w=0.2, h=0.3, sal=0.28)
+            beira(L, a, b, 71.98, 72.22, 0.30, 0, GRM)
+        cachorros(L, [d for d in (-0.85, -1.6, -2.35, -3.12, -3.9, -4.68, -5.35, -8.78, -9.45, -10.12, -10.85, -11.55, -12.22, -12.9, -13.6)], 72.0, GRM, w=0.2, h=0.3, sal=0.28)
         L2 = q.lado(sg * 3.25, sg)
-        L2.pano(ret(-18.6, -13.95, 62.4, 71.25), 0, CAL, [janela(L2, -16.4, 0.7, 68.9, 70.0, 0, 0.15, 0, 0.3, grade=(3, 4, FER))])
-        beira(L2, -18.6, -13.95, 70.98, 71.2, 0.28, 0, CAN)
+        L2.pano(ret(-18.6, -13.95, 62.4, 71.25), 0, CAL, [janela(L2, -16.4, 0.7, 68.9, 70.0, 0, 0.15, 0, 0.3, grade=(3, 4, FER), mat=GRM)])
+        beira(L2, -18.6, -13.95, 70.98, 71.2, 0.28, 0, GRM)
     L = q.lado(-3.6, -1)
     L.caixa(-8.5, -5.5, 64.8, 66.0, -0.02, 0.16, LAJ, sem="b")
     for a, b in ((-5.5, 0.0), (-10.0, -8.5)):
-        L.caixa(a, b, 64.8, 66.06, -0.02, 0.06, GRE, sem="tbed")
+        L.caixa(a, b, 64.8, 66.06, -0.02, 0.06, GRM, sem="tbed")
 
     # ---- portal lateral, com o relevo no nicho de concha
     folhas(L, dcp - 0.93, dcp + 0.93, 66.0, 68.52, -0.27, MAV, linhas=3)
@@ -851,24 +855,24 @@ def igreja_misericordia(m, cota):
     L.caixa(dcp - 0.93, dcp + 0.93, 68.50, 68.63, -0.29, -0.17, MAV, sem="ted")
     for sg in (-1, 1):
         s = dcp + sg * 1.27
-        L.caixa(*sorted((dcp + sg * 0.93, dcp + sg * 1.06)), 65.6, 69.5, -0.02, 0.10, CAN, sem="tb")
-        L.quadrado(s, 0.08, [(0.31, 0.20, 65.3), (0.31, 0.20, 66.28), (0.25, 0.14, 66.42), (0.23, 0.12, 69.60), (0.28, 0.17, 69.64), (0.28, 0.17, 69.72), (0.34, 0.23, 69.80), (0.34, 0.23, 69.90)], CAN)
+        L.caixa(*sorted((dcp + sg * 0.93, dcp + sg * 1.06)), 65.6, 69.5, -0.02, 0.10, GRM, sem="tb")
+        L.quadrado(s, 0.08, [(0.31, 0.20, 65.3), (0.31, 0.20, 66.28), (0.25, 0.14, 66.42), (0.23, 0.12, 69.60), (0.28, 0.17, 69.64), (0.28, 0.17, 69.72), (0.34, 0.23, 69.80), (0.34, 0.23, 69.90)], GRM)
         s = dcp + sg * 1.33
-        L.quadrado(s, 0.06, [(0.22, 0.16, 70.72), (0.19, 0.13, 70.80), (0.19, 0.13, 72.52), (0.27, 0.22, 72.60), (0.27, 0.22, 72.68), (0.42, 0.32, 72.78), (0.42, 0.32, 72.90)], CAN)
-        L.quadrado(s, 0.06, [(0.17, 0.17, 72.88), (0.17, 0.17, 73.06), (0.10, 0.10, 73.12), (0.19, 0.19, 73.26), (0.16, 0.16, 73.36), (0.03, 0.03, 73.86)], CAN)
+        L.quadrado(s, 0.06, [(0.22, 0.16, 70.72), (0.19, 0.13, 70.80), (0.19, 0.13, 72.52), (0.27, 0.22, 72.60), (0.27, 0.22, 72.68), (0.42, 0.32, 72.78), (0.42, 0.32, 72.90)], GRM)
+        L.quadrado(s, 0.06, [(0.17, 0.17, 72.88), (0.17, 0.17, 73.06), (0.10, 0.10, 73.12), (0.19, 0.19, 73.26), (0.16, 0.16, 73.36), (0.03, 0.03, 73.86)], GRM)
         n = dcp + sg * 0.70  # colunelos do nicho
-        L.quadrado(n, 0.05, [(0.15, 0.12, 70.72), (0.15, 0.12, 70.88), (0.10, 0.08, 70.96), (0.09, 0.07, 72.14), (0.15, 0.13, 72.22), (0.15, 0.13, 72.32)], CAN)
-    L.caixa(dcp - 1.55, dcp + 1.55, 69.45, 69.62, -0.02, 0.10, CAN, sem="tb")
-    L.caixa(dcp - 1.52, dcp + 1.52, 69.60, 70.42, -0.02, 0.13, CAN, sem="tb")
-    L.caixa(dcp - 0.95, dcp + 0.95, 69.98, 70.30, 0.10, 0.16, CAN, sem="t")
-    cornija(L, dcp - 1.72, dcp + 1.72, 70.42, 70.74, 0.42)
+        L.quadrado(n, 0.05, [(0.15, 0.12, 70.72), (0.15, 0.12, 70.88), (0.10, 0.08, 70.96), (0.09, 0.07, 72.14), (0.15, 0.13, 72.22), (0.15, 0.13, 72.32)], GRM)
+    L.caixa(dcp - 1.55, dcp + 1.55, 69.45, 69.62, -0.02, 0.10, GRM, sem="tb")
+    L.caixa(dcp - 1.52, dcp + 1.52, 69.60, 70.42, -0.02, 0.13, GRM, sem="tb")
+    L.caixa(dcp - 0.95, dcp + 0.95, 69.98, 70.30, 0.10, 0.16, GRM, sem="t")
+    cornija(L, dcp - 1.72, dcp + 1.72, 70.42, 70.74, 0.42, mat=GRM)
     k = [(dcp + 1.10 * math.cos(PI * i / 14), 72.70 + 1.10 * math.sin(PI * i / 14)) for i in range(15)]
     nic = arco(dcp, 1.0, 70.90, 72.28, k=12)
     L.placa([(dcp - 1.10, 70.72), (dcp + 1.10, 70.72)] + k, -0.35, 0.02, CAL, furos=[nic], tras=True)
-    L.nicho(nic, 0.02, 0.32, CAN, CAN)
-    L.moldura(arco(dcp, 1.12, 72.26, 72.30, k=12), arco(dcp, 1.56, 72.26, 72.30, k=12), 0.0, 0.14, CAN)
-    L.faixa([(dcp + (x - dcp) * 1.13, 72.70 + (z - 72.70) * 1.13) for x, z in k], 0.15, -0.45, 0.30, CAN)
-    L.faixa([(dcp + (x - dcp) * 1.02, 72.70 + (z - 72.70) * 1.02) for x, z in k], 0.10, -0.2, 0.18, CAN)
+    L.nicho(nic, 0.02, 0.32, GRM, GRM)
+    L.moldura(arco(dcp, 1.12, 72.26, 72.30, k=12), arco(dcp, 1.56, 72.26, 72.30, k=12), 0.0, 0.14, GRM)
+    L.faixa([(dcp + (x - dcp) * 1.13, 72.70 + (z - 72.70) * 1.13) for x, z in k], 0.15, -0.45, 0.30, GRM)
+    L.faixa([(dcp + (x - dcp) * 1.02, 72.70 + (z - 72.70) * 1.02) for x, z in k], 0.10, -0.2, 0.18, GRM)
     for i in range(9):  # concha
         t = PI * (i + 0.5) / 9
         m.barra(L.p(dcp, 72.25, -0.26), L.p(dcp + 0.46 * math.cos(t), 72.30 + 0.44 * math.sin(t), -0.18), 0.035, REL, k=5)
@@ -881,23 +885,23 @@ def igreja_misericordia(m, cota):
         L.esfera(dcp + sg * 0.31, 71.46, d + 0.04, 0.09, REL, k=8)
         L.placa([(dcp + sg * 0.12, 71.80), (dcp + sg * 0.42, 71.40), (dcp + sg * 0.46, 71.72), (dcp + sg * 0.30, 72.05), (dcp + sg * 0.10, 71.95)], d - 0.12, d + 0.08, REL)
         L.esfera(dcp + sg * 0.29, 72.18, d + 0.03, 0.09, REL, k=8)
-    L.quadrado(dcp, 0.05, [(0.20, 0.18, 73.85), (0.15, 0.14, 74.08), (0.28, 0.24, 74.16), (0.28, 0.24, 74.24), (0.12, 0.12, 74.34)], CAN)
-    cruz(L, dcp, 74.3, 0.05, 1.05, CAN, 0.12, 0.32, flor=False)
+    L.quadrado(dcp, 0.05, [(0.20, 0.18, 73.85), (0.15, 0.14, 74.08), (0.28, 0.24, 74.16), (0.28, 0.24, 74.24), (0.12, 0.12, 74.34)], GRM)
+    cruz(L, dcp, 74.3, 0.05, 1.05, GRM, 0.12, 0.32, flor=False)
 
     # ---- anexo a sudeste, com empena a sul
     A = q.lado(-5.55, -1)
     da = -11.95
-    A.pano([(da - 2.1, 64.8), (da + 2.1, 64.8), (da + 2.1, 69.15), (da, 70.45), (da - 2.1, 69.15)], 0, CAL)
+    A.pano([(da - 2.1, 64.8), (da + 2.1, 64.8), (da + 2.1, 69.2), (da, 70.58), (da - 2.1, 69.2)], 0, CAL)
     A.placa([(da - 2.4, 69.05), (da, 70.62), (da + 2.4, 69.05), (da + 2.4, 68.92), (da, 70.49), (da - 2.4, 68.92)], -2.0, -0.1, TEL)
-    A.faixa([(da - 2.5, 69.08), (da, 70.74), (da + 2.5, 69.08)], 0.2, -0.25, 0.16, CAN)
+    A.faixa([(da - 2.5, 69.08), (da, 70.74), (da + 2.5, 69.08)], 0.2, -0.25, 0.16, GRM)
     q.em(-4.6, da + 2.1, 0).pano(ret(-0.95, 1.02, 64.8, 69.12), 0, CAL)
     q.em(-4.6, da - 2.1, 1).pano(ret(-1.02, 0.95, 64.8, 69.12), 0, CAL)
-    A.caixa(da + 1.78, da + 2.14, 64.8, 69.12, -0.36, 0.04, CAN, sem="tbec")
-    cruz(A, da, 70.68, -0.05, 0.92, CAN, 0.11, 0.26)
+    A.caixa(da + 1.78, da + 2.14, 64.8, 69.12, -0.36, 0.04, GRM, sem="tbec")
+    cruz(A, da, 70.68, -0.05, 0.92, GRM, 0.11, 0.26)
     # ---- sacristia norte (nuvem: água de 71,2 a 69,4)
     q.lado(0, 1).perfil([(3.58, 71.35), (10.0, 69.4), (10.0, 69.27), (3.58, 71.22)], -17.6, -9.0, TEL)
     B = q.lado(9.7, 1)
-    B.pano(ret(-17.4, -9.2, 60.8, 69.4), 0, CAL, [janela(B, c_, 0.8, 66.4, 67.7, 0, 0.17, 0, 0.3, grade=(3, 4, FER)) for c_ in (-15.4, -11.4)])
+    B.pano(ret(-17.4, -9.2, 60.8, 69.4), 0, CAL, [janela(B, c_, 0.8, 66.4, 67.7, 0, 0.17, 0, 0.3, grade=(3, 4, FER), mat=GRM) for c_ in (-15.4, -11.4)])
     q.em(6.65, -9.2, 0).pano([(-3.05, 60.8), (3.05, 60.8), (3.05, 69.38), (-3.05, 71.2)], 0, CAL)
     q.em(6.65, -17.4, 1).pano([(-3.05, 60.8), (3.4, 60.8), (3.4, 71.3), (-3.05, 69.38)], 0, CAL)
 
@@ -905,21 +909,21 @@ def igreja_misericordia(m, cota):
     ts, td, h = 5.36, -1.80, 1.78
     T = [q.em(ts, td, k_) for k_ in range(4)]
     for k_, F in enumerate(T):
-        v = [janela(F, -0.22, 0.66, 69.12, 69.62, 0.33, 0.19, h, 0.35, sal=0.04)] if k_ == 0 else []
+        v = [janela(F, -0.22, 0.66, 69.12, 69.62, 0.33, 0.19, h, 0.35, sal=0.04, mat=GRM)] if k_ == 0 else []
         F.pano(ret(-h, h, zb, 73.0), h, CAL, v)
-        F.caixa(-h, h, zb, 66.68, h - 0.02, h + 0.06, GRE, sem="tb")
-        F.caixa(-1.42, 1.42, 72.30, 72.46, h - 0.02, h + 0.06, CAN, sem="ted")
-        cachorros(F, [i * (h - 0.09) / 2 for i in (-2, -1, 0, 1, 2)], 76.98, CAN, d=h, w=0.34, h=0.80, sal=0.52)  # 5 por face
+        F.caixa(-h, h, zb, 66.68, h - 0.02, h + 0.06, GRM, sem="tb")
+        F.caixa(-1.42, 1.42, 72.30, 72.46, h - 0.02, h + 0.06, GRM, sem="ted")
+        cachorros(F, [i * (h - 0.09) / 2 for i in (-2, -1, 0, 1, 2)], 76.98, GRM, d=h, w=0.34, h=0.80, sal=0.52)  # 5 por face
     for a in (-1, 1):
         for b in (-1, 1):
-            q.caixa(ts + a * 1.63 - 0.20, ts + a * 1.63 + 0.20, 66.65, 77.0, td + b * 1.63 - 0.20, td + b * 1.63 + 0.20, CAN, sem="bc")
-            q.quadrado(ts + a * (h + 0.16), td + b * (h + 0.16), [(0.12, 0.12, 76.20), (0.22, 0.22, 76.45), (0.33, 0.33, 76.70), (0.33, 0.33, 76.97)], CAN, base=True, topo=False)
-    paredes_sineira(q, ts, td, h, h, 73.0, 77.0, [(0.02, 0.96, 73.48, 74.78)] * 4, 0.5, CAL, mold=0.19)
+            q.caixa(ts + a * 1.63 - 0.20, ts + a * 1.63 + 0.20, 66.65, 77.0, td + b * 1.63 - 0.20, td + b * 1.63 + 0.20, GRM, sem="bc")
+            q.quadrado(ts + a * (h + 0.16), td + b * (h + 0.16), [(0.12, 0.12, 76.20), (0.22, 0.22, 76.45), (0.33, 0.33, 76.70), (0.33, 0.33, 76.97)], GRM, base=True, topo=False)
+    paredes_sineira(q, ts, td, h, h, 73.0, 77.0, [(0.02, 0.96, 73.48, 74.78)] * 4, 0.5, CAL, mold=0.19, mat_m=GRM)
     for F in T:  # peitoril
-        F.caixa(-0.62, 0.62, 73.30, 73.49, h - 0.03, h + 0.09, CAN, sem="t")
-    q.quadrado(ts, td, [(2.28, 2.28, 76.95), (2.32, 2.32, 77.0), (2.32, 2.32, 77.17), (2.2, 2.2, 77.24)], CAN, base=True)
+        F.caixa(-0.62, 0.62, 73.30, 73.49, h - 0.03, h + 0.09, GRM, sem="t")
+    q.quadrado(ts, td, [(2.28, 2.28, 76.95), (2.32, 2.32, 77.0), (2.32, 2.32, 77.17), (2.2, 2.2, 77.24)], GRM, base=True)
     q.torneado(ts, td, [(1.50, 77.2), (1.42, 77.45), (0.16, 81.75)], GRA, k=16)
-    q.torneado(ts, td, [(0.18, 81.72), (0.2, 81.8), (0.11, 81.86), (0.17, 81.98), (0.12, 82.1), (0, 82.25)], CAN, k=8)
+    q.torneado(ts, td, [(0.18, 81.72), (0.2, 81.8), (0.11, 81.86), (0.17, 81.98), (0.12, 82.1), (0, 82.25)], GRM, k=8)
     for k_ in (0, 3):
         F = q.em(ts, td, k_)
         sino(F, 0.02, 1.38, 73.82, 0.34)
@@ -953,7 +957,7 @@ def capela_bom_jesus(m, cota):
     g, zb, W = 73.3, 72.2, -1.10
     emp = lambda s: 84.12 - 0.47 * abs(s)  # noqa: E731
     # ---- fachada
-    por = arco(0, 1.76, g + 0.18, 76.74, k=14)
+    por = arco(0, 1.76, g + 0.28, 76.74, k=14)
     v = [dict(poly=por, prof=1.0, fundo=SOM, lado=CAN), janela(q, 0, 0.92, 80.45, 82.35, 0, 0.0001, W, 0.45, sal=-0.02, grade=(5, 9, FER))]
     for sg in (-1, 1):
         v.append(janela(q, sg * 3.12, 0.84, 74.88, 76.55, 0, 0.0001, W, 0.40, sal=-0.02, grade=(5, 8, FER)))
@@ -996,6 +1000,7 @@ def capela_bom_jesus(m, cota):
     q.caixa(-1.04, 1.04, 82.58, 82.80, W - 0.03, W + 0.26, CAN, sem="t")
     cornija(q, -1.12, 1.12, 82.78, 83.0, 0.44, d=W)
     seg = [(1.28 * math.cos(t), 82.32 + 1.42 * math.sin(t)) for t in np.linspace(math.asin(0.68 / 1.42), PI - math.asin(0.68 / 1.42), 11)]
+    q.placa(seg, W - 0.03, W + 0.12, CAN)
     q.faixa(seg, 0.17, W - 0.03, W + 0.46, CAN)
     # ---- cunhais: pilastras jónico-toscanas, troço de entablamento e bolas
     for sg in (-1, 1):
@@ -1048,7 +1053,7 @@ def capela_bom_jesus(m, cota):
         q.torneado(sg * 4.42, -15.5, [(0.16, 82.2), (0.13, 82.32), (0.2, 82.4)], CAN)
         q.esfera(sg * 4.42, 82.70, -15.5, 0.36, CAN, k=12)
     B = q.em(0, -15.9, 1)
-    B.pano([(-4.6, 80.0), (4.6, 80.0), (4.6, 81.6), (0, 83.65), (-4.6, 81.6)], 0, CAL)
+    B.pano([(-4.6, 80.0), (4.6, 80.0), (4.6, 81.8), (0, 83.9), (-4.6, 81.8)], 0, CAL)
     B.faixa([(-5.2, 81.72), (0, 84.10), (5.2, 81.72)], 0.24, -0.45, 0.15, CAN)
     q.quadrado(0, -15.65, [(0.26, 0.22, 83.9), (0.26, 0.22, 84.35), (0.14, 0.14, 84.5)], CAN)
     cruz(q, 0, 84.45, -15.65, 0.85, CAN, 0.12, 0.28)
@@ -1063,7 +1068,7 @@ def capela_bom_jesus(m, cota):
         q.esfera(sg * 3.55, 81.30, -22.2, 0.31, CAN, k=10)
         q.torneado(sg * 3.55, -22.2, [(0.14, 80.9), (0.17, 81.05)], CAN, k=8)
     B = q.em(0, -22.5, 1)
-    B.pano([(-3.7, zb), (3.7, zb), (3.7, 80.4), (0, 81.85), (-3.7, 80.4)], 0, CAL)
+    B.pano([(-3.7, zb), (3.7, zb), (3.7, 80.55), (0, 82.1), (-3.7, 80.55)], 0, CAL)
     B.faixa([(-4.25, 80.52), (0, 82.30), (4.25, 80.52)], 0.24, -0.4, 0.15, CAN)
     B.caixa(-3.3, 3.3, zb, g + 0.35, -0.03, 0.07, CAN, sem="tbed")
     cruz(q, 0, 82.2, -22.3, 0.95, CAN, 0.13, 0.3)
@@ -1072,8 +1077,8 @@ def capela_bom_jesus(m, cota):
     L.caixa(-16.9, -7.75, zb, 77.02, 0.0, 0.36, CAL, sem="tb")
     L.caixa(-16.95, -7.62, 77.0, 77.12, 0.0, 0.42, CAN, sem="t")
     # patim do portal: dois degraus baixos
-    q.caixa(-3.1, 3.1, zb, g + 0.08, W + 0.0, W + 2.25, LAJ, sem="tb")
-    q.caixa(-2.7, 2.7, g + 0.06, g + 0.19, W - 1.0, W + 1.75, LAJ, sem="tb")
+    q.caixa(-3.1, 3.1, zb, g + 0.14, W + 0.0, W + 2.25, LAJ, sem="tb")
+    q.caixa(-2.7, 2.7, g + 0.12, g + 0.29, W - 1.0, W + 1.75, LAJ, sem="tb")
     a = lambda s, d: q.p(s, 0, d)[:2]  # noqa: E731
     planta = [a(*v) for v in ((-5.2, 0.0), (5.4, 0.0), (5.4, -17.2), (4.4, -17.2), (4.4, -23.0), (-4.4, -23.0), (-4.4, -16.4), (-5.2, -16.4))]
     lajeado = [a(*v) for v in ((-5.2, -0.4), (-6.0, 5.0), (7.5, 5.0), (7.5, -16.0), (5.0, -16.0), (5.0, -0.4))]
@@ -1089,7 +1094,7 @@ def capela_encontro(m, cota):
     q = frame(m, 23.0, -280.8, 301.0, 0.2)
     g, zb, W = 74.25, 73.0, -0.60
     por = arco(0, 1.3, g + 0.18, 76.5, k=10)
-    q.pano([(-3.15, zb), (3.15, zb), (3.15, 79.6), (0, 81.05), (-3.15, 79.6)], W, CAL,
+    q.pano([(-3.15, zb), (3.15, zb), (3.15, 79.75), (0, 81.28), (-3.15, 79.75)], W, CAL,
            [dict(poly=por, prof=0.4, fundo=SOM, lado=CAN), janela(q, 0, 0.55, 78.35, 78.95, 0, 0.17, W, 0.35, grade=(2, 2, FER))])
     q.moldura(por, arco(0, 1.8, g, 76.5, k=10), W - 0.02, W + 0.09, CAN)
     folhas(q, -0.65, 0.65, g + 0.18, 76.48, W - 0.36, MAE, linhas=2)
@@ -1104,7 +1109,7 @@ def capela_encontro(m, cota):
         cornija(L, -10.3, W - 0.4, 79.05, 79.38, 0.3)
         q.quadrado(sg * 2.9, -10.05, [(0.31, 0.31, zb), (0.31, 0.31, 79.35)], CAN, topo=False)
     B = q.em(0, -10.3, 1)
-    B.pano([(-3.15, zb), (3.15, zb), (3.15, 79.5), (0, 81.0), (-3.15, 79.5)], 0, CAL)
+    B.pano([(-3.15, zb), (3.15, zb), (3.15, 79.66), (0, 81.2), (-3.15, 79.66)], 0, CAL)
     B.faixa([(-3.6, 79.6), (0, 81.36), (3.6, 79.6)], 0.2, -0.3, 0.12, CAN)
     q.quadrado(0, W - 0.1, [(0.22, 0.2, 81.25), (0.22, 0.2, 81.62), (0.12, 0.12, 81.75)], CAN)
     cruz(q, 0, 81.7, W - 0.1, 0.95, CAN, 0.13, 0.3)
@@ -1120,20 +1125,20 @@ def estatua_teotonio(m, cota):
     q = Q(m, (x, y), (1.0, 0.0), (0.0, -1.0))
     q.quadrado(0, 0, [(1.6, 1.6, g - 0.6), (1.6, 1.6, g + 0.35)], LAJ)
     q.quadrado(0, 0, [(1.3, 1.3, g + 0.33), (1.3, 1.3, g + 0.70)], LAJ)
-    q.quadrado(0, 0, [(0.88, 0.88, g + 0.68), (0.88, 0.88, g + 0.92), (0.74, 0.74, g + 1.05), (0.70, 0.70, g + 2.95), (0.78, 0.78, g + 3.02), (0.86, 0.86, g + 3.14), (0.86, 0.86, g + 3.28), (0.75, 0.75, g + 3.40)], CAN)
+    q.quadrado(0, 0, [(0.88, 0.88, g + 0.68), (0.88, 0.88, g + 0.92), (0.74, 0.74, g + 1.05), (0.70, 0.70, g + 2.95), (0.78, 0.78, g + 3.02), (0.86, 0.86, g + 3.14), (0.86, 0.86, g + 3.28), (0.75, 0.75, g + 3.40)], GRE)
     z = g + 3.38
-    q.torneado(0, 0, [(0.44, z), (0.36, z + 0.5), (0.31, z + 1.0), (0.34, z + 1.35), (0.33, z + 1.55), (0.14, z + 1.72), (0.08, z + 1.80)], BRO, k=12)
-    q.torneado(0, -0.05, [(0.47, z + 0.25), (0.42, z + 0.9), (0.40, z + 1.4), (0.30, z + 1.66), (0.1, z + 1.74)], BRO, k=12)  # capa
-    q.esfera(0, z + 1.93, 0.02, 0.145, BRO, achata=1.15)
-    q.torneado(0, 0.01, [(0.15, z + 2.0), (0.16, z + 2.12), (0.03, z + 2.36), (0, z + 2.37)], BRO, k=8)
+    q.torneado(0, 0, [(0.44, z), (0.36, z + 0.5), (0.31, z + 1.0), (0.34, z + 1.35), (0.33, z + 1.55), (0.14, z + 1.72), (0.08, z + 1.80)], BRE, k=12)
+    q.torneado(0, -0.05, [(0.47, z + 0.25), (0.42, z + 0.9), (0.40, z + 1.4), (0.30, z + 1.66), (0.1, z + 1.74)], BRE, k=12)  # capa
+    q.esfera(0, z + 1.93, 0.02, 0.145, BRE, achata=1.15)
+    q.torneado(0, 0.01, [(0.15, z + 2.0), (0.16, z + 2.12), (0.03, z + 2.36), (0, z + 2.37)], BRE, k=8)
     for sg in (-1, 1):
-        m.barra(q.p(sg * 0.34, z + 1.52, 0.0), q.p(sg * 0.40, z + 1.12, 0.22), 0.085, BRO, k=6)
-        m.barra(q.p(sg * 0.40, z + 1.14, 0.20), q.p(sg * (0.42 if sg > 0 else 0.14), z + 1.28, 0.42), 0.07, BRO, k=6)
-    m.barra(q.p(0.43, z, 0.42), q.p(0.43, z + 2.25, 0.42), 0.028, BRO, k=6)
+        m.barra(q.p(sg * 0.34, z + 1.52, 0.0), q.p(sg * 0.40, z + 1.12, 0.22), 0.085, BRE, k=6)
+        m.barra(q.p(sg * 0.40, z + 1.14, 0.20), q.p(sg * (0.42 if sg > 0 else 0.14), z + 1.28, 0.42), 0.07, BRE, k=6)
+    m.barra(q.p(0.43, z, 0.42), q.p(0.43, z + 2.25, 0.42), 0.028, BRE, k=6)
     for i in range(7):  # voluta do báculo
         t0, t1 = PI - i * PI / 4.5, PI - (i + 1) * PI / 4.5
         r0, r1 = 0.16 - i * 0.015, 0.16 - (i + 1) * 0.015
-        m.barra(q.p(0.27 - r0 * math.cos(t0), z + 2.25 + r0 * math.sin(t0), 0.42), q.p(0.27 - r1 * math.cos(t1), z + 2.25 + r1 * math.sin(t1), 0.42), 0.025, BRO, k=5)
+        m.barra(q.p(0.27 - r0 * math.cos(t0), z + 2.25 + r0 * math.sin(t0), 0.42), q.p(0.27 - r1 * math.cos(t1), z + 2.25 + r1 * math.sin(t1), 0.42), 0.025, BRE, k=5)
     return dict(planta=[(x - 1.8, y - 1.8), (x + 1.8, y - 1.8), (x + 1.8, y + 1.8), (x - 1.8, y + 1.8)], ancora=(x, y, z + 3.2))
 
 
@@ -1142,12 +1147,13 @@ def estatua_teotonio(m, cota):
 
 def _foto(tid, n, metros, cor, contraste, semente, relevo=1.5, **k):
     from kit.fotos import textura_foto
+    from kit.silhares import textura_silhares
     pasta = os.environ.get("IGREJAS_CACHE")  # só para os ensaios do ver_igrejas.py: as texturas levam mais de um minuto
     arq = pasta and f"{pasta}/{hashlib.md5(repr((tid, n, metros, cor, contraste, semente, k)).encode()).hexdigest()}.npz"
     if arq and os.path.exists(arq):
         tex, alt = (np.load(arq)[c] for c in ("tex", "alt"))
     else:
-        tex, alt = textura_foto(tid, n=n, metros=metros, cor=cor, contraste=contraste, metros_foto=metros, semente=semente, **k)
+        tex, alt = textura_silhares(n=n, metros=metros, cor=cor, semente=semente, **k) if tid == "silhares" else textura_foto(tid, n=n, metros=metros, cor=cor, contraste=contraste, metros_foto=metros, semente=semente, **k)
         if arq:
             os.makedirs(pasta, exist_ok=True)
             np.savez(arq, tex=tex, alt=alt)
@@ -1161,9 +1167,11 @@ def materiais():
     """Um material por elemento arquitetónico. Cores em sRGB; as texturas são fotografias CC0 da Poly Haven (kit/fotos.py)."""
     from kit.texturas import imagem
     T = {  # nome: (textura, píxeis, contraste, cor, rugosidade, semente, extras)
-        CAN: ("stone_brick_wall_001", 512, 0.55, CORES[CAN], 0.9, 51, dict(saturacao=0.35)),
-        GRA: ("stone_brick_wall_001", 512, 1.05, CORES[GRA], 0.93, 52, dict(saturacao=0.4)),
-        GRE: ("stone_brick_wall_001", 512, 0.95, CORES[GRE], 0.93, 53, dict(saturacao=0.5)),
+        CAN: ("silhares", 1024, None, CORES[CAN], 0.9, 51, dict(fiada=(0.40, 0.60), comp=(0.7, 1.4), desvio=0.07, junta_m=0.007, junta_cor=(0.45, 0.40, 0.32), grao=0.35, liquen=0.0)),
+        GRA: ("silhares", 1024, None, CORES[GRA], 0.93, 52, dict(fiada=(0.28, 0.42), comp=(0.4, 0.95), desvio=0.14, junta_m=0.012, junta_cor=(0.24, 0.22, 0.19), liquen=0.05, irregular=0.03)),
+        GRE: ("silhares", 1024, None, CORES[GRE], 0.93, 53, dict(fiada=(0.28, 0.42), comp=(0.4, 0.95), desvio=0.12, junta_m=0.010, junta_cor=(0.34, 0.30, 0.24), liquen=0.01, irregular=0.03)),
+        GRT: ("silhares", 512, None, CORES[GRT], 0.93, 60, dict(fiada=(0.40, 0.60), comp=(0.7, 1.3), desvio=0.10, junta_m=0.010, junta_cor=(0.36, 0.32, 0.25), liquen=0.04)),
+        GRM: ("silhares", 512, None, CORES[GRM], 0.93, 61, dict(fiada=(0.35, 0.55), comp=(0.6, 1.2), desvio=0.12, junta_m=0.010, junta_cor=(0.28, 0.25, 0.21), liquen=0.03)),
         MUR: ("old_stone_wall", 512, 1.5, CORES[MUR], 0.95, 54, dict(saturacao=0.5)),
         TEL: ("roof_09", 512, 0.9, CORES[TEL], 0.85, 55, dict(saturacao=0.5)),
         TEC: ("roof_09", 256, 0.8, CORES[TEC], 0.85, 56, dict(saturacao=0.1)),
@@ -1182,7 +1190,7 @@ def materiais():
         mt.use_backface_culling = False
         nt = mt.node_tree
         b = nt.nodes["Principled BSDF"]
-        b.inputs["Roughness"].default_value = {FER: 0.55, FEV: 0.5, BRO: 0.5, VID: 0.25}.get(nome, 0.9)
+        b.inputs["Roughness"].default_value = {FER: 0.55, FEV: 0.5, BRO: 0.5, BRE: 0.5, VID: 0.25}.get(nome, 0.9)
         b.inputs["Base Color"].default_value = (*[c ** 2.2 for c in cor], 1)
         if nome in T:
             tid, n, con, cor_, rug, sem, ex = T[nome]
