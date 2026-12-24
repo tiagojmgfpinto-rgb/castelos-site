@@ -449,7 +449,7 @@ def salvaterra(p, Pw, bt):
             p.extr(P.face, [(s, top(s) - z1 + sob) for s in x] + [(s, top(s) - z0 + sob) for s in x[::-1]], tras + 0.02, d + sob, cor)
     _armas(p, P, 0, 37.96, 0.33, 0.12)
     for sg in (-1, 1):
-        for a, b, z, h, d in ((ri, wo, zf, 0.32, 0.262), (wi, wo, zr - 0.02, 0.0, 0), (wi + 0.05, wo - 0.05, 36.22, 1.5, 0.297), (wi + 0.05, wo - 0.05, sole + 2.2, 1.3, 0.297)):
+        for a, b, z, h, d in ((ri, wo, zf, 0.32, 0.262), (wi, wo, zr - 0.02, 0.0, 0), (wi + 0.05, wo - 0.05, 36.22, 1.5, 0.297)):
             if h:
                 q = sorted((sg * a, sg * b))
                 p.escorridos(P, q[0], q[1], z, h, d, u0=0.31 * sg + z)

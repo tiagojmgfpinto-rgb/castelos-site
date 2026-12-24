@@ -40,10 +40,10 @@
   "limitacoes": [
     "Não foi usada planta cotada. As muralhas foram traçadas à mão, pano a pano, sobre a nuvem de pontos do LiDAR e a ortofoto de 2025 (erro esperado de cerca de meio metro). São 3,4 km de muralha, contando a segunda linha; os muros de socalco e de estrada ficam à parte, sem cordão nem parapeito. Saíram 82 panos da versão anterior que afinal eram muros, taludes ou paredes de casas.",
     "Não há fotografias tiradas do chão das frentes sul, sudeste e nascente. Aí o perfil vem só da nuvem de pontos e da ortofoto, e a pedra é a mesma das outras frentes.",
-    "O interior da Porta de Salvaterra só se conhece pelo que se vê através do arco. A casa rebocada do outro lado segue essa fotografia; o resto da passagem está simples de propósito.",
+    "O interior da Porta de Salvaterra só se conhece pelo que se vê através do arco. A casa do outro lado é um volume cinzento, como o resto do casario, e a passagem está simples de propósito.",
     "As guaritas são 16, e não 24 como na versão anterior. Doze têm a cúpula na nuvem de pontos ou uma fotografia; as outras quatro (duas a nascente, uma a nordeste e uma a sudoeste) assentam só na ortofoto. A forma, de seis lados, segue as fotografias e é igual em todas.",
     "O muro que segura o terrapleno do Rosal do lado da vila é uma estimativa: o desnível está na nuvem, mas as casas tapam a face.",
-    "O pinheiro manso por cima da Porta do Rosal foi posto pelas fotografias, porque a nuvem de pontos não o separa das outras copas.",
+    "O pinheiro manso que se vê por cima da Porta do Rosal em fotografias mais antigas não entra: já lá não estava em março de 2024, nem na ortofoto e na nuvem de pontos de 2025.",
     "A alvenaria é desenhada pedra a pedra numa textura de 7 m, em dois tons medidos nas fotografias: bege e salmão no Rosal, cinzento com líquen nas outras frentes. As pedras não correspondem uma a uma às verdadeiras.",
     "As fachadas da Matriz e da Misericórdia têm as medidas tiradas das fotografias, com a escala do LiDAR. As outras igrejas e capelas entram como casas.",
     "Na ponte da EN202 o vão entre encontros (c. 9,6 m) vem da proporção na fotografia do Street View e dos muros medidos na nuvem.",
@@ -150,9 +150,9 @@
       ],
       "resumo": "A porta virada à Galiza",
       "ancora": [
-        -235.9,
+        -235.3,
         45.0,
-        -202.1
+        -202.2
       ],
       "olhar": [
         -0.99,
@@ -167,7 +167,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "Igreja de origem românica, de granito, com portal de arquivoltas, dois óculos quadrilobados, rosácea e capela-mor mais baixa; à face da fachada, a torre sineira de três corpos, com relógio, sineira em arco, bolas nos cantos e cata-vento, e a norte a capela de São Sebastião.",
-      "medidas": "Cumeeira a 45,7 m e torre a 52,6 m de altitude (LiDAR).",
+      "medidas": "Cumeeira a 46,2 m e torre a 52,7 m de altitude (LiDAR).",
       "fontes": [
         "lidar",
         "castelos",
@@ -276,7 +276,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "Árvores nas posições e alturas medidas na nuvem de pontos; na margem galega, onde a ortofoto mostra mata.",
-      "medidas": "2171 árvores, 170 delas na margem galega.",
+      "medidas": "2169 árvores, 170 delas na margem galega.",
       "fontes": [
         "lidar",
         "orto_dgt"

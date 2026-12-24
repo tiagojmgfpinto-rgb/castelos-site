@@ -53,7 +53,7 @@ Opções do `construir.py`: `--sem-glb`, `--vistas`, `--so=a,b`, `--sufixo=x`, `
 - **Pedra** (`pecas/pedra.py`): alvenaria irregular desenhada pedra a pedra em 7 m, com a face de cada pedra tirada da fotografia `rock_01` (Poly Haven, CC0), em dois tons (`rosal` e `norte`). A cantaria passa por `patina` (nódoas, ferrugem, líquen, covas), e em `arq.Peca` cada peça tem o seu tom e o seu pedaço da textura; por baixo das cornijas há escorridos (`Peca.escorridos`, transparência).
 - **Chão**: `pecas/natural.py` traça à mão ruas, estacionamentos, praças, saibro e caminhos; o solo natural (`pecas/solo_natural.py`) é uma só textura com a ortofoto de 2025 limpa de sombras, copas, carros e telhados e recolorida. Pavimento em ladeira a mais de 35° passa a relva (`natural.sem_ladeiras`). O adro da Matriz tem lajes grandes em várias direções (`pedra.lajes_adro`).
 - **Árvores** (`pecas/arvoredo.py`): posição, altura e copa da nuvem, com as copas do kit; ao longe são mais leves.
-- **Verificações**: `verificar_chao.py` (buracos, faixa dos muros e túneis; aceita um GLB sem Draco) e `pipeline/sistema/tecnico.py`. `base.podar_enterradas` tira os bocados que ficam inteiros debaixo do chão.
+- **Verificações**: `verificar_chao.py` (buracos, faixa dos muros, túneis e chão por cima das capas; aceita um GLB sem Draco), `verificar_publicado.py` (o GLB publicado contra o bruto) e `pipeline/sistema/tecnico.py`. `base.podar_enterradas` tira os bocados que ficam inteiros debaixo do chão.
 - `tracar.py`, `pontos.py` e `dados/superficie.npz` são da 0.9; `dados/escarpas.json` ainda serve ao `tracado.py` para um socalco do rio.
 
 ## O que é estimativa
@@ -62,7 +62,8 @@ Opções do `construir.py`: `--sem-glb`, `--vistas`, `--so=a,b`, `--sufixo=x`, `
 - Quatro guaritas (G13, G15, G19 e N3) só têm a ortofoto por prova.
 - O muro RDe (terrapleno do Rosal, lado da vila) está tapado pelas casas; o desnível é da nuvem, a face é estimada.
 - As silvas entre o caminho do rio e a água (`arvoredo._silvado`) estão nas manchas escuras da ortofoto; a altura (2 a 3 m) é estimada.
-- O pinheiro manso do Rosal foi posto pelas fotografias 20, 21 e 23.
+- O pinheiro manso do Rosal (fotografias 20 a 23) não entra: já não existe na fotografia 83 (março de 2024) nem na ortofoto e na nuvem de 2025.
+- O reboco da frente norte da Misericórdia (`reboco_sombra`) tem um pouco de luz própria, porque a luz do visor lhe chega rasante e o branco lia-se cinzento.
 - O rio é um plano a 3,0 m; a obra de 2025 a sul do baluarte poente e as tendas da feira não entram.
 
 ## Fotografias

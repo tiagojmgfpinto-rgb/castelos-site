@@ -44,7 +44,7 @@
   },
   "relva": {
    "area_m2": 383664.5,
-   "triangulos": 380478
+   "triangulos": 380456
   },
   "mosaico": {
    "area_m2": 1243.1,
@@ -56,8 +56,8 @@
   }
  },
  "terreno": {
-  "vertices": 302317,
-  "triangulos": 528400,
+  "vertices": 302306,
+  "triangulos": 528378,
   "area_ha": 67.9
  },
  "passadico": 306.3,
@@ -67,7 +67,7 @@
   "topo_muralha": 40.3
  },
  "porta_salvaterra": {
-  "faces": 2911,
+  "faces": 2867,
   "soleira": 33.0,
   "topo_muralha": 39.0
  },
