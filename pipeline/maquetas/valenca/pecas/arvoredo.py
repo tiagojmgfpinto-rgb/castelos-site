@@ -71,11 +71,14 @@ def _baixar(t, nome, H):
     q = np.clip((v[:, 2] - z0) / (z1 - z0), 0, 1)
     v[:, 2] = alvo + q * (z1 - alvo)
     v[:, :2] *= (1 + 0.22 * np.sin(np.pi * np.clip(q, 0, 1)) * (q < 0.5) + 0.10)[:, None]
-    # UV nova, da caixa de cada face: a do kit, depois de aligeirada, esticava a folhagem em riscas
+    # UV nova: em volta do tronco. A do kit, depois de aligeirada, esticava a folhagem em riscas
     t = v[f]
-    n = np.abs(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]))
-    e = np.array([[1, 2], [0, 2], [0, 1]])[n.argmax(1)]
-    u = np.take_along_axis(t, np.repeat(e[:, None], 3, 1), 2).reshape(-1, 2) / 2.2
+    R = float(np.hypot(v[:, 0], v[:, 1]).max()) * 0.72
+    k = max(2, round(2 * np.pi * R / 2.2))
+    a = np.arctan2(t[..., 1], t[..., 0]) / (2 * np.pi)
+    a += (a.max(1, keepdims=True) - a > 0.5)                          # a face que cruza a costura fica contínua
+    # no cimo a altura muda pouco: conta também a distância ao tronco, para não haver riscas
+    u = np.stack([a * k, (t[..., 2] - 0.6 * np.hypot(t[..., 0], t[..., 1])) / 2.2], -1).reshape(-1, 2)
     return v, f, c, u
 
 
@@ -162,7 +165,7 @@ def construir(cota_malha, tapado):
             res = ka.plantar([dict(x=0, y=0, z=0, h=H, raio=R, tipo=tipo)], nome=f"tipo_{nome}_{k}", semente=31 + 7 * i + k, cores={tipo: cor}, tronco_frac=0.28)
             o = res["objetos"]
             nc = len(o["copa"].data.polygons)
-            alvo = {"mata": 130, "folhosa": 260, "platano": 300, "pinheiro": 240, "oliveira": 300}[nome]
+            alvo = {"mata": 112, "folhosa": 260, "platano": 300, "pinheiro": 240, "oliveira": 300}[nome]
             if nc > alvo:
                 _aligeirar(o["copa"], alvo / nc)
             copa = _tirar(o["copa"])

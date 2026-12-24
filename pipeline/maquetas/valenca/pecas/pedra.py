@@ -246,7 +246,7 @@ def tons_pano(p, s, abaixo, pe, tipo):
         n = np.clip(-t[:, 0] / np.maximum(np.hypot(*t.T), 1e-9), 0, 1)           # exterior à direita do traçado
         n = np.maximum(n, np.clip(1 - (np.hypot(x - 45, y - 328) - 26) / 14, 0, 1))     # e na entrada funda da Gaviarra
         g = np.clip((ruido(s, z * 1.6, 3.4, 18) - 0.40) * 3.2, 0, 1) * (0.45 + 0.55 * np.clip(1 - np.maximum(abaixo, 0) / 9, 0, 1)) * n
-        c *= 1 - g[:, None] * np.array([0.30, 0.34, 0.66])
+        c *= 1 - g[:, None] * np.array([0.38, 0.40, 0.74])
     else:
         t = np.clip((ruido(s, s * 0, 2.1, 15) - 0.38) * 2.6, 0, 1) * (0.4 + 0.6 * ruido(x, y, 17, 16))
         c = c * (1 + 0.42 * t[:, None])

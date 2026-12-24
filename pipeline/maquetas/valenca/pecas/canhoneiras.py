@@ -185,7 +185,7 @@ def _ate(p, w_, us, arv, F):
     return float(us[max(int(mau.argmax()) - 1, 1)]) if mau.any() else float(us[-1])
 
 
-def muros(m, p, arv, F):
+def muros(m, p, arv, F, terreno):
     """Os dois muros direitos de alvenaria do rasgo (V07 perto 2, V02 perto 3): da garganta à aresta, a abrir para fora,
     com o alto à face do merlão de terra."""
     e = 0.32
@@ -193,9 +193,14 @@ def muros(m, p, arv, F):
     P = lambda i, w, z: (*p.p(u[i], w), z)  # noqa: E731
     for sg in (-1, 1):
         fim = min(_ate(p, sg * (p.h(us) + x), us, arv, F) for x in (0.0, e))
-        u = np.array([-0.5, 0.1, 0.5 * (0.1 + fim), fim]) if fim > 0.6 else np.array([-0.5, max(fim, 0.1)])
+        u = np.array([-0.5, 0.1, *np.linspace(0.1, fim, 5)[1:]]) if fim > 0.6 else np.array([-0.5, max(fim, 0.1)])
         h = p.h(u)
         z0, z1 = p.fundo(u) - 0.45, np.maximum(p.alto(np.maximum(u, 0.1)), p.fundo(u) + 0.22) + 0.05
+        # nunca acima da terra que seguram: o alto do muro acompanha o merlão por trás dele (na Gaviarra os merlões são de
+        # alvenaria e ficam por inteiro, V10)
+        tr = np.array([p.p(x, sg * (y + e + 0.30)) for x, y in zip(u, h)])
+        if p.id not in ("C004", "C005", "C006"):
+            z1 = np.maximum(np.minimum(z1, terreno.relevo(tr[:, 0], tr[:, 1]) + 0.10), p.fundo(u) + 0.22)
         s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(u), np.diff(h)))])
 
         def face(q, uv, n):
@@ -217,13 +222,14 @@ def muros(m, p, arv, F):
 def construir():
     from scipy.spatial import cKDTree
 
+    from . import terreno
     from .escarpas import FAIXAS
     fx = [d for d in FAIXAS if not d.get("muro")]
     F = {k: np.concatenate([d[k] for d in fx]) for k in ("xy", "nr", "a", "topo")}
     arv = cKDTree(F["xy"])
     m = K.Malha()
     for p in PECAS:
-        muros(m, p, arv, F)
+        muros(m, p, arv, F, terreno)
     b.objeto(m, "Canhoneiras", "escarpas", "Muralhas", uv=3.0)
     K.MEDIDAS["canhoneiras"] = dict(Counter(p.obra for p in PECAS), total=len(PECAS))
     K.MEDIDAS["canhoneiras_pos"] = {p.id: [round(float(v), 2) for v in (*p.o, p.zf)] for p in PECAS}

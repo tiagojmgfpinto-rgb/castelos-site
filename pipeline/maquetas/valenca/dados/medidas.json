@@ -210,7 +210,7 @@
     -0.7
    ],
    "baixou": 0.3,
-   "max": 1.8
+   "max": 1.5
   },
   "e031": {
    "aresta": [
@@ -911,7 +911,7 @@
  },
  "escarpas": {
   "panos": 112,
-  "comprimento": 8708.5,
+  "comprimento": 8706.7,
   "altura_p50": 5.3,
   "altura_p90": 11.0,
   "altura_max": 16.4
@@ -1007,7 +1007,7 @@
   ]
  },
  "terreno": {
-  "triangulos": 582960,
+  "triangulos": 582916,
   "area_ha": 60.8,
   "buracos": 13
  },
@@ -1017,16 +1017,16 @@
    "triangulos": 546
   },
   "lajeado": {
-   "area_m2": 1997.7,
-   "triangulos": 4006
+   "area_m2": 836.3,
+   "triangulos": 1033
   },
   "calcada": {
-   "area_m2": 95067.5,
-   "triangulos": 61284
+   "area_m2": 95109.7,
+   "triangulos": 61293
   },
   "asfalto": {
-   "area_m2": 37083.7,
-   "triangulos": 15472
+   "area_m2": 37083.5,
+   "triangulos": 15468
   },
   "balastro": {
    "area_m2": 1296.3,
@@ -1037,38 +1037,51 @@
    "triangulos": 2952
   },
   "relva": {
-   "area_m2": 41077.2,
-   "triangulos": 37029
+   "area_m2": 41075.5,
+   "triangulos": 37020
   },
   "terra": {
-   "area_m2": 11800.3,
-   "triangulos": 6752
+   "area_m2": 11800.5,
+   "triangulos": 6741
   },
   "mato": {
-   "area_m2": 97420.1,
-   "triangulos": 63294
+   "area_m2": 97420.0,
+   "triangulos": 63297
   },
   "erva": {
-   "area_m2": 313998.3,
-   "triangulos": 316182
+   "area_m2": 314037.7,
+   "triangulos": 316263
   },
   "canhoneira2": {
-   "area_m2": 793.7,
-   "triangulos": 7695
+   "area_m2": 789.2,
+   "triangulos": 7692
   },
   "canhoneira1": {
-   "area_m2": 1047.5,
-   "triangulos": 9527
+   "area_m2": 1055.1,
+   "triangulos": 9592
   },
   "canhoneira0": {
-   "area_m2": 2440.4,
-   "triangulos": 14948
+   "area_m2": 2436.3,
+   "triangulos": 14978
+  },
+  "plataforma": {
+   "area_m2": 617.5,
+   "triangulos": 1123
+  },
+  "passeio": {
+   "area_m2": 76.3,
+   "triangulos": 774
+  },
+  "terraco": {
+   "area_m2": 388.5,
+   "triangulos": 861
   },
   "faixa": {
-   "area_m2": 2563.6,
-   "triangulos": 42364
+   "area_m2": 2563.7,
+   "triangulos": 42374
   }
  },
+ "guarda_caminho_m": 1260,
  "portas": {
   "coroada_fora": {
    "eixo": [
@@ -1086,7 +1099,7 @@
   "coroada_dentro": {
    "eixo": [
     -7.6,
-    -303.9
+    -302.5
    ],
    "normal": [
     0.0,
@@ -1241,7 +1254,7 @@
   }
  },
  "terraco_coroada": {
-  "area_m2": 371.7
+  "area_m2": 389.7
  },
  "canhoneiras": {
   "Baluarte do Socorro": 6,
@@ -2474,76 +2487,95 @@
    "baixa": 5,
    "bordo": 0
   },
-  "folhosa": 625,
+  "folhosa": 622,
   "platano": 381,
   "pinheiro": 309,
+  "oliveira": 3,
   "mata": 1473,
   "arvores": 2788,
-  "triangulos": 569404
+  "triangulos": 569421
  },
  "texturas_foto": {
-  "old_stone_wall": {
-   "titulo": "Old Stone Wall",
+  "dark_wooden_planks": {
+   "titulo": "Dark Wooden Planks",
    "autores": [
-    "Charlotte Baglioni"
+    "Amal Kumar"
    ],
    "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/old_stone_wall",
+   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
    "metros": [
     2.0,
     2.0
    ],
-   "uso": "alvenaria de pedra irregular (muralhas, cercas, muros)"
+   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
   },
-  "stone_brick_wall_001": {
-   "titulo": "Stone Brick Wall 001",
+  "rock_01": {
+   "titulo": "Rock 01",
    "autores": [
-    "Dimitrios Savva",
-    "Rico Cilliers"
+    "Rob Tuytel"
    ],
    "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/stone_brick_wall_001",
+   "pagina": "https://polyhaven.com/a/rock_01",
    "metros": [
-    2.5,
-    2.5
+    1.5,
+    1.5
    ],
-   "uso": "cantaria de silhares grandes e rústicos (torres, cubelos)"
+   "uso": "granito em afloramento (penedos e rocha à vista)"
+  },
+  "square_cobblestone": {
+   "titulo": "Square Cobblestone",
+   "autores": [
+    "Sơn Nguyễn"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/square_cobblestone",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
   }
  },
  "triangulos_por_objeto": {
-  "arvores_folhosa": 162356,
+  "arvores_folhosa": 161576,
   "arvores_mata": 191003,
-  "arvores_pinheiro": 73988,
-  "arvores_platano": 114177,
+  "arvores_oliveira": 780,
+  "arvores_pinheiro": 74006,
+  "arvores_platano": 114176,
   "arvores_troncos": 27880,
   "Base": 4320,
   "Calcada_Coroada": 1600,
   "Calcada_Meio": 893,
+  "Caminho_coberto": 5294,
+  "Canhoneiras": 11324,
   "Capela_Bom_Jesus": 7234,
   "Capela_Senhor_do_Encontro": 1099,
   "Casamatas_Sol": 2532,
   "Casario": 11387,
   "Chao_agua": 546,
-  "Chao_asfalto": 15472,
+  "Chao_asfalto": 15468,
   "Chao_balastro": 909,
-  "Chao_calcada": 61284,
-  "Chao_lajeado": 4006,
+  "Chao_calcada": 61293,
+  "Chao_lajeado": 1033,
+  "Chao_passeio": 774,
+  "Chao_plataforma": 1123,
   "Chao_saibro": 2952,
-  "Chao_solo": 574120,
-  "Cunhais": 29184,
-  "Escarpas": 77698,
+  "Chao_solo": 536358,
+  "Chao_terraco": 861,
+  "Cunhais": 27184,
+  "Escarpas": 173034,
   "Estatua_Sao_Teotonio": 568,
   "Guaritas": 19992,
   "Igreja_Misericordia": 7426,
   "Igreja_Santa_Maria_dos_Anjos": 8271,
   "Igreja_Santo_Estevao": 15857,
   "Ponte_Revelim": 192,
-  "Porta_Coroada": 9786,
-  "Porta_Gaviarra": 6863,
-  "Porta_Meio": 7366,
+  "Porta_Coroada": 10618,
+  "Porta_Gaviarra": 6999,
+  "Porta_Meio": 7282,
   "Porta_Revelim_Coroada": 1442,
   "Portal_Gaviarra": 460,
   "Portal_Revelim_Gaviarra": 923,
-  "Portas_Sol": 1696
+  "Portas_Sol": 1612
  }
 }

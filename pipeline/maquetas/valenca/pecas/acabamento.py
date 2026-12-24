@@ -165,7 +165,7 @@ def lajes(pecas):
 
 
 def _solo_img():
-    n = 4096
+    n = 3072
 
     def faz():
         t = np.asarray(Image.open(AQUI / "dados" / "solo.jpg").convert("RGB").resize((n, n), Image.BICUBIC), np.float32) / 255
@@ -218,6 +218,7 @@ def solo_natural(pecas, terraplenos, cortes=()):
         liso.append(np.full(len(f), i in cortes))
         V.append(np.asarray(v, float)), F.append(np.asarray(f) + n0)
         n0 += len(v)
+    n_chao = n0
     for lin, oc, zb, ob, zi, fundo, _ in terraplenos:
         k = len(lin)
         A = np.column_stack([K.desvio(lin, -np.asarray(oc)), zb])
@@ -235,12 +236,15 @@ def solo_natural(pecas, terraplenos, cortes=()):
     # vértices iguais (bordos entre classes) unem-se
     u, inv = np.unique(np.round(V * 500).astype(np.int64), axis=0, return_inverse=True)
     P = np.zeros((len(u), 3))
-    P[inv.ravel()] = V
+    P[inv.ravel()[::-1]] = V[::-1]              # fica a posição do chão (a mesma das calçadas), não a da faixa
+    solo_ = np.zeros(len(u), bool)
+    solo_[inv.ravel()[:n_chao]] = True
     F = inv.ravel()[F]
     # os que ficaram a milímetros um do outro (o mesmo ponto lido de duas peças) também
-    pr = cKDTree(P).query_pairs(0.008, output_type="ndarray")
+    pr = cKDTree(P).query_pairs(0.0035, output_type="ndarray")
     _, g = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(P), len(P))), directed=False)
-    _, um = np.unique(g, return_index=True)
+    o = np.lexsort((~solo_, g))
+    um = o[np.unique(g[o], return_index=True)[1]]
     P, F = P[um], g[F]
     bom = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
     F, liso, saia = F[bom], liso[bom], saia[bom]
@@ -256,6 +260,9 @@ def solo_natural(pecas, terraplenos, cortes=()):
     ab, ps = {a for a, _ in topo}, {q for e in topo for q in e}
     S = S[[(a, b_) in topo or (a in ab and b_ not in ps) for a, b_ in S[:, [0, 1]].tolist()]]
     F, liso = np.vstack([G, S]), np.concatenate([liso[~saia][orig], np.ones(len(S), bool)])
+    um = np.sort(np.unique(np.sort(F, 1), axis=0, return_index=True)[1])          # triângulos repetidos ou desfeitos pela união
+    um = um[(F[um, 0] != F[um, 1]) & (F[um, 1] != F[um, 2]) & (F[um, 0] != F[um, 2])]
+    F, liso = F[um], liso[um]
     print(f"  chão natural: {len(F) - nf} juntas em T cosidas")
     me = bpy.data.meshes.new("chao_solo")
     me.vertices.add(len(P))

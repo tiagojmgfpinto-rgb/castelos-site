@@ -101,10 +101,14 @@ def acertar(D):
     D["e028"]["linha"].insert(0, [-19.6, -395.4])
     for k in CH:
         D["e028"][k].insert(0, D["e028"][k][0])
+    # canto do pátio da Gaviarra: a aresta lida a 3,75 m atrás do pé dobrava a face numa lâmina virada ao contrário
+    D["e030"]["aresta"][2], D["e030"]["aresta"][3] = -0.7, -1.0
+    D["e030"]["fim"][1], D["e030"]["fim"][2] = 0.8, 0.8
+    D["e030"]["topo"][2] = 58.4                 # o muro baixo chega ao canto à sua cota; o alto começa no pano seguinte
     # saltos de cota: a 0.7 ligava em rampa o alto de dois vértices, e a nuvem mostra o pano à mesma cota até encostar à
     # obra vizinha (a 0,6-2,6 m de profundidade atrás da aresta). (pano, troço, distância ao início ou, negativa, ao fim, alto do lado do meio)
     for eid, i, x, z in (("e005", 4, 29.4, 68.9), ("e052", 0, 1.3, 58.3), ("e001", 0, 1.3, 58.6), ("e001", 9, -1.0, 59.4), ("e001", 15, -1.0, 73.4),
-                         ("e020", 2, -1.0, 49.5), ("e030", 1, -1.0, 58.4), ("e036", 5, -1.0, 53.1)):
+                         ("e020", 2, -1.0, 49.5), ("e030", 2, 0.35, 63.1), ("e036", 5, -1.0, 53.1)):
         e = D[eid]
         A, B = np.array(e["linha"][i]), np.array(e["linha"][i + 1])
         L = float(np.linalg.norm(B - A))
