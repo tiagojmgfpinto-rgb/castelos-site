@@ -15,6 +15,7 @@ from kit.materiais import MATS, material
 from kit.texturas import imagem
 
 from . import base as b
+from . import pedra
 from .base import K
 
 AQUI = Path(__file__).resolve().parents[1]
@@ -49,34 +50,36 @@ def foto(nome, tid, n, metros, forca, **kw):
     return imagem(nome, t), nm
 
 
-def materiais():
-    """Um material por elemento (G18); as cores finas acertam-se na fase completa."""
-    alv = foto("alvenaria", "old_stone_wall", 1024, 6.0, 2.5, cor=hexa("#7a6d5e"), contraste=0.85, metros_foto=3.0, mosaico=1.5, liquen=0.05,
-               liquen_cor=(0.80, 0.79, 0.74), semente=31)
-    can = foto("cantaria", "stone_brick_wall_001", 1024, 4.0, 2.5, cor=(0.62, 0.62, 0.62), contraste=0.8, saturacao=0.35, metros_foto=4.0, semente=32)
+# material: (imagem, cor média sRGB com a luz do visor já descontada, rugosidade)
+IMAGENS = {     # nome: (função, metros em u e v, força do relevo, argumentos)
+    "alvenaria": (pedra.alvenaria, (12.0, 6.0), 5.0, {}),
+    "solta": (pedra.alvenaria, (5.0, 5.0), 7.0, dict(nx=1024, ny=1024, mx=5.0, my=5.0, fiada=0.24, comp=0.30, junta=(0.02, 0.05), solta=True, liquen=9.0, erva=0.05, semente=5)),
+    "lavrada": (pedra.lavrada, (4.0, 4.0), 3.0, {}),
+    "lisa": (pedra.lavrada, (3.0, 3.0), 3.0, dict(n=512, m=3.0, fiadas=False, liquen=14.0, sujo=0.42, semente=95)),
+    "lajedo": (pedra.lajedo, (4.0, 4.0), 3.0, {}),
+}
+ACABADOS = {
+    "alvenaria": ("alvenaria", "#665f57", 0.95), "parapeito": ("alvenaria", "#6f685f", 0.95), "muro_interior": ("alvenaria", "#6a6258", 0.95),
+    "guarda": ("alvenaria", "#7b7267", 0.95), "canhoneira": ("alvenaria", "#8a8174", 0.95), "solta": ("solta", "#6e6458", 0.95),
+    "cantaria": ("lisa", "#a08a66", 0.92), "aduela": ("lisa", "#a38c67", 0.92), "relevo": ("lisa", "#aa9a7c", 0.93), "relevo_fundo": ("lisa", "#7c6a50", 0.95),
+    "cordao": ("lavrada", "#8f887c", 0.93), "capa": ("lavrada", "#8b857a", 0.93), "cunhal": ("lavrada", "#857d72", 0.93), "guarita": ("lisa", "#aaa69e", 0.92),
+    "tunel": ("lavrada", "#6d6353", 0.95), "laje": ("lavrada", "#9b958c", 0.93),
+}
+MEDIAS, FEITOS = {}, {}
 
-    def pedra(nome, par, cor, media):
-        f = [min(c / media_, 1.0) for c, media_ in zip(hexa(cor), media)]
-        mt = material(nome, (1, 1, 1), 0.93, par[0], normal=par[1])
-        if max(abs(x - 1) for x in f) > 0.01:         # a mesma imagem tingida (baseColorFactor)
-            nt = mt.node_tree
-            mix = nt.nodes.new("ShaderNodeMix")
-            mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
-            mix.inputs["Factor"].default_value = 1.0
-            mix.inputs[7].default_value = (*[c ** 2.2 for c in f], 1)
-            tx = next(n for n in nt.nodes if n.type == "TEX_IMAGE" and n.image == par[0])
-            nt.links.new(tx.outputs["Color"], mix.inputs[6])
-            nt.links.new(mix.outputs[2], nt.nodes["Principled BSDF"].inputs["Base Color"])
-    ma, mc = hexa("#7a6d5e"), (0.62, 0.62, 0.62)
-    for nome, cor in (("alvenaria", "#7a6d5e"), ("parapeito", "#73675a"), ("muro_interior", "#6f6457"), ("guarda", "#786d5f")):
-        pedra(nome, alv, cor, ma)
-    for nome, cor in (("cantaria", "#998463"), ("cordao", "#8a7f6e"), ("capa", "#8d8474"), ("cunhal", "#857a6a"), ("guarita", "#9e9a93"), ("tunel", "#6d6353"), ("laje", "#9b958c"),
-                      ("aduela", "#9c8765"), ("relevo_fundo", "#6b5c45")):
-        pedra(nome, can, cor, mc)
-    # armas, bolas e remates: granito lavrado, claro de líquen, sem a textura dos silhares por cima do relevo
-    material("relevo", hexa("#a39a88"), 0.95)
-    material("calcada_peca", hexa("#8b837a"), 0.95)
-    MATS["calcada"] = MATS["calcada_peca"]
+
+def materiais():
+    """Um material por elemento (G18); a cor de cada um vai na cor por vértice (tinta x variação), a imagem é partilhada."""
+    div = 1
+    for nome, (faz, _, forca, kw) in IMAGENS.items():
+        t, a = guardar([nome, hashlib.md5((AQUI / "pecas" / "pedra.py").read_text().split("# ------", 1)[0].encode()).hexdigest(), kw], lambda faz=faz, kw=kw: faz(**kw))
+        MEDIAS[nome] = (t.astype(float) ** 2.2).reshape(-1, 3).mean(0)
+        nm = imagem(f"{nome}_normal", normais(a, forca)[::div, ::div])
+        nm.colorspace_settings.name = "Non-Color"
+        FEITOS[nome] = imagem(nome, t[::div, ::div]), nm
+    for nome, (img, _, rug) in ACABADOS.items():
+        material(nome, (1, 1, 1), rug, FEITOS[img][0], vcor=True, normal=FEITOS[img][1])
+    material("calcada", hexa("#8b837a"), 0.95)
     material("sombra", (0.07, 0.065, 0.06), 1.0)
     material("ferro", (0.16, 0.17, 0.18), 0.5)
     material("madeira_verde", (0.16, 0.33, 0.26), 0.7)
@@ -161,24 +164,61 @@ def solo_natural(pecas, terraplenos, cortes=()):
 
 
 def vestir(ob):
-    """A UV corrida dos panos varridos (camada "Corrida", em metros) entra na UV da textura."""
+    """UV em metros (a corrida dos panos, camada "Corrida", ou a do mundo) à escala de cada imagem, e a cor por vértice."""
     me = ob.data
+    esc = float(ob.pop("_uv", 1.0))
+    nomes = [m.name if m else "" for m in me.materials]
     c = me.uv_layers.get("Corrida")
-    if c is None:
+    if not any(x in ACABADOS for x in nomes):
+        if c:
+            me.uv_layers.remove(c)
         return
-    n = len(me.loops)
-    q, u = np.empty(n * 2, np.float32), np.empty(n * 2, np.float32)
-    c.data.foreach_get("uv", q)
+    nl, nf = len(me.loops), len(me.polygons)
     m = next(x for x in me.uv_layers if x.name != "Corrida")
+    u = np.empty(nl * 2, np.float32)
     m.data.foreach_get("uv", u)
-    esc = {"Escarpas": 6.0}.get(ob.name, 4.0)
-    ok = np.isfinite(q)
-    u[ok] = q[ok] / esc
+    w = u.reshape(-1, 2) * esc
+    if c:
+        q = np.empty(nl * 2, np.float32)
+        c.data.foreach_get("uv", q)
+        q = q.reshape(-1, 2)
+        w = np.where(np.isfinite(q), q, w)
+    co, vi, lt, mi = np.empty(len(me.vertices) * 3), np.empty(nl, int), np.empty(nf, int), np.empty(nf, int)
+    me.vertices.foreach_get("co", co), me.loops.foreach_get("vertex_index", vi)
+    me.polygons.foreach_get("loop_total", lt), me.polygons.foreach_get("material_index", mi)
+    p, k = co.reshape(-1, 3)[vi], np.repeat(mi, lt)
+    cor = np.ones((nl, 4), np.float32)
+    ca = me.color_attributes.get("Col")
+    if ca:
+        ca.data.foreach_get("color", cor.reshape(-1))
+        me.color_attributes.remove(ca)
+    cor = cor[:, :3].astype(float)
+    sem = (cor > 0.999).all(1)
+    r1, r2 = pedra.ruido(p[:, 0] + p[:, 2], p[:, 1] - 0.6 * p[:, 2], 2.4, 21), pedra.ruido(p[:, 0] - p[:, 2], p[:, 1] + p[:, 2], 0.9, 22)
+    t = 0.80 * (1 + 0.30 * (r1 - 0.5) + 0.16 * (r2 - 0.5))
+    cor[sem] = (t[:, None] * (1 + (r1 - 0.5)[:, None] * np.array([0.10, 0, -0.12])))[sem]
+    for i, nome in enumerate(nomes):
+        if nome not in ACABADOS:
+            continue
+        img, tinta, _ = ACABADOS[nome]
+        s = k == i
+        w[s] = w[s] / IMAGENS[img][1]
+        f = np.where(sem[s], 0.80, 0.72)[:, None]
+        cor[s] = np.clip(np.array(hexa(tinta)) ** 2.2 / MEDIAS[img] / f * cor[s], 0, 1)
+    for i, nome in enumerate(nomes):
+        if nome not in ACABADOS:
+            s = k == i
+            w[s] = w[s] / esc
+            cor[s] = 1.0
     nome = m.name
-    m.data.foreach_set("uv", u)
-    me.uv_layers.remove(me.uv_layers["Corrida"])
+    m.data.foreach_set("uv", w.astype(np.float32).ravel())
+    if c:
+        me.uv_layers.remove(me.uv_layers["Corrida"])
     me.uv_layers.active = me.uv_layers[nome]
     me.uv_layers[nome].active_render = True
+    ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+    ca.data.foreach_set("color", np.hstack([cor, np.ones((nl, 1))]).astype(np.float32).ravel())
+    me.color_attributes.active_color = ca
 
 
 def vestir_tudo():

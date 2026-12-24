@@ -212,6 +212,7 @@ class Malha:
     def __init__(self):
         self.v, self.f, self.m = [], [], []
         self.fixas = {}   # face -> normal certa (panos com vãos e tampos: o recálculo das normais do Blender virava algumas)
+        self.cor = {}     # face -> cor linear por vértice (0-1), multiplicada pela textura (pecas/pedra.py)
         self.uv = {}      # face -> UV em metros por vértice (panos corridos e peças redondas); as outras usam uv_mundo
 
     def face(self, pts, mat=0, uv=None):
@@ -289,6 +290,15 @@ class Malha:
                     q[k:k + len(f)] = self.uv[i]
                 k += len(f)
             cor.data.foreach_set("uv", q.ravel())
+        if self.cor:
+            ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+            q = np.ones((len(me.loops), 4), np.float32)
+            k = 0
+            for i, f in enumerate(self.f):
+                if i in self.cor:
+                    q[k:k + len(f), :3] = self.cor[i]
+                k += len(f)
+            ca.data.foreach_set("color", q.ravel())
         bm = bmesh.new()
         bm.from_mesh(me)
         cam = bm.faces.layers.float_vector.new("fixa")
@@ -310,6 +320,7 @@ class Malha:
         if elemento:
             ob["elemento"] = elemento
         ob.parent = pai or RAIZ_OB
+        ob["_uv"] = float(uv or 1.0)       # metros por unidade de UV, para o acabamento (sai antes da exportação)
         if uv:
             if self.uv:
                 me.uv_layers.active = me.uv_layers.new(name="UVMap")

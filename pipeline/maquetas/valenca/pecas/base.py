@@ -31,8 +31,8 @@ PASSAGENS = []  # eixos (x, y, z do chão) dos túneis, para o verificar_chao.py
 
 # materiais das peças, por índice (a mesma lista em todos os objetos; os que não se usam não entram no GLB)
 MAT = ["cantaria", "alvenaria", "sombra", "madeira_verde", "ferro", "cordao", "capa", "cunhal", "guarita", "laje", "calcada",
-       "tunel", "aduela", "relevo_fundo", "parapeito", "guarda", "cinza_viz", "madeira_azul", "muro_interior", "relevo"]
-CAN, ALV, SOM, MV, FER, COD, CAP, CUN, GTA, LAJ, CLC, TUN, ADU, ARF, PAR, GUA, VIZ, MAZ, MIN, REL = range(len(MAT))
+       "tunel", "aduela", "relevo_fundo", "parapeito", "guarda", "cinza_viz", "madeira_azul", "muro_interior", "relevo", "solta", "canhoneira"]
+CAN, ALV, SOM, MV, FER, COD, CAP, CUN, GTA, LAJ, CLC, TUN, ADU, ARF, PAR, GUA, VIZ, MAZ, MIN, REL, SOL, CNH = range(len(MAT))
 
 
 def ligar(g):

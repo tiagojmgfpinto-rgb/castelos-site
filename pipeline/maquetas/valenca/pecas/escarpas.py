@@ -15,6 +15,7 @@ from scipy.spatial import cKDTree
 from kit.geometria import angulos, unit
 
 from . import base as b
+from . import pedra
 from .base import K, ALV, CAP, COD, CUN, PAR, MIN
 
 DADOS = Path(__file__).resolve().parents[1] / "dados"
@@ -229,11 +230,29 @@ def preparar():
 
 # ---------------------------------------------------------------- geometria de um pano
 
-def varrer(m, linha, perfil, mats, fechar=True):
+def varrer(m, linha, perfil, mats, fechar=True, zc=None):
     """Varre um perfil [(afastamento para fora, cota)] ao longo do traçado (o exterior fica à direita), com UV corrido."""
     n = len(linha)
     cols = [np.column_stack([K.desvio(linha, -np.broadcast_to(np.asarray(o, float), (n,))), np.broadcast_to(np.asarray(z, float), (n,))]) for o, z in perfil]
     u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(linha, axis=0), axis=1))]) + float(linha[0][0]) * 0.37
+    pe = cols[0][:, 2] + 1.0
+    if zc is not None:
+        # nós a cada 1,8 m só para a cor por vértice: a geometria é a mesma, os pontos ficam nas arestas direitas
+        ss = [np.linspace(a_, c_, max(1, int(math.ceil((c_ - a_) / 1.8))) + 1)[:-1] for a_, c_ in zip(u, u[1:])]
+        ss = np.concatenate(ss + [[u[-1]]])
+        f = lambda v: np.column_stack([np.interp(ss, u, v[:, i]) for i in range(v.shape[1])])  # noqa: E731
+        linha, cols, pe, zc = f(np.asarray(linha, float)), [f(c) for c in cols], np.interp(ss, u, pe), np.interp(ss, u, zc)
+        off = [np.interp(ss, u, np.broadcast_to(np.asarray(p[0], float), (n,))) for p in perfil]
+        u, n = ss, len(ss)
+        # a face partida em quatro alturas, para a escorrência sob o cordão
+        alt = np.maximum(cols[1][:, 2] - cols[0][:, 2], 0.1)
+        base, cima, o0, o1 = cols[0], cols[1], off[0], off[1]
+        for q, t in enumerate((np.full(n, 0.33), np.clip(1 - 2.0 / alt, 0.45, 0.78), np.clip(1 - 0.8 / alt, 0.80, 0.97))):
+            cols.insert(1 + q, base + (cima - base) * t[:, None])
+            off.insert(1 + q, o0 + (o1 - o0) * t)
+        perfil = [(o, None) for o in off]
+        mats = [mats[0]] * 3 + list(mats)
+        cc = [pedra.tons_pano(c, u, zc - c[:, 2], c[:, 2] - pe, "face" if i < 5 else "topo") for i, c in enumerate(cols)]
     for k in range(len(cols) - 1):
         A, B = cols[k], cols[k + 1]
         larg = np.linalg.norm(B - A, axis=1)
@@ -249,6 +268,8 @@ def varrer(m, linha, perfil, mats, fechar=True):
             q = np.array([t[1] * dz, -t[0] * dz, -do * np.hypot(*t)])
             if np.linalg.norm(q) > 1e-9:
                 m.fixas[len(m.f)] = tuple(q / np.linalg.norm(q))
+            if zc is not None:
+                m.cor[len(m.f)] = [cc[k][i], cc[k][i + 1], cc[k + 1][i + 1], cc[k + 1][i]]
             m.face([A[i], A[i + 1], B[i + 1], B[i]], mats[k], uv=[(u[i], va[i]), (u[i + 1], va[i + 1]), (u[i + 1], vb[i + 1]), (u[i], vb[i])])
     if fechar:
         m.face([c[0] for c in cols], mats[0])
@@ -480,7 +501,7 @@ def escarpa(e, m, mq):
         mats = [ALV, CAP, CAP]
     perfil += [(oc, topo), (oc, np.where(livre, np.maximum(zb, zbot), zb))]
     mats += [CAP, MIN]
-    varrer(m, lin, perfil, mats)
+    varrer(m, lin, perfil, mats, zc=zcv if com else topo)
     # a faixa de terra (vai para o chão, com o material do solo) tem costas até 1,6 m abaixo, para fechar
     zbot = np.where(np.isfinite(zbot) & ~livre, zbot, -1e3)
     fundo = np.maximum(np.minimum(zb, zi) - 1.6, zbot + 0.02)

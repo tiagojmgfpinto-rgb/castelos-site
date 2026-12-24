@@ -1,0 +1,248 @@
+"""Pedra das muralhas de Valença (G18, L06): alvenaria irregular desenhada pedra a pedra, sem quadrícula.
+
+As fotografias (porta_coroada.png, porta-meio-sul.jpg, drones) mostram pedras de 30-60 x 20-35 cm mais ou menos em fiadas,
+com juntas fundas de 1 a 3 cm, erva em algumas e líquen branco em pintas de 2 a 5 cm. Cada pedra é uma célula de Voronoi
+de sementes em fiadas desencontradas, com um pedaço próprio do granito rock_01 da Poly Haven (CC0). A imagem cobre 12 x 6 m
+e não tem manchas maiores do que uma pedra: a variação larga (pano a pano, escorrências, topos claros) vai na cor por
+vértice (`tons_pano`), que nunca se repete.
+"""
+import math
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+from scipy.spatial import cKDTree
+
+from kit import fotos
+
+LUM = np.array([0.2126, 0.7152, 0.0722])
+lin = lambda c: np.asarray(c, float) ** 2.2  # noqa: E731
+hexa = lambda c: tuple(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))  # noqa: E731
+srgb = lambda t: np.clip(t, 0, 1) ** (1 / 2.2)  # noqa: E731
+
+
+def ruido_p(ny, nx, cy, cx, semente, oit=3):
+    """Ruído periódico 0-1 (média 0,5) numa imagem ny x nx, com cy x cx células."""
+    out, amp, tot = np.zeros((ny, nx)), 1.0, 0.0
+    for o in range(oit):
+        g = np.random.default_rng(semente + 17 * o).random((cy * 2 ** o, cx * 2 ** o))
+        y = (np.arange(ny) + 0.5) / ny * g.shape[0] - 0.5
+        x = (np.arange(nx) + 0.5) / nx * g.shape[1] - 0.5
+        out += amp * ndi.map_coordinates(g, np.meshgrid(y, x, indexing="ij"), order=3, mode="grid-wrap")
+        tot += amp
+        amp *= 0.5
+    return out / tot
+
+
+def _granito(mp):
+    fotos.USADAS.add("rock_01")
+    lado = int(round(1.5 * mp))
+    c = lin(np.asarray(Image.open(fotos.PASTA / "rock_01_cor.jpg").convert("RGB").resize((lado, lado), Image.LANCZOS), float) / 255)
+    r = np.asarray(Image.open(fotos.PASTA / "rock_01_relevo.png").convert("L").resize((lado, lado), Image.LANCZOS), float) / 255
+    L = c @ LUM
+    return L / ndi.gaussian_filter(L, lado / 9, mode="wrap"), r - ndi.gaussian_filter(r, lado / 9, mode="wrap")
+
+
+def pintas(ny, nx, mp, num_m2, raio, semente, zonas=None):
+    """Máscara 0-1 de pintas de líquen de contorno irregular (raio em metros: mínimo e máximo)."""
+    r = np.random.default_rng(semente)
+    M = np.zeros((ny, nx))
+    n = int(num_m2 * ny * nx / mp ** 2)
+    k = int(math.ceil(raio[1] * mp * 1.7)) + 1
+    yy, xx = np.mgrid[-k:k + 1, -k:k + 1]
+    an, d = np.arctan2(yy, xx), np.hypot(yy, xx)
+    for _ in range(n):
+        y, x = int(r.integers(ny)), int(r.integers(nx))
+        if zonas is not None and r.random() > zonas[y, x]:
+            continue
+        q = (raio[0] + (raio[1] - raio[0]) * r.random() ** 2.2) * mp
+        a, f = r.uniform(0.12, 0.3, 3), r.uniform(0, 6.28, 3)
+        borda = q * (1 + a[0] * np.sin(2 * an + f[0]) + a[1] * np.sin(3 * an + f[1]) + a[2] * np.sin(5 * an + f[2]))
+        m = np.clip((borda - d) / 1.2 + 0.5, 0, 1) * r.uniform(0.55, 1.0)
+        s = np.ix_((np.arange(-k, k + 1) + y) % ny, (np.arange(-k, k + 1) + x) % nx)
+        M[s] = np.maximum(M[s], m)
+    return M
+
+
+def alvenaria(nx=2048, ny=1024, mx=12.0, my=6.0, fiada=0.275, comp=0.46, junta=(0.008, 0.024), paleta=None, desvio=0.17, erva=0.07, liquen=13.0, bossa=0.5, solta=False, semente=71):
+    """(cor sRGB, relevo) de média neutra 0,5 linear; a cor média põe-se no material."""
+    r = np.random.default_rng(semente)
+    mp = nx / mx
+    paleta = paleta or [("#7a7066", .36), ("#716d68", .24), ("#82715f", .20), ("#8a8276", .10), ("#66594e", .10)]
+    # sementes em fiadas desencontradas, com o tamanho a variar de pedra para pedra
+    nf = int(round(my / fiada))
+    P, y = [], 0.0
+    hs = r.uniform(0.72, 1.32, nf)
+    hs *= my / hs.sum()
+    for h in hs:
+        ws = []
+        while sum(ws) < mx:
+            ws.append(comp * r.uniform(0.62, 1.42) * (h / fiada) ** 0.4)
+        ws = np.array(ws) * mx / sum(ws)
+        x = r.uniform(0, mx)
+        for w in ws:
+            yc = y + h / 2 + r.normal(0, 0.13) * h
+            if h > fiada and r.random() < 0.16:          # duas pedras miúdas uma por cima da outra
+                P += [(x + w / 2 + r.normal(0, .03), yc - h * 0.26), (x + w / 2 + r.normal(0, .03), yc + h * 0.26)]
+            else:
+                P.append((x + w / 2 + r.normal(0, 0.06) * w, yc))
+            x += w
+        y += h
+    P = np.array(P) % [mx, my]
+    n = len(P)
+    rep = np.vstack([P + [i * mx, j * my] for i in (-1, 0, 1) for j in (-1, 0, 1)])
+    e = np.array([1.0, comp / fiada * 0.86])               # as células esticam-se ao comprido
+    arv = cKDTree(rep * e)
+    X, Y = np.meshgrid((np.arange(nx) + 0.5) / nx * mx, (np.arange(ny) + 0.5) / ny * my)
+    w1, w2 = (ruido_p(ny, nx, int(my * 4), int(mx * 4), semente + k, 3) - 0.5 for k in (1, 2))
+    q = np.stack([X + w1 * 0.13, Y + w2 * 0.10], -1) * e
+    d, k = arv.query(q.reshape(-1, 2), k=2, p=4.5, workers=-1)
+    A, B = rep[k[:, 0]] * e, rep[k[:, 1]] * e
+    J = ((d[:, 1] - d[:, 0]) / np.maximum(np.linalg.norm((A - B), axis=1), 1e-6) * np.linalg.norm((A - B) / e, axis=1) / 2).reshape(ny, nx)
+    k = (k[:, 0] % n).reshape(ny, nx)
+    larg = junta[0] + (junta[1] - junta[0]) * ruido_p(ny, nx, int(my * 2), int(mx * 2), semente + 3, 2)
+    b = np.clip((J - larg / 2) / 0.008, 0, 1)                # 0 na junta, 1 na pedra
+    gasto = np.clip((J - larg / 2) / (0.09 if solta else 0.045), 0, 1) ** 0.5
+    G, R0 = _granito(mp)
+    lado = G.shape[0]
+    oy, ox, tr = r.integers(0, lado, n), r.integers(0, lado, n), r.random(n) < 0.5
+    iy, ix = np.mgrid[0:ny, 0:nx]
+    iy, ix = np.where(tr[k], ix, iy), np.where(tr[k], iy, ix)
+    g, rr = G[(iy + oy[k]) % lado, (ix + ox[k]) % lado], R0[(iy + oy[k]) % lado, (ix + ox[k]) % lado]
+    pc, pp = np.array([lin(hexa(p[0])) for p in paleta]), np.array([p[1] for p in paleta])
+    cor = pc[r.choice(len(pc), n, p=pp / pp.sum())] * np.exp(r.normal(0, desvio, n))[:, None]
+    T = cor[k] * np.clip(g, 0.35, 1.9)[..., None] * (0.74 + 0.26 * gasto)[..., None]
+    # cada pedra com um lado mais sujo
+    inc = r.normal(0, 0.9, (n, 2))
+    dx, dy = (X - P[k, 0] + mx / 2) % mx - mx / 2, (Y - P[k, 1] + my / 2) % my - my / 2
+    T *= np.clip(1 + inc[k, 0] * dx * 0.6 + inc[k, 1] * dy * 0.6, 0.72, 1.28)[..., None]
+    med = (pc * pp[:, None]).sum(0) / pp.sum()
+    sujo = np.clip((ruido_p(ny, nx, int(my * 5), int(mx * 5), semente + 6, 4) - 0.56) / 0.1, 0, 1)[..., None] * 0.35
+    T = T * (1 - sujo) + T @ LUM[:, None] * np.array([0.62, 0.64, 0.62]) * sujo
+    if liquen:
+        zona = np.clip((ruido_p(ny, nx, int(my * 1.2), int(mx * 1.2), semente + 8, 3) - 0.38) * 3.0, 0.05, 1)
+        m = pintas(ny, nx, mp, liquen * 2.2, (0.008, 0.032), semente + 9, zona) * b
+        T = T * (1 - 0.78 * m[..., None]) + lin(hexa("#c4c2b8")) * 0.78 * m[..., None] * (0.8 + 0.2 * g)[..., None]
+    jc = med * (0.26 if solta else 0.36) * (0.8 + 0.4 * ruido_p(ny, nx, int(my * 6), int(mx * 6), semente + 10, 3))[..., None]
+    musgo = np.clip((ruido_p(ny, nx, int(my * 1.5), int(mx * 1.5), semente + 11, 4) - (0.5 + 0.16 - erva)) / 0.05, 0, 1)
+    larga = np.clip(1 - (J - larg / 2 - 0.022 * ruido_p(ny, nx, int(my * 9), int(mx * 9), semente + 13, 3)) / 0.008, 0, 1) * musgo
+    T = T * b[..., None] + jc * (1 - b[..., None])
+    vd = lin(hexa("#5a5c38")) * (0.55 + 0.7 * ruido_p(ny, nx, int(my * 14), int(mx * 14), semente + 12, 2))[..., None]
+    T = T * (1 - larga[..., None] * 0.7) + vd * larga[..., None] * 0.7
+    # sem manchas maiores do que uma pedra e meia: de longe a imagem é lisa
+    s = (0.8 * mp, 0.8 * mp, 0)
+    T = T * T.mean((0, 1)) / ndi.gaussian_filter(T, s, mode="wrap")
+    rel = b * (0.35 + bossa * (0.45 + 0.55 * r.random(n))[k] * gasto) + rr * 0.35 * b + 0.10 * larga
+    return srgb(T / T.reshape(-1, 3).mean(0) * 0.40), ndi.gaussian_filter(rel, 0.7, mode="wrap")
+
+
+def lavrada(n=1024, m=4.0, fiadas=True, media=0.50, liquen=6.0, sujo=0.30, semente=91):
+    """Cantaria lavrada: granito com grão, juntas quase à face (só onde `fiadas`), líquen em pintas e escorrências."""
+    r = np.random.default_rng(semente)
+    mp = n / m
+    G, R0 = _granito(mp)
+    iy, ix = np.mgrid[0:n, 0:n]
+    # o pedaço do granito é periódico a 1,5 m: junta-se em dois quadros com pesos de ruído, para repetir a 4 m
+    pesos = np.clip((np.stack([ruido_p(n, n, 5, 5, semente + i, 2) for i in range(3)]) - 0.4) * 8, 0.01, None)
+    pesos /= pesos.sum(0)
+    of = r.integers(0, G.shape[0], (3, 2))
+    f = lambda A: sum(pesos[i] * np.roll(np.tile(A, (3, 3))[:n, :n], (int(of[i, 0]), int(of[i, 1])), (0, 1)) for i in range(3))  # noqa: E731
+    g, rr = f(G), f(R0)
+    j, tom = np.zeros((n, n)), np.ones((n, n))
+    if fiadas:
+        nf = int(round(m / 0.46))
+        for i in range(nf):
+            y0, y1 = int(round(i * n / nf)), int(round((i + 1) * n / nf))
+            cs = r.uniform(0.6, 1.2, 5)
+            cs = np.cumsum(cs * m / cs.sum()) + r.uniform(0, m)
+            x = np.sort((cs * mp).astype(int) % n)
+            j[y0 % n:y0 % n + 2] = 1
+            for a, c in zip(x, np.roll(x, -1)):
+                j[y0:y1, a:a + 2] = 1
+                s = np.arange(a, c if c > a else c + n) % n
+                tom[y0:y1, s] = math.exp(r.normal(0, 0.08))
+        j = ndi.gaussian_filter(j, 0.6, mode="wrap")
+    T = (0.45 + 0.55 * np.clip(g, 0.3, 1.8))[..., None] * tom[..., None] * np.ones(3)
+    q = ruido_p(n, n, 5, 5, semente + 5, 4)[..., None]
+    T = T * (1 + (q - 0.5) * np.array([0.35, 0.10, -0.35]))
+    s_ = np.clip((ruido_p(n, n, 9, 9, semente + 6, 4) - (0.5 + 0.13 - sujo * 0.4)) / 0.10, 0, 1)
+    T = T * (1 - 0.45 * s_[..., None]) + T.mean(-1, keepdims=True) * np.array([0.55, 0.55, 0.52]) * 0.45 * s_[..., None]
+    zona = np.clip((ruido_p(n, n, 4, 4, semente + 8, 3) - 0.40) * 3.2, 0.03, 1)
+    pm = pintas(n, n, mp, liquen * 2.5, (0.006, 0.028), semente + 9, zona)
+    T = T * (1 - 0.7 * pm[..., None]) + np.array([1.55, 1.58, 1.55]) * 0.7 * pm[..., None]
+    T *= (1 - 0.45 * j)[..., None]
+    s = (1.0 * mp, 1.0 * mp, 0)
+    T = T * T.mean((0, 1)) / ndi.gaussian_filter(T, s, mode="wrap")
+    return srgb(T / T.reshape(-1, 3).mean(0) * media), ndi.gaussian_filter(rr * 0.6 - 0.5 * j, 0.7, mode="wrap")
+
+
+def lajedo(n=1024, m=4.0, media=0.50, fiada=0.42, comp=(0.5, 1.0), erva=0.45, junta=0.018, desvio=0.10, semente=131, cores=("#a39d93", "#8f8b84", "#aca79d")):
+    """Lajes retangulares em fiadas direitas (u ao comprido, v através), com erva nas juntas (terraço e plataformas)."""
+    r = np.random.default_rng(semente)
+    mp = n / m
+    nf = int(round(m / fiada))
+    G, R0 = _granito(mp)
+    L, D, C = np.ones((n, n)), np.zeros((n, n)), np.ones((n, n, 3))
+    pc = np.array([lin(hexa(c)) for c in cores])
+    for i in range(nf):
+        y0, y1 = int(round(i * n / nf)), int(round((i + 1) * n / nf))
+        cs = []
+        while sum(cs) < m:
+            cs.append(r.uniform(*comp))
+        cs = np.array(cs) * m / sum(cs)
+        x = r.uniform(0, m)
+        for w in cs:
+            a, c = int(round(x * mp)), int(round((x + w) * mp))
+            s = np.ix_(np.arange(y0, y1), np.arange(a, c) % n)
+            yy, xx = np.mgrid[0:y1 - y0, 0:c - a] + 0.5
+            D[s] = np.minimum(np.minimum(xx, c - a - xx), np.minimum(yy, y1 - y0 - yy)) / mp
+            o = r.integers(0, G.shape[0], 2)
+            L[s] = math.exp(r.normal(0, desvio)) * (0.5 + 0.5 * np.clip(G[np.ix_((np.arange(y0, y1) + o[0]) % G.shape[0], (np.arange(a, c) + o[1]) % G.shape[0])], .4, 1.7))
+            C[s] = pc[r.integers(len(pc))]
+            x += w
+    D += (ruido_p(n, n, int(m * 8), int(m * 8), semente + 1, 3) - 0.5) * 0.016
+    j = np.clip(1 - (D - junta / 2) / 0.007, 0, 1)
+    T = C * L[..., None]
+    med = T.reshape(-1, 3).mean(0)
+    mg = np.clip((ruido_p(n, n, int(m * 1.5), int(m * 1.5), semente + 3, 4) - (0.72 - 0.45 * erva)) / 0.08, 0, 1)
+    vd = lin(hexa("#7a7c48")) * (0.7 + 0.6 * ruido_p(n, n, int(m * 14), int(m * 14), semente + 4, 2))[..., None]
+    jj = np.clip(1 - (D - junta / 2 - 0.02 * mg) / 0.012, 0, 1)[..., None]
+    T = T * (1 - jj) + (med * 0.42 * (1 - mg[..., None]) + vd * mg[..., None]) * jj
+    return srgb(T / T.reshape(-1, 3).mean(0) * media), ndi.gaussian_filter(np.clip(D / 0.02, 0, 1) * 0.6 + 0.2 * L, 0.7, mode="wrap")
+
+
+# ---------------------------------------------------------------- cor por vértice
+
+
+def ruido(x, y, cel, semente):
+    """Ruído suave 0-1 em pontos quaisquer (células de `cel` metros)."""
+    g = np.random.default_rng(semente).random((257, 257))
+    u, v = np.asarray(x, float) / cel + 1000.3, np.asarray(y, float) / cel + 1000.7
+    i, k = np.floor(u).astype(int), np.floor(v).astype(int)
+    a, b = u - i, v - k
+    a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+    q = lambda di, dk: g[(i + di) % 257, (k + dk) % 257]  # noqa: E731
+    return (q(0, 0) * (1 - a) + q(1, 0) * a) * (1 - b) + (q(0, 1) * (1 - a) + q(1, 1) * a) * b
+
+
+def tons_pano(p, s, abaixo, pe, tipo):
+    """Fator linear (0-1, média c. 0,72) de cada vértice de um pano: p (n,3), s = metros ao longo do pano, abaixo = metros
+    abaixo do cordão (negativo no parapeito), pe = metros acima do pé, tipo = "face" | "topo"."""
+    x, y, z = np.asarray(p, float).T
+    l_ = 0.72 * (1 + 0.42 * (ruido(x, y, 31, 5) - 0.5) + 0.34 * (ruido(x + z, y - z, 7.5, 6) - 0.5) + 0.20 * (ruido(s, z * 2.2, 2.3, 7) - 0.5))
+    quente = (ruido(x, y, 23, 8) - 0.5) * 0.9 + (ruido(s, z, 5.0, 9) - 0.5) * 0.7
+    c = l_[:, None] * (1 + quente[:, None] * np.array([0.09, 0.0, -0.12]))
+    if tipo == "face":
+        # escorrência escura sob o cordão: largura, força e comprimento irregulares
+        f = np.clip((ruido(s, s * 0, 1.9, 10) - 0.34) * 2.4, 0, 1) * (0.5 + 0.5 * ruido(s, s * 0, 11.0, 12))
+        L = 0.7 + 3.0 * ruido(s, s * 0, 3.1, 11) ** 1.5
+        q = 0.46 * f * np.clip(1 - np.maximum(abaixo, 0) / L, 0, 1)
+        c *= (1 - q)[:, None] * (1 - q[:, None] * np.array([0.05, 0.0, -0.05]))
+        # humidade e musgo no pé
+        m = np.clip(1 - np.maximum(pe, 0) / (0.5 + 1.4 * ruido(s, s * 0, 4.0, 13)), 0, 1) * (0.35 + 0.65 * ruido(s, s * 0, 6.0, 14))
+        c *= 1 - m[:, None] * np.array([0.30, 0.20, 0.42])
+    else:
+        t = np.clip((ruido(s, s * 0, 2.1, 15) - 0.38) * 2.6, 0, 1) * (0.4 + 0.6 * ruido(x, y, 17, 16))
+        c = c * (1 + 0.42 * t[:, None])
+        c = c * (1 - 0.18 * np.clip((ruido(s, s * 0 + 9, 2.7, 17) - 0.5) * 3, 0, 1))[:, None]
+    return np.clip(c, 0.05, 1.0)
