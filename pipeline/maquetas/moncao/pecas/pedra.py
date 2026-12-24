@@ -255,7 +255,7 @@ def escorrido(n=512, semente=80):
     a = a * (0.75 + 0.5 * ndi.zoom(pfbm(256, 24, semente, 4), (n / 256, m / 256), order=1))
     a[-2:] = 0
     cor = np.ones((n, m, 3)) * np.array([0.235, 0.21, 0.175])
-    return np.dstack([cor, np.clip(a * 0.72, 0, 1)])
+    return np.dstack([cor, np.clip(a * 0.88, 0, 1)])
 
 
 def silharia(n, metros, fiada, comp, desvio=0.10, junta=0.010, liquen=0.0, semente=81, cor_junta=0.50, matiz=0.035, velho=0.0):

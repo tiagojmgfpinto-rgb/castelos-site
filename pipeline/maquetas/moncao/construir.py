@@ -496,6 +496,7 @@ def construir_terreno():
     # dos polígonos de dados/chao.json (chao.py: cor do LiDAR + classes + correções). Para 46 ha a malha é adaptativa
     # (uma só triangulação restrita: pontos a 8 m no plano e a 0,5 m nas escarpas e nos taludes, fronteiras exatas).
     dominio = CONTORNO.difference(pecas_portas.recortes())
+    classes = natural.sem_ladeiras(classes, Z, LXS, LYS, ESC_DADOS)
     classes = solo.alisar(classes, CONTORNO)
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio)
     ang, met = solo_natural.mosaico(512 if RASCUNHO else 1024)

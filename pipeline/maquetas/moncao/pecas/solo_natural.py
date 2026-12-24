@@ -159,7 +159,7 @@ def adro(n):
     """Lajes grandes de granito do adro da Matriz (foto 81), em panos de direções diferentes (pedra.lajes_adro)."""
     from . import pedra
     t, h = guardar(["adro", n, inspect.getsource(pedra.lajes_adro), inspect.getsource(pedra.patina)], lambda: pedra.lajes_adro(n))
-    MATS["chao_adro"] = material("chao_adro", (1, 1, 1), 0.92, imagem("chao_adro", t), vcor=True, normal=imagem("chao_adro_n", normais(h, 3.0)), forca=0.8)
+    MATS["chao_adro"] = material("chao_adro", (1, 1, 1), 0.92, imagem("chao_adro", np.clip(t * np.array([0.76, 0.69, 0.61]), 0, 1)), vcor=True, normal=imagem("chao_adro_n", normais(h, 3.0)), forca=0.8)
 
 
 def rodar_lajes(ob, zonas, metros):

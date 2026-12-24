@@ -149,6 +149,25 @@ def aplanar_ruas(Z, xs, ys, pav):
     return np.where(m & (d > 0), Z - d * np.clip(w * 2, 0, 1), Z)
 
 
+def sem_ladeiras(classes, Z, xs, ys, esc):
+    """Pavimento em ladeira a mais de 35° não existe: são taludes e silvas que a classe apanhou. Passam a relva, em
+    manchas de contorno suave, menos ao pé dos muros (aí o declive é do próprio muro) e das portas."""
+    from scipy import ndimage as ndi
+    p = xs[1] - xs[0]
+    G = ndi.gaussian_filter(Z, 1.5)
+    gy, gx = np.gradient(G, p)
+    m = ndi.binary_opening(ndi.binary_closing(np.hypot(gx, gy) > 0.68, iterations=3), iterations=2)
+    r, c = np.nonzero(m)
+    g = shapely.union_all(shapely.box(xs[0] + (c - 0.5) * p, ys[0] + (r - 0.5) * p, xs[0] + (c + 0.5) * p, ys[0] + (r + 0.5) * p))
+    fora = shapely.union_all([shapely.LineString(d["xy"]).buffer(2.6) for d in esc] + [shapely.Point(-342, 98).buffer(13), shapely.Point(-236, 200).buffer(24)])
+    g = g.buffer(1.0).buffer(-0.8).simplify(0.4).difference(fora).buffer(-0.4).buffer(0.8)
+    pav = [k for k in ("asfalto", "calcada", "saibro") if k in classes]
+    sai = shapely.union_all([classes[k].intersection(g) for k in pav])
+    out = {k: (v.difference(g) if k in pav else v) for k, v in classes.items()}
+    out["relva"] = shapely.union_all([classes["relva"], sai])
+    return out
+
+
 def passadico(encosta):
     """Passadiço de madeira em ziguezague entre a vila e o rio (caminhos pedonais do OSM, visto na ortofoto): tabuleiro de
     1,8 m, com prumos e três fiadas de guarda. Devolve o comprimento."""

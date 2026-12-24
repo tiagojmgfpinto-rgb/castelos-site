@@ -123,6 +123,7 @@ def materiais():
     material("reboco", (0.96, 0.95, 0.92), 0.93)
     material("vao_sombra", (0.10, 0.095, 0.09), 1.0)
     material("madeira_porta", (0.085, 0.165, 0.13), 0.65)
+    material("madeira_verde", (0.11, 0.25, 0.18), 0.65)
     material("madeira_gradeamento", (0.42, 0.30, 0.20), 0.85)
     material("ferro_forjado", (0.13, 0.135, 0.14), 0.55, metal=0.3)
     material("vidro_claro", (0.62, 0.68, 0.72), 0.2)

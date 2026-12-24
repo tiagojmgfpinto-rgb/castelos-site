@@ -105,6 +105,9 @@ def terreno(X, Y, Z):
     # corte da EN202: o passeio não sobe no canto entre o encontro nascente e o pano
     m = shapely.contains_xy(Polygon([(-53.4, -130.6), (-49.2, -131.2), (-49.9, -138.6), (-50.6, -139.6), (-54.5, -139.0)]), X, Y)
     Z[m] = np.minimum(Z[m], 27.80 + 0.045 * np.clip(-131 - Y[m], 0, 9))
+    # baluarte nascente: as silvas ao pé do pano, que o MDT toma por chão (nuvem e ortofoto)
+    m = (X > 248) & (X < 284) & (Y > 62.4) & (Y < 71.5)
+    Z[m] = np.minimum(Z[m], 18.1)
     return Z
 
 
@@ -504,8 +507,8 @@ def salvaterra_praca(p, P):
             uv = [(t[i], z[i] - 0.9), (t[k], z[k] - 0.9), (t[k], alt[k]), (t[i], alt[i])]
             m.face(f4 if sg > 0 else f4[::-1], "porta_alvenaria_norte", uv if sg > 0 else uv[::-1])
         a, b, c, d = q[i] + g[i], q[k] + g[k], q[k] - g[k], q[i] - g[i]
-        m.face([P.p(a[0], alt[i], a[1]), P.p(b[0], alt[k], b[1]), P.p(c[0], alt[k], c[1]), P.p(d[0], alt[i], d[1])], "socalco_capa",
-               [(t[i], 0.0), (t[k], 0.0), (t[k], 0.44), (t[i], 0.44)])
+        m.face([P.p(a[0], alt[i], a[1]), P.p(b[0], alt[k], b[1]), P.p(c[0], alt[k], c[1]), P.p(d[0], alt[i], d[1])][::-1], "socalco_capa",
+               [(t[i], 0.0), (t[k], 0.0), (t[k], 0.44), (t[i], 0.44)][::-1])
     for i in (0, 40):
         a, b = q[i] + g[i], q[i] - g[i]
         m.face([P.p(a[0], z[i] - 0.9, a[1]), P.p(b[0], z[i] - 0.9, b[1]), P.p(b[0], alt[i], b[1]), P.p(a[0], alt[i], a[1])], "porta_alvenaria_norte")
