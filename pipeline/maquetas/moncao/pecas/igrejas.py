@@ -409,7 +409,7 @@ def misericordia(p):
     zk, sk = 44.30, sm
     p.extr(P.face, circ(sk, zk, 0.86, 40).difference(circ(sk, zk, 0.47, 40)), D - 0.05, 0.02, cun)
     p.extr(P.face, circ(sk, zk, 0.56, 40).difference(circ(sk, zk, 0.45, 40)), D, 0.06, cor)
-    p.extr(P.face, circ(sk, zk, 0.46, 32), D, D + 0.05, "mostrador_escuro")
+    p.extr(P.face, circ(sk, zk, 0.46, 32), D - 0.03, D + 0.05, "mostrador_escuro")
     for i in range(12):
         t = math.pi * i / 6
         p.extr(P.face, circ(sk + 0.37 * math.cos(t), zk + 0.37 * math.sin(t), 0.026, 6), D + 0.04, D + 0.065, "mostrador")

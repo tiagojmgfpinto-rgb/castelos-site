@@ -21,7 +21,7 @@
   },
   "calcada": {
    "area_m2": 126372.6,
-   "triangulos": 118928
+   "triangulos": 118922
   },
   "saibro": {
    "area_m2": 43067.3,
@@ -49,8 +49,8 @@
   }
  },
  "terreno": {
-  "vertices": 310772,
-  "triangulos": 524730,
+  "vertices": 310769,
+  "triangulos": 524724,
   "area_ha": 45.9
  },
  "passadico": 356.9,
@@ -60,7 +60,9 @@
   "topo_muralha": 40.3
  },
  "porta_salvaterra": {
-  "faces": 2779
+  "faces": 2779,
+  "soleira": 33.0,
+  "topo_muralha": 39.0
  },
  "rio": {
   "nivel": 3.0,
@@ -97,6 +99,11 @@
    -352.8,
    42.9,
    -79.8
+  ],
+  "porta_salvaterra": [
+   -236.0,
+   45.0,
+   -202.1
   ],
   "igreja_matriz": [
    10.5,

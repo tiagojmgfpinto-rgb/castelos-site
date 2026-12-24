@@ -57,9 +57,9 @@ def ajustar(PORTAS, ESC):
             P = quadro(SALVA)
             i0 = int(np.argmin(np.hypot(*(L - (-231.46, 212.8)).T)))
             i1 = int(np.argmin(np.hypot(*(L - (-234.2, 195.46)).T)))
-            novo = [(P.p(8.5, 0, 0.6)[:2], 39.0, 31.2), (P.p(4.5, 0, 0.6)[:2], 39.0, 32.75), (P.p(-8.6, 0, 0.6)[:2], 39.0, 32.8)]
+            novo = [(P.p(8.5, 0, 0.6)[:2], 39.0, 31.2), (P.p(-8.6, 0, 0.6)[:2], 39.0, 32.8)]
             e = dict(e)
-            for k, vals in zip(ch, ([list(n[0]) for n in novo], [n[1] for n in novo], [n[2] for n in novo], [0.0] * 3, [1.0] * 3)):
+            for k, vals in zip(ch, ([list(n[0]) for n in novo], [n[1] for n in novo], [n[2] for n in novo], [0.0] * 2, [1.0] * 2)):
                 e[k] = list(e[k][:i0]) + vals + list(e[k][i1 + 1:])
             novas.append(e)
         elif e["id"] == "e001":  # face do Rosal: no MDS o alto está 0,8 m para dentro do pé (talude 1/10), não 3 m
@@ -107,11 +107,14 @@ def terreno(X, Y, Z):
     rampa = 32.99 - 0.045 * np.maximum(d - 2.0, 0) + 0.02 * np.maximum(-d - 1.0, 0)
     m = (s > -5.6) & (s < 6.6) & (d > 1.75) & (d < 24)
     Z[m] = np.minimum(M, rampa + 0.02)[m]
-    m = (np.abs(s) < 2.1) & (d > -18) & (d <= 1.75)
+    m = (np.abs(s) < 2.1) | ((s > 0) & (s < 2.4))
+    m = m & (d > -18) & (d <= 1.75)
     Z[m] = rampa[m]
     m = (s > -3.3) & (s <= -2.1) & (d > -18) & (d < -2.6)
     Z[m] = np.minimum(M, rampa + 0.1)[m]
-    m = (s > 2.15) & (s < 4.6) & (d < -2.0) & (d > -14.5)
+    m = (s >= 2.4) & (s < 4.6) & (d >= -2.5) & (d < 0.3)
+    Z[m] = rampa[m]
+    m = (s >= 2.4) & (s < 4.6) & (d < -2.5) & (d > -14.5)
     Z[m] = np.maximum(Z, np.interp(-d, [2.0, 7.0, 14.5], [36.5, 36.4, 34.9]))[m]
     return Z
 
@@ -485,7 +488,7 @@ def salvaterra_praca(p, P):
     p.extr(P.corte, [(-0.2, 33.55), (12.0, 33.15), (12.0, 31.8), (-0.2, 32.3)], -6.30, -5.80, "porta_alvenaria_norte")
     # por dentro, à esquerda de quem entra: o muro que segura o terrapleno, ao longo da rua
     f = SALVA["frente"]
-    p.extr(P.corte, [(-f - 2.35, 36.95), (-f - 7.0, 36.75), (-f - 14.6, 35.25), (-f - 14.6, 32.4), (-f - 2.35, 32.4)], 1.62, 2.30, "porta_alvenaria_norte")
+    p.extr(P.corte, [(-f - 2.35, 36.95), (-f - 7.0, 36.75), (-f - 14.6, 35.25), (-f - 14.6, 32.4), (-f - 2.35, 32.4)], 1.62, 2.95, "porta_alvenaria_norte")
 
 
 # ================================================================ entrada
@@ -518,6 +521,7 @@ def construir(pai, pai_guaritas, quadro_porta=None):
     p.objeto("Porta_Rosal", "porta_rosal", pai)
     pg.objeto("Guarita_Rosal", "porta_rosal", pai_guaritas)
     S = quadro(SALVA)
+    quadro_porta("porta_salvaterra")  # fica registada para as âncoras das placas
     p = Peca()
     salvaterra(p, S, _talude(SALVA["ponto"], S.n))
     p.objeto("Porta_Salvaterra", "porta_salvaterra", pai)
