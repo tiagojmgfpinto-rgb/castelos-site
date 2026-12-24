@@ -2,8 +2,8 @@
   "monumento": "moncao",
   "titulo": "Fortaleza de Monção",
   "variante": "estado-atual",
-  "versao": "0.9 provisória",
-  "data": "2026-11-25",
+  "versao": "1.0",
+  "data": "2026-12-24",
   "origem": {
     "lat": 42.07785,
     "lon": -8.4802,
@@ -11,11 +11,7 @@
   },
   "fontes": {
     "lidar": {
-      "titulo": "DGT, LiDAR 2025: MDT e MDS de 50 cm e nuvem de pontos classificada com cor, folhas 170568 e 171568 (CC BY 4.0). Traçado dos panos (com os pontos das classes 1, 2 e 6), relevo, cotas, alturas e pegadas medidas.",
-      "url": "https://cdd.dgterritorio.gov.pt"
-    },
-    "orto": {
-      "titulo": "Ortoimagem de 50 cm feita com a cor dos pontos do LiDAR 2025 da DGT (CC BY 4.0). Verificação em planta e fronteiras das classes do chão (calçada, asfalto, saibro, relva, erva, mato).",
+      "titulo": "DGT, LiDAR 2025: MDT e MDS de 50 cm e nuvem de pontos classificada com cor, folhas 170568 e 171568 (CC BY 4.0). Cotas, alturas, traçado dos panos, relevo, pegadas e árvores.",
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "osm": {
@@ -27,24 +23,39 @@
       "url": "https://www.castelosdeportugal.pt/castelos/castles/CastlesSECXIII/moncao_en.html"
     },
     "fotos": {
-      "titulo": "Fotografias de terceiros (Google Street View e Google Maps, blogues: Porta do Rosal por fora e por dentro, Porta de Salvaterra, fachada da Misericórdia, Igreja Matriz e torre, alvenaria, fosso, ponte da EN202, vistas aéreas) usadas só como referência de cor e forma, novembro de 2026"
+      "titulo": "Fotografias de terceiros (Krzysztof Golik e Hugo Ferreira no Wikimedia Commons, Google Street View e Google Maps, blogues) usadas só como referência de forma e cor: Porta do Rosal, Porta de Salvaterra, guaritas, baluartes, Matriz, Misericórdia, corte da EN202 e vistas aéreas"
     },
     "orto_dgt": {
-      "titulo": "DGT, ortofotomapa OrtoSat 2023 em cor verdadeira (serviço WMS, CC BY 4.0), a camada \"Ortofotomapa 2023\" do WebSIG da Câmara Municipal de Monção: socalcos, passadiço da encosta norte e verificação do chão",
-      "url": "https://ortos.dgterritorio.gov.pt/wms/ortosat2023?service=WMS&request=GetCapabilities"
+      "titulo": "DGT, ortofoto de 2025 com 25 cm (CC BY 4.0). Traçado em planta das muralhas, ruas e praças, e desenho do chão natural, limpo de sombras, carros e telhados. O OrtoSat 2023 serviu de verificação.",
+      "url": "https://cdd.dgterritorio.gov.pt"
+    },
+    "drone": {
+      "titulo": "Fotografias de drone de Joseolgon, 21 de setembro de 2025 (CC BY 4.0): Praça Deu-la-Deu e vila"
+    },
+    "texturas": {
+      "titulo": "Poly Haven (CC0): fotografias de granito e de telha para as superfícies",
+      "url": "https://polyhaven.com"
     }
   },
   "limitacoes": [
-    "Não foi usada planta cotada. Em Monção os panos vêm em parte como edifício (classe 6) e os parapeitos como não classificados (classe 1) na nuvem de pontos, e o MDT da DGT apaga-os. O traçado corre sobre uma superfície feita com os pontos das classes 1, 2 e 6, dentro de uma faixa de 40 m à volta das linhas de muralha do OSM e fora das casas; ficam os degraus com terrapleno ou adarve do lado de dentro, ou junto às linhas do OSM (erro esperado de 0,5 a 1 m em planta). Os socalcos da margem do rio, os cortes das estradas e a encosta norte entre a vila e o rio (socalcos e o passadiço de madeira em ziguezague, vistos no ortofotomapa da DGT) foram tirados à mão.",
-    "Os panos são 143 peças com c. 6.2 km, de alvenaria em talude com cordão e parapeito; a altura acima do pé é medida metro a metro (mediana 6.4 m, máximo 19 m). Os terraplenos por trás dos panos vêm dos mesmos pontos. A alvenaria é desenhada pedra a pedra numa textura de 8 m, a partir das fotografias da Porta do Rosal: fiadas irregulares de 0,3 a 0,6 m e pedras de 0,4 a 1,2 m de comprido, medidas no Street View, granito bege, cinzento e cor de salmão com manchas de ferrugem, juntas fundas, líquenes e musgo. É igual em todos os panos. Canhoneiras e banquetas não se modelam.",
-    "As guaritas ficam nos ângulos salientes com mais de 38° em panos altos (saem 24, mais a da Porta do Rosal). A forma segue as fotografias; não se mediu cada uma.",
-    "As portas são vãos abertos nos panos, que continuam inteiros à volta. A Porta do Rosal, por fora (arco de granito de volta perfeita, túnel de c. 21 m e guarita sobre o cordão) e por dentro (contrafortes, lojas, arcos, escadas para o adarve e gradeamento), e a Porta de Salvaterra (frontispício com pilastras almofadadas, arco com impostas e fecho, entablamento e frontão curvo interrompido com tarja) seguem as fotografias, com a soleira e o topo dos panos medidos no LiDAR; as medidas dos arcos são aproximadas. As outras portas da obra de 1656 não estão no OSM e não foram modeladas.",
-    "A Igreja Matriz e a Igreja da Misericórdia têm pegada, cumeeira e torre medidas no MDS; as fachadas seguem as fotografias, com medidas aproximadas. A fachada da Misericórdia está virada a norte, para o largo, como no ortofotomapa e no Street View. As outras igrejas e capelas da vila entram como casas.",
-    "A ponte pedonal da EN202 tem o tabuleiro e o vão medidos no MDS; a estrutura metálica e as silhuetas de castelo no guarda-corpo seguem a fotografia.",
-    "O rio Minho é um plano a 3,0 m de altitude onde o LiDAR não tem pontos, com o fundo rebaixado para dar a cor da água funda; as ilhas de areia vêm do MDT. O nível muda com a maré e as cheias.",
-    "O casario é feito de volumes simples a partir do OpenStreetMap e do LiDAR, com a altura medida no MDS. O terreno é o MDT de 50 cm numa malha adaptativa (c. 525 mil triângulos, mais densa onde o relevo muda). As árvores estão nas posições medidas, com forma esquemática. O chão já não é o ortofotomapa drapeado: é desenhado por classes nítidas (calçada de granito, asfalto, saibro, terra batida, relva, erva seca, mato debaixo das copas, rocha e o leito do rio), cada uma com a sua cor, metro a metro a 50 cm, a partir da cor da nuvem de pontos do LiDAR, das classes e do declive, com correções à mão: dentro da vila amuralhada o chão entre as casas é calçada, com os jardins do OSM em relva; as ruas e estradas de fora das muralhas são asfalto, com o traçado do OSM assente na faixa cinzenta da ortoimagem; os passeios e largos claros até 12 m das casas são calçada. As tendas provisórias da feira, junto ao rio, não entram, e o recinto fica em terra batida. O passadiço de madeira da encosta norte segue os caminhos pedonais do OSM, sobre o terreno, com guardas de madeira."
+    "Não foi usada planta cotada. As muralhas foram traçadas à mão, pano a pano, sobre a nuvem de pontos do LiDAR e a ortofoto de 2025 (erro esperado de cerca de meio metro). São 3,4 km de muralha, contando a segunda linha; os muros de socalco e de estrada ficam à parte, sem cordão nem parapeito. Saíram 82 panos da versão anterior que afinal eram muros, taludes ou paredes de casas.",
+    "Não há fotografias tiradas do chão das frentes sul, sudeste e nascente. Aí o perfil vem só da nuvem de pontos e da ortofoto, e a pedra é a mesma das outras frentes.",
+    "O interior da Porta de Salvaterra só se conhece pelo que se vê através do arco. A casa do outro lado é um volume cinzento, como o resto do casario, e a passagem está simples de propósito.",
+    "As guaritas são 16, e não 24 como na versão anterior. Doze têm a cúpula na nuvem de pontos ou uma fotografia; as outras quatro (duas a nascente, uma a nordeste e uma a sudoeste) assentam só na ortofoto. A forma, de seis lados, segue as fotografias e é igual em todas.",
+    "O muro que segura o terrapleno do Rosal do lado da vila é uma estimativa: o desnível está na nuvem, mas as casas tapam a face.",
+    "O pinheiro manso que se vê por cima da Porta do Rosal em fotografias mais antigas não entra: já lá não estava em março de 2024, nem na ortofoto e na nuvem de pontos de 2025.",
+    "A alvenaria é desenhada pedra a pedra numa textura de 7 m, em dois tons medidos nas fotografias: bege e salmão no Rosal, cinzento com líquen nas outras frentes. As pedras não correspondem uma a uma às verdadeiras.",
+    "As fachadas da Matriz e da Misericórdia têm as medidas tiradas das fotografias, com a escala do LiDAR. As outras igrejas e capelas entram como casas.",
+    "Na ponte da EN202 o vão entre encontros (c. 9,6 m) vem da proporção na fotografia do Street View e dos muros medidos na nuvem.",
+    "A margem galega que entra no círculo da maqueta não tem LiDAR: é uma faixa baixa e plana, com as árvores postas onde a ortofoto mostra mata. O rio é um plano a 3,0 m de altitude.",
+    "O casario é feito de volumes simples em cinzento, a partir do OpenStreetMap e do LiDAR. As árvores estão nas posições e alturas da nuvem de pontos, com forma do nosso kit; os arbustos entre o caminho do rio e a água estão nas manchas da ortofoto, com altura estimada. A calçada, o asfalto, o saibro e o lajeado são classes desenhadas; a relva e a terra têm a cor da ortofoto, recolorida pelas fotografias. As tendas da feira e a obra de 2025 a sul do baluarte poente não entram."
   ],
   "distancia": 1000,
+  "sol": [
+    -200,
+    230,
+    10
+  ],
   "placas": [
     "escarpas",
     "porta_rosal",
@@ -62,12 +73,12 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Panos de muralha em talude, de alvenaria de granito com cordão e parapeito, que desenham os baluartes da obra começada em 1656 com traçado de Miguel de L'École, à volta da vila e da cerca medieval. A norte seguem a escarpa do rio Minho; a sul e a nascente têm à frente o fosso seco.",
-      "medidas": "143 panos traçados, com c. 6.2 km. Sobem em mediana 6.4 m acima do pé e até 19 m (LiDAR).",
+      "descricao": "Panos de muralha em talude, de alvenaria irregular de granito com cordão e parapeito, que desenham os baluartes da obra começada em 1656 com traçado de Miguel de L'École, à volta da vila e da cerca medieval. A norte seguem a escarpa do rio Minho; a sul e a poente têm uma segunda linha mais alta por trás do terrapleno relvado.",
+      "medidas": "3,4 km de muralha, dos quais 0,8 km de segunda linha. Sobem em mediana 5,7 m acima do pé e até 14 m (LiDAR).",
       "fontes": [
         "lidar",
+        "orto_dgt",
         "castelos",
-        "osm",
         "fotos"
       ],
       "resumo": "Os baluartes de 1656 à volta da vila",
@@ -85,17 +96,18 @@
       "grupo": "Fortificação",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Guaritas de cantaria de granito sobre os ângulos salientes dos baluartes, com uma janela quadrada pequena no alto de cada face, cornija, cúpula de oito gomos e remate de dois blocos escalonados (fotografias).",
-      "medidas": "24 guaritas nos ângulos salientes, mais a da Porta do Rosal.",
+      "descricao": "Guaritas de cantaria de granito nos ângulos dos baluartes: seis lados, uma janela quadrada pequena nas faces viradas para fora, porta do lado do adarve, cornija, cúpula facetada e remate de dois blocos, sobre uma mísula de anéis e um cunhal de silharia (fotografias).",
+      "medidas": "16 guaritas, contando a da Porta do Rosal.",
       "fontes": [
         "lidar",
+        "orto_dgt",
         "fotos"
       ],
       "resumo": "Guaritas de granito nos ângulos",
       "ancora": [
-        188.7,
-        47.5,
-        224.9
+        299.0,
+        48.2,
+        194.6
       ]
     },
     {
@@ -105,7 +117,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "Arco de granito de volta perfeita aberto num pano alto de alvenaria, com uma guarita sobre o cordão por cima; um túnel atravessa o terrapleno e do lado de dentro sai-se entre dois contrafortes, com arcos, lojas e escadas de pedra para o adarve de cada lado.",
-      "medidas": "Soleira a 30.9 m e topo do pano a 40.3 m de altitude (LiDAR); arco de c. 2,1 m de largura (fotografia). Atrás do parapeito, um caminho de ronda a c. 40 m e o terrapleno plano a 42,8 m até à face de dentro (LiDAR).",
+      "medidas": "Soleira a 30,9 m e topo do pano a 40,3 m de altitude (LiDAR); arco de c. 2,1 m de largura (fotografia).",
       "fontes": [
         "lidar",
         "osm",
@@ -113,9 +125,9 @@
       ],
       "resumo": "A porta do poente, com guarita sobre o arco",
       "ancora": [
-        -354.1,
+        -352.8,
         42.9,
-        -82.2
+        -79.8
       ],
       "olhar": [
         -0.66,
@@ -129,8 +141,8 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Porta virada a poente, com o nome de Salvaterra do Miño, a vila galega do outro lado do rio. Frontispício de cantaria de granito à frente do pano, com pilastras de silhares almofadados, arco de volta perfeita com impostas e aduela de fecho, entablamento e um frontão curvo interrompido com uma tarja ao meio, pela fotografia.",
-      "medidas": "Soleira a c. 33.0 m de altitude (LiDAR); vão de c. 2,6 m (fotografia).",
+      "descricao": "Porta virada a poente, com o nome de Salvaterra do Miño, a vila galega do outro lado do rio. Frontispício de cantaria de granito à frente do pano, com pilastras de silhares almofadados, arco de volta perfeita e um remate em três peças separadas por dois rasgos verticais: dois meios frontões curvos e o bloco das armas.",
+      "medidas": "Soleira a 33,0 m e topo do pano a 39,0 m de altitude (LiDAR); vão de c. 2,15 m (fotografias).",
       "fontes": [
         "lidar",
         "osm",
@@ -138,9 +150,9 @@
       ],
       "resumo": "A porta virada à Galiza",
       "ancora": [
-        -234.0,
+        -235.3,
         45.0,
-        -202.3
+        -202.2
       ],
       "olhar": [
         -0.99,
@@ -154,8 +166,8 @@
       "grupo": "Igrejas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Igreja de origem românica, de granito, com portal de arquivoltas, dois óculos quadrilobados, rosácea e capela-mor mais baixa; ao lado da fachada, a torre sineira com relógio, sineira em arco, pilastras nos cunhais e remate em pirâmide com bola e cata-vento, e a norte a capela de São Sebastião.",
-      "medidas": "Cumeeira a 45.7 m e torre a 52.6 m de altitude (LiDAR).",
+      "descricao": "Igreja de origem românica, de granito, com portal de arquivoltas, dois óculos quadrilobados, rosácea e capela-mor mais baixa; à face da fachada, a torre sineira de três corpos, com relógio, sineira em arco, bolas nos cantos e cata-vento, e a norte a capela de São Sebastião.",
+      "medidas": "Cumeeira a 46,2 m e torre a 52,7 m de altitude (LiDAR).",
       "fontes": [
         "lidar",
         "castelos",
@@ -180,7 +192,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "Igreja barroca do século XVIII com a fachada virada a norte, para o largo: cunhais de granito, paredes caiadas, frontão branco com relógio, pináculos de bola e cruz, portal com pilastras e porta verde, nicho com imagem e óculo gradeado; a poente, a casa da Misericórdia, com janelas de sacada, e a sineira.",
-      "medidas": "Cumeeira a 45.2 m e frontão a 47.4 m de altitude (LiDAR e fotografia).",
+      "medidas": "Cumeeira a 45,2 m e frontão a 47,4 m de altitude (LiDAR e fotografia).",
       "fontes": [
         "lidar",
         "castelos",
@@ -207,17 +219,17 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Ponte metálica pedonal que liga as duas pontas da muralha sobre o corte da estrada nacional 202, a nascente, com encontros de cantaria e silhuetas de castelo no guarda-corpo.",
-      "medidas": "Vão de 16.5 m; tabuleiro a 33.9 m e estrada a 27.5 m de altitude (LiDAR).",
+      "descricao": "Ponte metálica pedonal que liga as duas pontas da muralha sobre o corte da estrada nacional 202, a sul, com encontros de cantaria e silhuetas de torres na guarda.",
+      "medidas": "Vão de c. 9,6 m; tabuleiro a 35,1 m e estrada a 27,7 m de altitude (LiDAR e fotografia).",
       "fontes": [
         "lidar",
         "fotos"
       ],
       "resumo": "A ponte sobre o corte da estrada",
       "ancora": [
-        -62.0,
+        -58.4,
         40.0,
-        129.0
+        130.0
       ]
     },
     {
@@ -227,7 +239,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "O Minho, fronteira com a Galiza, ao pé da escarpa norte. Plano de água onde o LiDAR não tem pontos.",
-      "medidas": "Nível a 3.0 m de altitude; 2.6 ha na maqueta.",
+      "medidas": "Nível a 3,0 m de altitude; 8,3 ha na maqueta.",
       "fontes": [
         "lidar"
       ],
@@ -245,7 +257,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "O casario dentro e à volta das muralhas, em volumes simples com a altura medida.",
-      "medidas": "461 edifícios (OSM e LiDAR).",
+      "medidas": "579 edifícios (OSM e LiDAR).",
       "fontes": [
         "osm",
         "lidar"
@@ -263,10 +275,11 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Árvores nas posições e alturas medidas na nuvem de pontos, com forma esquemática.",
-      "medidas": "1612 árvores (LiDAR).",
+      "descricao": "Árvores nas posições e alturas medidas na nuvem de pontos; na margem galega, onde a ortofoto mostra mata.",
+      "medidas": "2169 árvores, 170 delas na margem galega.",
       "fontes": [
-        "lidar"
+        "lidar",
+        "orto_dgt"
       ],
       "resumo": "Arvoredo medido no LiDAR"
     }

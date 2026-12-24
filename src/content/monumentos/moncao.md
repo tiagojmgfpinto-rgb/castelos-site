@@ -17,7 +17,7 @@ classificacao:
 altitude: 35
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-10-26T14:52:00Z"
+adicionado: "2026-12-24T19:43:00Z"
 prioritario: true
 
 subtitulo: "Vila medieval cercada por baluartes do século XVII, sobre o rio Minho"
@@ -39,7 +39,7 @@ oQueVer:
   - nome: "Os baluartes sobre o Minho"
     texto: "A frente norte segue a escarpa do rio, com os panos de granito em talude, cordão de pedra e guaritas nos ângulos. Lê-se bem do passeio ribeirinho e da margem galega."
   - nome: "Os fossos"
-    texto: "A sul e a nascente o fosso seco, hoje calçado ou ajardinado, separa os baluartes das esplanadas. A estrada nacional 202 atravessa a muralha a nascente por um corte, com uma ponte pedonal metálica por cima."
+    texto: "A sul e a nascente o fosso seco, hoje calçado ou ajardinado, separa os baluartes das esplanadas. A estrada nacional 202 atravessa a muralha a sul por um corte, com uma ponte pedonal metálica por cima."
   - nome: "As igrejas"
     texto: "A Igreja Matriz, de origem românica, tem portal de arquivoltas, rosácea e uma torre com relógio e coroamento do século XVIII; a Igreja da Misericórdia, barroca, abre para o largo a norte, com cunhais de granito, frontão com relógio e pináculos, nicho com imagem e sineira."
 cronologia:
@@ -61,13 +61,13 @@ cronologia:
     texto: "Classificação como Monumento Nacional (23 de outubro)."
 medidas:
   - conceito: "Muralhas"
-    valor: "C. 6,2 km de panos traçados no LiDAR, com 6,4 m de altura mediana acima do pé e até 19 m (LiDAR DGT 2025)"
+    valor: "C. 3,4 km de panos traçados no LiDAR e na ortofoto, contando a segunda linha, com 5,7 m de altura mediana acima do pé e até 14 m (DGT 2025)"
   - conceito: "Guaritas"
-    valor: "24 nos ângulos salientes mais a da Porta do Rosal, na maqueta"
+    valor: "16 na maqueta, contando a da Porta do Rosal"
   - conceito: "Cota"
     valor: "A vila fica a 30–42 m de altitude; o rio Minho corre a c. 3 m (LiDAR DGT 2025)"
   - conceito: "Igreja Matriz"
-    valor: "Cumeeira a c. 45,7 m de altitude e torre a c. 52,6 m (LiDAR DGT 2025)"
+    valor: "Cumeeira a c. 46,2 m de altitude e torre a c. 52,7 m (LiDAR DGT 2025)"
 curiosidades:
   - "O brasão de Monção mostra a figura de Deu-la-Deu Martins, e a divisa lembra as palavras que a lenda lhe atribui diante dos castelhanos."
   - "Da muralha norte vê-se, do outro lado do Minho, Salvaterra do Miño, que também tem uma praça-forte do século XVII: as duas vigiavam-se de margem a margem."
@@ -107,10 +107,13 @@ imagens:
     autor: "Direção-Geral do Território, LiDAR 2025 (MDS 50 cm); sombreado de castelos.site"
     licenca: "CC BY 4.0"
     url: "https://cdd.dgterritorio.gov.pt"
-verificadoEm: "2026-11-02"
+verificadoEm: "2026-12-24"
 notas:
   - "As coordenadas antigas desta ficha (42.0778, −8.4811) ficavam c. 75 m a poente; passam a ser as do centro do traçado das muralhas, conferido no LiDAR."
   - "As fotografias recebidas (de blogues e do Google Maps) serviram só de referência para as cores e para as formas da maqueta; não entram na ficha."
+  - "Guaritas na maqueta: doze têm a cúpula na nuvem de pontos ou uma fotografia; as outras quatro assentam só na ortofoto de 2025."
+  - "As frentes sul, sudeste e nascente não têm fotografia tirada do chão: na maqueta vêm da nuvem de pontos e da ortofoto."
+  - "O pinheiro manso por cima da Porta do Rosal, que aparece em fotografias antigas, já lá não estava em março de 2024 e não entra na maqueta."
 maquetas:
   - tipo: estado-atual
     publicada: "2026-11-02"
@@ -120,6 +123,8 @@ maquetas:
     provisoria: true
     fontes:
       - titulo: "DGT — LiDAR 2025 (MDT, MDS 50 cm e nuvem de pontos com cor, folhas 170568 e 171568)"
+        url: "https://cdd.dgterritorio.gov.pt"
+      - titulo: "DGT — Ortofoto de 2025, 25 cm (traçado e cor de partida do solo)"
         url: "https://cdd.dgterritorio.gov.pt"
       - titulo: "OpenStreetMap (ODbL), via Overture Maps"
 fontes:

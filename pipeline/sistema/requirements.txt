@@ -6,3 +6,4 @@ pillow
 trimesh
 networkx
 embreex
+rtree
