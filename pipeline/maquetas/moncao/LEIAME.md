@@ -55,3 +55,11 @@ Opções do `construir.py`: `--sem-glb`, `--vistas`, `--so=a,b`, `--sufixo=x`, `
 ## Fotografias
 
 As fotografias de referência (blogues e Google Maps) são de terceiros: serviram para as cores e as formas e não estão no repositório nem na ficha.
+
+## Peças de arquitetura (volta 1, dezembro de 2026)
+
+Guaritas, portas, igrejas e ponte da EN202 estão em `pecas/` (`arq.py` tem os materiais e as formas comuns). Provam-se sem o resto da
+maqueta com `ver_pecas.py --so=guaritas,portas,igrejas,en202 --saida=/tmp/pecas.glb` e a vitrina. O `construir.py` chama, por ordem:
+`arq.ligar` e `arq.materiais`; `portas.ajustar(PORTAS, ESC)` antes das escarpas (posições medidas, panos e001, e002 e e011);
+`portas.terreno` e `portas.recortes` em `construir_terreno`; e o `construir` de cada módulo, que devolve as zonas sem casas nem árvores.
+O interior da Porta de Salvaterra não tem fotografia: está simples de propósito.
