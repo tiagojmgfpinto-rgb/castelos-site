@@ -561,7 +561,7 @@ def casa(m, poly, altura, mat=None):
     m.prisma(poly, z0, z1, 0 if mat is None else mat, topo=False)
     s = simplificar(poly)
     if len(s) == 4 and abs(area(s)) > 0.85 * abs(area(poly)):
-        telhado_4aguas(m, s, z1, mat=1)
+        telhado_4aguas(m, s, z1, mat=1, beiral=0.26)
     else:
         telhado_generico(m, poly, z1, mat=1)
     return z1, medido
@@ -745,7 +745,7 @@ def casa_correnteza(poly):
     a = corta(f - 60, f - 2.3)
     a = a if area(a) > 0 else a[::-1]
     m.prisma(a, 33.4, 35.35, 0, topo=False)
-    telhado_4aguas(m, simplificar(a), 35.35, inclinacao=17, mat=1)
+    telhado_4aguas(m, simplificar(a), 35.35, inclinacao=17, mat=1, beiral=0.26)
 
 for f in F["edificios"]:
     if f["geometria"]["type"] != "Polygon" or f["id"][:8] in PROPRIOS:
@@ -826,6 +826,8 @@ print(json.dumps(_arred(MEDIDAS), ensure_ascii=False))
 
 SAIDA.mkdir(parents=True, exist_ok=True)
 glb = AQUI / "saida" / "moncao-bruto.glb"
+print("bocados debaixo do chão retirados:", pb.podar_enterradas(("Chao_", "Terreno", "Base", "arvores", "Vegetacao", "Porta_", "Casario")), "faces")
+
 props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
 opcoes = dict(
     filepath=str(glb), export_format="GLB", export_extras=True, export_yup=True, export_apply=True,

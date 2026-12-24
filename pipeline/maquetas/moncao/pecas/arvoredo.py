@@ -37,6 +37,7 @@ def _copa(ac, x, y, z, h, r, rng, sem):
     b = z + max(0.16 * h, 0.4)
     alt = z + h - b
     ka._tufo(ac, np.array([x, y, b + alt * 0.56]), (r * 0.72, r * 0.72, alt * 0.44), 1, rng, sem, 1.0, 0, tom=rng.uniform(0.92, 1.08))
+    ka._ramo(ac, (x, y, z - 0.25), (x, y, b + alt * 0.45), 0.10 + 0.017 * h, 0.05 + 0.010 * h, np.array([0.50, 0.42, 0.40]), 4)
     n = 2 if r < 2.2 else 3 if r < 3.6 else 4
     a0 = rng.uniform(0, 6.28)
     for k in range(n):
@@ -66,7 +67,7 @@ def _malha(ac, nome, mat, uv=True):
 def _galiza(orto):
     """Mata da margem galega: pontos afastados 6 a 8 m onde a ortofoto é escura e verde."""
     rng = np.random.default_rng(36)
-    zona = K.CONTORNO.buffer(-3).difference(natural.RIO_N.buffer(2.5)).intersection(shapely.box(-512, 338, 430, 467))
+    zona = K.CONTORNO.buffer(-6).difference(natural.RIO_N.buffer(2.5)).intersection(shapely.box(-512, 338, 430, 467))
     esc = ndi.gaussian_filter(orto.mean(-1), 8)
     out = []
     for x, y in np.column_stack([rng.uniform(-200, 420, 9000), rng.uniform(338, 466, 9000)]):
@@ -82,7 +83,7 @@ def _galiza(orto):
 def construir(tapado, rodado):
     """tapado: polígono onde não se planta (casas, monumentos, praças); rodado: asfalto, onde os vultos baixos são carros."""
     orto = np.asarray(Image.open(sn.ORTO).convert("RGB"), np.float32)
-    dentro = K.CONTORNO.buffer(-2.0)
+    dentro = K.CONTORNO.buffer(-2.5)
     esc = shapely.union_all([shapely.LineString(d["xy"]) for d in K.ESC_DADOS])
     ruas = shapely.union_all([natural.EN202, LIMPO])
     for g in (dentro, esc, tapado, ruas, rodado):
@@ -120,6 +121,9 @@ def construir(tapado, rodado):
             nome = "mata"
             r = min(r * 1.25, 5.5)
         r = min(max(r * 1.1, h * 0.30), h * 0.60, 6.0)
+        r = min(r, 0.8 * (464.0 - math.hypot(x + 45, y)))                # nenhuma copa sai da base
+        if r < 0.9:
+            continue
         perto = d < 22 or natural.INTRAMUROS.contains(shapely.Point(x, y))
         (grupos if perto and r > 1.5 else leves)[nome].append(dict(x=x, y=y, z=z, h=h, raio=r, tipo="folhosa"))
     for i, (x, y) in enumerate(pracas.ARVORES):

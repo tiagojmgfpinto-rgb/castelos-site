@@ -133,3 +133,39 @@ def amostra(xs, ys, Z, x, y):
 
 def ler(nome):
     return json.loads((DADOS / nome).read_text())
+
+
+def podar_enterradas(fora):
+    """Tira os bocados soltos das peças que ficaram inteiros debaixo do chão (pedras de cunhal, pontas de socalco): não se
+    veem e só pesam. `fora`: começos dos nomes que não se tocam. As portas ficam, porque as passagens são por baixo."""
+    import bmesh
+    import bpy
+    n_ = 0
+    for ob in list(bpy.data.objects):
+        if ob.type != "MESH" or ob.name.startswith(fora) or not len(ob.data.vertices):
+            continue
+        me = ob.data
+        V = np.array([v.co for v in me.vertices])
+        _, inv = np.unique(np.round(V, 3), axis=0, return_inverse=True)
+        inv = inv.ravel()
+        P = [(p.material_index, list(p.vertices)) for p in me.polygons]
+        nm = max(m for m, _ in P) + 1
+        a = np.array([inv[k] * nm + m for m, v in P for k in v])
+        b = np.array([inv[v[0]] * nm + m for m, v in P for _ in v])
+        n = (inv.max() + 1) * nm
+        _, lab = csgraph.connected_components(sparse.coo_matrix((np.ones(len(a)), (a, b)), (n, n)), directed=False)
+        alto = V[:, 2] > K.cota_t(V[:, 0], V[:, 1]) + 0.02
+        vivos = {lab[inv[q] * nm + m] for m, v in P for q in v if alto[q]}
+        morre = [k for k, (m, v) in enumerate(P) if lab[inv[v[0]] * nm + m] not in vivos]
+        if ob.name.startswith(("Escarpas", "Socalcos")):     # quadriláteros das pontas dos panos, inteiros debaixo do chão
+            feito, fundo = set(morre), V[:, 2] < K.cota_t(V[:, 0], V[:, 1]) + 0.03
+            morre += [k for k, (_, v) in enumerate(P) if k not in feito and fundo[v].all()]
+        if morre:
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[bm.faces[k] for k in morre], context="FACES")
+            bm.to_mesh(me)
+            bm.free()
+            n_ += len(morre)
+    return n_

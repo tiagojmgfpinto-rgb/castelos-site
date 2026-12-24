@@ -72,6 +72,8 @@ def terreno(X, Y, Z):
     Z[m] = np.minimum(M[m], 30.83)
     m = (s > -6.3) & (s < 5.6) & (d > -1.45) & (d < 5.8)   # lajeado: um só plano
     Z[m] = 30.83 - 0.012 * np.maximum(d[m], 0)
+    m = (s > -12.3) & (s < -4.2) & (d > -0.4) & (d < 1.6)   # degrau de cantaria à direita
+    Z[m] = np.minimum(Z[m], 30.95)
     m = (np.abs(s) < 2.7) & (d > -1.45) & (d < 3.6)
     Z[m] = 30.83
     m = (np.abs(s) < 5.0) & (d < -1.7) & (d > -7)
@@ -125,7 +127,7 @@ def recortes():
 
 def _passagem(p, A, B, r, omb, zA, zB, eA, eB, btA=0.0, passo=1.2, boca=0.9):
     """Passagem abobadada vista por dentro, de A a B (x, y no eixo). eA e eB: direção de s em cada boca; btA: talude da
-    face em A, que a boca acompanha. As pontas (boca) levam cantaria lisa; o meio, silhares."""
+    face em A, que a boca acompanha."""
     A, B = np.asarray(A, float)[:2], np.asarray(B, float)[:2]
     e = unit(B - A)
     k = 16
@@ -146,11 +148,10 @@ def _passagem(p, A, B, r, omb, zA, zB, eA, eB, btA=0.0, passo=1.2, boca=0.9):
 
     R = [anel(u) for u in us]
     for i in range(len(us) - 1):
-        ponta = us[i + 1] <= boca + 1e-6 or us[i] >= L - boca - 1e-6
         eixo = np.array([*(A + e * (us[i] + us[i + 1]) / 2), zA + 1.6])
         for j in range(len(prf) - 1):
             q = [R[i][j], R[i][j + 1], R[i + 1][j + 1], R[i + 1][j]]
-            p.folha(q, "porta_cunhal" if ponta else "tunel_pedra", eixo - np.mean(q, 0))
+            p.folha(q, "tunel_pedra", eixo - np.mean(q, 0))
         q = [R[i][0], R[i][-1], R[i + 1][-1], R[i + 1][0]]
         p.folha(q, "lajeado_porta", (0, 0, 1))
 
@@ -200,7 +201,7 @@ def rosal_fora(p, F0, n, sole, bt, zc, pg):
                 p.extr(P.face, ret(q[0], q[1], zn - 0.24, zn), -0.6, 0.03, "porta_cunhal")
     # grelha de escoamento e, à direita de quem entra, o degrau de cantaria rente ao pano; o lajeado é do chão (natural.LAJES)
     H = Plano(F0, n)
-    p.extr(H.planta, [(-4.4, -0.3), (-12.0, -0.3), (-12.0, 1.0), (-4.9, 1.25), (-4.4, 0.9)], sole - 0.8, sole + 0.24, "lajeado_porta", lado="porta_cunhal")
+    p.extr(H.planta, [(-4.4, -0.3), (-12.0, -0.3), (-12.0, 1.0), (-4.9, 1.25), (-4.4, 0.9)], sole - 0.8, sole + 0.24, "lajeado_porta", lado="porta_cunhal", tras="porta_cunhal")
     p.extr(H.planta, ret(-r + 0.02, r - 0.02, 0.03, 0.27), sole - 0.05, sole + 0.02, "ferro_forjado")
     p.caixa(H, -2.20, -1.85, sole + 1.25, sole + 1.48, -0.3, 0.05, "placa_metal")
     # ervas ralas no cordão e nas juntas do pano (fotos 20 e 21)
@@ -272,7 +273,7 @@ def rosal_dentro(p):
         prf = [(-rc, zpat)] + [(-rc * math.cos(math.pi * i / k), znc + rc * math.sin(math.pi * i / k)) for i in range(k + 1)] + [(rc, zpat)]
         eixo = np.array(P.p(c, 39.0, -2.4))
         for (sa, za), (sb, zb) in zip(prf, prf[1:] + prf[:1]):
-            q = [np.array(P.p(c + x, z, d)) for x, z, d in ((sa, za, -0.25), (sb, zb, -0.25), (sb, zb, -4.2), (sa, za, -4.2))]
+            q = [np.array(P.p(c + x, z, d)) for x, z, d in ((sa, za, -0.02), (sb, zb, -0.02), (sb, zb, -4.2), (sa, za, -4.2))]
             p.folha(q, "tunel_pedra", eixo - np.mean(q, 0))
         p.folha([P.p(c + x, z, -4.2) for x, z in prf], "tunel_pedra", (*P.n, 0))
     # muros laterais em rampa e, por trás deles, as escadas para os arcos
@@ -301,7 +302,7 @@ def rosal_dentro(p):
     zl = 32.03
     for pl in ([(3.2, 0), (6.64, 0), (6.64, 4.6), (5.4, 4.4), (3.6, 3.2), (1.80, 2.7), (1.80, 1.9), (3.2, 1.9)],
                [(-3.24, 0), (-6.64, 0), (-6.64, 4.8), (-4.4, 4.0), (-1.87, 2.8), (-1.87, 1.9), (-3.24, 1.9)]):
-        p.extr(P.planta, pl, 30.8, zl, "lajeado_porta", lado="porta_cunhal")
+        p.extr(P.planta, pl, 30.8, zl, "lajeado_porta", lado="porta_cunhal", tras="porta_cunhal")
     # aparelho de ar condicionado com ripas, por baixo da porta envidraçada
     a, b, z0 = 5.35, 6.45, zl
     p.extr(P.planta, ret(a, b, 1.3, 2.9), z0, z0 + 1.0, "ferro_forjado")
@@ -558,8 +559,8 @@ def construir(pai, pai_guaritas, quadro_porta=None):
     bt = _talude(ROSAL["ponto"], n)
     P = rosal_fora(p, F0, n, sole, bt, zc, pg)
     I = rosal_dentro(p)
-    A = P.p(0, sole, -0.30)
-    _passagem(p, A, I.p(0, 0, -0.34), ROSAL["r"] + 0.012, ROSAL["omb"], sole, DENTRO["soleira"], P.t, I.t, btA=bt)
+    A = P.p(0, sole, -0.02)
+    _passagem(p, A, I.p(0, 0, -0.02), ROSAL["r"] + 0.012, ROSAL["omb"], sole, DENTRO["soleira"], P.t, I.t, btA=bt)
     for Q, z in ((Plano(F0, n), sole), (I, DENTRO["soleira"])):  # chão da boca, até à face
         p.extr(Q.planta, ret(-ROSAL["r"], ROSAL["r"], -0.5, 0.04), z - 0.4, z + 0.003, "lajeado_porta")
     p.objeto("Porta_Rosal", "porta_rosal", pai)
