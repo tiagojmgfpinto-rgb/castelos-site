@@ -212,6 +212,9 @@ def matriz(p):
     for esp, z0, d1 in ((0.17, 0.13, 0.17), (0.13, 0.0, 0.08)):
         cam = [(T - 0.02, zemp(T) + z0 + 0.02 * inc), (sc, zemp(sc) + z0), (W + ds, zemp(W + ds) + z0)]
         p.extr(P.face, cam + [(s, z + esp) for s, z in cam[::-1]], -0.72, d1, "igreja_cornija")
+    # água escura por baixo da empena, das cornijas da torre e do portal (foto 81)
+    for a, b in zip(np.linspace(T, W, 27)[:-1], np.linspace(T, W, 27)[1:]):
+        p.escorridos(P, a, b, min(zemp(a), zemp(b)) + 0.02, 2.1, 0.02)
     # cruz no cume, em plinto
     p.caixa(P, sc - 0.28, sc + 0.28, zcum - 0.15, zcum + 0.12, -0.62, -0.04, "igreja_cornija")
     cruz(p, P, sc, zcum + 0.12, -0.33, 1.65, 0.50, 0.16)
@@ -229,6 +232,9 @@ def matriz(p):
     c2 = lambda z0, z1, sal: p.varrer(P.planta, volta, perfil_cornija(z0, z1, sal), "igreja_cornija", fechado=True)
     c2(z2 - 0.24, z2, 0.20)
     c2(z3 - 0.30, z3, 0.27)
+    p.escorridos(P, 0.02, T - 0.02, z2 - 0.24, 3.4, 0.022, 0.1)
+    p.escorridos(P, 0.02, 1.45, z3 - 0.30, 1.9, 0.022, 0.4)
+    p.escorridos(P, 2.75, T - 0.02, z3 - 0.30, 1.9, 0.022, 0.7)
     # relógio: mostrador claro com aro de ferro
     zr, sr, rr = 44.10, 2.07, 0.47
     p.extr(P.face, circ(sr, zr, rr + 0.09, 32).difference(circ(sr, zr, rr + 0.02, 32)), -0.02, 0.07, "igreja_cornija")
@@ -250,6 +256,7 @@ def matriz(p):
         ds_ = 0.0
         h = arco(ds_, za, zn, wa, 16)
         p.extr(L.face, ret(-w / 2, w / 2, z3 - 0.06, z4 - 0.2).difference(h), -e, -0.03, "matriz_aparelho")
+        p.escorridos(L, -w / 2 + 0.05, w / 2 - 0.05, z4 - 0.22, 0.8, -0.008, 0.3)
         # cunhais lisos, em faixa pouco saliente (foto 80)
         for sg in (-1, 1):
             a, b = sorted((sg * T / 2, sg * (T / 2 - 0.42)))

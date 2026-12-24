@@ -26,9 +26,9 @@ from .pedra import LUM, guardar, hexa, lin
 ORTO = DADOS / "orto2025.jpg"
 X0, Y1, LADO = -512.0, 467.0, 934.0          # enquadramento da ortofoto na cena
 # (vermelho − verde da ortofoto, em sRGB de 0 a 255; cor)
-PAL = [(-22, "#68743f"), (-14, "#788049"), (-7, "#8b8a56"), (0, "#9b9063"), (9, "#a7936c"), (22, "#b39d78")]
+PAL = [(-22, "#5f7139"), (-14, "#708044"), (-7, "#848a50"), (0, "#978f60"), (9, "#a7936c"), (22, "#b39d78")]
 CLARO = "#c9b996"
-RELVA = "#84904b"                            # relva tratada (terraplenos, praças), M06
+RELVA = "#7e9147"                            # relva tratada (terraplenos, praças), M06
 SOLO = None
 
 
@@ -89,7 +89,7 @@ def solo_limpo(naturais, tapar, relvado, n):
     k_ = (np.clip((t - 0.78) / 0.22, 0, 1) * np.clip((x + 6) / 10, 0, 1) * 0.85)[..., None]
     base = base * (1 - k_) + lin(hexa(CLARO)) * k_
     # palha: manchas de erva seca de 10 a 40 m e, dentro delas, de palmo (ortofoto e fotografias 10 e 11)
-    pa = np.clip((0.65 * pfbm(m, 34, 12, 4) + 0.35 * pfbm(m, 240, 13, 3) - 0.47) / 0.16, 0, 1)[..., None] * 0.42
+    pa = np.clip((0.65 * pfbm(m, 34, 12, 4) + 0.35 * pfbm(m, 240, 13, 3) - 0.47) / 0.16, 0, 1)[..., None] * 0.27
     base = base * (1 - pa) + lin(hexa("#a89868")) * (0.80 + 0.4 * t)[..., None] * pa
     g_ = (ndi.gaussian_filter(raster(relvado, m, x0, y0, L).astype(np.float32), 1.2) * 0.60)[..., None]
     base = base * (1 - g_) + lin(hexa(RELVA)) * (0.86 + 0.28 * t)[..., None] * g_

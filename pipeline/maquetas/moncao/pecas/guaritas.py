@@ -41,6 +41,10 @@ def guarita(p, centro, bis, zc, porta=1, ponta=False, piso=None):
         # meia-esquadria: a largura encolhe com a profundidade (só nas pontas; o vão fica direito)
         f3 = lambda s, z, d, P=P: P.p(s + (d * math.tan(math.pi / 6) * (1 if s > 0 else -1) if abs(s) > R / 2 - 1e-6 else 0.0), z, d)
         p.extr(f3, pano, -ESP, 0.0, "guarita_pedra")
+        if i in (0, 5, 1, 4):
+            p.escorridos(P, -R / 2 + 0.02, -0.17, zc + zt, 1.3, 0.022, 0.37 * i)
+            p.escorridos(P, 0.17, R / 2 - 0.02, zc + zt, 1.3, 0.022, 0.37 * i + 0.21)
+            p.escorridos(P, -0.17, 0.17, zc + zt - 0.60, 0.9, 0.022, 0.37 * i + 0.5)
     # chão da guarita
     hexa([(R - 0.12, z0 - 0.03), (R - 0.12, z0 + 0.02)], "guarita_moldura")
     # cornija: listel, meia-cana e pingadeira

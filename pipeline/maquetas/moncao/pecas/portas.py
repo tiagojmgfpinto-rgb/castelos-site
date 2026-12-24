@@ -87,7 +87,7 @@ def terreno(X, Y, Z):
     s, d = _local(SALVA, X, Y)
     rampa = 32.99 - 0.045 * np.maximum(d - 2.0, 0) + 0.02 * np.maximum(-d - 1.0, 0)
     m = (s > -5.6) & (s < 6.6) & (d > 1.75) & (d < 24)
-    Z[m] = np.minimum(M, rampa + 0.02)[m]
+    Z[m] = np.clip(M, rampa - 0.02 - 0.05 * np.maximum(d - 12, 0), rampa + 0.02)[m]
     sm = np.interp(d, [a[1] for a in natural.MURO_CURVO], [a[0] for a in natural.MURO_CURVO])   # talude de erva por trás do muro curvo
     m = (s >= sm - 0.05) & (s < -5.0) & (d > 1.75) & (d < 30)
     Z[m] = np.minimum(Z, rampa + 0.02)[m]
@@ -102,6 +102,9 @@ def terreno(X, Y, Z):
     Z[m] = rampa[m]
     m = (s >= 2.4) & (s < 4.6) & (d < -2.5) & (d > -5.6)
     Z[m] = np.maximum(Z, np.interp(-d, [2.0, 7.0, 14.5], [36.5, 36.4, 34.9]))[m]
+    # corte da EN202: o passeio não sobe no canto entre o encontro nascente e o pano
+    m = shapely.contains_xy(Polygon([(-53.4, -130.6), (-49.2, -131.2), (-49.9, -138.6), (-50.6, -139.6), (-54.5, -139.0)]), X, Y)
+    Z[m] = np.minimum(Z[m], 27.80 + 0.045 * np.clip(-131 - Y[m], 0, 9))
     return Z
 
 
@@ -429,6 +432,15 @@ def salvaterra(p, Pw, bt):
         for z0, z1, d in ((0.0, 0.13, 0.50), (0.12, 0.23, 0.37), (0.22, 0.34, 0.24)):
             p.extr(P.face, [(s, top(s) - z1 + sob) for s in x] + [(s, top(s) - z0 + sob) for s in x[::-1]], tras + 0.02, d + sob, cor)
     _armas(p, P, 0, 37.96, 0.33, 0.12)
+    for sg in (-1, 1):
+        for a, b, z, h, d in ((ri, wo, zf, 0.32, 0.262), (wi, wo, zr - 0.02, 0.0, 0), (wi + 0.05, wo - 0.05, 36.22, 1.5, 0.297), (wi + 0.05, wo - 0.05, sole + 2.2, 1.3, 0.297)):
+            if h:
+                q = sorted((sg * a, sg * b))
+                p.escorridos(P, q[0], q[1], z, h, d, u0=0.31 * sg + z)
+        q = sorted((sg * (ri + 0.02), sg * 2.5))
+    p.escorridos(P, -cc, cc, zf, 0.33, 0.122, 0.2)
+    p.escorridos(P, -cc + 0.02, -0.36, 38.45, 0.85, 0.142, 0.5)
+    p.escorridos(P, 0.36, cc - 0.02, 38.45, 0.85, 0.142, 0.9)
     # placa metálica na pilastra direita
     p.caixa(P, -(wi + 0.52), -(wi + 0.12), 34.18, 34.44, 0.27, 0.29, "placa_metal")
     # passagem até à face de dentro, que não tem fotografia: arco simples, rente ao pano

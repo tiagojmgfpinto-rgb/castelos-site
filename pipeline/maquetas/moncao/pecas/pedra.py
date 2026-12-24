@@ -32,11 +32,11 @@ METROS = 7.0
 RECEITAS = {
     # tamanhos: (largura, altura, dispersão, passagens); paleta: (cor, peso) dos blocos; junta, musgo (fração), líquen
     "rosal": dict(tam=((0.80, 0.50, 0.24, 260), (0.52, 0.34, 0.25, 700), (0.28, 0.19, 0.25, 2500), (0.14, 0.09, 0.25, 3500)), calco=0.10,
-                  paleta=(("#d0a687", 24), ("#c8926e", 13), ("#d9bd97", 28), ("#bfa98c", 17), ("#998874", 12), ("#e2d1b3", 6)),
+                  paleta=(("#cfa98a", 20), ("#c4977a", 9), ("#d8be98", 31), ("#c0ab8e", 21), ("#9b8b76", 13), ("#e2d1b3", 6)),
                   junta="#b59d79", musgo=0.02, liquen=0.10, desvio=0.13, semente=21),
     "norte": dict(tam=((0.66, 0.36, 0.22, 330), (0.46, 0.28, 0.25, 900), (0.26, 0.16, 0.25, 2600), (0.13, 0.08, 0.25, 3500)), calco=0.09,
-                  paleta=(("#a9a18e", 36), ("#b5a992", 22), ("#958d7c", 24), ("#bcb5a3", 10), ("#a8957b", 8)),
-                  junta="#7a6f5c", musgo=0.06, liquen=0.16, desvio=0.14, semente=48),
+                  paleta=(("#9f9681", 36), ("#ad9f85", 22), ("#887e6b", 24), ("#b3ab97", 9), ("#a08a6c", 9)),
+                  junta="#6c614e", musgo=0.06, liquen=0.16, desvio=0.14, semente=48),
 }
 
 
@@ -197,7 +197,7 @@ def patina(cor, n, metros, semente, forca=1.0):
     """Granito velho (fotos 31, 50 e 54): nódoas largas, água escura, líquen claro em pintas e covas do grão. A média de
     luminância fica igual à de entrada, para a cor continuar a ser a do material."""
     L0 = (cor @ LUM).mean()
-    f = lambda m, s, o=4: (lambda t: (t - t.mean()) / t.std())(pfbm(n, max(2, int(round(metros * m))), semente + s, o))
+    f = lambda m, s, o=4: (lambda t: (t - t.mean()) / t.std())(pfbm(n, min(max(2, int(round(metros * m))), n // 4), semente + s, o))
     cor = cor * np.exp(forca * (0.10 * f(1.6, 1) + 0.09 * f(7, 2) + 0.05 * f(40, 3, 2)))[..., None]
     q = lambda t, fr, r: np.clip((t - np.quantile(t, 1 - fr)) / r, 0, 1)[..., None]
     cor = cor * (1 - forca * 0.50 * q(f(2.2, 4, 6), 0.26, 0.9) * np.array([0.92, 1.0, 1.10]))          # água e fuligem

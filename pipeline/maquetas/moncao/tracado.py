@@ -92,6 +92,8 @@ LINHAS = {
                seg={0: dict(topo=[36.8, 36.9]), 1: dict(topo=36.9), 2: dict(topo=[36.9, 36.2], pe=[27.9, 27.7]), 3: dict(topo=[36.2, 35.3], pe=[27.7, 27.6])}),
     "EWn": dict(tipo=SO, pts=[(-74.8, -126.4), (-77.8, -126.0), (-78.3, -117.5), (-80.5, -114.8), (-86.0, -112.6), (-98.0, -110.0), (-110.0, -108.3), (-130.0, -106.9)],
                 seg={0: dict(topo=[34.0, 36.9], pe=[27.6, 27.8]), 1: dict(topo=[36.9, 35.6], pe=[27.8, 29.5]), **{i: dict(topo=35.6) for i in range(2, 7)}}),
+    # do lado de dentro do corte, a nascente: muro do quintal (nuvem: 31,2 em cima, 27,4 em baixo)
+    "EE": dict(tipo=SO, pts=[(-46.0, -114.6), (-52.8, -115.4), (-52.8, -125.2)], seg={0: dict(topo=[31.0, 31.3], pe=[27.6, 27.4]), 1: dict(topo=[31.3, 31.3], pe=[27.4, 27.5])}),
     # socalcos (classe C com degrau real, sem prova de muralha)
     "S018": dict(tipo=SO, e="e018", desloca=1.6, seg={i: dict(topo=[11.25, 11.2]) for i in range(4)}),
     "S026": dict(tipo=SO, pts=[(-243.5, -38.3), (-262.0, -20.8), (-268.0, -17.6), (-276.0, -22.3), (-279.0, -21.5), (-297.5, -5.5)]),

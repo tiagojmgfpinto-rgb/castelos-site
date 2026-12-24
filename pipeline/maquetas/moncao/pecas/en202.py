@@ -59,7 +59,7 @@ def encontro(p, P, lado, s_fora):
         p.extr(P.face, corpo.difference(porta), -0.45, 0.0, sil)
         p.extr(P.face, corpo, -LARG, -0.45, sil)
         p.caixa(P, a + 1.95, a + 3.8, ZE + 0.02, ZE + 3.5, -0.44, -0.40, "vao_sombra")
-        p.caixa(P, a + 2.8, a + 3.77, ZE + 0.04, ZE + 3.46, -0.36, -0.28, "madeira_gradeamento")
+        p.caixa(P, a + 2.8, a + 3.77, ZE + 0.04, ZE + 3.46, -0.36, -0.28, "madeira_porta")
         p.caixa(P, a + 1.75, a + 4.0, ZE + 3.5, ZE + 3.9, -0.3, 0.03, cor)
     else:
         p.extr(P.face, corpo, -LARG, 0.0, sil)
@@ -72,6 +72,8 @@ def encontro(p, P, lado, s_fora):
     # moldura na base da cornija e o bloco corrido por cima, até à cota do tabuleiro
     b0, b1 = sorted((a - lado * 0.10, s_fora))
     p.extr(P.face, ret(b0, b1, ZT - 1.25, ZT - 1.05), -LARG - 0.16, 0.16, cor)
+    b0, b1 = sorted((a - lado * 0.04, s_fora))
+    p.escorridos(P, b0, b1, ZT - 1.25, 2.6, 0.082, 0.3 * lado)
     b0, b1 = sorted((a + lado * 0.02, s_fora))
     p.extr(P.face, ret(b0, b1, ZT - 1.05, ZT - 0.16), -LARG - 0.04, 0.04, cor)
     b0, b1 = sorted((a - lado * 0.06, s_fora))
