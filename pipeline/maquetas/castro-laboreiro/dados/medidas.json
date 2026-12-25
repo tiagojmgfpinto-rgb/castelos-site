@@ -1,371 +1,238 @@
 {
- "cerca_nascente": {
-  "comprimento": 100.0,
-  "topo": [
-   1021.0,
-   1027.3
-  ],
-  "altura_exterior": [
-   3.7,
-   6.9
-  ],
-  "altura_interior": [
-   1.3,
-   4.4
-  ]
+ "penedos": {
+  "blocos": 21,
+  "triangulos": 69830
  },
- "cerca_poente": {
-  "comprimento": 96.8,
-  "topo": [
-   1016.1,
-   1028.1
-  ],
-  "altura_exterior": [
-   1.3,
-   2.8
-  ],
-  "altura_interior": [
-   0.2,
-   2.0
-  ],
-  "interrupcoes_penedo": 2
- },
- "muro_recintos": {
-  "comprimento": 36.4,
-  "topo": [
-   1026.4,
-   1032.7
-  ],
-  "altura_exterior": [
-   2.7,
-   5.0
-  ],
-  "altura_interior": [
-   0.8,
-   3.7
-  ]
- },
- "castelo_nascente": {
-  "comprimento": 55.9,
-  "topo": [
-   1027.3,
-   1033.9
-  ],
-  "altura_exterior": [
-   1.7,
-   8.6
-  ],
-  "altura_interior": [
-   0.8,
-   5.1
-  ]
- },
- "castelo_norte": {
-  "comprimento": 16.0,
-  "topo": [
-   1027.8,
-   1034.0
-  ],
-  "altura_exterior": [
-   1.4,
-   2.6
-  ],
-  "altura_interior": [
-   1.6,
-   3.9
-  ],
-  "interrupcoes_penedo": 0
- },
- "castelo_poente": {
-  "comprimento": 44.4,
-  "topo": [
-   1027.1,
-   1033.3
-  ],
-  "altura_exterior": [
-   1.2,
-   3.0
-  ],
-  "altura_interior": [
-   0.4,
-   1.6
-  ],
-  "interrupcoes_penedo": 1
- },
- "teto_porta_sol": {
-  "acima_da_soleira": 3.6,
-  "degrau": [
-   0.5,
-   0.9
-  ],
-  "meia_largura": 1.6
- },
- "patamares_muro_recintos": {
-  "sobre_a_porta": [
-   -5.4,
-   6.4,
-   1032.7
-  ],
-  "degrau_nascente": [
-   6.4,
-   9.3,
-   1032.4
-  ],
-  "poente": 1032.0,
-  "nascente_max": 1032.4
- },
- "reduto": {
-  "topo": 1021.3,
-  "planta": [
-   12.0,
-   9.0
-  ],
-  "pe_exterior": 1009.5,
-  "altura_exterior_max": 11.9,
-  "miolo": [
-   1019.5,
-   1021.3
-  ],
-  "acima_do_recinto": 4.3
- },
- "penedo_porta_sol": {
-  "acima_da_soleira_max": 5.6
- },
- "terreno": {
-  "vertices": 106745,
-  "faces_rocha": 26786,
-  "faces": 106008
- },
- "solo_orto": null,
+ "encosta_a_pique_m2": 1007.6,
  "chao": {
-  "terra": {
-   "area_m2": 685.8,
-   "triangulos": 6970
-  },
-  "relva": {
-   "area_m2": 1043.1,
-   "triangulos": 9892
-  },
   "erva": {
-   "area_m2": 7881.0,
-   "triangulos": 41510
+   "area_m2": 4090.7,
+   "triangulos": 19439
   },
   "mato": {
-   "area_m2": 14021.9,
-   "triangulos": 117086
+   "area_m2": 11672.4,
+   "triangulos": 51768
+  },
+  "rocha": {
+   "area_m2": 10417.4,
+   "triangulos": 223838
+  },
+  "terra": {
+   "area_m2": 321.9,
+   "triangulos": 2668
   }
  },
- "pedras_de_bordo": {
-  "pecas": 402,
-  "altura": [
-   0.1,
-   0.2
-  ]
+ "pedras_enterradas_tiradas": 1203,
+ "triangulos_obra": {
+  "Porta_Sol": 2156,
+  "Porta_Sol_Folhas": 200,
+  "Porta_Fonte": 877,
+  "Cerca_Nascente": 111930,
+  "Cerca_Muro_Alto": 5226,
+  "Cerca_Ponta_Oeste": 13178,
+  "Cerca_Poente": 23057,
+  "Castelo_Nascente": 41283,
+  "Castelo_Muro_Estreito": 15829,
+  "Porta_Recintos": 2240,
+  "Muro_Recintos": 33770,
+  "Castelo_Norte_Resto": 546,
+  "Castelo_Norte": 10615,
+  "Porta_Traicao": 2586,
+  "Porta_Traicao_Folhas": 200,
+  "Castelo_Poente": 18848,
+  "Alicerces": 10363,
+  "Capela": 6719
  },
- "juncao_reduto": {
-  "largura": 1.1,
-  "topo": 1020.2
+ "vegetacao": {
+  "castanheiros": 215,
+  "sobreiros": 70,
+  "recinto": 1,
+  "moitas": 1758,
+  "tufos_erva": 1914
  },
- "porta_sol": {
-  "soleira": 1016.9,
-  "topo_muralha": 1020.5,
-  "acima_da_soleira": 3.6,
-  "vao": 1.1,
-  "fecho": 2.8,
-  "atravessa": 2.0,
-  "centro": [
-   6.9,
-   -55.0
-  ],
-  "tangente": [
-   0.6,
-   0.8
-  ],
-  "normal_fora": [
-   0.8,
-   -0.6
-  ]
+ "muros": {
+  "cerca_e": {
+   "comprimento": 100.3,
+   "topo": [
+    1020.7,
+    1026.6
+   ]
+  },
+  "castelo_e": {
+   "comprimento": 36.1,
+   "topo": [
+    1026.6,
+    1030.7
+   ]
+  },
+  "estreito": {
+   "comprimento": 18.9,
+   "topo": [
+    1030.8,
+    1031.4
+   ]
+  },
+  "traicao_o": {
+   "comprimento": 20.6,
+   "topo": [
+    1026.8,
+    1028.9
+   ]
+  },
+  "recintos": {
+   "comprimento": 30.5,
+   "topo": [
+    1027.3,
+    1032.6
+   ]
+  },
+  "poente": {
+   "comprimento": 28.0,
+   "topo": [
+    1016.4,
+    1018.2
+   ]
+  },
+  "ponta_o": {
+   "comprimento": 10.7,
+   "topo": [
+    1017.0,
+    1020.6
+   ]
+  },
+  "muro_alto": {
+   "comprimento": 12.6,
+   "topo": [
+    1021.3,
+    1022.3
+   ]
+  },
+  "pano_n": {
+   "comprimento": 19.2,
+   "topo": [
+    1030.0,
+    1033.9
+   ]
+  }
  },
- "porta_fonte": {
-  "soleira": 1017.9,
-  "topo_muralha": 1021.1,
-  "acima_da_soleira": 3.2,
-  "vao": 1.1,
-  "fecho": 1.9,
-  "atravessa": 2.0,
-  "centro": [
-   10.6,
-   -48.6
-  ],
-  "tangente": [
-   0.4,
-   0.9
-  ],
-  "normal_fora": [
-   0.9,
-   -0.4
-  ]
- },
- "porta_recintos": {
-  "soleira": 1028.9,
-  "topo_muralha": 1032.7,
-  "acima_da_soleira": 3.8,
-  "vao": 1.2,
-  "fecho": 2.4,
-  "atravessa": 1.7,
-  "centro": [
-   -2.0,
-   21.5
-  ],
-  "tangente": [
-   1.0,
-   0.0
-  ],
-  "normal_fora": [
-   0.0,
-   -1.0
-  ]
- },
- "porta_traicao": {
-  "soleira": 1027.7,
-  "topo_muralha": 1030.8,
-  "acima_da_soleira": 3.1,
-  "vao": 1.6,
-  "fecho": 2.6,
-  "atravessa": 1.7,
-  "centro": [
-   -7.0,
-   65.1
-  ],
-  "tangente": [
-   -1.0,
-   0.0
-  ],
-  "normal_fora": [
-   0.0,
-   1.0
-  ]
- },
- "passadico_sol": {
-  "lancos": 8,
-  "largura": 1.6,
-  "desce": 0.8,
-  "muro_de_suporte": 0.8
- },
- "escada_sol": {
-  "degraus": 14,
-  "desce": 2.5,
-  "largura": 1.3
- },
- "escada_norte": {
-  "lanco": 2.0,
-  "desnivel": 2.6,
-  "degraus": 13
- },
- "capela": {
-  "planta": [
-   5.6,
-   5.4
-  ],
-  "topo_paredes": 1026.7,
-  "altura": 1.0
+ "portas": {
+  "porta_sol": {
+   "fora": {
+    "ponto": [
+     6.5,
+     -57.6
+    ],
+    "tipo": "quebrado",
+    "w": 1.1,
+    "sole": 15.2,
+    "nasc": 16.8,
+    "sobe": 0.8
+   },
+   "dentro": {
+    "ponto": [
+     3.9,
+     -57.7
+    ],
+    "tipo": "pleno",
+    "w": 1.4,
+    "sole": 15.8,
+    "nasc": 17.5,
+    "sobe": 0.7
+   }
+  },
+  "porta_fonte": {
+   "dentro": {
+    "ponto": [
+     9.6,
+     -46.3
+    ],
+    "tipo": "reto",
+    "w": 0.9,
+    "sole": 17.5,
+    "nasc": 19.2,
+    "sobe": 0.0
+   }
+  },
+  "porta_recintos": {
+   "fora": {
+    "ponto": [
+     -3.7,
+     19.7
+    ],
+    "tipo": "pleno",
+    "w": 1.2,
+    "sole": 29.0,
+    "nasc": 30.8,
+    "sobe": 0.6
+   },
+   "dentro": {
+    "ponto": [
+     -3.7,
+     21.6
+    ],
+    "tipo": "pleno",
+    "w": 1.2,
+    "sole": 29.0,
+    "nasc": 30.8,
+    "sobe": 0.6
+   }
+  },
+  "porta_traicao": {
+   "fora": {
+    "ponto": [
+     -11.3,
+     66.95
+    ],
+    "tipo": "pleno",
+    "w": 1.1,
+    "sole": 24.5,
+    "nasc": 26.3,
+    "sobe": 0.5
+   },
+   "dentro": {
+    "ponto": [
+     -11.5,
+     64.4
+    ],
+    "tipo": "pleno",
+    "w": 1.1,
+    "sole": 24.9,
+    "nasc": 26.6,
+    "sobe": 0.6
+   }
+  }
  },
  "marco_geodesico": {
   "chao": 1035.5,
-  "topo": 1037.5,
-  "altura": 2.0
- },
- "penedo_recintos": {
-  "centro": [
-   -7.1,
-   19.7
-  ],
-  "topo": 1030.6,
-  "chao": 1029.2
- },
- "muros_secos": {
-  "trocos": 0,
-  "pedras": 0,
-  "altura": [
-   0.5,
-   0.6
-  ]
- },
- "corrimao_norte": {
-  "comprimento": 28.4,
-  "desvio_do_pe_da_escada": 0.2
- },
- "vegetacao": {
-  "arvores": 272,
-  "sobreiros": 56,
-  "castanheiros": 216,
-  "moitas": 716,
-  "encolhidas": 0,
-  "retiradas": 0,
-  "recinto": 0,
-  "perto_dos_panos": 2,
-  "peana": 0,
-  "degrau": 53
+  "topo": 1037.5
  },
  "ancoras": {
-  "castelo": [
-   2.0,
-   35.5,
-   -50.0
-  ],
-  "cerca": [
-   0.0,
-   24.4,
-   20.0
-  ],
-  "afloramentos": [
-   40.0,
-   9.8,
-   -10.0
-  ],
   "porta_sol": [
-   6.9,
-   23.3,
-   55.0
+   6.5,
+   22.6,
+   57.6
   ],
   "porta_fonte": [
-   10.6,
-   23.5,
-   48.6
+   9.6,
+   22.8,
+   46.3
   ],
   "porta_recintos": [
-   -2.0,
+   -3.7,
    34.1,
-   -21.5
+   -20.6
   ],
   "porta_traicao": [
-   -7.0,
-   32.8,
-   -65.1
+   -11.4,
+   30.2,
+   -65.6
   ]
  },
  "texturas_polyhaven": {
-  "madeira_porta_fonte": "dark_wooden_planks",
-  "madeira_porta_sol": "dark_wooden_planks",
-  "madeira_porta_traicao": "dark_wooden_planks",
-  "ferro_ferrugem": "rusty_metal_02",
   "cal": "white_stucco",
   "chao_terra": "park_dirt"
  },
  "texturas_foto": {
-  "dark_wooden_planks": {
-   "titulo": "Dark Wooden Planks",
-   "autores": [
-    "Amal Kumar"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/dark_wooden_planks",
-   "metros": [
-    2.0,
-    2.0
-   ],
-   "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
-  },
   "park_dirt": {
    "titulo": "Park Dirt",
    "autores": [
@@ -391,19 +258,6 @@
     1.5
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
-  },
-  "rusty_metal_02": {
-   "titulo": "Rusty Metal 02",
-   "autores": [
-    "Rob Tuytel"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/rusty_metal_02",
-   "metros": [
-    1.0,
-    1.0
-   ],
-   "uso": "ferro enferrujado (grades, ferragens, canhões)"
   },
   "white_stucco": {
    "titulo": "White Stucco",

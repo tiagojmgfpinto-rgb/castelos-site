@@ -69,9 +69,16 @@ def lista():
     f("recintos_baixo", 0.85, -1.4, semente=33, boleado=0.50, aresta=0.50, base=28.0, razao=0.3)
 
     # ------------------------------------------------ penedo do pano N (fotos 22, 39, 42, 69)
-    f("norte_c", 0.25, -4.0, [("norte_c.fenda", 0.16, 0.7), ("norte_c.fenda2", 0.20, 0.6), ("norte_c.fenda3", 0.14, 0.4)], semente=43,
-      boleado=0.06, aresta=0.22, teto=teto, base=26.5, ondas=0.24, fundo=27.0)
-    f("norte_o", 0.75, -2.6, [([(-6.1, 30.8), (-5.95, 29.6), (-5.8, 28.2)], 0.10, 0.3)], semente=45, boleado=0.05, aresta=0.18, teto=teto, ondas=0.14, fundo=27.0)
+    # o relevo do LiDAR sobe pela face acima: à frente dela fica na linha do pé que a foto 39 mostra
+    def pe_norte(x, y):
+        pe = np.interp(x, [-7.5, -5.5, -4.6, -3.5, -2.4, 0.06, 2.36, 6.4], [26.95, 27.0, 27.6, 28.0, 28.33, 29.05, 29.9, 30.75])
+        return np.where(y > 62.3, 27.0, pe - 0.02)
+
+    f("norte_c", 0.25, -4.0, [("norte_c.fenda", 0.15, 0.13), ("norte_c.fenda3", 0.20, 0.15)], semente=43,
+      boleado=0.06, aresta=0.22, teto=teto, base=26.5, ondas=0.24, fundo=pe_norte,
+      planta=[(-4.4, 60.9), (6.6, 60.9), (6.6, 66.2), (-4.4, 66.2)])
+    f("norte_o", 0.75, -2.6, [("norte_o.beiral", 0.22, 0.45)], semente=45, boleado=0.05, aresta=0.18, teto=teto, ondas=0.14, fundo=pe_norte,
+      planta=[(-7.6, 60.7), (-3.8, 60.7), (-3.8, 64.8), (-7.6, 64.8)])
     # do lado de fora: maciço do cunhal, a E, e maciço central, com a garganta de mato entre os dois (foto 69)
     b("norte_e", [(2.9, 69.15), (3.6, 69.75), (6.0, 69.9), (8.6, 69.4), (9.2, 67.2), (8.0, 64.6), (6.4, 63.4), (3.3, 63.0), (2.6, 65.5)],
       [(3.4, 69.0, 31.0), (7.6, 68.9, 31.2), (8.6, 67.6, 30.9), (6.2, 64.4, 32.0), (3.0, 64.0, 32.6), (4.5, 66.6, 32.1)], 22.5,

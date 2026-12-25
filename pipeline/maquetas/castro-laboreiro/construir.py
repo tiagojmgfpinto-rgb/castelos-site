@@ -377,7 +377,7 @@ ok = shapely.contains_xy(livre, pt[:, 0], pt[:, 1]) & (rng.random(len(pt)) < np.
     & shapely.contains_xy(recinto.buffer(2), pt[:, 0], pt[:, 1])
 tufos = [(float(x), float(y), float(rng.uniform(0.28, 0.62))) for x, y in pt[ok]]
 pequenas.giestas(tufos, cota, MATS, GRUPOS["Vegetacao"], 502, "Vegetacao_Erva",
-                 cores=((0.74, 0.64, 0.42), (0.80, 0.68, 0.42), (0.58, 0.60, 0.34)), laminas=42, largo=0.013, abre=0.42)
+                 cores=((0.74, 0.64, 0.42), (0.80, 0.68, 0.42), (0.58, 0.60, 0.34)), laminas=46, largo=0.012, abre=0.42)
 diz("tufos", len(tufos))
 MEDIDAS["vegetacao"] = {"castanheiros": r1["plantadas"], "sobreiros": r2["plantadas"], "recinto": r3["plantadas"], "moitas": len(moitas), "tufos_erva": len(tufos)}
 

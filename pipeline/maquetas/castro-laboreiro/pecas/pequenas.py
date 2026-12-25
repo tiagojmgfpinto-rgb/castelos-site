@@ -162,20 +162,22 @@ def muretes(chao):
             n = np.array([-t[1], t[0]])
             falha = 0.55 + 0.45 * math.sin(s * 1.9) ** 2
             for camada in range(3):
-                for _ in range(3 if camada < 2 else 1):
-                    if camada and r.random() > falha:
+                for lado in ((-1, 0, 1) if camada < 2 else (r.uniform(-0.6, 0.6),)):
+                    if camada and falha < 0.55 + 0.17 * camada + r.uniform(-0.08, 0.08):   # derruído aos troços
                         continue
-                    p = c + n * r.uniform(-1, 1) * (0.30 - 0.08 * camada) + t * r.uniform(-0.12, 0.12)
-                    e = np.array([r.uniform(0.14, 0.27), r.uniform(0.12, 0.20), r.uniform(0.10, 0.16)]) * (1 - 0.1 * camada)
-                    k = r.normal(size=(16, 3))
-                    k = k / np.linalg.norm(k, axis=1)[:, None] * e * r.uniform(0.85, 1.1, (16, 1))
-                    g = r.uniform(0, math.pi)
+                    p = c + n * (lado * (0.27 - 0.09 * camada) + r.uniform(-0.05, 0.05)) + t * r.uniform(-0.08, 0.08)
+                    e = np.array([r.uniform(0.11, 0.24), r.uniform(0.11, 0.18), r.uniform(0.09, 0.15)])
+                    # blocos toscos: caixa de cantos gastos, assente de chapa e virada mais ou menos com o muro
+                    k = np.array([[i, j, h_] for i in (-1, 1) for j in (-1, 1) for h_ in (-1, 1)], float)
+                    k = np.vstack([k * [0.62, 1, 0.70], k * [1, 0.60, 0.62], k * [0.62, 0.66, 1.0]]) * e * r.uniform(0.74, 1.08, (24, 1))
+                    g = math.atan2(t[1], t[0]) + r.normal(0, 0.6)
+                    k[:, 2] += k[:, 0] * r.normal(0, 0.12)
                     k[:, :2] = k[:, :2] @ np.array([[math.cos(g), math.sin(g)], [-math.sin(g), math.cos(g)]])
-                    k += [p[0], p[1], chao(*p) + 0.05 + alto * camada / 3]
+                    k += [p[0], p[1], chao(*p) + 0.06 + (alto - 0.08) * camada / 3]
                     h = ConvexHull(k)
                     cen = k.mean(0)
                     F = [(a, b, d) if np.cross(k[b] - k[a], k[d] - k[a]) @ (k[a] - cen) > 0 else (a, d, b) for a, b, d in h.simplices]
-                    m.solido(k, F, 0, tuple(1.45 * q for q in tom_pedra(r)))
+                    m.solido(k, F, 0, tuple(1.3 * q for q in tom_pedra(r)))
             s += 0.24
     return m
 
