@@ -1,6 +1,8 @@
 """Materiais de Castro Laboreiro. Cada pedra é um volume próprio, por isso a textura da pedra é só o grão do granito:
 as juntas são geometria. As cores são as medidas nas condições (M01 pedra, M02 rocha, M03 erva, M04 terra)."""
 
+import math
+
 import bpy
 import numpy as np
 
@@ -81,6 +83,37 @@ def textura_erva_tufos(n=1024, metros=8.0, semente=19):
     return np.clip(t / t.reshape(-1, 3).mean(0), 0, 2.5), alt
 
 
+def _material_tufo(nome, hastes, abre, cor, semente, n=256):
+    """Raminho: hastes finas a abrir em leque, com recorte (alfa), multiplicadas pela cor por vértice."""
+    r = np.random.default_rng(semente)
+    im = np.zeros((n, n, 4), np.float32)
+    im[..., :3] = cor
+    for _ in range(hastes):
+        x0, ab = 0.5 + r.normal(0, 0.05 + 0.5 * (0.3 - abre)), r.normal(0, abre)
+        alto, tom = r.uniform(0.55, 0.98) * (1 - 0.25 * min(abs(ab), 1)), r.uniform(0.65, 1.25)
+        for t in np.linspace(0, 1, 2 * n):
+            x, y = x0 + ab * t ** 1.4 + 0.012 * math.sin(t * 9 + ab * 40), t * alto
+            i, j = int(y * (n - 1)), int(x * (n - 1))
+            e = 1 if t < 0.75 else 0
+            if 0 <= j - e and j + e < n - 1:
+                im[i, j - e:j + e + 1, :3] = np.array(cor) * tom * (0.55 + 0.6 * t)
+                im[i, j - e:j + e + 1, 3] = 1.0
+    img = bpy.data.images.new(nome, n, n, alpha=True)
+    img.pixels.foreach_set(np.clip(im, 0, 1).ravel())
+    img.file_format = "PNG"
+    img.pack()
+    mt = material(nome, (1, 1, 1), 0.95, img, True)
+    nt = mt.node_tree
+    ti = next(q for q in nt.nodes if q.type == "TEX_IMAGE")
+    corte = nt.nodes.new("ShaderNodeMath")   # alfa > 0,5: o exportador grava alphaMode MASK
+    corte.operation = "GREATER_THAN"
+    corte.inputs[1].default_value = 0.5
+    nt.links.new(ti.outputs["Alpha"], corte.inputs[0])
+    nt.links.new(corte.outputs[0], nt.nodes["Principled BSDF"].inputs["Alpha"])
+    mt.use_backface_culling = False
+    return mt
+
+
 def criar():
     solo.TEXTURAS["erva_tufos"] = (textura_erva_tufos, 8.0, 1024, 512, 2.2, 0.7)
     gran, alt_g = textura_foto("rock_01", n=1024, metros=4.0, cor=(0.86, 0.86, 0.86), contraste=0.9, saturacao=0.15,
@@ -88,13 +121,17 @@ def criar():
     nrm = imagem("granito_normal", normais(alt_g, 5.0))
     material("pedra", (1, 1, 1), 0.92, imagem("pedra", np.clip(gran * np.array(COR_PEDRA) / 0.86, 0, 1)), True, nrm, 0.8)
     material("cantaria", (1, 1, 1), 0.9, imagem("cantaria", np.clip(gran * np.array(COR_CANTARIA) / 0.86, 0, 1)), True, nrm, 0.6)
-    material("junta", (0.24, 0.235, 0.22), 1.0)
+    material("junta", (0.33, 0.32, 0.29), 1.0)
     ada, alt_a = solo.textura_saibro_fino(n=1024, metros=6.0)
     material("adarve", (1, 1, 1), 0.97, imagem("adarve", np.clip(ada * np.array((0.76, 0.72, 0.64)), 0, 1)), False,
              imagem("adarve_normal", normais(alt_a, 4.0)), 0.7)
-    roc, alt_r = solo.textura_granito_solo(n=1024, metros=8.0, semente=71)
-    material("rocha_aflora", (1, 1, 1), 0.9, imagem("rocha_aflora", np.clip(roc * 0.82, 0, 1)), True,
-             imagem("rocha_aflora_normal", normais(alt_r, 6.0)), 0.8)
+    # o grão da foto de granito em mosaico, com manchas largas de líquen; as fendas são geometria, não desenho
+    roc, alt_r = textura_foto("rock_01", n=1024, metros=8.0, cor=(0.72, 0.72, 0.71), contraste=1.0, saturacao=0.15,
+                              variacao=0.22, liquen=0.16, liquen_cor=(0.90, 0.91, 0.86), semente=71, mosaico=1.6)
+    manchas = pfbm(1024, 5, 73, 5)[..., None]
+    roc = roc * (0.80 + 0.40 * manchas) * np.where(pfbm(1024, 14, 74, 4) > 0.63, 0.80, 1.0)[..., None]
+    material("rocha_aflora", (1, 1, 1), 0.9, imagem("rocha_aflora", np.clip(roc, 0, 1)), True,
+             imagem("rocha_aflora_normal", normais(alt_r, 5.0)), 0.8)
     material("fundo_escuro", (0.07, 0.065, 0.06), 1.0)
     material("cal", (0.95, 0.95, 0.93), 0.8)
     material("base", (0.33, 0.26, 0.20), 0.95)
@@ -104,8 +141,8 @@ def criar():
     material("chapa", (0.60, 0.63, 0.64), 0.4)
     material("madeira_porta_sol", (0.31, 0.50, 0.48), 0.85, vcor=True)
     material("madeira_porta_traicao", (0.18, 0.31, 0.27), 0.85, vcor=True)
-    giesta = material("giesta", (1, 1, 1), 0.95, vcor=True)
-    giesta.use_backface_culling = False
+    _material_tufo("giesta", 150, 0.30, (0.60, 0.62, 0.42), 61)
+    _material_tufo("erva_alta", 90, 0.16, (0.80, 0.70, 0.48), 62)
     return MATS
 
 

@@ -36,7 +36,7 @@ def _plano(pts):
 
 
 def bloco(planta, topo, pe, talude=0.12, aresta=0.35, facetas=5, semente=1, fendas=(), rugosidade=0.10, passo=0.16,
-          cortes=(), vazios=(), ondas=0.22):
+          cortes=(), vazios=(), ondas=0.22, teto=None):
     """Malha (V, F) de um penedo.
 
     planta: polígono (x, y) à cota do topo; topo: pontos (x, y, z); pe: cota do pé (o corte fica enterrado).
@@ -58,6 +58,8 @@ def bloco(planta, topo, pe, talude=0.12, aresta=0.35, facetas=5, semente=1, fend
     d2 = shapely.distance(pol.exterior, pts).reshape(X2.shape)
     d2 = np.where(shapely.contains_xy(pol, X2, Y2), -d2, d2)
     h = _plano(topo)(X2, Y2)
+    if teto is not None:
+        h = np.minimum(h, teto(X2, Y2))
     X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
     # ondulação larga: as faces não são cilindros perfeitos
     w1 = fbm3(X, Y, Z, 2.6, semente * 7 + 1, 2) - 0.5
@@ -111,3 +113,72 @@ def simplificar(V, F, razao):
     bpy.data.objects.remove(ob)
     bpy.data.meshes.remove(me)
     return V2.reshape(-1, 3).astype(float), F2
+
+
+def _sd2(pol, A, B):
+    """Distância com sinal (negativa dentro) a um polígono no plano (A, B)."""
+    p = shapely.points(A.ravel(), B.ravel())
+    d = shapely.distance(pol.exterior, p)
+    return np.where(shapely.contains_xy(pol, A.ravel(), B.ravel()), -d, d).reshape(A.shape)
+
+
+def frontal(contorno, o, n, frente, tras, aresta=0.35, boleado=0.3, inclina=0.0, fendas=(), teto=None, cortes=(), vazios=(),
+            semente=1, ondas=0.16, rugosidade=0.05, passo=0.14, facetas=0, base=None):
+    """Malha de um penedo a partir da silhueta que uma fotografia mostra: o contorno (s, z) fica no plano vertical que
+    passa por `o` com normal `n` (para quem olha) e o volume vai de `tras` a `frente` metros desse plano.
+
+    boleado: quanto a silhueta encolhe junto às faces da frente e de trás (0 = laje, 1 = bola); inclina: avanço da frente
+    por metro de altura; fendas: [(linha (s, z), largura, fundura)] abertas na frente; teto: função (x, y) -> cota máxima
+    (o relevo medido); base: prolonga o contorno para baixo até essa cota.
+    """
+    r = np.random.default_rng(semente)
+    o, n = np.asarray(o, float), np.asarray(n, float)
+    t = np.array([-n[1], n[0]])
+    pol = shapely.Polygon(contorno).buffer(0)
+    if base is not None:
+        x0, z0, x1, _ = pol.bounds
+        z = z0 + 0.25 * (pol.bounds[3] - z0)
+        baixo = pol.intersection(shapely.box(x0, z0 - 1, x1, z))
+        x0, _, x1, _ = baixo.bounds
+        pol = shapely.union_all([pol, shapely.box(x0 + 0.05, base, x1 - 0.05, z)])
+    s0, z0, s1, z1 = pol.bounds
+    m = 0.5
+    ss, dd, zs = np.arange(s0 - m, s1 + m, passo), np.arange(tras - m, frente + m + abs(inclina) * (z1 - z0), passo), np.arange(z0 - m, z1 + m, passo)
+    A, B = np.meshgrid(ss, zs, indexing="ij")
+    d2 = _sd2(pol, A, B)
+    S, D_, Z = np.meshgrid(ss, dd, zs, indexing="ij")
+    X, Y = o[0] + t[0] * S + n[0] * D_, o[1] + t[1] * S + n[1] * D_
+    w1 = fbm3(X, Y, Z, 2.4, semente * 7 + 1, 2) - 0.5
+    w2 = fbm3(X, Y, Z, 0.65, semente * 7 + 5, 2) - 0.5
+    meio, hd = (frente + tras) / 2, (frente - tras) / 2
+    q = np.clip(np.abs((D_ - meio) / hd), 0, 1.3)
+    raio = max(-d2.min(), 0.3)
+    lado = d2[:, None, :] + boleado * raio * q ** 3 + ondas * w1
+    caras = np.maximum(D_ - frente - inclina * (z1 - Z), tras - D_) + 2.2 * ondas * w1
+    D = _smax(lado, caras, aresta)
+    if teto is not None:
+        T = teto(X[:, :, 0], Y[:, :, 0])
+        D = _smax(D, Z - T[:, :, None] + 0.5 * ondas * w1, 0.18)
+    ext = np.array([(s1 - s0) / 2, hd, (z1 - z0) / 2])
+    for _ in range(facetas):   # faces de quebra
+        a, e = r.uniform(0, 2 * np.pi), r.uniform(-0.3, 0.7)
+        v = np.array([np.cos(a), np.sin(a), e])
+        v /= np.linalg.norm(v)
+        D = _smax(D, (S - (s0 + s1) / 2) * v[0] + (D_ - meio) * v[1] + (Z - (z0 + z1) / 2) * v[2] - np.abs(v * ext).sum() * r.uniform(0.72, 0.86), 0.14)
+    for p, v in cortes:
+        v = np.asarray(v, float) / np.linalg.norm(v)
+        D = _smax(D, (X - p[0]) * v[0] + (Y - p[1]) * v[1] + (Z - p[2]) * v[2] + ondas * w1, 0.14)
+    D = D + 2 * rugosidade * w2
+    pele = D.copy()
+    for linha, larg, fundo in fendas:
+        d = shapely.distance(shapely.LineString(linha), shapely.points(A.ravel(), B.ravel())).reshape(A.shape)
+        d = d[:, None, :] + 0.10 * w2
+        D = np.maximum(D, np.where(D_ > meio, larg / 2 * np.clip(1.2 + pele / fundo, 0, 1.2) - d, -9))
+    for f in vazios:
+        D = np.maximum(D, -f(X, Y, Z))
+    D[0], D[-1], D[:, 0], D[:, -1], D[..., 0], D[..., -1] = 1, 1, 1, 1, 1, 1
+    V, F, _, _ = measure.marching_cubes(D, 0.0, spacing=(passo,) * 3)
+    s, d, z = V[:, 0] + ss[0], V[:, 1] + dd[0], V[:, 2] + zs[0]
+    V = np.column_stack([o[0] + t[0] * s + n[0] * d, o[1] + t[1] * s + n[1] * d, z])
+    # (s, d, z) é um triedro com a orientação contrária à de (x, y, z)
+    return V, F[:, ::-1]

@@ -18,6 +18,7 @@ from scipy import ndimage as ndi
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parents[1]))
 sys.path.insert(0, str(AQUI))
+from kit.solo import _alisar_pol
 from kit import chao  # noqa: E402
 
 # (largura, pontos): planta x este, y norte
@@ -70,7 +71,7 @@ def trilhos():
     out = []
     for larg, pts in TRILHOS:
         q = linha(pts)
-        w = larg / 2 * np.interp(np.arange(len(q)), np.arange(0, len(q) + 4, 4), r.uniform(0.75, 1.25, len(range(0, len(q) + 4, 4))))
+        w = 0.78 * larg / 2 * np.interp(np.arange(len(q)), np.arange(0, len(q) + 4, 4), r.uniform(0.75, 1.25, len(range(0, len(q) + 4, 4))))
         out += [shapely.LineString(q[i:i + 2]).buffer((w[i] + w[i + 1]) / 2, quad_segs=3) for i in range(len(q) - 1)]
     return shapely.union_all(out).simplify(0.05).buffer(0)
 
@@ -97,6 +98,11 @@ def classes():
         v = np.stack([ndi.uniform_filter((rot == k).astype(float), tam) for k in range(3)])
         v[2] *= 1.08
         rot = v.argmax(0)
+    # bordos irregulares, como os da erva a entrar na rocha: a máscara é lida com um desvio de até 40 cm
+    from pecas.base import fbm3
+    i, j = np.mgrid[0:T.N, 0:T.N]
+    d = [np.round(3.6 * (fbm3(T.X, T.Y, 0 * T.X, 1.6, s, 3) - 0.5) * 1.6).astype(int) for s in (71, 75)]
+    rot = rot[np.clip(i + d[0], 0, T.N - 1), np.clip(j + d[1], 0, T.N - 1)]
     return rot, T
 
 
@@ -110,7 +116,10 @@ def poligonos(m, xs, passo, minimo):
     out = shapely.Polygon()
     for a in aneis:
         out = out.symmetric_difference(a)
-    return out.simplify(0.07).buffer(0)
+    out = out.simplify(0.07).buffer(0)
+    # dentro e à volta da cerca, onde se vê de perto, mais uma passagem de Chaikin
+    zona = shapely.box(-32, -76, 32, 72)
+    return shapely.union_all([_alisar_pol(p, 1, 0.012) if p.intersects(zona) and p.area < 4000 else p for p in shapely.get_parts(out)]).buffer(0)
 
 
 def main():
@@ -118,9 +127,13 @@ def main():
     meio = shapely.box(-T.MEIO, -T.MEIO, T.MEIO, T.MEIO)
     rocha = poligonos(rot == 2, T.XS, T.PASSO, 0.8)
     mato = poligonos(rot == 1, T.XS, T.PASSO, 1.5).difference(rocha)
+    # dentro da cerca o mato são giestas soltas (peças próprias) sobre a erva; só ficam as manchas grandes
+    recinto = shapely.box(-17, -55, 22, 63)
+    frente_sol = shapely.box(3, -67, 13.5, -58)   # diante da Porta do Sol é erva (foto 37)
+    mato = shapely.union_all([p for p in shapely.get_parts(mato) if (p.area > 25 or not recinto.contains(p)) and not frente_sol.contains(p.centroid)]).buffer(0)
     tri = trilhos()
     # o trilho passa por cima das lajes sem as tapar todas: só come 60 % da largura onde há rocha
-    tri = shapely.union_all([tri.difference(rocha), tri.buffer(-0.22).intersection(rocha)]).buffer(0)
+    tri = shapely.union_all([tri.difference(rocha), tri.buffer(-0.10).intersection(rocha)]).buffer(0)
     tri = shapely.union_all([g for g in shapely.get_parts(tri) if g.area > 0.25])
     rocha = rocha.difference(tri)
     mato = mato.difference(tri)

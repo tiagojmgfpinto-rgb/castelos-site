@@ -1,0 +1,144 @@
+"""Castro Laboreiro: o chão tem buracos? (modelo: Monção)
+
+    python pipeline/maquetas/castro-laboreiro/verificar_chao.py [GLB sem Draco]
+
+1. Raios verticais numa grelha de 0,25 m dentro da base redonda: o que bate primeiro na base, ou em nada, é um buraco; o que
+   bate nas costas do chão, de um penedo ou de um muro é uma peça aberta por cima.
+2. Eixo dos túneis das três portas que atravessam (Sol, recintos, Traição), a 1,1 m da soleira: tem de estar livre.
+3. Topo dos muros: o chão não pode estar por cima do saibro do coroamento.
+4. Fresta no pé dos muros: de 0,5 em 0,5 m de cada face, a 15 cm dela, o chão tem de estar acima do fundo do muro (sem ar por
+   baixo) e abaixo do topo.
+Sai com código 1 se alguma conta não for zero.
+"""
+import json
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+import shapely
+import trimesh
+from scipy import ndimage as ndi
+
+AQUI = Path(__file__).resolve().parent
+sys.path[:0] = [str(AQUI), str(AQUI.parent / "moncao")]
+from verificar_chao import ler  # noqa: E402  (a leitura do GLB é a de Monção)
+
+RAIO, PASSO, ACIMA = 91.8, 0.25, 0.05
+CHAO = ("Chao_", "Afloramentos")
+MUROS = ("Cerca_", "Castelo_", "Muro_Recintos", "Capela", "Alicerces")
+# sítios onde o penedo sobe acima do topo do muro de propósito (x, y, raio, razão)
+JUSTIFICADOS = [
+    (-6.0, -69.0, 1.6, "o muro S encosta ao penedo da ponta e entra nele"),
+    (-13.0, -69.4, 2.0, "o troço a poente da ponta morre no penedo"),
+    (-10.6, 20.6, 1.6, "o muro entre recintos encosta ao penedo O"),
+]
+
+
+def materiais(glb):
+    b = Path(glb).read_bytes()
+    j = json.loads(b[20:20 + struct.unpack("<I", b[12:16])[0]])
+    return [j["materials"][p["material"]]["name"] for nd in j["nodes"] if "mesh" in nd for p in j["meshes"][nd["mesh"]]["primitives"]]
+
+
+def junta(pecas):
+    n = np.cumsum([0] + [len(p[1]) for p in pecas])
+    return trimesh.Trimesh(np.vstack([p[1] for p in pecas]), np.vstack([p[2] + k for p, k in zip(pecas, n)]), process=False)
+
+
+def queda(m, xy, z=60.0):
+    """Cota do primeiro toque de cima para baixo em cada ponto (-99 se não há)."""
+    o = np.column_stack([xy, np.full(len(xy), z)])
+    loc, ir, _ = m.ray.intersects_location(o, np.tile([0.0, 0.0, -1.0], (len(o), 1)), multiple_hits=False)
+    h = np.full(len(xy), -99.0)
+    h[ir] = loc[:, 2]
+    return h
+
+
+def main():
+    glb = sys.argv[1] if len(sys.argv) > 1 else AQUI / "saida" / "castro-laboreiro-bruto.glb"
+    todas = ler(glb)
+    mats = materiais(glb)
+    fora = ("Vegetacao", "arvores")
+    pecas = [p for p in todas if not p[0].startswith(fora)]
+    nomes = [p[0] for p in pecas]
+    mau = 0
+    # 1. buracos e costas
+    m = junta(pecas)
+    C = np.concatenate([np.full(len(p[2]), i) for i, p in enumerate(pecas)])
+    e = np.arange(-RAIO, RAIO, PASSO) + 0.013
+    X, Y = np.meshgrid(e, e)
+    dentro = np.hypot(X, Y) < RAIO - 0.4
+    o = np.column_stack([X[dentro], Y[dentro], np.full(dentro.sum(), 90.0)])
+    t = m.ray.intersects_first(o, np.tile([0.0, 0.0, -1.0], (len(o), 1)))
+    base = nomes.index("Base")
+    for rot, mk in (("buraco", (t < 0) | (C[t] == base)), ("costas", (t >= 0) & (m.face_normals[t][:, 2] < -0.05))):
+        M = np.zeros(X.shape, bool)
+        M[dentro] = mk
+        T = np.zeros(X.shape, int)
+        T[dentro] = t
+        lab, k = ndi.label(M, np.ones((3, 3)))
+        print(f"{rot}: {int(M.sum())} raios de {int(dentro.sum())}, {k} manchas")
+        for i in np.argsort(-np.bincount(lab.ravel())[1:])[:12]:
+            f = lab == i + 1
+            print(f"   {f.sum() * PASSO ** 2:6.2f} m2  x {X[f].min():.1f}..{X[f].max():.1f}  y {Y[f].min():.1f}..{Y[f].max():.1f}  {nomes[C[T[f][0]]]}")
+        mau += int(M.sum())
+    # 2. túneis
+    for c in json.loads((AQUI / "saida" / "passagens.json").read_text()):
+        c = np.array(c) + [0, 0, 1.1]
+        for u, v in zip(c, c[1:]):
+            d = v - u
+            L = np.linalg.norm(d)
+            loc, _, it = m.ray.intersects_location([u], [d / L], multiple_hits=True)
+            b = [(round(float(np.linalg.norm(q - u)), 2), nomes[C[i]]) for q, i in zip(loc, it) if np.linalg.norm(q - u) < L]
+            print(f"túnel ({u[0]:.1f}; {u[1]:.1f}) -> ({v[0]:.1f}; {v[1]:.1f}): {'livre' if not b else b}")
+            mau += bool(b)
+    # 3. chão por cima do coroamento
+    solo = junta([p for p in pecas if p[0].startswith(CHAO)])
+    r = np.random.default_rng(18)
+    Q = []
+    for (nome, V, F), mt in zip(todas, mats):
+        if nome.startswith(MUROS) and mt.split(".")[0] in ("adarve", "ph_adarve"):
+            q = V[F]
+            a = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) / 2
+            i = r.choice(len(q), int(a.sum() * 12) + 1, p=a / a.sum())
+            u, v = r.random((2, len(i)))
+            u, v = np.where(u + v > 1, 1 - u, u), np.where(u + v > 1, 1 - v, v)
+            Q.append(q[i, 0] + (q[i, 1] - q[i, 0]) * u[:, None] + (q[i, 2] - q[i, 0]) * v[:, None])
+    Q = np.vstack(Q)
+    exc = queda(solo, Q[:, :2]) - Q[:, 2]
+    just = np.zeros(len(Q), bool)
+    for x, y, raio, _ in JUSTIFICADOS:
+        just |= np.hypot(Q[:, 0] - x, Q[:, 1] - y) < raio
+    acima = np.nonzero((exc > ACIMA) & ~just)[0]
+    print(f"topos: {len(Q)} pontos, {len(acima)} com chão por cima ({int(((exc > ACIMA) & just).sum())} justificados)")
+    vistos = []
+    for i in acima[np.argsort(-exc[acima])]:
+        if all(np.hypot(*(Q[i, :2] - q[:2])) > 2.5 for q in vistos):
+            vistos.append(Q[i])
+            print(f"   +{exc[i]:.2f} m em ({Q[i, 0]:.1f}; {Q[i, 1]:.1f}), topo {Q[i, 2]:.2f}")
+    mau += len(acima)
+    # 4. pé dos muros
+    from pecas import planta
+    parede = junta([p for p in pecas if p[0].startswith(MUROS + ("Porta_",))])
+    ar = []
+    for nome, tab in {**planta.MUROS, "pano_n": planta.PANO_N, "resto_n": planta.RESTO_N}.items():
+        for ix, sinal in ((slice(0, 2), 1), (slice(2, 4), -1)):
+            ln = shapely.LineString(np.asarray(tab)[:, ix])
+            for s in np.arange(0.4, ln.length - 0.4, 0.5):
+                a, b = (np.array(ln.interpolate(s + d).coords[0]) for d in (-0.2, 0.2))
+                q = (b - a) / max(np.linalg.norm(b - a), 1e-9)
+                n = np.array([q[1], -q[0]]) * sinal
+                p = (a + b) / 2 + n * 0.15
+                z = queda(solo, p[None])[0]
+                # um raio horizontal 4 cm abaixo do chão, contra o muro: tem de bater nele a menos de 40 cm
+                loc, _, _ = parede.ray.intersects_location([[*p, z - 0.04]], [[*(-n), 0.0]], multiple_hits=False)
+                if not len(loc) or np.linalg.norm(loc[0][:2] - p) > 0.40:
+                    ar.append((nome, *p.round(1), round(float(z), 1)))
+    print(f"pé dos muros: {len(ar)} pontos com fresta", ar[:12])
+    mau += len(ar)
+    return 1 if mau else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

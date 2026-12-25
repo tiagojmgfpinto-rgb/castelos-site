@@ -15,9 +15,9 @@ def alicerces(chao):
         p = np.array(pts, float)
         for q in p:
             if q[2] == 0:
-                q[2] = chao(q[0], q[1] + 0.9) + 0.45
+                q[2] = chao(q[0], q[1] + 0.9) + 0.28
         zk = niveis(p[:, 2].min() - 5, p[:, 2].max() + 1.5, p[:, 2].max(), 60 + i)
-        Pano(planta.faixa(p, larg), chao, zk, 160 + i, minimo=2, falta=0.12, lajes=0.3).construir(m)
+        Pano(planta.faixa(p, larg), chao, zk, 160 + i, minimo=2, falta=0.3 if nome.startswith("s") else 0.12, lajes=0.3).construir(m)
     return m
 
 
@@ -97,32 +97,80 @@ def degraus(chao, linha, n, larg=1.25):
     return m
 
 
-def giestas(pontos, chao, semente=501):
-    """Tufos de lâminas finas a abrir em leque (giesta, urze e carqueja): (x, y, altura)."""
+def giestas(pontos, chao, MATS, pai, semente=501, nome="Vegetacao_Mato", material="giesta",
+            cores=((0.62, 0.70, 0.40), (0.80, 0.78, 0.50), (0.52, 0.60, 0.36)), n_min=5):
+    """Tufos de raminhos recortados que se cruzam (giesta, urze e carqueja, ou erva seca): (x, y, altura)."""
+    import bpy
     r = np.random.default_rng(semente)
-    m = Malha()
+    V, F, C, N, U = [], [], [], [], []
     for x, y, h in pontos:
-        z = chao(x, y)
-        n = int(np.clip(26 * h, 16, 44))
-        base = np.array([(0.33, 0.36, 0.20), (0.42, 0.41, 0.25), (0.28, 0.32, 0.19)][r.choice(3, p=[0.5, 0.3, 0.2])]) * r.uniform(0.85, 1.15)
-        for _ in range(n):
-            a, ab = r.uniform(0, 2 * math.pi), r.uniform(0.05, 0.85) ** 0.8
-            d = np.array([math.cos(a), math.sin(a)])
-            t = np.array([-d[1], d[0]])
-            L = h * r.uniform(0.65, 1.08)
-            p0 = np.array([x, y]) + d * r.uniform(0, 0.16) * h
-            p1 = p0 + d * ab * 0.42 * h
-            p2 = p0 + d * ab * 0.95 * h
-            w = r.uniform(0.05, 0.10) * (0.6 + 0.6 * h)
-            z1, z2 = z + L * 0.55, z + L * (1.0 - 0.35 * ab)
-            b = len(m.v)
-            m.v += [(*(p0 - t * w * .4), z - 0.06), (*(p0 + t * w * .4), z - 0.06), (*(p1 - t * w), z1), (*(p1 + t * w), z1), (*p2, z2)]
-            tm = r.uniform(0.8, 1.2)
-            m.c += [tuple(base * 0.55 * tm)] * 2 + [tuple(base * 0.95 * tm)] * 2 + [tuple(base * 1.2 * tm)]
-            m.f += [(b, b + 1, b + 3, b + 2), (b + 2, b + 3, b + 4)]
-            m.m += [0, 0]
-            m.d += [(0.0, 0.0)] * 2
+        z = chao(x, y) - 0.08
+        base = np.array(cores[r.choice(3, p=[0.5, 0.25, 0.25])]) * r.uniform(0.85, 1.15)
+        a0, n = r.uniform(0, math.pi), 7 if h > 0.8 else n_min
+        for i in range(n):
+            a = a0 + math.pi * i / n * 2 + r.normal(0, 0.2)
+            d, t = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+            w, alto, cai = h * r.uniform(0.62, 0.85), h * r.uniform(0.75, 1.15), h * r.uniform(0.1, 0.6)
+            p = np.array([x, y]) + d * h * r.uniform(0.0, 0.18)
+            b = len(V)
+            V += [(*(p - t * w), z), (*(p + t * w), z), (*(p + d * cai + t * w), z + alto), (*(p + d * cai - t * w), z + alto)]
+            N += [(*(d * 0.5), 0.6)] * 2 + [(*(d * 0.45), 0.9)] * 2
+            C += [tuple(base * 0.6)] * 2 + [tuple(base * 1.1)] * 2
+            U += [(0, 0), (1, 0), (1, 1), (0, 1)]
+            F.append((b, b + 1, b + 2, b + 3))
+    me = bpy.data.meshes.new(nome)
+    me.from_pydata(V, [], F)
+    me.materials.append(MATS[material])
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(U, np.float32).ravel())
+    ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    ca.data.foreach_set("color", np.column_stack([np.clip(C, 0, 2) ** 2.2, np.ones(len(C))]).astype(np.float32).ravel())
+    me.color_attributes.active_color = ca
+    me.shade_smooth()
+    N = np.array(N)
+    me.normals_split_custom_set_from_vertices((N / np.linalg.norm(N, axis=1)[:, None]).tolist())
+    ob = bpy.data.objects.new(nome, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob["elemento"] = "vegetacao"
+    ob.parent = pai
+    return ob
+
+
+# muretes de pedra solta à frente do muro entre recintos (foto 30): linha do meio, altura
+MURETES = [([(0.0, 6.9), (0.8, 6.6), (1.6, 6.3), (2.5, 6.2), (3.4, 6.2), (4.2, 6.5), (5.0, 7.3)], 0.55),
+           ([(-6.1, 7.6), (-5.1, 7.3), (-4.3, 7.2), (-3.4, 7.3)], 0.45)]
+
+
+def muretes(chao):
+    """Pedra solta empilhada: calhaus angulosos de 15 a 45 cm, em duas ou três camadas desencontradas."""
+    from scipy.spatial import ConvexHull
+    m = Malha()
+    r = np.random.default_rng(808)
+    for pts, alto in MURETES:
+        ln = shapely.LineString(pts)
+        s = 0.0
+        while s < ln.length:
+            c = np.array(ln.interpolate(s).coords[0])
+            q = np.array(ln.interpolate(min(s + 0.3, ln.length)).coords[0]) - np.array(ln.interpolate(max(s - 0.3, 0)).coords[0])
+            t = q / np.linalg.norm(q)
+            n = np.array([-t[1], t[0]])
+            falha = 0.55 + 0.45 * math.sin(s * 1.9) ** 2
+            for camada in range(3):
+                for _ in range(3 if camada < 2 else 1):
+                    if camada and r.random() > falha:
+                        continue
+                    p = c + n * r.uniform(-1, 1) * (0.30 - 0.08 * camada) + t * r.uniform(-0.12, 0.12)
+                    e = np.array([r.uniform(0.14, 0.27), r.uniform(0.12, 0.20), r.uniform(0.10, 0.16)]) * (1 - 0.1 * camada)
+                    k = r.normal(size=(16, 3))
+                    k = k / np.linalg.norm(k, axis=1)[:, None] * e * r.uniform(0.85, 1.1, (16, 1))
+                    g = r.uniform(0, math.pi)
+                    k[:, :2] = k[:, :2] @ np.array([[math.cos(g), math.sin(g)], [-math.sin(g), math.cos(g)]])
+                    k += [p[0], p[1], chao(*p) + 0.05 + alto * camada / 3]
+                    h = ConvexHull(k)
+                    cen = k.mean(0)
+                    F = [(a, b, d) if np.cross(k[b] - k[a], k[d] - k[a]) @ (k[a] - cen) > 0 else (a, d, b) for a, b, d in h.simplices]
+                    m.solido(k, F, 0, tom_pedra(r))
+            s += 0.24
     return m
 
 
-__all__ = ["alicerces", "capela", "marco", "tanques", "corrimao", "degraus", "giestas", "MATERIAIS"]
+__all__ = ["alicerces", "capela", "marco", "tanques", "corrimao", "degraus", "giestas", "muretes", "MATERIAIS"]

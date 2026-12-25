@@ -9,7 +9,7 @@ import math
 import numpy as np
 import shapely
 
-from .base import Malha, comprimentos
+from .base import Malha, comprimentos, ruido3
 
 PEDRA, JUNTA, SAIBRO, CANTARIA = 0, 1, 2, 3
 MATERIAIS = ["pedra", "junta", "adarve", "cantaria"]
@@ -64,7 +64,7 @@ def tom_pedra(r):
     return tuple(b * r.normal(0.98, 0.075))
 
 
-def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, vivo=(False, False), chanfro=0.035,
+def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, vivo=(False, False), chanfro=0.024,
           quadro=None, tom=None, rodar=True):
     """Um silhar a partir do contorno (s, z) na face. fundo: quanto entra no muro; tampo: a cara de cima vê-se.
     vivo: o lado de s menor / maior é a aresta de um cunhal (sem junta nem chanfro)."""
@@ -81,7 +81,7 @@ def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, v
     cen = c.mean(0)
     g = []
     k = len(c)
-    corte = min(0.055, 0.22 * min(s1 - s0, z1 - z0))
+    corte = min(0.045, 0.20 * min(s1 - s0, z1 - z0))
     for i in range(k):
         p, pa, pb = c[i], c[i - 1], c[(i + 1) % k]
         la, lb = np.linalg.norm(pa - p), np.linalg.norm(pb - p)
@@ -97,7 +97,7 @@ def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, v
     viva = lado0 | lado1
     dir_ = cen - P
     meia = np.array([s1 - s0, z1 - z0]) / 2
-    J = 0.007
+    J = 0.005
     jit = r.normal(0, 0.006, P.shape)
     tras = P + np.sign(dir_) * np.minimum(np.abs(dir_), J) + jit
     f_ = 1 - np.minimum(chanfro * r.uniform(0.8, 1.3), 0.3 * meia.min()) / meia
@@ -148,7 +148,11 @@ def intervalos(mask, s):
     return out
 
 
-def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.48, 1.12), pontas=(False, False), fundo_coroa=(0.35, 0.62),
+def _onda(s, k):
+    return 0.075 * (float(ruido3(s, k * 3.7, 0.0, 1.3, 919)) - 0.5)
+
+
+def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.42, 1.02), pontas=(False, False), fundo_coroa=(0.35, 0.62),
               falta=0.0, mat=PEDRA, base=0):
     """Enche uma face de silhares. topo_k: índice da última cota (em zk) em cada intervalo entre estações da face;
     chao: função (x, y) -> cota do chão à frente da face; vaos: polígonos (s, z) a deixar livres."""
@@ -163,7 +167,7 @@ def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.48, 1.12), pontas=(
             for u, v in zip(quebras[:-1], quebras[1:]):
                 if v - u < 0.08:
                     continue
-                n = max(1, int(round((v - u) / r.uniform(0.66, 0.84))))
+                n = max(1, int(round((v - u) / r.uniform(0.58, 0.76))))
                 l_ = r.uniform(comp[0], comp[1], n)
                 l_ *= (v - u) / l_.sum()
                 q = np.concatenate([[u], u + np.cumsum(l_)])
@@ -179,8 +183,9 @@ def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.48, 1.12), pontas=(
                     tampo = bool(coroa[ic])
                     if tampo and falta and r.random() < falta:
                         continue
-                    dz = r.normal(0, 0.012, 4) * 0.8
+                    # as fiadas ondulam uns centímetros, iguais para as pedras vizinhas
                     z0, z1 = zk[k], zk[k + 1]
+                    dz = np.array([_onda(s0, k), _onda(s1, k), _onda(s1, k + 1), _onda(s0, k + 1)]) + r.normal(0, 0.005, 4)
                     pol = shapely.Polygon([(s0, z0 + dz[0]), (s1, z0 + dz[1]), (s1, z1 + dz[2] + (r.normal(0, .02) if tampo else 0)),
                                            (s0, z1 + dz[3] + (r.normal(0, .02) if tampo else 0))])
                     vivo = (any(abs(s0 - c) < 1e-6 for c in cantos) or (pontas[0] and s0 == s[0]),
@@ -248,9 +253,9 @@ class Pano:
         base = 0
         if self.base_z is not None:
             base = int(np.argmin(np.abs(zk - self.base_z)))
-        aparelhar(m, r, self.fora, zk, k, self.chao, self.aros_f, pontas=self.pontas, falta=self.falta, base=base)
+        aparelhar(m, r, self.fora, zk, k, self.chao, self.aros_f, pontas=self.pontas, falta=0.0 if self.falta < 0 else self.falta, base=base)
         aparelhar(m, r, dentro, zk, k[::-1], self.chao, [vira(g) for g in self.aros_d], pontas=self.pontas[::-1],
-                  falta=self.falta, base=base)
+                  falta=abs(self.falta), base=base)
         # miolo: planos das juntas, recuados, e o topo de saibro por patamares
         fr, dr = self._recuar(self.fora, +1), self._recuar(self.dentro, -1)
         pf = np.array([self.chao(*q) for q in self.fora.p])

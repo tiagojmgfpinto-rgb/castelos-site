@@ -165,7 +165,7 @@ def soleira(m, r, A, prof, z, larg_extra=0.12, alt=0.24):
     m.prisma(q, z - alt - 0.5, z, CANTARIA, (0.97, 0.96, 0.93))
 
 
-def folhas(m, A, B, recuo, abre, mats=(0, 1), tipo=None):
+def folhas(m, A, B, recuo, abre, cor, mats=(0, 1)):
     """Duas folhas de tábuas com quatro ou cinco travessas de ferro. A folha roda na ombreira, para dentro.
     recuo: distância da face de fora; abre: ângulo de cada folha (esquerda, direita), em graus."""
     o, t, b = A
@@ -185,7 +185,7 @@ def folhas(m, A, B, recuo, abre, mats=(0, 1), tipo=None):
             esp = 0.045 + 0.006 * (j % 2)
             q = [eixo + u * x0 + v * esp / 2, eixo + u * x1 + v * esp / 2, eixo + u * x1 - v * esp / 2, eixo + u * x0 - v * esp / 2]
             tm = 0.9 + 0.2 * ((j * 7 + lado) % 3) / 2
-            m.prisma(q, b["sole"] + 0.05, [zt[0], zt[1], zt[1], zt[0]], mats[0], (tm, tm, tm))
+            m.prisma(q, b["sole"] + 0.05, [zt[0], zt[1], zt[1], zt[0]], mats[0], tuple(tm * q for q in cor))
         for f in (0.10, 0.36, 0.62, 0.88, 1.12):
             z = b["sole"] + (b["nasc"] - b["sole"]) * f
             alcance, ini = meia, 0.0
@@ -195,7 +195,7 @@ def folhas(m, A, B, recuo, abre, mats=(0, 1), tipo=None):
             m.prisma(q, z, z + 0.085, mats[1], fundo=True)
 
 
-def misula(m, r, base, n, t, z, larg=0.42, sai=0.55, alt=0.42):
+def misula(m, r, base, n, t, z, larg=0.34, sai=0.46, alt=0.36):
     """Mísula inclinada: bloco tosco que sobe para fora (foto 64)."""
     V = []
     for s in (-1, 1):
