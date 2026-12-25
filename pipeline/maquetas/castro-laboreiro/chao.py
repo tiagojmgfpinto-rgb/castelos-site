@@ -24,12 +24,12 @@ from kit import chao  # noqa: E402
 # (largura, pontos): planta x este, y norte
 TRILHOS = [
     # recinto sul: da porta entre recintos à Porta do Sol
-    (1.5, [(-3.8, 19.6), (-4.4, 17.0), (-5.2, 14.6), (-4.3, 11.6), (-3.0, 8.6), (-1.7, 5.4), (-0.7, 2.6), (-0.5, -0.6), (-0.8, -4.0), (-0.9, -7.4), (-0.4, -10.8)]),
+    (1.5, [(-3.8, 19.6), (-4.9, 17.4), (-5.5, 15.2), (-4.4, 13.0), (-3.0, 10.1), (-1.5, 6.8), (-0.8, 3.4), (-0.5, -0.6), (-0.8, -4.0), (-0.9, -7.4), (-0.4, -10.8)]),
     (1.1, [(-0.4, -10.8), (0.6, -14.2), (1.4, -17.6), (2.1, -21.0), (3.6, -24.2), (4.9, -27.6), (5.7, -31.0), (6.8, -34.2)]),
     (1.5, [(6.8, -34.2), (7.0, -37.6), (7.0, -41.0), (6.3, -44.0), (4.4, -46.4), (2.0, -48.6), (0.4, -51.0), (0.3, -53.8), (1.6, -56.2), (3.9, -57.6)]),
     (1.0, [(0.3, -52.6), (-2.2, -52.9), (-5.0, -53.3), (-7.6, -54.2), (-10.0, -54.9), (-12.9, -55.0)]),
     # ramo de nascente, ao longo do pano E
-    (0.9, [(-3.2, 17.6), (-2.2, 15.0), (-1.0, 12.4), (0.4, 10.6), (2.6, 10.0), (5.0, 8.9), (6.9, 7.6), (7.2, 5.2), (8.0, 2.6), (9.8, 0.4), (12.0, -1.0), (14.2, -2.8)]),
+    (0.9, [(-0.3, 15.0), (-0.5, 13.4), (-0.6, 11.8), (0.4, 10.6), (2.6, 10.0), (5.0, 8.9), (6.9, 7.6), (7.2, 5.2), (8.0, 2.6), (9.8, 0.4), (12.0, -1.0), (14.2, -2.8)]),
     (1.0, [(14.2, -2.8), (15.0, -5.6), (15.8, -9.0), (16.4, -12.6), (17.0, -16.0), (17.8, -19.0), (18.2, -21.6), (18.9, -24.2)]),
     (1.0, [(18.9, -24.2), (16.6, -25.0), (14.2, -26.4), (12.6, -28.8), (11.4, -31.4), (9.6, -33.6), (7.6, -35.0)]),
     (0.6, [(-5.8, -16.6), (-6.5, -20.4), (-7.4, -23.6), (-8.6, -26.8), (-8.7, -28.6)]),
@@ -45,7 +45,7 @@ TRILHOS = [
     (0.8, [(-0.4, 59.4), (1.8, 59.6), (3.6, 60.6), (6.0, 61.0), (7.6, 62.0), (8.6, 59.0), (9.2, 55.6), (11.0, 52.0), (12.8, 48.6), (14.6, 45.0), (15.0, 41.0), (14.8, 36.8)]),
     (0.5, [(-3.6, 31.2), (0.0, 31.1), (4.0, 31.2), (8.6, 31.3), (12.0, 30.2), (15.4, 27.2), (17.6, 25.4)]),
     # de fora, à volta da laje, até à Porta do Sol (condição G19)
-    (1.0, [(6.6, -57.7), (8.2, -58.0), (9.8, -58.4), (11.0, -59.8), (11.6, -61.8), (11.7, -63.6), (11.0, -65.4), (9.0, -66.4)]),
+    (1.0, [(6.6, -57.6), (8.2, -57.4), (9.9, -57.9), (11.4, -59.0), (12.4, -60.8), (12.5, -62.9), (11.4, -65.2), (9.0, -66.4)]),
     (2.0, [(9.0, -66.4), (6.6, -66.6), (4.9, -68.0)]),
     (1.2, [(4.9, -68.0), (4.2, -70.4), (3.6, -72.8), (1.6, -74.6), (-1.0, -75.6), (-3.4, -77.2), (-6.0, -78.2), (-9.4, -77.8), (-12.0, -76.4)]),
     # subida norte: patamar da Porta da Traição e carreiro da laje (foto 69)
@@ -65,15 +65,41 @@ def linha(pts):
     return np.array(out + [p[-2]])
 
 
+# a laje corrida diante da porta entre recintos, com o contorno da foto 30 passado ao chão pela câmara da V04
+LAJE_PORTA = [(-4.9, 19.65), (-4.75, 17.6), (-4.3, 15.9), (-4.15, 14.0), (-3.5, 13.0), (-2.9, 12.5), (-2.2, 13.5), (-1.5, 15.2), (-0.6, 16.6),
+              (-0.3, 17.6), (-0.9, 18.5), (-1.7, 19.65)]
+# os dois penedos da Porta do Sol, com o contorno do pé na foto 37 passado ao chão pela câmara da V05
+PENEDOS_SOL = [[(5.2, -64.6), (8.4, -64.5), (9.0, -64.1), (9.2, -63.5), (9.7, -62.8), (10.6, -62.1), (11.4, -61.8), (11.6, -61.2), (11.2, -60.2), (9.4, -58.3), (7.6, -57.9), (6.0, -58.4)],
+               [(7.0, -56.8), (8.8, -56.6), (10.9, -56.9), (12.6, -57.4), (13.4, -56.8), (13.7, -55.8), (13.7, -54.1), (13.0, -52.6), (11.5, -51.0), (9.9, -51.0), (8.0, -54.4)]]
+# terra pisada mais larga nos encontros e diante das portas (ortofoto de 2025): x, y, raio
+CLAROS = [(-0.6, -10.6, 0.75), (6.8, -34.2, 0.85), (6.9, -39.0, 0.7), (-3.9, 11.9, 0.7), (-1.3, 6.4, 0.55), (13.9, -2.7, 0.7), (18.6, -23.6, 1.0),
+          (0.5, -52.8, 0.8), (3.0, -57.1, 0.6), (7.4, -57.8, 0.6), (8.0, -66.4, 1.0), (5.4, -67.0, 0.9), (-4.2, 25.2, 0.7), (-13.6, 42.5, 0.7),
+          (-1.6, 37.4, 0.6), (-3.8, 50.6, 0.5)]
+
+
 def trilhos():
-    """Faixas de largura irregular (mais ou menos 25 %), como as de um carreiro pisado."""
+    """Carreiros pisados: 0,4 a 1,3 m, a alargar e a apertar, com a orla desfeita."""
+    from pecas.base import fbm3
     r = np.random.default_rng(12)
     out = []
     for larg, pts in TRILHOS:
         q = linha(pts)
-        w = 0.78 * larg / 2 * np.interp(np.arange(len(q)), np.arange(0, len(q) + 4, 4), r.uniform(0.75, 1.25, len(range(0, len(q) + 4, 4))))
-        out += [shapely.LineString(q[i:i + 2]).buffer((w[i] + w[i + 1]) / 2, quad_segs=3) for i in range(len(q) - 1)]
-    return shapely.union_all(out).simplify(0.05).buffer(0)
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
+        fase = r.uniform(0, 50)
+        w = np.clip(0.60 * larg * (0.35 + 1.45 * fbm3(s + fase, 0 * s, 0 * s, 5.0, 61, 3)), 0.40, 1.30)
+        out += [shapely.LineString(q[i:i + 2]).buffer((w[i] + w[i + 1]) / 4, quad_segs=3) for i in range(len(q) - 1)]
+    out += [shapely.Point(x, y).buffer(c) for x, y, c in CLAROS]
+    return roer(shapely.union_all(out).simplify(0.04), 0.42, 0.9, 63).buffer(-0.04).buffer(0.04).simplify(0.03).buffer(0)
+
+
+def roer(g, quanto, onda, semente):
+    """Orla desfeita: cada ponto do contorno anda até meio `quanto` (m), com ruído de `onda` metros."""
+    from pecas.base import fbm3
+
+    def f(c):
+        d = np.stack([fbm3(c[:, 0], c[:, 1], 0 * c[:, 0], onda, s, 3) - 0.5 for s in (semente, semente + 4)], 1)
+        return c + 2 * quanto * d
+    return shapely.make_valid(shapely.transform(shapely.segmentize(g, 0.3), f)).buffer(0)
 
 
 def classes():
@@ -126,6 +152,11 @@ def main():
     rot, T = classes()
     meio = shapely.box(-T.MEIO, -T.MEIO, T.MEIO, T.MEIO)
     rocha = poligonos(rot == 2, T.XS, T.PASSO, 0.8)
+    rocha = shapely.union_all([rocha.difference(shapely.box(-6.5, 11.5, 1.5, 19.5)), shapely.Polygon(LAJE_PORTA).intersection(meio),
+                               *[shapely.Polygon(q) for q in PENEDOS_SOL]])
+    # a erva entra na rocha com a orla roída, não em curva lisa
+    perto = shapely.box(-34, -78, 36, 80)
+    rocha = shapely.union_all([rocha.difference(perto), roer(rocha.intersection(perto), 0.34, 1.0, 83)]).buffer(0)
     mato = poligonos(rot == 1, T.XS, T.PASSO, 1.5).difference(rocha)
     # dentro da cerca o mato são giestas soltas (peças próprias) sobre a erva; só ficam as manchas grandes
     recinto = shapely.box(-17, -55, 22, 63)
@@ -133,7 +164,7 @@ def main():
     mato = shapely.union_all([p for p in shapely.get_parts(mato) if (p.area > 25 or not recinto.contains(p)) and not frente_sol.contains(p.centroid)]).buffer(0)
     tri = trilhos()
     # o trilho passa por cima das lajes sem as tapar todas: só come 60 % da largura onde há rocha
-    tri = shapely.union_all([tri.difference(rocha), tri.buffer(-0.10).intersection(rocha)]).buffer(0)
+    tri = shapely.union_all([tri.difference(rocha), tri.buffer(-0.12).intersection(rocha.difference(shapely.Polygon(LAJE_PORTA)))]).buffer(0)
     tri = shapely.union_all([g for g in shapely.get_parts(tri) if g.area > 0.25])
     rocha = rocha.difference(tri)
     mato = mato.difference(tri)

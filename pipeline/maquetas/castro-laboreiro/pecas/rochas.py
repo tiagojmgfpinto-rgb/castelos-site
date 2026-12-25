@@ -44,13 +44,13 @@ def lista():
     # ------------------------------------------------ ponta sul (fotos 35, 49, 04, 03, 73)
     lapa = [(-5.35, -68.4), (-5.4, -66.0), (-6.0, -65.0), (-7.6, -63.4), (-9.3, -62.1), (-11.8, -61.5), (-12.6, -62.6), (-12.6, -68.4)]
     f("ponta_a", 0.30, -3.6, [("ponta_a.fenda", 0.20, 0.9), ("ponta_a.goteira", 0.26, 0.45), ("ponta_a.goteira2", 0.09, 0.18)], 14.2,
-      teto=teto, semente=3, boleado=0.12, aresta=0.42, razao=0.25)
-    f("ponta_esq", 0.10, -5.0, fundo=15.0, semente=5, boleado=0.15, aresta=0.4, teto=teto)
-    f("ponta_b1", 0.45, -3.0, semente=6, boleado=0.12, aresta=0.25, base=11.5, fundo=12.5)
-    f("ponta_b2", 0.55, -3.0, [([(-7.0, 16.9), (-7.1, 15.4), (-6.8, 13.6)], 0.12, 0.35)], semente=7, boleado=0.12, aresta=0.30, base=11.0, fundo=12.5)
-    f("ponta_cd", 0.42, -1.0, [("ponta_cd.f1", 0.16, 0.6), ("ponta_cd.f2", 0.24, 0.8), ("ponta_cd.f3", 0.12, 0.4)], semente=9, boleado=0.06, aresta=0.24, base=11.5, facetas=2, ondas=0.26)
-    f("ponta_e", 0.75, -0.6, semente=13, boleado=0.35, aresta=0.35, base=11.5)
-    f("ponta_prat", 2.4, -0.4, [([(-6.3, 14.2), (-6.4, 12.5), (-7.2, 11.5)], 0.16, 0.6)], semente=17, boleado=0.12, aresta=0.4, base=9.0, inclina=0.12)
+      teto=teto, semente=3, boleado=0.05, aresta=0.20, razao=0.25, facetas=2, ondas=0.12)
+    f("ponta_esq", 0.10, -5.0, fundo=15.0, semente=5, boleado=0.05, aresta=0.16, facetas=2, ondas=0.10, teto=teto)
+    f("ponta_b1", 0.45, -3.0, semente=6, boleado=0.05, aresta=0.12, facetas=3, ondas=0.08, base=11.5, fundo=12.5)
+    f("ponta_b2", 0.55, -3.0, [], semente=7, boleado=0.05, aresta=0.12, facetas=4, ondas=0.09, base=11.0, fundo=12.5)
+    f("ponta_cd", 0.42, -1.0, [("ponta_cd.f2", 0.12, 0.6)], semente=9, boleado=0.04, aresta=0.12, base=11.5, facetas=4, ondas=0.10)
+    f("ponta_e", 0.75, -0.6, semente=13, boleado=0.12, aresta=0.14, facetas=3, ondas=0.08, base=11.5)
+    f("ponta_prat", 2.4, -0.4, [], semente=17, boleado=0.06, aresta=0.16, facetas=5, ondas=0.12, base=9.0, inclina=0.12)
     b("ponta_fundo", [(-12.6, -66.9), (-5.4, -66.9), (-5.4, -69.3), (-12.6, -69.3)], [(-9, -68, 19.2)], 11.5, semente=8, talude=0.0, facetas=0, aresta=0.2, ondas=0.35, fundo=12.5)
     # por dentro: a laje de cima com o beiral, o abrigo escuro por baixo e o maciço a poente
     b("ponta_lapa", lapa, [(-9, -65, 21.6)], 15.6, teto=teto, talude=0.0, aresta=0.30, facetas=0, semente=4, ondas=0.30,
@@ -65,8 +65,8 @@ def lista():
       semente=19, boleado=0.12, aresta=0.25, teto=teto, base=14.0, facetas=2)
 
     # ------------------------------------------------ penedos do muro entre recintos (fotos 30, 47, 62, 13, 59)
-    f("recintos_alto", 1.5, -2.4, semente=31, boleado=0.40, aresta=0.55, base=27.0, razao=0.25, facetas=2)
-    f("recintos_baixo", 0.85, -1.4, semente=33, boleado=0.50, aresta=0.50, base=28.0, razao=0.3)
+    f("recintos_alto", 1.5, -2.4, semente=31, boleado=0.10, aresta=0.20, base=27.0, razao=0.25, facetas=4, ondas=0.10)
+    f("recintos_baixo", 0.85, -1.4, semente=33, boleado=0.14, aresta=0.20, base=28.0, razao=0.3, facetas=4, ondas=0.08)
 
     # ------------------------------------------------ penedo do pano N (fotos 22, 39, 42, 69)
     # o relevo do LiDAR sobe pela face acima: à frente dela fica na linha do pé que a foto 39 mostra
@@ -74,10 +74,10 @@ def lista():
         pe = np.interp(x, [-7.5, -5.5, -4.6, -3.5, -2.4, 0.06, 2.36, 6.4], [26.95, 27.0, 27.6, 28.0, 28.33, 29.05, 29.9, 30.75])
         return np.where(y > 62.3, 27.0, pe - 0.02)
 
-    f("norte_c", 0.25, -4.0, [("norte_c.fenda3", 0.20, 0.15)], semente=43,
-      boleado=0.06, aresta=0.22, teto=teto, base=26.5, ondas=0.24, fundo=pe_norte,
+    f("norte_c", 0.25, -4.0, [("norte_c.fenda3", 0.10, 0.25), ("norte_c.fenda", 0.12, 0.35), ("norte_c.fenda2", 0.10, 0.3)], semente=43,
+      boleado=0.04, aresta=0.12, inclina=-0.16, facetas=3, teto=teto, base=26.5, ondas=0.13, fundo=pe_norte,
       planta=[(-4.4, 60.9), (6.6, 60.9), (6.6, 66.2), (-4.4, 66.2)])
-    f("norte_o", 0.75, -2.6, semente=45, boleado=0.05, aresta=0.18, teto=teto, ondas=0.14, fundo=pe_norte,
+    f("norte_o", 0.75, -2.6, [("norte_o.beiral", 0.12, 0.35)], semente=45, boleado=0.04, aresta=0.12, facetas=3, inclina=-0.10, teto=teto, ondas=0.10, fundo=pe_norte,
       planta=[(-7.6, 60.7), (-3.8, 60.7), (-3.8, 64.8), (-7.6, 64.8)])
     # do lado de fora: maciço do cunhal, a E, e maciço central, com a garganta de mato entre os dois (foto 69)
     b("norte_e", [(2.9, 69.15), (3.6, 69.75), (6.0, 69.9), (8.6, 69.4), (9.2, 67.2), (8.0, 64.6), (6.4, 63.4), (3.3, 63.0), (2.6, 65.5)],

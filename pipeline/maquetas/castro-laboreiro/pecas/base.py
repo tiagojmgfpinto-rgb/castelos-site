@@ -44,22 +44,25 @@ class Malha:
         self.v, self.f, self.m, self.c = [], [], [], []
         self.s = []   # peças: (primeiro vértice, primeira face)
         self.d = []   # desvio da UV por face: cada pedra mostra outro bocado da textura
+        self.n = []   # normal própria por vértice (None: a da malha)
 
     def face(self, pts, mat=0, tom=(1.0, 1.0, 1.0)):
         b = len(self.v)
         self.s.append((b, len(self.f)))
         self.v.extend((float(p[0]), float(p[1]), float(p[2])) for p in pts)
-        self.c.extend([tom] * len(pts))
+        self.c.extend([tuple(q) for q in tom] if np.ndim(tom) == 2 else [tom] * len(pts))
+        self.n.extend([None] * len(pts))
         self.f.append(tuple(range(b, b + len(pts))))
         self.m.append(mat)
         self.d.append((0.0, 0.0))
 
-    def solido(self, V, F, mat=0, tom=(1.0, 1.0, 1.0)):
-        """Malha indexada (vértices partilhados)."""
+    def solido(self, V, F, mat=0, tom=(1.0, 1.0, 1.0), N=None):
+        """Malha indexada (vértices partilhados). tom: um para a peça ou um por vértice; N: normais por vértice."""
         b = len(self.v)
         self.s.append((b, len(self.f)))
         self.v.extend(tuple(map(float, p)) for p in V)
-        self.c.extend([tom] * len(V))
+        self.c.extend([tuple(q) for q in tom] if np.ndim(tom) == 2 else [tom] * len(V))
+        self.n.extend([tuple(q) for q in N] if N is not None else [None] * len(V))
         self.f.extend(tuple(b + i for i in f) for f in F)
         self.m.extend([mat] * len(F))
         self.d.extend([((b * 0.618) % 4.0, (b * 0.367) % 4.0)] * len(F))
@@ -99,7 +102,7 @@ class Malha:
         """Tira as pedras que ficam inteiras debaixo do chão ou dentro dos penedos.
         assente(x, y): cota da superfície virada para cima (None se não houver), a regra do tecnico.py."""
         fim = self.s[1:] + [(len(self.v), len(self.f))]
-        nova = [], [], [], [], []
+        nova = [], [], [], [], [], []
         n = 0
         for (v0, f0), (v1, f1) in zip(self.s, fim):
             fundas = [q[2] < chao(q[0], q[1]) - folga for q in self.v[v0:v1]]
@@ -113,11 +116,19 @@ class Malha:
             nova[2].extend(self.m[f0:f1])
             nova[3].extend(self.c[v0:v1])
             nova[4].extend(self.d[f0:f1])
-        self.v, self.f, self.m, self.c, self.d = nova
+            nova[5].extend(self.n[v0:v1])
+        self.v, self.f, self.m, self.c, self.d, self.n = nova
         return n
 
     def objeto(self, nome, mats, MATS, elemento, pai, metros=4.0, **k):
-        return objeto(nome, self.v, self.f, mats, MATS, elemento, pai, self.m, self.c, metros, desvio=np.array(self.d), **k)
+        # a textura da pedra tem folga para cima: as pedras mais claras do que a média cabem na cor de vértice
+        from .materiais import FOLGA_PEDRA
+        c = np.array(self.c, float)
+        ped = [i for i, q in enumerate(mats) if q in ("pedra", "cantaria")]
+        so = np.unique([i for f, q in zip(self.f, self.m) if q in ped for i in f]).astype(int)
+        c[so] /= FOLGA_PEDRA
+        return objeto(nome, self.v, self.f, mats, MATS, elemento, pai, self.m, c, metros, desvio=np.array(self.d),
+                      normais=self.n if any(q is not None for q in self.n) else None, **k)
 
 
 def uv_caixa(V, N, face_de_loop, lv, metros, desvio=None):
@@ -131,7 +142,8 @@ def uv_caixa(V, N, face_de_loop, lv, metros, desvio=None):
     return uv / metros
 
 
-def objeto(nome, V, F, mats, MATS, elemento, pai, mat_f=None, cor=None, metros=4.0, suave=False, desvio=None):
+def objeto(nome, V, F, mats, MATS, elemento, pai, mat_f=None, cor=None, metros=4.0, suave=False, desvio=None, normais=None,
+           uv=None):
     """Cria o objeto no Blender. cor: tom por vértice (sRGB, multiplica a textura); mats: nomes em MATS."""
     import bpy
     me = bpy.data.meshes.new(nome)
@@ -155,12 +167,23 @@ def objeto(nome, V, F, mats, MATS, elemento, pai, mat_f=None, cor=None, metros=4
         me.polygons.foreach_get("loop_total", lt)
         N = np.empty(nf * 3, np.float32)
         me.polygons.foreach_get("normal", N)
-        uv = uv_caixa(np.asarray(V, float), N.reshape(-1, 3), np.repeat(np.arange(nf), lt), lv, metros, desvio)
+        if uv is None:
+            uv = uv_caixa(np.asarray(V, float), N.reshape(-1, 3), np.repeat(np.arange(nf), lt), lv, metros, desvio)
         me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.astype(np.float32).ravel())
     if suave:   # suave=True alisa tudo; um número é o ângulo (graus) a partir do qual a aresta fica viva
         me.shade_smooth()
         if suave is not True:
             me.set_sharp_from_angle(angle=math.radians(suave))
+    if normais is not None:   # normais próprias (arestas boleadas das pedras) onde as há; no resto as da malha
+        nl = len(me.loops)
+        lv, cn = np.empty(nl, np.int32), np.empty(nl * 3, np.float32)
+        me.loops.foreach_get("vertex_index", lv)
+        me.corner_normals.foreach_get("vector", cn)
+        cn = cn.reshape(-1, 3)
+        tem = np.array([q is not None for q in normais])
+        P = np.array([q if q is not None else (0.0, 0.0, 1.0) for q in normais])
+        P = P / np.linalg.norm(P, axis=1)[:, None]
+        me.normals_split_custom_set(np.where(tem[lv][:, None], P[lv], cn).tolist())
     ob = bpy.data.objects.new(nome, me)
     bpy.context.scene.collection.objects.link(ob)
     if elemento:

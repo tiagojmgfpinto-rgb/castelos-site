@@ -52,7 +52,7 @@ def aduelas(m, r, face, s0, tipo, w, nasc, sobe, esp, k, tons=None):
         fora = np.column_stack([np.interp(lu, idx, e_[:, 0]), np.interp(lu, idx, e_[:, 1])])
         fora[1:-1] += r.normal(0, 0.012, (3, 2))
         pol = desloca(shapely.Polygon(np.vstack([dentro, fora[::-1]])), s0)
-        pedra(m, r, face, pol, fundo=0.30, saliencia=r.uniform(0.012, 0.03), mat=CANTARIA, chanfro=0.022,
+        pedra(m, r, face, pol, fundo=0.30, saliencia=r.uniform(0.012, 0.03), mat=CANTARIA, chanfro=0.014,
               tom=tuple(np.array([1.0, 0.99, 0.97]) * r.normal(1.0, 0.045)))
 
 
@@ -117,7 +117,8 @@ def tunel(m, pano, bocas, chao_vao=None, fundo_cego=None):
         if b["tipo"] == "reto":
             c = np.column_stack([np.linspace(c[0, 0], c[1, 0], 17), np.full(17, c[0, 1])])
         return np.array([(*(o + t * s), z) for s, z in c])
-    pa, pb = perfil(*A), perfil(*B)
+    # a abóbada fica 3 cm acima do intradorso das aduelas: na mesma superfície, as duas piscavam às lascas
+    pa, pb = perfil(*A, 0.03), perfil(*B, 0.03)
     tom = (0.86, 0.85, 0.83)
     anel = 4
     for i in range(16):  # abóbada
@@ -125,7 +126,7 @@ def tunel(m, pano, bocas, chao_vao=None, fundo_cego=None):
             f0, f1 = j / anel, (j + 1) / anel
             q = [pa[i] + (pb[i] - pa[i]) * f0, pa[i + 1] + (pb[i + 1] - pa[i + 1]) * f0,
                  pa[i + 1] + (pb[i + 1] - pa[i + 1]) * f1, pa[i] + (pb[i] - pa[i]) * f1]
-            m.face(q, CANTARIA, tuple(np.array(tom) * (0.94 + 0.12 * ((i // 3 + j) % 2))))
+            m.face(q, CANTARIA, tuple(np.array(tom) * (0.95 + 0.08 * ((i // 3 + j) % 2))))
     # ombreiras: uma parede de silhares de cada lado
     za, zb = A[2]["nasc"], B[2]["nasc"]
     pe = min(A[2]["sole"], B[2]["sole"]) - 0.6
@@ -165,13 +166,16 @@ def soleira(m, r, A, prof, z, larg_extra=0.12, alt=0.24):
     m.prisma(q, z - alt - 0.5, z, CANTARIA, (0.97, 0.96, 0.93))
 
 
-def folhas(m, A, B, recuo, abre, cor, mats=(0, 1)):
-    """Duas folhas de tábuas com quatro ou cinco travessas de ferro. A folha roda na ombreira, para dentro.
-    recuo: distância da face de fora; abre: ângulo de cada folha (esquerda, direita), em graus."""
+def folhas(m, A, B, recuo, abre, cor, mats=(0, 1), verde=0.25):
+    """Duas folhas de tábuas gastas com cinco travessas de ferro pintadas de verde, com pregos (fotos 27 e 64). A folha
+    roda na ombreira, para dentro. recuo: distância da face de fora; abre: ângulo de cada folha (esquerda, direita), em
+    graus; verde: parte da tinta verde antiga que ainda se vê na madeira."""
     o, t, b = A
+    r = np.random.default_rng(641)
     d = (B[0] - A[0]) / np.linalg.norm(B[0] - A[0])  # para dentro
     w = b["w"] / 2
     arco = curva(b["tipo"], b["w"] - 0.04, b["nasc"], b["sobe"] - 0.02, 32)
+    pe, alto = b["sole"] + 0.05, b["nasc"] + b["sobe"]
     for lado, ang in zip((-1, 1), abre):
         eixo = o + t * lado * (w - 0.015) + d * recuo
         a = math.radians(ang)
@@ -181,30 +185,51 @@ def folhas(m, A, B, recuo, abre, cor, mats=(0, 1)):
         meia = w - 0.02
         for j in range(nt):                                # tábuas, cada uma com o topo cortado pelo arco
             x0, x1 = meia * j / nt + 0.004, meia * (j + 1) / nt - 0.004
-            zt = [float(np.interp(-w + x, arco[:, 0], arco[:, 1])) if x <= w else b["nasc"] + b["sobe"] for x in (x0, x1)]
-            esp = 0.045 + 0.006 * (j % 2)
+            zt = [float(np.interp(-w + x, arco[:, 0], arco[:, 1])) if x <= w else alto for x in (x0, x1)]
+            esp = 0.045 + 0.008 * (j % 2)
             q = [eixo + u * x0 + v * esp / 2, eixo + u * x1 + v * esp / 2, eixo + u * x1 - v * esp / 2, eixo + u * x0 - v * esp / 2]
-            tm = 0.9 + 0.2 * ((j * 7 + lado) % 3) / 2
-            m.prisma(q, b["sole"] + 0.05, [zt[0], zt[1], zt[1], zt[0]], mats[0], tuple(tm * q for q in cor))
+            # a tinta e o gasto mudam ao longo da tábua: troços de altura desigual, cada um com o seu tom
+            cortes = np.concatenate([[pe], pe + (min(zt) - pe) * np.sort(r.uniform(0.08, 0.94, 6)), [0]])
+            tm = r.uniform(0.86, 1.12)
+            for k in range(len(cortes) - 1):
+                tinta = np.array([0.62, 0.88, 0.86]) if r.random() < verde else np.array([1.0, 1.0, 1.0]) * r.uniform(0.88, 1.12)
+                cima = [zt[0], zt[1], zt[1], zt[0]] if k == len(cortes) - 2 else cortes[k + 1]
+                m.prisma(q, cortes[k], cima, mats[0], tuple(tm * tinta * np.array(cor)), fundo=k == 0)
         for f in (0.10, 0.36, 0.62, 0.88, 1.12):
             z = b["sole"] + (b["nasc"] - b["sole"]) * f
             alcance, ini = meia, 0.0
             if z > b["nasc"]:
                 ini = max(0.0, float(np.interp(z + 0.09, arco[:len(arco) // 2 + 1, 1], arco[:len(arco) // 2 + 1, 0])) + w)
             q = [eixo + u * (ini + 0.01) + v * 0.045, eixo + u * alcance + v * 0.045, eixo + u * alcance - v * 0.045, eixo + u * (ini + 0.01) - v * 0.045]
-            m.prisma(q, z, z + 0.085, mats[1], fundo=True)
+            m.prisma(q, z, z + 0.075, mats[1], fundo=True)
+            for x in np.arange(ini + 0.06, alcance, 0.11):   # pregos de cabeça
+                for s in (-1, 1):
+                    c = eixo + u * x + v * s * 0.050
+                    m.prisma([c + u * 0.012 + v * 0.008, c - u * 0.012 + v * 0.008, c - u * 0.012 - v * 0.008, c + u * 0.012 - v * 0.008],
+                             z + 0.026, z + 0.050, mats[1], fundo=True)
 
 
 def misula(m, r, base, n, t, z, larg=0.34, sai=0.46, alt=0.36):
-    """Mísula inclinada: bloco tosco que sobe para fora (foto 64)."""
-    V = []
-    for s in (-1, 1):
-        lado = base + t * s * larg / 2
-        V += [(*(lado - n * 0.45), z - 0.10), (*(lado + n * sai * 0.55), z + 0.02), (*(lado + n * sai), z + 0.34), (*(lado + n * sai * 0.86), z + alt + 0.20), (*(lado - n * 0.45), z + alt - 0.05)]
-    V = np.array(V) + r.normal(0, 0.012, (10, 3))
-    F = [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5)] + [(i, 5 + i, 5 + (i + 1) % 5, (i + 1) % 5) for i in range(5)]
-    c = V.mean(0)
-    n0 = np.cross(V[1] - V[0], V[2] - V[0])
-    if n0 @ (V[:5].mean(0) - c) < 0:
+    """Mísula inclinada: barra tosca de granito que sobe para fora, de ponta redonda e arestas comidas (foto 64)."""
+    # perfil de lado (afastamento da face, cota): começa dentro do muro e acaba em meia-lua
+    eixo0, eixo1 = np.array([-0.45, 0.10]), np.array([sai * 0.80, alt + 0.03])
+    d = (eixo1 - eixo0) / np.linalg.norm(eixo1 - eixo0)
+    q = np.array([-d[1], d[0]])
+    h = alt * 0.47
+    a = np.linspace(-math.pi / 2, math.pi / 2, 7)
+    P = np.vstack([eixo0 - q * h, eixo0 + d * 0.55 - q * h * 1.03, [eixo1 + d * h * 0.85 * math.cos(x) + q * h * math.sin(x) for x in a],
+                   eixo0 + d * 0.55 + q * h * 0.97, eixo0 + q * h])
+    P = P + r.normal(0, 0.008, P.shape)
+    c, k = P.mean(0), len(P)
+    V, aneis = [], ((-0.5, 0.80), (-0.36, 1.0), (0.36, 1.0), (0.5, 0.80))
+    for s, e in aneis:
+        for p in c + (P - c) * [1 - (1 - e) * 0.45, e]:
+            V.append((*(base + t * s * larg + n * p[0]), z + p[1]))
+    V = np.array(V)
+    F = [(j * k + i, j * k + (i + 1) % k, (j + 1) * k + (i + 1) % k, (j + 1) * k + i) for j in range(3) for i in range(k)]
+    F += [tuple(range(k - 1, -1, -1)), tuple(range(3 * k, 4 * k))]
+    m0 = V.mean(0)
+    f = F[0]
+    if np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]) @ (V[list(f)].mean(0) - m0) < 0:
         F = [f[::-1] for f in F]
-    m.solido(V, F, CANTARIA, (0.96, 0.95, 0.92))
+    m.solido(V, F, CANTARIA, (0.93, 0.92, 0.88))

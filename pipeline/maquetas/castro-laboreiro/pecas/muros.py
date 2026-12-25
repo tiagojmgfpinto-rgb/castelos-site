@@ -8,8 +8,10 @@ import math
 
 import numpy as np
 import shapely
+import shapely.ops
 
-from .base import Malha, comprimentos, ruido3
+from .base import Malha, comprimentos, fbm3, ruido3
+from .materiais import COR_RONDA, MEDIA_SAIBRO
 
 PEDRA, JUNTA, SAIBRO, CANTARIA = 0, 1, 2, 3
 MATERIAIS = ["pedra", "junta", "adarve", "cantaria"]
@@ -59,29 +61,30 @@ class Face:
 
 
 def tom_pedra(r):
-    """Tom de cada silhar: cinzento-quente, com alguns mais rosados, mais escuros ou esverdeados (foto 30)."""
-    b = np.array([(1.0, 0.99, 0.96), (1.03, 0.98, 0.92), (0.93, 0.95, 0.90), (0.98, 0.98, 0.99)][r.choice(4, p=[0.45, 0.25, 0.15, 0.15])])
-    return tuple(b * r.normal(0.98, 0.075))
+    """Tom de cada silhar: cinzento-quente, com alguns rosados, castanhos, mais escuros ou esverdeados (fotos 30 e 36)."""
+    b = np.array([(1.0, 0.985, 0.955), (1.06, 0.985, 0.90), (0.94, 0.95, 0.90), (0.98, 0.98, 0.985), (0.95, 0.88, 0.80)][r.choice(5, p=[0.42, 0.24, 0.13, 0.13, 0.08])])
+    return tuple(b * np.clip(r.normal(0.99, 0.095), 0.74, 1.22))
 
 
-def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, vivo=(False, False), chanfro=0.024,
-          quadro=None, tom=None, rodar=True):
+def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, vivo=(False, False), chanfro=None,
+          quadro=None, tom=None, tosco=1.0):
     """Um silhar a partir do contorno (s, z) na face. fundo: quanto entra no muro; tampo: a cara de cima vê-se.
-    vivo: o lado de s menor / maior é a aresta de um cunhal (sem junta nem chanfro)."""
-    if pol.is_empty or pol.area < 0.012:
+    vivo: o lado de s menor / maior é a aresta de um cunhal (sem junta nem chanfro). tosco: cantos mais comidos."""
+    if pol.is_empty or pol.area < 0.008:
         return
     c = np.array(shapely.geometry.polygon.orient(pol, 1.0).exterior.coords)[:-1]
     s0, s1 = c[:, 0].min(), c[:, 0].max()
     z0, z1 = c[:, 1].min(), c[:, 1].max()
     a, b, n = quadro or face.quadro(s0, s1)
-    e = r.uniform(-0.012, 0.03) if saliencia is None else saliencia
+    e = r.uniform(-0.015, 0.03) if saliencia is None else saliencia
+    chanfro = chanfro or (0.018 if tampo else 0.010)
     lado0 = np.isclose(c[:, 0], s0) if vivo[0] else np.zeros(len(c), bool)
     lado1 = np.isclose(c[:, 0], s1) if vivo[1] else np.zeros(len(c), bool)
-    # encolher para a junta e cortar os cantos (arestas gastas)
+    # cortar os cantos (arestas gastas), cada um à sua maneira
     cen = c.mean(0)
     g = []
     k = len(c)
-    corte = min(0.045, 0.20 * min(s1 - s0, z1 - z0))
+    corte = min(0.055 * tosco, 0.24 * min(s1 - s0, z1 - z0))
     for i in range(k):
         p, pa, pb = c[i], c[i - 1], c[(i + 1) % k]
         la, lb = np.linalg.norm(pa - p), np.linalg.norm(pb - p)
@@ -90,24 +93,23 @@ def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, v
         if reto or lado0[i] or lado1[i] or min(la, lb) < 2.2 * corte:
             g.append((p, lado0[i], lado1[i]))
         else:
-            q = corte * r.uniform(0.5, 1.25)
-            g += [(p + ua * q, False, False), (p + ub * q, False, False)]
+            q0, q1 = corte * r.uniform(0.45, 1.35, 2)
+            g += [(p + ua * q0, False, False), (p + ub * q1, False, False)]
     P = np.array([q[0] for q in g])
     lado0, lado1 = np.array([q[1] for q in g], bool), np.array([q[2] for q in g], bool)
     viva = lado0 | lado1
     dir_ = cen - P
     meia = np.array([s1 - s0, z1 - z0]) / 2
-    J = 0.005
     jit = r.normal(0, 0.006, P.shape)
-    tras = P + np.sign(dir_) * np.minimum(np.abs(dir_), J) + jit
-    f_ = 1 - np.minimum(chanfro * r.uniform(0.8, 1.3), 0.3 * meia.min()) / meia
+    tras = P + np.sign(dir_) * np.minimum(np.abs(dir_), 0.004) + jit
+    f_ = 1 - np.minimum(chanfro * r.uniform(0.7, 1.5), 0.3 * meia.min()) / meia
     frente = cen + (P - cen) * f_ + jit
     if vivo[0]:
         frente[lado0, 0] = tras[lado0, 0] = s0
     if vivo[1]:
         frente[lado1, 0] = tras[lado1, 0] = s1
     L = max(s1 - s0, 1e-6)
-    inc = r.normal(0, 0.006, 2)  # caras um pouco desencontradas
+    inc = r.normal(0, 0.008, 2)  # caras um pouco desencontradas
 
     def mundo(q, d):
         f = ((q[:, 0] - s0) / L)[:, None]
@@ -116,22 +118,34 @@ def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, v
     ef = e + inc[0] * (frente[:, 0] - cen[0]) / meia[0] + inc[1] * (frente[:, 1] - cen[1]) / meia[1]
     ef = np.where(viva, 0.0, ef)
     A = mundo(frente, ef)
-    B = mundo(tras, np.where(viva, 0.0, min(e, 0.0) - 0.035))
     t = tom or tom_pedra(r)
     k = len(P)
+    bojo = 0.006 + r.uniform(0.0, 0.020)          # a cara incha um pouco para o meio
+    M = mundo((cen + r.normal(0, 0.12, 2) * meia)[None], [ef.mean() + bojo])
+    u = (b - a) / max(np.linalg.norm(b - a), 1e-9)
+    fora_ = (P - cen) / meia
+    fora_[viva, 0] = 0.0                          # no cunhal a aresta fica viva para o lado
+    fora_ = fora_ / np.maximum(np.linalg.norm(fora_, axis=1), 1e-6)[:, None]
+    lat = np.column_stack([fora_[:, :1] * u, fora_[:, 1]])
+    n3 = np.array([*n, 0.0])
+    Na = n3 + 0.42 * lat
+    cara = [(i, (i + 1) % k, 2 * k) for i in range(k)]
+    if not (tampo or fundo > 0.1):
+        # um só tronco de pirâmide até ao fundo da junta, com as normais boleadas na aresta
+        B = mundo(tras, np.where(viva, 0.0, -(RECUO + 0.015)))
+        F = cara + [(k + i, k + (i + 1) % k, (i + 1) % k, i) for i in range(k) if not (viva[i] and viva[(i + 1) % k])]
+        N = np.vstack([Na, 0.45 * n3 + lat, n3[None]])
+        m.solido(np.vstack([A, B, M]), F, mat, t, N)
+        return
+    B = mundo(tras, np.where(viva, 0.0, min(e, 0.0) - 0.03))
+    C = mundo(tras, -fundo * np.ones(k) + r.normal(0, min(0.05, 0.12 * fundo), k))
+    if tampo:  # a cara de cima não é um plano perfeito
+        alto = tras[:, 1] > cen[1]
+        C[alto, 2] += r.normal(-0.015, 0.025, alto.sum())
     F = [tuple(range(k))] + [(k + i, k + (i + 1) % k, (i + 1) % k, i) for i in range(k)]
-    if tampo or fundo > 0.1:
-        C = mundo(tras, -fundo * np.ones(k))
-        if tampo:  # a cara de cima não é um plano perfeito
-            alto = tras[:, 1] > cen[1]
-            C[alto, 2] += r.normal(-0.01, 0.015)
-        F += [(2 * k + i, 2 * k + (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
-        F += [tuple(range(3 * k - 1, 2 * k - 1, -1))]
-        m.solido(np.vstack([A, B, C]), F, mat, t)
-    else:
-        C = mundo(tras, -np.full(k, RECUO + 0.02))
-        F += [(2 * k + i, 2 * k + (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
-        m.solido(np.vstack([A, B, C]), F, mat, t)
+    F += [(2 * k + i, 2 * k + (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
+    F += [tuple(range(3 * k - 1, 2 * k - 1, -1))]
+    m.solido(np.vstack([A, B, C]), F, mat, t)
 
 
 def intervalos(mask, s):
@@ -149,28 +163,47 @@ def intervalos(mask, s):
 
 
 def _onda(s, k):
-    return 0.075 * (float(ruido3(s, k * 3.7, 0.0, 1.3, 919)) - 0.5)
+    """As fiadas não são direitas: ondulam até 6 cm, igual para as pedras vizinhas."""
+    return 0.12 * (float(ruido3(s, k * 3.7, 0.0, 2.6, 919)) - 0.5)
 
 
-def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.42, 1.02), pontas=(False, False), fundo_coroa=(0.35, 0.62),
-              falta=0.0, mat=PEDRA, base=0):
+def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.40, 1.02), pontas=(False, False), fundo_coroa=(0.32, 0.62),
+              falta=0.0, mat=PEDRA, base=0, miudo=False):
     """Enche uma face de silhares. topo_k: índice da última cota (em zk) em cada intervalo entre estações da face;
-    chao: função (x, y) -> cota do chão à frente da face; vaos: polígonos (s, z) a deixar livres."""
+    chao: função (x, y) -> cota do chão à frente da face; vaos: polígonos (s, z) a deixar livres. Há pedras altas que
+    apanham duas fiadas e fiadas partidas em duas pedras baixas; miudo: pedra miúda e irregular (pano N)."""
     s = face.s
     livre = shapely.union_all(list(vaos)) if len(vaos) else None
     cantos = np.array(face.cantos)
+    if miudo:
+        comp = (0.20, 0.62)
+    media = (0.33, 0.46) if miudo else (0.53, 0.70)
+    p_alta, p_baixa = (0.10, 0.34) if miudo else (0.05, 0.05)
+    ocupado = {}                                   # fiada -> troços já tapados por uma pedra alta da fiada de baixo
     for k in range(base, len(zk) - 1):
         ativo = topo_k > k
         coroa = topo_k == k + 1
         for a, b in intervalos(ativo, s):
             quebras = [a] + [c for c in cantos if a + 0.05 < c < b - 0.05] + [b]
+            livres = []
             for u, v in zip(quebras[:-1], quebras[1:]):
-                if v - u < 0.08:
-                    continue
-                n = max(1, int(round((v - u) / r.uniform(0.58, 0.76))))
-                l_ = r.uniform(comp[0], comp[1], n)
+                x = u
+                for o0, o1 in sorted(ocupado.get(k, [])):
+                    if o1 <= u or o0 >= v:
+                        continue
+                    if o0 - x > 0.05:
+                        livres.append((x, o0))
+                    x = max(x, o1)
+                if v - x > 0.05:
+                    livres.append((x, v))
+            for u, v in livres:
+                n = max(1, int(round((v - u) / r.uniform(*media))))
+                l_ = r.uniform(comp[0], comp[1], n) ** 1.1
                 l_ *= (v - u) / l_.sum()
                 q = np.concatenate([[u], u + np.cumsum(l_)])
+                q[-1] = v
+                tl = np.where((np.arange(n + 1) == 0) | (np.arange(n + 1) == n), 0.0, r.normal(0, 0.030 if miudo else 0.014, n + 1))
+                altas = []
                 for i in range(n):
                     s0, s1 = q[i], q[i + 1]
                     meio = (s0 + s1) / 2
@@ -180,24 +213,42 @@ def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.42, 1.02), pontas=(
                             and zk[k + 1] < chao(*(face.xy(s1 - .02) + nn * .12)) - 0.30:
                         continue
                     ic = min(max(np.searchsorted(s, meio) - 1, 0), len(topo_k) - 1)
+                    i0, i1 = max(np.searchsorted(s, s0 - 0.05) - 1, 0), min(np.searchsorted(s, s1 + 0.05), len(topo_k))
                     tampo = bool(coroa[ic])
                     if tampo and falta and r.random() < falta:
                         continue
-                    # as fiadas ondulam uns centímetros, iguais para as pedras vizinhas
-                    z0, z1 = zk[k], zk[k + 1]
-                    dz = np.array([_onda(s0, k), _onda(s1, k), _onda(s1, k + 1), _onda(s0, k + 1)]) + r.normal(0, 0.005, 4)
-                    pol = shapely.Polygon([(s0, z0 + dz[0]), (s1, z0 + dz[1]), (s1, z1 + dz[2] + (r.normal(0, .02) if tampo else 0)),
-                                           (s0, z1 + dz[3] + (r.normal(0, .02) if tampo else 0))])
+                    alta = not tampo and k + 2 < len(zk) and 0.28 < s1 - s0 < 0.85 and topo_k[i0:i1].min() > k + 2 and r.random() < p_alta \
+                        and not any(o0 - 0.12 < s1 and o1 + 0.12 > s0 for o0, o1 in ocupado.get(k + 1, [])) \
+                        and not any(s0 - 0.1 < c < s1 + 0.1 for c in cantos) and zk[k + 2] - zk[k] < 1.0
+                    # os vãos cortam as pedras em volta: ali não há pedras altas
+                    if alta and livre is not None and livre.buffer(0.3).intersects(shapely.box(s0, zk[k], s1, zk[k + 2])):
+                        alta = False
+                    k1 = k + 2 if alta else k + 1
+                    if alta:
+                        altas.append((s0, s1))
+                        ocupado.setdefault(k + 1, []).append((s0, s1))
+                        tl[i] = tl[i + 1] = 0.0
+                    z0, z1 = zk[k], zk[k1]
+                    f1 = 0.3 if tampo else 1.0
+                    dz = np.array([_onda(s0, k), _onda(s1, k), f1 * _onda(s1, k1), f1 * _onda(s0, k1)]) + r.normal(0, 0.005, 4)
+                    cima = r.normal(0, .028, 2) if tampo else (0.0, 0.0)
+                    b0, b1, c1, c0 = s0 - tl[i], s1 - tl[i + 1], s1 + tl[i + 1], s0 + tl[i]
+                    pol = shapely.Polygon([(b0, z0 + dz[0]), (b1, z0 + dz[1]), (c1, z1 + dz[2] + cima[0]), (c0, z1 + dz[3] + cima[1])])
                     vivo = (any(abs(s0 - c) < 1e-6 for c in cantos) or (pontas[0] and s0 == s[0]),
                             any(abs(s1 - c) < 1e-6 for c in cantos) or (pontas[1] and s1 == s[-1]))
                     fundo = r.uniform(*fundo_coroa) if tampo else 0.08
                     partes = [pol]
+                    if not tampo and not alta and z1 - z0 > 0.33 and r.random() < p_baixa and not any(vivo):
+                        # duas pedras baixas em vez de uma
+                        zm = z0 + (z1 - z0) * r.uniform(0.36, 0.64)
+                        corte = shapely.LineString([(b0 - 1, zm + r.normal(0, .02)), (b1 + 1, zm + r.normal(0, .02))])
+                        partes = [g for g in shapely.get_parts(shapely.ops.split(pol, corte)) if g.geom_type == "Polygon"]
                     if livre is not None and livre.intersects(pol):
                         partes = [g.simplify(0.015) for g in shapely.get_parts(pol.difference(livre)) if g.geom_type == "Polygon"]
                         partes = [g for g in partes if g.area > 0.018]
                         vivo = (False, False)
                     for g in partes:
-                        pedra(m, r, face, g, fundo, tampo, vivo=vivo, mat=mat)
+                        pedra(m, r, face, g, fundo, tampo, vivo=vivo, mat=mat, tosco=1.35 if miudo else 1.0)
 
 
 def quantizar(topo, zk, minimo=3):
@@ -229,11 +280,12 @@ def estacoes(tab, passo=0.55):
 class Pano:
     """Muro completo. tab: estações (fora x, y, dentro x, y, topo). portas: dicionários com 'face', 'vao', 'aro'."""
 
-    def __init__(self, tab, chao, zk, semente, pontas=(True, True), minimo=3, base_z=None, falta=0.0, lajes=0.9, passo=0.55):
+    def __init__(self, tab, chao, zk, semente, pontas=(True, True), minimo=3, base_z=None, falta=0.0, lajes=0.22, passo=0.55, miudo=False):
         self.e = estacoes(tab, passo)
         self.fora, self.dentro = Face(self.e[:, :2]), Face(self.e[:, 2:4][::1])
         self.zk, self.chao, self.r = zk, chao, np.random.default_rng(semente)
         self.k = quantizar(self.e[:, 4], zk, minimo)
+        self.miudo = miudo
         self.pontas, self.falta, self.lajes, self.base_z = pontas, falta, lajes, base_z
         self.vaos_f, self.vaos_d = [], []   # contornos dos vãos (s, z) em cada face
         self.aros_f, self.aros_d = [], []   # contornos com as aduelas
@@ -253,15 +305,17 @@ class Pano:
         base = 0
         if self.base_z is not None:
             base = int(np.argmin(np.abs(zk - self.base_z)))
-        aparelhar(m, r, self.fora, zk, k, self.chao, self.aros_f, pontas=self.pontas, falta=0.0 if self.falta < 0 else self.falta, base=base)
+        aparelhar(m, r, self.fora, zk, k, self.chao, self.aros_f, pontas=self.pontas, falta=0.0 if self.falta < 0 else self.falta, base=base,
+                  miudo=self.miudo)
         aparelhar(m, r, dentro, zk, k[::-1], self.chao, [vira(g) for g in self.aros_d], pontas=self.pontas[::-1],
-                  falta=abs(self.falta), base=base)
+                  falta=abs(self.falta), base=base, miudo=self.miudo)
         # miolo: planos das juntas, recuados, e o topo de saibro por patamares
         fr, dr = self._recuar(self.fora, +1), self._recuar(self.dentro, -1)
         pf = np.array([self.chao(*q) for q in self.fora.p])
         pd = np.array([self.chao(*q) for q in self.dentro.p])
         vf = shapely.union_all(self.vaos_f) if self.vaos_f else None
         vd = shapely.union_all(self.vaos_d) if self.vaos_d else None
+        zs, rampa = self._saibro(fr, dr)
         for i in range(n - 1):
             z1 = zk[k[i]] - 0.035
             zb = zk[base] if self.base_z is not None else None
@@ -281,14 +335,32 @@ class Pano:
                     f = ((c[:, 0] - s0) / (s1 - s0))[:, None]
                     P = np.column_stack([rec[i] + (rec[i + 1] - rec[i]) * f, c[:, 1]])
                     m.face(P if sinal > 0 else P[::-1], JUNTA, (0.9,) * 3)
-            m.face([(*fr[i], z1), (*fr[i + 1], z1), (*dr[i + 1], z1), (*dr[i], z1)], SAIBRO)
+            for f0, f1, w0, w1 in rampa:
+                q = [(*(fr[j] + (dr[j] - fr[j]) * f), z1 + (zs[j] - z1) * w) for j, f, w in ((i, f0, w0), (i + 1, f0, w0), (i + 1, f1, w1), (i, f1, w1))]
+                m.face(q, SAIBRO, [self._tom_saibro(p) for p in q])
             if i and k[i] != k[i - 1]:  # espelho do degrau: uma fiada atravessada
                 self._travessa(m, i, min(k[i], k[i - 1]), max(k[i], k[i - 1]), sobe=k[i] > k[i - 1])
         for ponta, i in ((0, 0), (1, n - 1)):
             if self.pontas[ponta]:
                 self._travessa(m, i, base, k[0 if ponta == 0 else -1], sobe=ponta == 0, ponta=True)
-        self._lajes(m, fr, dr)
+        self._lajes(m, fr, dr, zs, rampa)
         return m
+
+    def _saibro(self, fr, dr):
+        """O saibro do caminho de ronda sobe em rampa curta por cima dos degraus (fotos 31, 68 e 71): cota a meio em cada
+        estação e faixas (fração da largura, peso da rampa). Os muros estreitos ficam só com os patamares."""
+        z = self.zk[self.k] - 0.035
+        if np.median(np.linalg.norm(fr - dr, axis=1)) < 1.25:
+            return np.append(z, z[-1]), [(0.0, 1.0, 0.0, 0.0)]
+        s = comprimentos((fr + dr) / 2)
+        d = np.maximum(np.maximum(s[:-1][None] - s[:, None], s[:, None] - s[1:][None]), 0)
+        zs = np.where(d < 2.2, z[None] - 0.24 * d, -99).max(1)
+        return zs, [(0.0, 0.22, 0.0, 0.8), (0.22, 0.5, 0.8, 1.0), (0.5, 0.78, 1.0, 0.8), (0.78, 1.0, 0.8, 0.0)]
+
+    @staticmethod
+    def _tom_saibro(p):
+        q = 0.90 + 0.22 * float(fbm3(p[0], p[1], 0.0, 1.8, 555))
+        return tuple(q * c / MEDIA_SAIBRO for c in COR_RONDA)
 
     def _recuar(self, face, sinal):
         p = face.p
@@ -313,8 +385,8 @@ class Pano:
         # a face olha para o lado mais baixo; "fora à direita" dela
         f = Face([b, a] if sobe else [a, b])
         chao = self.chao if ponta else (lambda x, y: -1e9)
-        aparelhar(m, self.r, f, self.zk, np.array([k1]), chao, base=k0, fundo_coroa=(0.3, 0.5),
-                  pontas=(ponta, ponta))
+        aparelhar(m, self.r, f, self.zk, np.array([k1]), chao, base=k0, fundo_coroa=(0.25, 0.5),
+                  pontas=(ponta, ponta), miudo=self.miudo)
         t, q = f.t[0], np.array([f.t[0][1], -f.t[0][0]])
         z0 = self.zk[k0] - 0.1
         if ponta and self.base_z is None:
@@ -324,22 +396,23 @@ class Pano:
         if z0 < z1:
             m.face([(*P[0], z0), (*P[1], z0), (*P[1], z1), (*P[0], z1)], JUNTA, (0.9,) * 3)
 
-    def _lajes(self, m, fr, dr):
+    def _lajes(self, m, fr, dr, zs, rampa):
         """Lajes rasas e irregulares à cota do saibro, no meio do coroamento (fotos 02, 31, 68, 71)."""
         r = self.r
         for i in range(len(fr) - 1):
             A = shapely.Polygon([fr[i], fr[i + 1], dr[i + 1], dr[i]]).area
             larg = np.linalg.norm(fr[i] - dr[i])
             for _ in range(r.poisson(self.lajes * A)):
-                u, v = r.uniform(0, 1), r.uniform(0.18, 0.82)
+                u, v = r.uniform(0, 1), r.choice((r.uniform(0.16, 0.34), r.uniform(0.66, 0.84), r.uniform(0.3, 0.7)), p=(0.4, 0.4, 0.2))
                 p = (fr[i] * (1 - u) + fr[i + 1] * u) * (1 - v) + (dr[i] * (1 - u) + dr[i + 1] * u) * v
-                raio = min(r.uniform(0.16, 0.42), 0.4 * larg)
+                raio = min(r.uniform(0.12, 0.34), 0.3 * larg)
                 k_ = r.integers(5, 8)
                 an = np.sort(r.uniform(0, 2 * np.pi / k_ * 0.6, k_) + np.arange(k_) * 2 * np.pi / k_)
                 al, rot = r.uniform(0.6, 1.0), r.uniform(0, np.pi)
                 q = np.column_stack([np.cos(an), al * np.sin(an)]) * raio
                 q = q @ np.array([[np.cos(rot), np.sin(rot)], [-np.sin(rot), np.cos(rot)]]) + p
                 z = self.zk[self.k[i]] - 0.035
+                z += (zs[i] * (1 - u) + zs[i + 1] * u - z) * float(np.interp(v, [q[0] for q in rampa] + [1.0], [q[2] for q in rampa] + [0.0]))
                 h = r.uniform(0.02, 0.075) + r.normal(0, 0.008, k_)
-                V = np.vstack([np.column_stack([q, np.full(k_, z - 0.05)]), np.column_stack([p + (q - p) * 0.9, z + h])])
+                V = np.vstack([np.column_stack([q, np.full(k_, z - 0.05)]), np.column_stack([p + (q - p) * 0.82, z + h])])
                 m.solido(V, [(a, (a + 1) % k_, k_ + (a + 1) % k_, k_ + a) for a in range(k_)] + [tuple(range(k_, 2 * k_))], PEDRA, tom_pedra(r))
