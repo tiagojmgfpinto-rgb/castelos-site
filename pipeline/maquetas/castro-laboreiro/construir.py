@@ -117,11 +117,13 @@ for p, n, _s, larg, comp, _r in PORTAS_CHAO:
 corr = shapely.union_all(corr)
 classes = {k: g.difference(corr) for k, g in classes.items()}
 classes["terra"] = classes["terra"].union(corr)
+abrigo = shapely.Polygon([(-5.0, -68.4), (-4.9, -65.2), (-7.0, -62.2), (-9.2, -60.6), (-12.0, -60.4), (-12.3, -68.4)])
+classes = {k: (g.union(abrigo) if k == "rocha" else g.difference(abrigo)) for k, g in classes.items()}
 # a erva e os trilhos são chão corrido: sem os picos que as plantas deixam na nuvem
 pe = terreno.ndi.gaussian_filter((terreno.dentro(classes["erva"]) | terreno.dentro(classes["terra"])).astype(float), 1.0)
 Z = Z * (1 - pe) + terreno.ndi.gaussian_filter(terreno.ndi.grey_opening(Z, 7), 1.6) * pe
 sol = np.clip(4 - np.hypot(terreno.X - 9, terreno.Y + 58) / 3, 0, 1) * terreno.dentro(classes["rocha"])
-Z = Z * (1 - sol) + terreno.ndi.gaussian_filter(Z, 1.8) * sol
+Z = Z * (1 - sol) + terreno.ndi.gaussian_filter(Z, 1.1) * sol
 # na rocha acentuam-se as quebras do relevo (o LiDAR a 25 cm boleia as arestas e enche as fendas)
 pr = terreno.ndi.gaussian_filter(terreno.dentro(classes["rocha"]).astype(float), 1.0) * np.clip(1.4 - terreno.DIST / 0.4, 0, 1)
 pr = pr * np.clip(np.hypot(terreno.X - 9, terreno.Y + 58) / 3 - 3, 0, 1)   # os dois da Porta do Sol são lisos (foto 37)
@@ -129,7 +131,7 @@ Z = Z + pr * np.clip(0.9 * (Z - terreno.ndi.gaussian_filter(Z, 2.5)), -0.30, 0.1
 # debaixo do mato o relevo não se vê: alisado, para a malha não gastar triângulos nele
 pm = terreno.ndi.gaussian_filter(terreno.dentro(classes["mato"]).astype(float), 1.5)
 pm = np.clip((pm - 0.6) / 0.4, 0, 1)
-Z = Z * (1 - pm) + terreno.ndi.gaussian_filter(Z, 4.0) * pm
+Z = Z * (1 - pm) + terreno.ndi.gaussian_filter(terreno.ndi.grey_opening(Z, 9), 3.0) * pm
 # pontos do relevo todos na rocha à vista dentro e à volta da cerca; mais longe basta a árvore quaternária
 zona = shapely.box(-32, -78, 34, 90)
 rocha = classes["rocha"].intersection(zona)
@@ -138,16 +140,11 @@ sel = shapely.contains_xy(rocha.buffer(0.2), terreno.X, terreno.Y) & (G2 > 0.05)
 extra = np.column_stack([terreno.X[sel], terreno.Y[sel]])
 pecas_chao = chao.malhas_adaptativas(classes, xs, xs, Z, disco, tol=0.09, nivel_max=5, segmento=0.8, pontos_extra=extra)
 V, F = pecas_chao.pop("rocha")
-objeto("Afloramentos", V, F, ["rocha_aflora"], MATS, "afloramentos", GRUPOS["Afloramentos"],
-       cor=materiais.tom_rocha(V, materiais.normais_v(V, F)), metros=8.0, suave=32)
 obs = solo.objetos(pecas_chao, pai=GRUPOS["Terreno"], paleta=materiais.PALETA_CHAO)
 obs["terra"]["elemento"] = "caminhos"
 MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(disco).area), 1),
                        "triangulos": len(F if n == "rocha" else pecas_chao[n][1])} for n in classes}
 diz("chão", {k: v["triangulos"] for k, v in MEDIDAS["chao"].items()}, "penedos", len(esculpidos.f))
-MATS["chao_erva"] = KMATS["chao_erva"]
-objeto("Afloramentos_Penedos", esculpidos.v, esculpidos.f, ["rocha_aflora", "chao_erva"], MATS, "afloramentos", GRUPOS["Afloramentos"],
-       mat_f=esculpidos.m, cor=esculpidos.c, metros=8.0, suave=38)
 anel = chao.borda_disco(xs, Z, RAIO - 0.15)
 fundo, k = float(anel[:, 2].min()) - 14.0, len(anel)
 objeto("Base", np.vstack([anel, np.column_stack([anel[:, :2], np.full(k, fundo)])]),
@@ -162,6 +159,19 @@ for Vc, Fc in (*pecas_chao.values(), (V, F)):
     _f += [tuple(int(b + i) for i in f) for f in Fc]
 SOLO = BVHTree.FromPolygons(_v, _f)
 del _v, _f
+# rocha: tom por vértice, mais escuro onde vê pouco céu
+Ve = np.array(esculpidos.v)
+Ne = materiais.normais_v(Ve, esculpidos.f)
+luz = 0.38 + 0.62 * materiais.abertura(Ve, Ne, SOLO) ** 0.9
+MATS["chao_erva"] = KMATS["chao_erva"]
+objeto("Afloramentos_Penedos", Ve, esculpidos.f, ["rocha_aflora", "chao_erva"], MATS, "afloramentos", GRUPOS["Afloramentos"],
+       mat_f=esculpidos.m, cor=np.array(esculpidos.c) * luz[:, None], metros=8.0, suave=38)
+Na = materiais.normais_v(V, F)
+luz = np.ones(len(V))
+perto = shapely.contains_xy(zona, V[:, 0], V[:, 1])
+luz[perto] = 0.35 + 0.65 * materiais.abertura(V[perto], Na[perto], SOLO, raios=10) ** 0.9
+objeto("Afloramentos", V, F, ["rocha_aflora"], MATS, "afloramentos", GRUPOS["Afloramentos"],
+       cor=materiais.tom_rocha(V, Na) * luz[:, None], metros=8.0, suave=32)
 
 
 def cota(x, y):
@@ -179,6 +189,7 @@ MP = MATERIAIS + ["fundo_escuro"]
 
 def grava(m, nome, elemento, grupo, mats=MP):
     if m.v:
+        MEDIDAS["pedras_enterradas_tiradas"] = MEDIDAS.get("pedras_enterradas_tiradas", 0) + m.tirar_enterradas(cota)
         m.objeto(nome, mats, MATS, elemento, GRUPOS[grupo], suave=28)
         MEDIDAS.setdefault("triangulos_obra", {})[nome] = sum(len(f) - 2 for f in m.f)
 
@@ -232,11 +243,12 @@ grava(tra.construir(Malha()), "Castelo_Poente", "castelo", "Castelo")
 
 diz("peças pequenas…")
 grava(pequenas.alicerces(cota), "Alicerces", "castelo", "Vestigios")
-pequenas.muretes(cota).objeto("Muretes", ["pedra"], MATS, "cerca", GRUPOS["Vestigios"])
+pequenas.muretes(cota).objeto("Muretes", ["pedra"], MATS, "cerca", GRUPOS["Vestigios"], suave=30)
 grava(pequenas.capela(cota), "Capela", "capela", "Vestigios")
 objeto_marco = pequenas.marco()
 objeto_marco.objeto("Marco_Geodesico", ["cal"], MATS, "marco_geodesico", GRUPOS["Vestigios"])
 bordo, agua = pequenas.tanques()
+bordo.tirar_enterradas(cota)
 bordo.objeto("Tanques", ["pedra"], MATS, "castelo", GRUPOS["Vestigios"], suave=28)
 agua.objeto("Tanques_Agua", ["agua"], MATS, "castelo", GRUPOS["Vestigios"])
 
@@ -262,7 +274,9 @@ diz("vegetação…")
 recinto = shapely.concave_hull(shapely.MultiPoint(np.vstack([
     planta.CERCA_E[:, :2], planta.CASTELO_E[:, :2], planta.ESTREITO[:, :2], planta.PANO_N[:, :2], planta.TRAICAO_O[:, :2],
     planta.PONTA_O[:, :2], planta.POENTE[:, :2], [(-14.2, 28.7), (-14.0, 20.0), (-20, 5.0), (-24, -10.0), (-23, -55.0)]])), 0.35)
-pes = shapely.union_all([planta.poligono(t) for t in planta.MUROS.values()] + [shapely.Polygon(planta.CAPELA)])
+pes = shapely.union_all([planta.poligono(t) for t in (*planta.MUROS.values(), planta.PANO_N, planta.RESTO_N)]
+                        + [shapely.LineString([q[:2] for q in p]).buffer(l_ / 2) for p, l_ in planta.ALICERCES.values()]
+                        + [shapely.LineString(p).buffer(0.35) for p, _h in pequenas.MURETES] + [shapely.Polygon(planta.CAPELA)])
 rng = np.random.default_rng(1144)
 lista = {"castanheiro": [], "sobreiro": []}
 LID = np.load(AQUI / "dados/lidar.npz")
@@ -307,6 +321,8 @@ eixo = [np.array(d[k]["ponto"]) for d in (SOL, FONTE, RECINTOS, TRAICAO) for k i
 tanq = shapely.union_all([shapely.Polygon(t["pol"]) for t in planta.TANQUES]).buffer(1.2)
 fora_de = shapely.union_all([pes.buffer(0.8), tanq, classes["terra"].buffer(0.3), shapely.Point(planta.MARCO).buffer(2.5),
                              shapely.LineString(SUBIDA).buffer(1.5), shapely.union_all([p for _, p, _ in rebaixo]).buffer(0.2)])
+matos = classes["mato"].intersection(shapely.box(-34, -80, 36, 80)).buffer(-0.1).difference(fora_de)
+shapely.prepare(matos)
 moitas = []
 for r_, c_ in zip(*np.nonzero(pico)):
     x, y = float(xs[c_]), float(xs[r_])
@@ -317,9 +333,14 @@ for r_, c_ in zip(*np.nonzero(pico)):
         continue
     if -10 < x < 12 and 8 < y < 20 and dentro:   # a frente do muro entre recintos está limpa (foto 30)
         continue
-    if 5 < x < 15 and -68 < y < -56:   # a frente da Porta do Sol também (foto 37)
+    if 5 < x < 13 and -68 < y < -56:   # a frente da Porta do Sol também (foto 37)
         continue
     moitas.append((x, y, float(np.clip(H[r_, c_], 0.4, 1.0 if dentro else 1.7))))
+# o mato das manchas à volta da cerca: giestas, urze e carqueja miúdas, desencontradas
+for x, y in rng.uniform((-34, -80), (36, 80), (9000, 2)):
+    if fbm3(x, y, 0.0, 4.0, 93) > 0.42 and matos.contains(shapely.Point(x, y)) and min(math.hypot(x - e[0], y - e[1]) for e in eixo) > 3.0 \
+            and all(math.hypot(x - q[0], y - q[1]) > 0.8 for q in moitas[-60:]):
+        moitas.append((float(x), float(y), float(rng.uniform(0.45, 1.05))))
 pequenas.giestas(moitas, cota, MATS, GRUPOS["Vegetacao"])
 # erva seca alta em tufos, por manchas (fotos 04, 30 e 59)
 livre = classes["erva"].buffer(-0.15).difference(fora_de)

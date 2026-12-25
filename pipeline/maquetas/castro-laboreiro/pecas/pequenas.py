@@ -58,7 +58,7 @@ def tanques():
                      a + u * (s1 + (0.25 if s1 == L else -0.012)) + n * esp, a + u * (s0 - (0.25 if s0 == 0 else -0.012)) + n * (esp + r.normal(0, 0.05))]
                 z = t["bordo"] + sobe
                 bordo.prisma(P, z - 0.26, z + r.normal(0, 0.02, 4), 0, tom_pedra(r), fundo=True)
-            for z0, z1 in ((t["agua"] - 0.6, t["agua"] - 0.05), (t["agua"] - 0.05, t["bordo"] - 0.24)):   # paredes
+            for z0, z1 in ((t["agua"] - 0.1, t["bordo"] - 0.24),):   # paredes
                 s = np.concatenate([[0], np.sort(r.uniform(0.3, L - 0.3, max(1, int(L / 0.9)))), [L]])
                 for s0, s1 in zip(s[:-1], s[1:]):
                     d = r.uniform(0, 0.03)
@@ -104,7 +104,7 @@ def giestas(pontos, chao, MATS, pai, semente=501, nome="Vegetacao_Mato", materia
     r = np.random.default_rng(semente)
     V, F, C, N, U = [], [], [], [], []
     for x, y, h in pontos:
-        z = chao(x, y) - 0.08
+        z = min(chao(x + a, y + b) for a, b in ((0, 0), (0.2 * h, 0), (-0.2 * h, 0), (0, 0.2 * h), (0, -0.2 * h))) - 0.06
         base = np.array(cores[r.choice(3, p=[0.5, 0.25, 0.25])]) * r.uniform(0.85, 1.15)
         a0, n = r.uniform(0, math.pi), 7 if h > 0.8 else n_min
         for i in range(n):
@@ -114,10 +114,11 @@ def giestas(pontos, chao, MATS, pai, semente=501, nome="Vegetacao_Mato", materia
             p = np.array([x, y]) + d * h * r.uniform(0.0, 0.18)
             b = len(V)
             V += [(*(p - t * w), z), (*(p + t * w), z), (*(p + d * cai + t * w), z + alto), (*(p + d * cai - t * w), z + alto)]
-            N += [(*(d * 0.5), 0.6)] * 2 + [(*(d * 0.45), 0.9)] * 2
-            C += [tuple(base * 0.6)] * 2 + [tuple(base * 1.1)] * 2
-            U += [(0, 0), (1, 0), (1, 1), (0, 1)]
-            F.append((b, b + 1, b + 2, b + 3))
+            V += V[-4:]
+            N += ([(*(d * 0.4), 0.8)] * 2 + [(*(d * 0.35), 1.0)] * 2) * 2
+            C += ([tuple(base * 0.72)] * 2 + [tuple(base * 1.1)] * 2) * 2
+            U += [(0, 0), (1, 0), (1, 1), (0, 1), (0, 1), (1, 1), (1, 0), (0, 0)]   # por canto de face
+            F += [(b, b + 1, b + 2, b + 3), (b + 7, b + 6, b + 5, b + 4)]
     me = bpy.data.meshes.new(nome)
     me.from_pydata(V, [], F)
     me.materials.append(MATS[material])
@@ -168,7 +169,7 @@ def muretes(chao):
                     h = ConvexHull(k)
                     cen = k.mean(0)
                     F = [(a, b, d) if np.cross(k[b] - k[a], k[d] - k[a]) @ (k[a] - cen) > 0 else (a, d, b) for a, b, d in h.simplices]
-                    m.solido(k, F, 0, tom_pedra(r))
+                    m.solido(k, F, 0, tuple(1.22 * q for q in tom_pedra(r)))
             s += 0.24
     return m
 

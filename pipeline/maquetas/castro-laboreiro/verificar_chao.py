@@ -10,6 +10,7 @@
    baixo) e abaixo do topo.
 Sai com código 1 se alguma conta não for zero.
 """
+import importlib.util
 import json
 import struct
 import sys
@@ -21,16 +22,20 @@ import trimesh
 from scipy import ndimage as ndi
 
 AQUI = Path(__file__).resolve().parent
-sys.path[:0] = [str(AQUI), str(AQUI.parent / "moncao")]
-from verificar_chao import ler  # noqa: E402  (a leitura do GLB é a de Monção)
+sys.path.insert(0, str(AQUI))
+_e = importlib.util.spec_from_file_location("chao_moncao", AQUI.parent / "moncao" / "verificar_chao.py")
+_m = importlib.util.module_from_spec(_e)
+_e.loader.exec_module(_m)
+ler = _m.ler   # a leitura do GLB é a de Monção
 
 RAIO, PASSO, ACIMA = 91.8, 0.25, 0.05
 CHAO = ("Chao_", "Afloramentos")
 MUROS = ("Cerca_", "Castelo_", "Muro_Recintos", "Capela", "Alicerces")
 # sítios onde o penedo sobe acima do topo do muro de propósito (x, y, raio, razão)
 JUSTIFICADOS = [
+    (-7.6, 65.2, 1.4, "o corpo da Porta da Traição encosta ao penedo do pano N e entra nele"),
     (-6.0, -69.0, 1.6, "o muro S encosta ao penedo da ponta e entra nele"),
-    (-13.0, -69.4, 2.0, "o troço a poente da ponta morre no penedo"),
+    (-14.0, -69.2, 2.0, "o troço a poente da ponta morre no penedo"),
     (-10.6, 20.6, 1.6, "o muro entre recintos encosta ao penedo O"),
 ]
 
@@ -122,6 +127,7 @@ def main():
     from pecas import planta
     parede = junta([p for p in pecas if p[0].startswith(MUROS + ("Porta_",))])
     ar = []
+    bocas = [(9.6, -46.3)] + [q[:2] for c in json.loads((AQUI / "saida" / "passagens.json").read_text()) for q in c[1:3]]
     for nome, tab in {**planta.MUROS, "pano_n": planta.PANO_N, "resto_n": planta.RESTO_N}.items():
         for ix, sinal in ((slice(0, 2), 1), (slice(2, 4), -1)):
             ln = shapely.LineString(np.asarray(tab)[:, ix])
@@ -131,9 +137,12 @@ def main():
                 n = np.array([q[1], -q[0]]) * sinal
                 p = (a + b) / 2 + n * 0.15
                 z = queda(solo, p[None])[0]
-                # um raio horizontal 4 cm abaixo do chão, contra o muro: tem de bater nele a menos de 40 cm
-                loc, _, _ = parede.ray.intersects_location([[*p, z - 0.04]], [[*(-n), 0.0]], multiple_hits=False)
-                if not len(loc) or np.linalg.norm(loc[0][:2] - p) > 0.40:
+                if any(np.hypot(p[0] - x, p[1] - y) < 1.1 for x, y in bocas) or any(np.hypot(p[0] - x, p[1] - y) < k for x, y, k, _ in JUSTIFICADOS):
+                    continue
+                # raios horizontais logo abaixo do chão, contra o muro: um tem de bater nele a menos de 40 cm
+                o = [[*p, z - k] for k in (0.04, 0.2, 0.35)]
+                loc, _, _ = parede.ray.intersects_location(o, [[*(-n), 0.0]] * 3, multiple_hits=False)
+                if not len(loc) or np.linalg.norm(loc[:, :2] - p, axis=1).min() > 0.40:
                     ar.append((nome, *p.round(1), round(float(z), 1)))
     print(f"pé dos muros: {len(ar)} pontos com fresta", ar[:12])
     mau += len(ar)

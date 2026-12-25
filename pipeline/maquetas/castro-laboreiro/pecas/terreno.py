@@ -58,6 +58,10 @@ def _encher(Z, vazio, barreira):
     return Z
 
 
+def todos_topos():
+    return [*planta.MUROS.values(), planta.PANO_N, planta.RESTO_N, planta.CAPELA_TAB]
+
+
 def construir(blocos=(), portas=()):
     """Grelha de cotas do chão. blocos: [(nome, planta (polígono), cota)] onde o relevo desce para dentro do penedo
     esculpido; portas: [(ponto, direção para fora, soleira, largura, comprimento, rampa)] corredores diante das bocas."""
@@ -80,6 +84,9 @@ def construir(blocos=(), portas=()):
     Z = _encher(np.where(vazio, Zb, Z), vazio, barr)
     fundo = ndi.minimum_filter(np.where(barr, 99.0, Z), 9) - 0.6
     Z = np.where(barr, fundo, Z)
+    # junto às faces ficam picos (pontos da parede tomados por solo): abertura morfológica
+    junto = dentro(shapely.union_all([p.buffer(1.6) for p in todos.values()]).difference(shapely.Point(9, -57).buffer(8))) & ~barr
+    Z = np.where(junto, ndi.grey_opening(Z, 9), Z)
     # capela e alicerces: o topo dos muros sai do relevo
     cap = shapely.Polygon(planta.CAPELA)
     anel = cap.buffer(0.45).difference(cap.buffer(-1.35))
@@ -93,6 +100,13 @@ def construir(blocos=(), portas=()):
         b = dentro(c)
         Z = _encher(Z, dentro(p), b)
         Z[b] = ndi.minimum_filter(np.where(b, 99, Z), 5)[b] - 0.15
+    # nenhum chão por cima do coroamento
+    for t in todos_topos():
+        for a, b in zip(t[:-1], t[1:]):
+            q = shapely.make_valid(shapely.Polygon([a[:2], b[:2], b[2:4], a[2:4]])).buffer(0.06)
+            i, j = janela(q, 0.5)
+            m = shapely.contains_xy(q, X[i, j], Y[i, j])
+            Z[i, j] = np.where(m, np.minimum(Z[i, j], min(a[4], b[4]) - 0.28), Z[i, j])
     # penedos esculpidos: o relevo desce para dentro deles
     for nome, pol, cota in blocos:
         i, j = janela(pol)

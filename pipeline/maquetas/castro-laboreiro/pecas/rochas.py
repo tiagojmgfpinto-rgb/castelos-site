@@ -43,22 +43,20 @@ def lista():
 
     # ------------------------------------------------ ponta sul (fotos 35, 49, 04, 03, 73)
     lapa = [(-5.35, -68.4), (-5.4, -66.0), (-6.0, -65.0), (-7.6, -63.4), (-9.3, -62.1), (-11.8, -61.5), (-12.6, -62.6), (-12.6, -68.4)]
-    f("ponta_a", 0.30, -3.6, [("ponta_a.fenda", 0.20, 0.9), ("ponta_a.goteira", 0.42, 0.8), ("ponta_a.goteira2", 0.16, 0.35)], 14.2,
+    f("ponta_a", 0.30, -3.6, [("ponta_a.fenda", 0.20, 0.9), ("ponta_a.goteira", 0.26, 0.45), ("ponta_a.goteira2", 0.09, 0.18)], 14.2,
       teto=teto, semente=3, boleado=0.12, aresta=0.42, razao=0.25)
     f("ponta_esq", 0.10, -5.0, fundo=15.0, semente=5, boleado=0.15, aresta=0.4, teto=teto)
     f("ponta_b1", 0.45, -3.0, semente=6, boleado=0.12, aresta=0.25, base=11.5, fundo=12.5)
     f("ponta_b2", 0.55, -3.0, [([(-7.0, 16.9), (-7.1, 15.4), (-6.8, 13.6)], 0.12, 0.35)], semente=7, boleado=0.12, aresta=0.30, base=11.0, fundo=12.5)
-    f("ponta_c", 0.45, -0.9, [([(-2.9, 16.6), (-3.0, 15.0), (-2.8, 13.5)], 0.10, 0.3)], semente=9, boleado=0.15, aresta=0.28, base=11.5)
-    f("ponta_c2", 0.20, -0.9, semente=10, boleado=0.15, aresta=0.28, base=11.5)
-    f("ponta_d", 0.35, -0.8, semente=11, boleado=0.2, aresta=0.28, base=11.5)
-    f("ponta_d2", 0.15, -0.8, semente=12, boleado=0.25, aresta=0.3, base=11.5)
+    f("ponta_cd", 0.42, -1.0, [("ponta_cd.f1", 0.16, 0.6), ("ponta_cd.f2", 0.24, 0.8), ("ponta_cd.f3", 0.12, 0.4)], semente=9, boleado=0.06, aresta=0.24, base=11.5, facetas=2, ondas=0.26)
     f("ponta_e", 0.75, -0.6, semente=13, boleado=0.35, aresta=0.35, base=11.5)
     f("ponta_prat", 2.4, -0.4, [([(-6.3, 14.2), (-6.4, 12.5), (-7.2, 11.5)], 0.16, 0.6)], semente=17, boleado=0.12, aresta=0.4, base=9.0, inclina=0.12)
+    b("ponta_fundo", [(-12.6, -66.9), (-5.4, -66.9), (-5.4, -69.3), (-12.6, -69.3)], [(-9, -68, 19.2)], 11.5, semente=8, talude=0.0, facetas=0, aresta=0.2, ondas=0.35, fundo=12.5)
     # por dentro: a laje de cima com o beiral, o abrigo escuro por baixo e o maciço a poente
     b("ponta_lapa", lapa, [(-9, -65, 21.6)], 15.6, teto=teto, talude=0.0, aresta=0.30, facetas=0, semente=4, ondas=0.30,
       rebaixo=[(-5.0, -68.4), (-4.9, -65.2), (-7.0, -62.2), (-9.2, -60.6), (-12.0, -60.4), (-12.3, -68.4)],
       cortes=[((-9.0, -62.0, 17.5), (0.42, 0.12, -1.0))], fendas=[((-8.0, -62.6, 19.4), (0.15, 0.3, 1), 0.10, 0.4)], fundo=14.3)
-    b("ponta_oeste", [(-16.6, -61.6), (-14.0, -61.2), (-12.2, -61.7), (-11.7, -64.0), (-11.8, -69.6), (-13.6, -70.3), (-15.2, -70.0), (-16.6, -68.6)],
+    b("ponta_oeste", [(-16.6, -61.6), (-14.0, -61.2), (-12.2, -61.7), (-11.7, -64.0), (-11.7, -68.6), (-13.6, -68.7), (-15.2, -68.6), (-16.6, -68.0)],
       [(-14, -65, 22.5)], 11.5, teto=teto, talude=0.04, aresta=0.35, facetas=1, semente=5, fundo=17.0,
       rebaixo=[(-13.4, -61.6), (-12.0, -61.6), (-11.6, -64.0), (-11.6, -69.6), (-13.4, -69.6)])
     f("ponta_h", 0.7, -2.4, semente=21, boleado=0.20, aresta=0.42, fundo=15.8, facetas=2)
@@ -71,7 +69,7 @@ def lista():
     f("recintos_baixo", 0.85, -1.4, semente=33, boleado=0.50, aresta=0.50, base=28.0, razao=0.3)
 
     # ------------------------------------------------ penedo do pano N (fotos 22, 39, 42, 69)
-    f("norte_c", 0.25, -3.4, [("norte_c.fenda", 0.16, 0.7), ("norte_c.fenda2", 0.20, 0.6), ("norte_c.fenda3", 0.14, 0.4)], semente=43,
+    f("norte_c", 0.25, -4.0, [("norte_c.fenda", 0.16, 0.7), ("norte_c.fenda2", 0.20, 0.6), ("norte_c.fenda3", 0.14, 0.4)], semente=43,
       boleado=0.06, aresta=0.22, teto=teto, base=26.5, ondas=0.24, fundo=27.0)
     f("norte_o", 0.75, -2.6, [([(-6.1, 30.8), (-5.95, 29.6), (-5.8, 28.2)], 0.10, 0.3)], semente=45, boleado=0.05, aresta=0.18, teto=teto, ondas=0.14, fundo=27.0)
     # do lado de fora: maciço do cunhal, a E, e maciço central, com a garganta de mato entre os dois (foto 69)

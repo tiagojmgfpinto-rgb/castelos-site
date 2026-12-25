@@ -42,10 +42,12 @@ class Malha:
 
     def __init__(self):
         self.v, self.f, self.m, self.c = [], [], [], []
+        self.s = []   # peças: (primeiro vértice, primeira face)
         self.d = []   # desvio da UV por face: cada pedra mostra outro bocado da textura
 
     def face(self, pts, mat=0, tom=(1.0, 1.0, 1.0)):
         b = len(self.v)
+        self.s.append((b, len(self.f)))
         self.v.extend((float(p[0]), float(p[1]), float(p[2])) for p in pts)
         self.c.extend([tom] * len(pts))
         self.f.append(tuple(range(b, b + len(pts))))
@@ -55,6 +57,7 @@ class Malha:
     def solido(self, V, F, mat=0, tom=(1.0, 1.0, 1.0)):
         """Malha indexada (vértices partilhados)."""
         b = len(self.v)
+        self.s.append((b, len(self.f)))
         self.v.extend(tuple(map(float, p)) for p in V)
         self.c.extend([tom] * len(V))
         self.f.extend(tuple(b + i for i in f) for f in F)
@@ -88,9 +91,27 @@ class Malha:
         u = np.cross(r, d)
         r, u = r * larg / 2, u * alt / 2
         V = [p + s * r + t * u for p in (a, b) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        F = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (3, 2, 1, 0), (4, 5, 6, 7)]
+        F = [(4, 5, 1, 0), (5, 6, 2, 1), (6, 7, 3, 2), (7, 4, 0, 3), (0, 1, 2, 3), (7, 6, 5, 4)]
         self.solido(V, F, mat, tom)
 
+
+    def tirar_enterradas(self, chao, folga=-0.02):
+        """Tira as pedras que ficam inteiras debaixo do chão ou dentro dos penedos."""
+        fim = self.s[1:] + [(len(self.v), len(self.f))]
+        nova = [], [], [], [], []
+        n = 0
+        for (v0, f0), (v1, f1) in zip(self.s, fim):
+            if all(q[2] < chao(q[0], q[1]) - folga for q in self.v[v0:v1]):
+                n += 1
+                continue
+            d = len(nova[0]) - v0
+            nova[0].extend(self.v[v0:v1])
+            nova[1].extend(tuple(i + d for i in f) for f in self.f[f0:f1])
+            nova[2].extend(self.m[f0:f1])
+            nova[3].extend(self.c[v0:v1])
+            nova[4].extend(self.d[f0:f1])
+        self.v, self.f, self.m, self.c, self.d = nova
+        return n
 
     def objeto(self, nome, mats, MATS, elemento, pai, metros=4.0, **k):
         return objeto(nome, self.v, self.f, mats, MATS, elemento, pai, self.m, self.c, metros, desvio=np.array(self.d), **k)

@@ -96,7 +96,7 @@ def _material_tufo(nome, hastes, abre, cor, semente, n=256):
             i, j = int(y * (n - 1)), int(x * (n - 1))
             e = 1 if t < 0.75 else 0
             if 0 <= j - e and j + e < n - 1:
-                im[i, j - e:j + e + 1, :3] = np.array(cor) * tom * (0.55 + 0.6 * t)
+                im[i, j - e:j + e + 1, :3] = np.array(cor) * tom * (0.75 + 0.35 * t)
                 im[i, j - e:j + e + 1, 3] = 1.0
     img = bpy.data.images.new(nome, n, n, alpha=True)
     img.pixels.foreach_set(np.clip(im, 0, 1).ravel())
@@ -110,7 +110,7 @@ def _material_tufo(nome, hastes, abre, cor, semente, n=256):
     corte.inputs[1].default_value = 0.5
     nt.links.new(ti.outputs["Alpha"], corte.inputs[0])
     nt.links.new(corte.outputs[0], nt.nodes["Principled BSDF"].inputs["Alpha"])
-    mt.use_backface_culling = False
+    mt.use_backface_culling = True   # cada raminho tem duas caras, para a luz ser a mesma dos dois lados
     return mt
 
 
@@ -127,9 +127,11 @@ def criar():
              imagem("adarve_normal", normais(alt_a, 4.0)), 0.7)
     # o grão da foto de granito em mosaico, com manchas largas de líquen; as fendas são geometria, não desenho
     roc, alt_r = textura_foto("rock_01", n=1024, metros=8.0, cor=(0.72, 0.72, 0.71), contraste=1.0, saturacao=0.15,
-                              variacao=0.22, liquen=0.16, liquen_cor=(0.90, 0.91, 0.86), semente=71, mosaico=1.6)
+                              variacao=0.12, liquen=0.05, liquen_cor=(0.86, 0.87, 0.82), semente=71, mosaico=1.6)
     manchas = pfbm(1024, 5, 73, 5)[..., None]
-    roc = roc * (0.80 + 0.40 * manchas) * np.where(pfbm(1024, 14, 74, 4) > 0.63, 0.80, 1.0)[..., None]
+    fino = pfbm(1024, 40, 74, 4)[..., None]
+    roc = roc * (0.82 + 0.36 * manchas) * (1 - 0.16 * np.clip((fino - 0.46) / 0.25, 0, 1) * np.clip((manchas - 0.35) / 0.3, 0, 1))
+    roc = roc + 0.10 * np.clip((0.46 - fino) / 0.22, 0, 1) * np.clip((0.55 - manchas) / 0.2, 0, 1)
     material("rocha_aflora", (1, 1, 1), 0.9, imagem("rocha_aflora", np.clip(roc, 0, 1)), True,
              imagem("rocha_aflora_normal", normais(alt_r, 5.0)), 0.8)
     material("fundo_escuro", (0.07, 0.065, 0.06), 1.0)
@@ -158,6 +160,20 @@ def tom_rocha(V, N):
     return np.stack([v * (1.0 + 0.015 * q), v, v * (0.985 - 0.03 * q)], 1) * 0.86
 
 
+def abertura(V, N, bvh, raios=14, alcance=5.0, semente=9):
+    """Quanto céu vê cada vértice (0 a 1): escurece fendas, encostos e o abrigo da ponta sul."""
+    from mathutils import Vector
+    r = np.random.default_rng(semente)
+    d = r.normal(size=(raios, 3))
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    out = np.empty(len(V))
+    for i, (p, n) in enumerate(zip(V, N)):
+        q = d + n * 1.02
+        o = Vector(p + n * 0.05)
+        out[i] = sum(bvh.ray_cast(o, Vector(u), alcance)[0] is None for u in q) / raios
+    return out
+
+
 def normais_v(V, F):
     F = np.asarray(F)
     n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
@@ -167,4 +183,4 @@ def normais_v(V, F):
     return N / np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
 
 
-__all__ = ["MATS", "PALETA_CHAO", "criar", "tom_rocha", "normais_v"]
+__all__ = ["MATS", "PALETA_CHAO", "criar", "tom_rocha", "normais_v", "abertura"]
