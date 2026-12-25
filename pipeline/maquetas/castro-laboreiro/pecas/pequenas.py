@@ -17,14 +17,14 @@ def alicerces(chao):
             if q[2] == 0:
                 q[2] = chao(q[0], q[1] + 0.9) + 0.28
         zk = niveis(p[:, 2].min() - 5, p[:, 2].max() + 1.5, p[:, 2].max(), 60 + i)
-        Pano(planta.faixa(p, larg), chao, zk, 160 + i, minimo=2, falta=0.3 if nome.startswith("s") else 0.14, lajes=0.3, miudo=True).construir(m)
+        Pano(planta.faixa(p, larg), chao, zk, 160 + i, minimo=2, lajes=0.3, miudo=True).construir(m)
     return m
 
 
 def capela(chao):
     m = Malha()
     t = planta.CAPELA_TAB
-    Pano(t, chao, niveis(20, 28, 26.75, 71), 173, minimo=2, falta=0.05, lajes=0.4).construir(m)
+    Pano(t, chao, niveis(20, 28, 26.75, 71), 173, minimo=2, lajes=0.4).construir(m)
     return m
 
 

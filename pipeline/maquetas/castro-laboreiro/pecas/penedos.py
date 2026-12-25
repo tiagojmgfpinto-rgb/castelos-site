@@ -123,13 +123,13 @@ def _sd2(pol, A, B):
 
 
 def frontal(contorno, o, n, frente, tras, aresta=0.35, boleado=0.3, inclina=0.0, fendas=(), teto=None, cortes=(), vazios=(),
-            semente=1, ondas=0.16, rugosidade=0.05, passo=0.14, facetas=0, base=None):
+            semente=1, ondas=0.16, rugosidade=0.05, passo=0.14, facetas=0, base=None, bancos=None):
     """Malha de um penedo a partir da silhueta que uma fotografia mostra: o contorno (s, z) fica no plano vertical que
     passa por `o` com normal `n` (para quem olha) e o volume vai de `tras` a `frente` metros desse plano.
 
     boleado: quanto a silhueta encolhe junto às faces da frente e de trás (0 = laje, 1 = bola); inclina: avanço da frente
     por metro de altura; fendas: [(linha (s, z), largura, fundura)] abertas na frente; teto: função (x, y) -> cota máxima
-    (o relevo medido); base: prolonga o contorno para baixo até essa cota.
+    (o relevo medido); bancos: (altura, fundura, pendor) das bancadas da frente; base: prolonga o contorno para baixo até essa cota.
     """
     r = np.random.default_rng(semente)
     o, n = np.asarray(o, float), np.asarray(n, float)
@@ -155,6 +155,12 @@ def frontal(contorno, o, n, frente, tras, aresta=0.35, boleado=0.3, inclina=0.0,
     raio = max(-d2.min(), 0.3)
     lado = d2[:, None, :] + boleado * raio * q ** 3 + ondas * w1
     caras = np.maximum(D_ - frente - inclina * (z1 - Z), tras - D_) + 2.2 * ondas * w1
+    if bancos:   # bancadas da face da frente: em cada banda a rocha recua para baixo e a de cima fica em beiral
+        alt, fundo_b, pende = bancos
+        f = (Z + pende * S + 1.3 * w1) / alt
+        i, f = np.floor(f), f - np.floor(f)
+        f = np.where(f < 0.12, 1 - f / 0.12, (f - 0.12) / 0.88)
+        caras = caras + fundo_b * (0.45 + 0.55 * np.abs(np.sin(2.4 * i + 0.9 * np.floor((S + 0.8 * w1) / 1.7)))) * (1 - f) * (D_ > meio)
     D = _smax(lado, caras, aresta)
     if teto is not None:
         T = teto(X[:, :, 0], Y[:, :, 0])
