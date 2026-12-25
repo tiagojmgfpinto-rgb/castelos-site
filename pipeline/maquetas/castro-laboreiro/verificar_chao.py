@@ -126,7 +126,7 @@ def main():
     # 4. pé dos muros
     from pecas import planta
     # os penedos também fecham o pé (há muro assente neles)
-    parede = junta([p for p in pecas if p[0].startswith(MUROS + ("Porta_", "Afloramentos_Penedos"))])
+    parede = junta([p for p in pecas if p[0].startswith(MUROS + ("Porta_", "Afloramentos_Penedos", "Afloramentos_Ponta"))])
     ar = []
     bocas = [(9.6, -46.3)] + [q[:2] for c in json.loads((AQUI / "saida" / "passagens.json").read_text()) for q in c[1:3]]
     for nome, tab in {**planta.MUROS, "pano_n": planta.PANO_N, "resto_n": planta.RESTO_N}.items():

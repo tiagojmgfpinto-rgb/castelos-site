@@ -2,8 +2,8 @@
   "monumento": "castro-laboreiro",
   "titulo": "Castelo de Castro Laboreiro",
   "variante": "estado-atual",
-  "versao": "0.10.2",
-  "data": "2026-12-21",
+  "versao": "1.0",
+  "data": "2026-12-25",
   "sol": [
     0.35,
     0.75,
@@ -48,20 +48,18 @@
     }
   },
   "limitacoes": [
-    "Não foi encontrada planta cotada publicada. Os panos foram desenhados sobre o relevo do MDS de 50 cm e encostados à crista medida (erro esperado de 0,5 a 1 m); a frente poente da cerca e o pano poente do castelo quase não se destacam no LiDAR e seguem o OpenStreetMap, como troços baixos entre os penedos.",
-    "Cotas e alturas medidas no LiDAR da DGT de 2025 (50 cm): o topo dos panos de metro a metro, o reduto, os vestígios da capela e o marco geodésico, e o terreno no MDT. As muralhas aparecem na nuvem de pontos ora como solo ora como vegetação, por isso o topo mede-se em todas as classes, filtrado ao longo do pano. Erro esperado de 0,3 a 0,5 m na vertical.",
-    "A espessura das muralhas do castelo (1,7 m) segue a legenda de Duarte de Armas citada no SIPA (c. 1,5 varas); a da cerca (2 m; 1,5 m nos troços baixos do poente) é estimada pelas fotografias. As muralhas estão sem remate (SIPA): não levam ameias nem parapeito. Nos panos altos o coroamento sobe e desce em patamares horizontais, como se vê nas fotografias; a altura de cada patamar é a média do topo medido nesse troço.",
-    "As quatro portas estão na posição do OpenStreetMap (Porta do Sol, porta entre os recintos e portal norte) ou a 7 m da Porta do Sol pelo pano, como na fotografia (Porta da Fonte). O tipo de arco segue o SIPA; largura, altura, aduelas, impostas e mísulas são aproximadas.",
-    "O reduto da ponta sul é lido no MDT e no MDS e na fotografia aérea: uma cinta de muralha de 12 × 9 m em volta de um penedo. O SIPA não o nomeia e descreve aí uma frente sul estreita e retilínea. A espessura da cinta (1,5 m) e a altura por dentro (0,4 a 1,2 m acima do penedo) são estimadas.",
-    "A escada metálica do portal norte (SIPA) é desenhada como um lanço reto da soleira até ao chão medido no MDT; largura, degraus e guardas são estimados.",
-    "Não se representam a torre de menagem (destruída em 1659), as torres e o cubelo desenhados por Duarte de Armas c. 1509, a cisterna, os alicerces do quartel nem as escadas embutidas nas muralhas, porque não se vêem no LiDAR nem há planta que os situe.",
-    "Os afloramentos de granito vêm do MDT e da cor da nuvem de pontos; a textura da rocha é esquemática. O resto do chão vai por classes nítidas (erva seca, relva, mato e a terra dos trilhos), traçadas metro a metro sobre a cor da nuvem de pontos, que só decide as fronteiras e não vai para o chão. Debaixo do arvoredo cerrado da encosta poente o MDT foi suavizado, porque ali tem poucos pontos de solo e mostrava picos e paredes que não existem. As árvores e as moitas estão nas posições e alturas medidas na nuvem de pontos, com forma esquemática; a espécie de cada árvore (castanheiro ou sobreiro) não se mede no LiDAR e é atribuída pelo coberto à volta.",
-    "Refeita com o sistema de maquetas em dezembro de 2026 (nota 9,5): oito vistas de controlo comparadas com fotografias (aéreas de drone, muro entre os recintos, caminho de ronda do pano nascente, Porta do Sol). Pelas fotografias, o patamar alto do muro entre os recintos passa a cobrir a porta, o pano por cima da Porta do Sol é mais baixo e sobe para norte em degraus por cima do penedo, a Porta do Sol ganha o passadiço de lajes ao pé do pano e o caminho de ronda do pano nascente é corrido, com pedras de bordo. A Porta da Fonte não aparece em nenhuma fotografia encontrada e fica como estava, pelo SIPA. O pano norte e o pano poente por fora e o reduto visto de baixo não têm fotografias de chão."
+    "Não foi encontrada planta cotada publicada. O traçado, a largura e o topo dos panos foram medidos por fotogrametria em fotografias livres (aéreas de drone e de chão), com as câmaras resolvidas contra a nuvem de pontos LiDAR da DGT de 2025; erro esperado de 0,3 a 0,5 m, maior na frente poente da cerca.",
+    "Da frente poente da cerca só se representam os troços que as fotografias e a ortofoto de 2025 mostram. No resto, onde o OpenStreetMap desenha um muro corrido, há penedos e encosta.",
+    "As pedras são desenhadas uma a uma, com o tamanho e as fiadas das fotografias, mas não reproduzem cada pedra real. As muralhas estão sem remate (SIPA): não levam ameias nem parapeito.",
+    "As portas estão no sítio e com o arco medidos nas fotografias. Da Porta da Fonte só há fotografias por dentro: não se sabe se o vão ainda atravessa o pano e fica com o fundo escuro.",
+    "Os penedos junto às muralhas têm a silhueta tirada das fotografias e o topo do LiDAR; as faces que nenhuma fotografia mostra são aproximadas. O resto do relevo vem do LiDAR a 25 cm.",
+    "Não se representam a torre de menagem (destruída em 1659), as torres e o cubelo desenhados por Duarte de Armas c. 1509 nem as escadas embutidas nas muralhas, porque não há vestígio visível nem planta que os situe.",
+    "O chão vai por classes nítidas (erva seca, mato, rocha e terra dos trilhos). As árvores estão nas posições e alturas medidas na nuvem de pontos, com forma esquemática; a espécie de cada uma (castanheiro ou sobreiro) é atribuída pelo coberto à volta. A erva alta e parte do mato baixo são distribuídos por manchas."
   ],
   "muralha": {
-    "espessura": 1.7,
-    "estimativa": true,
-    "nota": "O topo dos panos é medido no LiDAR. Espessura de 1,7 m no castelo (Duarte de Armas, SIPA) e 2 m na cerca (estimativa pelas fotografias). Sem ameias nem parapeito (SIPA: sem remate superior)."
+    "espessura": 2.3,
+    "estimativa": false,
+    "nota": "Espessura dos panos nascentes medida por fotogrametria (c. 2,3 m); o muro do canto nordeste tem 0,5 a 1 m. Sem ameias nem parapeito (SIPA: sem remate superior)."
   },
   "distancia": 290,
   "placas": [
@@ -83,8 +81,8 @@
       "grupo": "Castelo",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "O recinto mais alto, a norte: planta retangular, irregular só no ângulo nordeste, curvo e seguido de uma reentrância que corresponde ao antigo cubelo. As muralhas de cantaria de granito, de aparelho isódomo, assentam nos afloramentos e já não têm remate; a norte e a poente correm em cima dos penedos, com a rocha à vista por baixo. Lá dentro ficavam a torre de menagem, sobre os penedos ao centro, e a cisterna; o paiol explodiu em 1659 com um raio e destruiu a torre.",
-      "medidas": "Recinto c. 36 × 44 m. Topo dos panos entre 1026 e 1034 m; o muro sul sobe 3 a 5 m acima da cerca e o pano nascente até 9 m acima do pé exterior (LiDAR).",
+      "descricao": "O recinto mais alto, a norte. O pano nascente acaba num muro estreito e curvo no ângulo nordeste; o pano norte assenta em cima de um penedo e desce em degraus para a Porta da Traição; a poente só há muro junto a essa porta e o resto da defesa são os próprios penedos. Lá dentro veem-se dois tanques abertos na rocha e alicerces de construções. A torre de menagem ficava ao centro; o paiol explodiu em 1659 com um raio e destruiu-a.",
+      "medidas": "Topo dos panos entre 1026,6 e 1033,9 m. Pano nascente com c. 2,3 m de largura até ao canto nordeste, onde passa a um muro estreito de 0,5 a 1 m que faz um bico e segue curvo para noroeste (fotogrametria).",
       "fontes": [
         "sipa",
         "cdp",
@@ -107,15 +105,16 @@
       "nome": "Porta da Traição (ou do Sapo)",
       "grupo": "Portas",
       "estado": "estado-atual",
-      "confianca": "média",
-      "descricao": "Portal norte do castelo, junto ao cunhal noroeste, em arco de volta perfeita com aduelas largas sobre impostas. Por cima tem duas mísulas, que terão sustentado um balcão. É o acesso mais difícil, pela escadaria que sobe da vila e acaba numa escada metálica com guarda.",
-      "medidas": "Soleira a c. 1027 m; o pano sobe c. 4 m acima dela (LiDAR).",
+      "confianca": "alta",
+      "descricao": "Portal norte do castelo, no cunhal noroeste, em arco de volta perfeita com aduelas largas. Por cima tem duas mísulas inclinadas, que terão sustentado um balcão. Dá para um patamar de chapa e para o caminho que sobe da vila pela rocha.",
+      "medidas": "Vão de c. 1,05 m; soleira a c. 1024,5 m, por fora (fotogrametria).",
       "fontes": [
         "sipa",
         "cdp",
         "wiki",
         "osm",
-        "lidar"
+        "lidar",
+        "fotos"
       ],
       "resumo": "Portal norte de volta perfeita, com duas mísulas por cima",
       "desde": 1290,
@@ -123,26 +122,27 @@
     },
     {
       "id": "escada_norte",
-      "nome": "Escada do portal norte",
+      "nome": "Subida ao portal norte",
       "grupo": "Portas",
       "estado": "estado-atual",
-      "confianca": "baixa",
-      "descricao": "Escada metálica com guarda, por onde acaba a subida da vila até à Porta da Traição. Desenhada como um lanço reto da soleira até ao chão; a forma é estimada.",
-      "medidas": "Lanço de c. 3 m e c. 2,6 m de desnível, até ao chão medido no MDT; 13 degraus de 0,2 m (estimativa).",
+      "confianca": "média",
+      "descricao": "O fim da subida da vila até à Porta da Traição: degraus toscos na rocha com corrimão de ferro e um patamar de chapa metálica diante da soleira.",
+      "medidas": "Patamar de c. 1,4 × 1,4 m, um degrau abaixo da soleira (estimativa pelas fotografias).",
       "fontes": [
         "sipa",
-        "lidar"
+        "lidar",
+        "fotos"
       ],
-      "resumo": "Escada metálica que sobe ao portal norte"
+      "resumo": "Patamar de chapa, degraus e corrimão até ao portal norte"
     },
     {
       "id": "porta_recintos",
       "nome": "Porta entre os recintos",
       "grupo": "Portas",
       "estado": "estado-atual",
-      "confianca": "média",
+      "confianca": "alta",
       "descricao": "A meio do muro sul do castelo, um portal em arco de volta perfeita liga o castelo à cerca da vila, que fica num plano mais baixo.",
-      "medidas": "Soleira a c. 1029 m; o muro sobe c. 3,7 m acima dela (LiDAR).",
+      "medidas": "Vão de c. 1,2 × 2,45 m; soleira a c. 1029 m; o muro sobe até 1032,6 m por cima dela (fotogrametria).",
       "fontes": [
         "sipa",
         "osm",
@@ -159,8 +159,8 @@
       "grupo": "Cerca",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "O recinto maior, a sul e mais baixo, onde se recolhiam o gado e os bens em caso de ameaça. A frente sul é estreita e retilínea; a poente são os próprios penedos que fazem a defesa, ligados por troços baixos e finos de muro assentes no topo da rocha; a nascente tem um troço ovalado a partir do sul e depois um troço retilíneo. Dentro restam vestígios de construções. O coroamento do pano nascente sobe em patamares, como na fotografia junto à Porta do Sol.",
-      "medidas": "Pano nascente com c. 100 m, topo entre 1021 e 1027 m, 3,7 a 6,8 m acima do pé exterior e 1,3 a 4,4 m acima do chão de dentro. Frente poente com c. 97 m, em troços de 1,3 a 2,8 m acima da rocha onde assentam, interrompidos onde o penedo chega ao topo (LiDAR).",
+      "descricao": "O recinto maior, a sul e mais baixo, onde se recolhiam o gado e os bens em caso de ameaça. O pano nascente é corrido desde o cunhal sul até ao castelo, com caminho de ronda; entre as duas portas conserva um troço de muro mais alto, arruinado, na borda de fora. A poente a defesa são os penedos, com poucos troços baixos de muro. Dentro restam vestígios de construções.",
+      "medidas": "Pano nascente com c. 100 m de comprimento e topo entre 1020,7 e 1026,6 m; o troço mais alto tem c. 12 m e chega a 1022,3 m (fotogrametria).",
       "fontes": [
         "sipa",
         "cdp",
@@ -186,7 +186,7 @@
       "estado": "estado-atual",
       "confianca": "alta",
       "descricao": "A porta principal, no troço ovalado do pano nascente, entre grandes penedos. Tem arco apontado de aduelas largas sobre pés-direitos. É a entrada mais fácil, pelo caminho que sobe do sul.",
-      "medidas": "Soleira a c. 1017 m; o pano sobe c. 4,9 m acima dela (LiDAR).",
+      "medidas": "Vão de c. 1,1 m; soleira a c. 1015,2 m e fecho do arco a c. 1017,6 m, por fora (fotogrametria).",
       "fontes": [
         "sipa",
         "cdp",
@@ -205,34 +205,31 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Logo a seguir à Porta do Sol, no mesmo pano, uma porta de verga reta sobre pés-direitos, fechada por uma porta de madeira.",
-      "medidas": "Soleira a c. 1018 m; o pano sobe c. 4 m acima dela (LiDAR).",
+      "descricao": "No mesmo pano da Porta do Sol, c. 12 m mais a norte, um vão estreito de verga reta, visto por dentro do recinto.",
+      "medidas": "Vão de c. 0,9 × 1,7 m; soleira a c. 1017,5 m, por dentro (fotogrametria).",
       "fontes": [
         "sipa",
         "lidar",
         "fotos"
       ],
-      "resumo": "Porta de verga reta junto à Porta do Sol",
+      "resumo": "Vão de verga reta a norte da Porta do Sol",
       "desde": 1290,
       "desdeTexto": "c. 1290, configuração dada por D. Dinis"
     },
     {
       "id": "reduto",
-      "nome": "Reduto sul",
+      "nome": "Penedo da ponta sul",
       "grupo": "Cerca",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Na ponta sul, onde acaba o pano nascente, um penedo enorme saliente sobre as escarpas, com a muralha encostada às faces sul e poente até à altura do topo da rocha, que fecha a frente sul da cerca. A rocha fica à vista no miolo, com mato, e a nascente; do lado da cerca não há muro. Lido no LiDAR e na fotografia aérea; o SIPA não lhe dá nome.",
-      "medidas": "Planta c. 12 × 9 m. Topo da muralha à cota da rocha, até 1021,3 m; o penedo do miolo sobe de 1019,5 m a poente a 1021,3 m a nascente; o pé exterior desce a c. 1009,5 m (LiDAR).",
+      "descricao": "Na ponta sul o pano nascente faz cunhal, volta para poente e encosta a um penedo enorme, que é ele próprio a muralha, com o topo à altura do caminho de ronda. Por fora tem fendas fundas; por dentro uma laje saliente faz um abrigo. Para lá do penedo há outro troço de muro, mais baixo.",
+      "medidas": "Topo a c. 1021,3 m (LiDAR).",
       "fontes": [
-        "sipa",
         "lidar",
         "orto",
         "fotos"
       ],
-      "resumo": "Cinta de muralha em volta de um penedo, na ponta sul",
-      "desde": 1290,
-      "desdeTexto": "c. 1290, configuração dada por D. Dinis"
+      "resumo": "Penedo enorme que fecha a frente sul da cerca"
     },
     {
       "id": "capela",
@@ -271,7 +268,7 @@
       "estado": "estado-atual",
       "confianca": "alta",
       "descricao": "O castelo assenta num monte de escarpas rochosas a mais de 1000 m de altitude, no planalto de Castro Laboreiro. As muralhas aproveitam os penedos e os grandes afloramentos de granito, que ficam dentro e fora dos recintos.",
-      "medidas": "Relevo do MDT de 50 cm; a rocha separa-se da erva pela cor da nuvem de pontos e pelo declive.",
+      "medidas": "Relevo do LiDAR a 25 cm; os penedos junto às muralhas têm a silhueta das fotografias.",
       "fontes": [
         "sipa",
         "lidar",
@@ -291,7 +288,7 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Relevo do LiDAR da DGT (MDT de 50 cm), num círculo de 92 m de raio à volta do recinto. O chão vai por classes (erva seca dourada, relva, mato debaixo das copas), com materiais nítidos.",
+      "descricao": "Relevo do LiDAR da DGT de 2025 a 25 cm, num círculo de 92 m de raio à volta do recinto. O chão vai por classes (erva seca, mato, rocha e terra), com materiais nítidos.",
       "fontes": [
         "lidar",
         "orto"
@@ -303,7 +300,7 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Trilhos de terra do OpenStreetMap, assentes no terreno: o acesso a sul pela Porta do Sol, a escadaria da porta norte e os carreiros dos dois recintos.",
+      "descricao": "Trilhos de terra seguidos na ortofoto de 2025 e nas fotografias aéreas: o acesso pela Porta do Sol e os carreiros dos dois recintos.",
       "fontes": [
         "osm",
         "orto",
@@ -316,7 +313,7 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "327 árvores, castanheiros e sobreiros, e 780 moitas de mato (giesta, urze, tojo) nas posições, alturas e raios medidos na nuvem de pontos LiDAR, com forma esquemática. No souto cerrado da encosta poente predominam os castanheiros, de copa redonda e verde-viva; nas lajes e no mato aberto, os sobreiros, de copa larga, achatada e verde-escura.",
+      "descricao": "286 árvores, castanheiros e sobreiros, nas posições, alturas e raios medidos na nuvem de pontos LiDAR, com forma esquemática, entre elas a única árvore grande de dentro do castelo. Giestas, urze e erva alta em tufos, por manchas.",
       "fontes": [
         "lidar",
         "autor"

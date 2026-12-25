@@ -104,7 +104,7 @@ class Malha:
         for (v0, f0), (v1, f1) in zip(self.s, fim):
             fundas = [q[2] < chao(q[0], q[1]) - folga for q in self.v[v0:v1]]
             pousa = [q[2] < c - 0.02 for q in self.v[v0:v1] if (c := assente(q[0], q[1])) is not None] if assente else []
-            if all(fundas) or (len(fundas) > 8 and sum(fundas) > 0.7 * len(fundas)) or (len(pousa) > 3 and all(pousa)):
+            if all(fundas) or (len(fundas) > 8 and sum(fundas) > 0.9 * len(fundas)) or (len(pousa) > 3 and all(pousa)):
                 n += 1
                 continue
             d = len(nova[0]) - v0

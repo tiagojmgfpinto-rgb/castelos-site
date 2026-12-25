@@ -1,47 +1,47 @@
 {
  "penedos": {
-  "blocos": 21,
-  "triangulos": 69830
+  "blocos": 22,
+  "triangulos": 70610
  },
- "encosta_a_pique_m2": 1007.6,
+ "encosta_a_pique_m2": 1007.5,
  "chao": {
   "erva": {
-   "area_m2": 4090.7,
-   "triangulos": 19439
+   "area_m2": 4090.8,
+   "triangulos": 19444
   },
   "mato": {
    "area_m2": 11672.4,
-   "triangulos": 51768
+   "triangulos": 51763
   },
   "rocha": {
-   "area_m2": 10417.4,
-   "triangulos": 223838
+   "area_m2": 10417.6,
+   "triangulos": 223875
   },
   "terra": {
-   "area_m2": 321.9,
-   "triangulos": 2668
+   "area_m2": 321.6,
+   "triangulos": 2653
   }
  },
- "pedras_enterradas_tiradas": 1203,
+ "pedras_enterradas_tiradas": 887,
  "triangulos_obra": {
-  "Porta_Sol": 2156,
+  "Porta_Sol": 2232,
   "Porta_Sol_Folhas": 200,
-  "Porta_Fonte": 877,
-  "Cerca_Nascente": 111930,
+  "Porta_Fonte": 953,
+  "Cerca_Nascente": 115220,
   "Cerca_Muro_Alto": 5226,
-  "Cerca_Ponta_Oeste": 13178,
-  "Cerca_Poente": 23057,
-  "Castelo_Nascente": 41283,
-  "Castelo_Muro_Estreito": 15829,
-  "Porta_Recintos": 2240,
-  "Muro_Recintos": 33770,
-  "Castelo_Norte_Resto": 546,
-  "Castelo_Norte": 10615,
-  "Porta_Traicao": 2586,
+  "Cerca_Ponta_Oeste": 13738,
+  "Cerca_Poente": 24362,
+  "Castelo_Nascente": 42571,
+  "Castelo_Muro_Estreito": 16651,
+  "Porta_Recintos": 2316,
+  "Muro_Recintos": 34672,
+  "Castelo_Norte_Resto": 658,
+  "Castelo_Norte": 11343,
+  "Porta_Traicao": 2710,
   "Porta_Traicao_Folhas": 200,
-  "Castelo_Poente": 18848,
-  "Alicerces": 10363,
-  "Capela": 6719
+  "Castelo_Poente": 20262,
+  "Alicerces": 11563,
+  "Capela": 6889
  },
  "vegetacao": {
   "castanheiros": 215,

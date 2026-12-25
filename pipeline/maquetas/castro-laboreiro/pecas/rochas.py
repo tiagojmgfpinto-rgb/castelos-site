@@ -74,10 +74,10 @@ def lista():
         pe = np.interp(x, [-7.5, -5.5, -4.6, -3.5, -2.4, 0.06, 2.36, 6.4], [26.95, 27.0, 27.6, 28.0, 28.33, 29.05, 29.9, 30.75])
         return np.where(y > 62.3, 27.0, pe - 0.02)
 
-    f("norte_c", 0.25, -4.0, [("norte_c.fenda", 0.15, 0.13), ("norte_c.fenda3", 0.20, 0.15)], semente=43,
+    f("norte_c", 0.25, -4.0, [("norte_c.fenda3", 0.20, 0.15)], semente=43,
       boleado=0.06, aresta=0.22, teto=teto, base=26.5, ondas=0.24, fundo=pe_norte,
       planta=[(-4.4, 60.9), (6.6, 60.9), (6.6, 66.2), (-4.4, 66.2)])
-    f("norte_o", 0.75, -2.6, [("norte_o.beiral", 0.22, 0.45)], semente=45, boleado=0.05, aresta=0.18, teto=teto, ondas=0.14, fundo=pe_norte,
+    f("norte_o", 0.75, -2.6, semente=45, boleado=0.05, aresta=0.18, teto=teto, ondas=0.14, fundo=pe_norte,
       planta=[(-7.6, 60.7), (-3.8, 60.7), (-3.8, 64.8), (-7.6, 64.8)])
     # do lado de fora: maciço do cunhal, a E, e maciço central, com a garganta de mato entre os dois (foto 69)
     b("norte_e", [(2.9, 69.15), (3.6, 69.75), (6.0, 69.9), (8.6, 69.4), (9.2, 67.2), (8.0, 64.6), (6.4, 63.4), (3.3, 63.0), (2.6, 65.5)],
@@ -86,6 +86,10 @@ def lista():
     b("norte_pe", [(-7.4, 68.0), (-5.6, 68.7), (-0.5, 69.2), (2.0, 68.0), (2.2, 65.0), (-7.4, 66.2)],
       [(-7.2, 67.6, 26.6), (-4.0, 67.6, 28.9), (0.5, 67.4, 30.6), (0, 65.5, 32.0), (-5, 65.5, 31.6)], 19.0, talude=0.22, aresta=0.4, facetas=5, semente=47,
       fendas=[((-3.2, 68.5, 27), (1, 0.3, 0.2), 0.3, 1.2)], teto=teto)
+
+    # penedo com mato em cima à esquerda da Porta da Traição, por fora (foto 64)
+    b("traicao_pe", [(-10.35, 67.75), (-10.05, 67.1), (-8.5, 67.0), (-7.4, 67.4), (-7.6, 68.6), (-9.0, 68.8), (-10.05, 68.4)],
+      [(-10.2, 67.8, 24.5), (-9.5, 67.6, 24.95), (-8.0, 67.8, 25.7)], 21.5, talude=0.08, aresta=0.35, facetas=3, semente=61)
 
     # ------------------------------------------------ penedo em pé, a N (foto 69)
     f("em_pe", 1.25, -1.35, [("em_pe.fenda", 0.12, 0.4)], semente=51, boleado=0.35, aresta=0.55, razao=0.3, ondas=0.14)
