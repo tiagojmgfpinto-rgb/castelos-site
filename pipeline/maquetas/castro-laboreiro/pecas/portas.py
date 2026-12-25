@@ -132,12 +132,12 @@ def tunel(m, pano, bocas, chao_vao=None, fundo_cego=None):
     zt = min(za, zb)
     for lado in (-1, 1):
         a = A[0] + A[1] * lado * A[2]["w"] / 2
-        b = B[0] + B[1] * lado * B[2]["w"] / 2
-        f = Face([b, a] if lado < 0 else [a, b])
+        q = B[0] + B[1] * lado * B[2]["w"] / 2
+        f = Face([q, a] if lado < 0 else [a, q])
         # a parede olha para o eixo do vão
         eixo = (A[0] + B[0]) / 2
         n = np.array([f.t[0][1], -f.t[0][0]])
-        if (eixo - (a + b) / 2) @ n < 0:
+        if (eixo - (a + q) / 2) @ n < 0:
             f = Face(f.p[::-1])
             n = -n
         nf = max(3, int(round((zt - pe) / 0.42)))

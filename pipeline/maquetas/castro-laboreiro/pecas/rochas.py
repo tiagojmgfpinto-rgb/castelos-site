@@ -9,6 +9,10 @@ import numpy as np
 from .penedos import bloco, simplificar
 
 
+# cota a que desce o terreno por dentro de cada bloco, onde não basta 1,6 m abaixo do topo (o chão do abrigo)
+FUNDOS = {"ponta_a": 14.6, "ponta_esq": 14.6, "ponta_g": 14.2, "ponta_h": 16.0, "ponta_i": 14.4}
+
+
 def _abrigo(X, Y, Z):
     """Abrigo escuro debaixo do penedo da ponta sul, virado a NE (fotos 04 e 49)."""
     x = (X + 7.6) / 2.5

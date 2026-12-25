@@ -88,12 +88,13 @@ def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, v
         ua, ub = (pa - p) / max(la, 1e-9), (pb - p) / max(lb, 1e-9)
         reto = abs(ua @ ub + 1) < 0.15
         if reto or lado0[i] or lado1[i] or min(la, lb) < 2.2 * corte:
-            g.append((p, lado0[i] or lado1[i]))
+            g.append((p, lado0[i], lado1[i]))
         else:
             q = corte * r.uniform(0.5, 1.25)
-            g += [(p + ua * q, False), (p + ub * q, False)]
+            g += [(p + ua * q, False, False), (p + ub * q, False, False)]
     P = np.array([q[0] for q in g])
-    viva = np.array([q[1] for q in g])
+    lado0, lado1 = np.array([q[1] for q in g], bool), np.array([q[2] for q in g], bool)
+    viva = lado0 | lado1
     dir_ = cen - P
     meia = np.array([s1 - s0, z1 - z0]) / 2
     J = 0.007

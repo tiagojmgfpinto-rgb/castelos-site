@@ -42,6 +42,7 @@ class Malha:
 
     def __init__(self):
         self.v, self.f, self.m, self.c = [], [], [], []
+        self.d = []   # desvio da UV por face: cada pedra mostra outro bocado da textura
 
     def face(self, pts, mat=0, tom=(1.0, 1.0, 1.0)):
         b = len(self.v)
@@ -49,6 +50,7 @@ class Malha:
         self.c.extend([tom] * len(pts))
         self.f.append(tuple(range(b, b + len(pts))))
         self.m.append(mat)
+        self.d.append((0.0, 0.0))
 
     def solido(self, V, F, mat=0, tom=(1.0, 1.0, 1.0)):
         """Malha indexada (vértices partilhados)."""
@@ -57,6 +59,7 @@ class Malha:
         self.c.extend([tom] * len(V))
         self.f.extend(tuple(b + i for i in f) for f in F)
         self.m.extend([mat] * len(F))
+        self.d.extend([((b * 0.618) % 4.0, (b * 0.367) % 4.0)] * len(F))
 
     def prisma(self, base, z0, z1, mat=0, tom=(1.0, 1.0, 1.0), mat_topo=None, fundo=False):
         """Prisma sobre um polígono em planta; z0 e z1 podem ser um número ou um por vértice."""
@@ -87,6 +90,10 @@ class Malha:
         V = [p + s * r + t * u for p in (a, b) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         F = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (3, 2, 1, 0), (4, 5, 6, 7)]
         self.solido(V, F, mat, tom)
+
+
+    def objeto(self, nome, mats, MATS, elemento, pai, metros=4.0, **k):
+        return objeto(nome, self.v, self.f, mats, MATS, elemento, pai, self.m, self.c, metros, desvio=np.array(self.d), **k)
 
 
 def uv_caixa(V, N, face_de_loop, lv, metros, desvio=None):
@@ -126,8 +133,10 @@ def objeto(nome, V, F, mats, MATS, elemento, pai, mat_f=None, cor=None, metros=4
         me.polygons.foreach_get("normal", N)
         uv = uv_caixa(np.asarray(V, float), N.reshape(-1, 3), np.repeat(np.arange(nf), lt), lv, metros, desvio)
         me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.astype(np.float32).ravel())
-    if suave:
+    if suave:   # suave=True alisa tudo; um número é o ângulo (graus) a partir do qual a aresta fica viva
         me.shade_smooth()
+        if suave is not True:
+            me.set_sharp_from_angle(angle=math.radians(suave))
     ob = bpy.data.objects.new(nome, me)
     bpy.context.scene.collection.objects.link(ob)
     if elemento:

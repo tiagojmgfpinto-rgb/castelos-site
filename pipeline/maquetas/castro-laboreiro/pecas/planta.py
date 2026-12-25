@@ -138,8 +138,8 @@ def poligono(tab):
 
 MUROS = {"cerca_e": CERCA_E, "castelo_e": CASTELO_E, "estreito": ESTREITO, "traicao_o": TRAICAO_O, "recintos": RECINTOS,
          "poente": POENTE, "ponta_o": PONTA_O}
-MARCO = np.array([3.1, 44.7])
-MARCO_BASE, MARCO_TOPO = 35.5, 37.55
+MARCO = np.array([3.0, 44.5])   # como na 0.10.2 (não muda)
+MARCO_BASE, MARCO_TOPO = 35.5, 37.5
 TANQUES = [dict(pol=[(4.2, 57.6), (5.4, 56.2), (7.0, 56.5), (7.2, 58.4), (6.6, 59.8), (4.5, 59.6)], agua=30.0, bordo=30.55),
            dict(pol=[(0.3, 55.1), (2.3, 55.0), (2.35, 56.2), (0.4, 56.35)], agua=29.45, bordo=29.75)]
 ARVORE = dict(x=16.0, y=30.4, topo=34.4, raio=3.5)
