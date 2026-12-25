@@ -1,7 +1,7 @@
 {
  "penedos": {
   "blocos": 22,
-  "triangulos": 69752
+  "triangulos": 70324
  },
  "encosta_a_pique_m2": 991.2,
  "chao": {
@@ -22,43 +22,43 @@
    "triangulos": 4579
   }
  },
- "pedras_enterradas_tiradas": 1079,
+ "pedras_enterradas_tiradas": 1074,
  "triangulos_obra": {
   "Porta_Sol": 1914,
   "Porta_Sol_Folhas": 1812,
   "Porta_Fonte": 673,
   "Cerca_Nascente": 86796,
   "Cerca_Muro_Alto": 4529,
-  "Cerca_Ponta_Oeste": 9409,
+  "Cerca_Ponta_Oeste": 9276,
   "Cerca_Poente": 18137,
   "Castelo_Nascente": 32611,
   "Castelo_Muro_Estreito": 11801,
-  "Porta_Recintos": 2006,
-  "Muro_Recintos": 26876,
+  "Porta_Recintos": 2084,
+  "Muro_Recintos": 26074,
   "Castelo_Norte_Resto": 798,
   "Castelo_Norte": 14823,
   "Porta_Traicao": 2410,
   "Porta_Traicao_Folhas": 1800,
   "Castelo_Poente": 15306,
   "Alicerces": 16590,
-  "Capela": 5796
+  "Capela": 5982
  },
  "vegetacao": {
   "castanheiros": 215,
   "sobreiros": 70,
   "recinto": 1,
-  "arbustos": 2148,
+  "arbustos": 2067,
   "giestas_soltas": 477,
   "tufos_erva": 4019,
   "triangulos": {
-   "arvores_castanheiros": 67940,
-   "arvores_sobreiros": 22120,
+   "arvores_castanheiros": 82040,
+   "arvores_sobreiros": 25720,
    "arvores_recinto": 11546,
-   "longe": 97362,
-   "urze": 104160,
-   "giesta": 113940,
-   "feto": 8910,
-   "erva": 72342
+   "longe": 76076,
+   "urze": 105120,
+   "giesta": 99840,
+   "feto": 11640,
+   "erva": 104494
   }
  },
  "muros": {

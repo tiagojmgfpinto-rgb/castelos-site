@@ -45,13 +45,13 @@ def lista():
     lapa = [(-5.35, -68.4), (-5.4, -66.0), (-6.0, -65.0), (-7.6, -63.4), (-9.3, -62.1), (-11.8, -61.5), (-12.6, -62.6), (-12.6, -68.4)]
     f("ponta_a", 0.30, -3.6, [("ponta_a.fenda", 0.20, 0.9), ("ponta_a.goteira", 0.26, 0.45), ("ponta_a.goteira2", 0.09, 0.18)], 14.2,
       teto=teto, semente=3, boleado=0.05, aresta=0.20, razao=0.25, facetas=2, ondas=0.12)
-    f("ponta_esq", 0.10, -5.0, fundo=15.0, semente=5, boleado=0.05, aresta=0.16, facetas=2, ondas=0.10, teto=teto)
+    f("ponta_esq", 0.10, -5.0, fundo=15.0, base=12.6, semente=5, boleado=0.05, aresta=0.16, facetas=2, ondas=0.10, teto=teto)
     f("ponta_b1", 0.45, -3.0, semente=6, boleado=0.05, aresta=0.12, facetas=3, ondas=0.08, base=11.5, fundo=12.5)
     f("ponta_b2", 0.55, -3.0, [], semente=7, boleado=0.05, aresta=0.12, facetas=4, ondas=0.09, base=11.0, fundo=12.5)
     f("ponta_cd", 0.42, -1.0, [("ponta_cd.f2", 0.12, 0.6)], semente=9, boleado=0.04, aresta=0.12, base=11.5, facetas=4, ondas=0.10)
     f("ponta_e", 0.75, -0.6, semente=13, boleado=0.12, aresta=0.14, facetas=3, ondas=0.08, base=11.5)
     f("ponta_prat", 2.4, -0.4, [], semente=17, boleado=0.06, aresta=0.16, facetas=5, ondas=0.12, base=9.0, inclina=0.12)
-    b("ponta_fundo", [(-12.6, -66.9), (-5.4, -66.9), (-5.4, -69.3), (-12.6, -69.3)], [(-9, -68, 19.2)], 11.5, semente=8, talude=0.0, facetas=0, aresta=0.2, ondas=0.35, fundo=12.5)
+    b("ponta_fundo", [(-12.6, -66.9), (-5.4, -66.9), (-5.4, -69.3), (-12.6, -69.3)], [(-9, -68, 19.2)], 11.5, semente=8, talude=0.0, facetas=0, aresta=0.2, ondas=0.12, fundo=12.5)
     # por dentro: a laje de cima com o beiral, o abrigo escuro por baixo e o maciço a poente
     b("ponta_lapa", lapa, [(-9, -65, 21.6)], 15.6, teto=teto, talude=0.0, aresta=0.30, facetas=0, semente=4, ondas=0.30,
       rebaixo=[(-5.0, -68.4), (-4.9, -65.2), (-7.0, -62.2), (-9.2, -60.6), (-12.0, -60.4), (-12.3, -68.4)],
@@ -74,7 +74,7 @@ def lista():
         return np.where(y > 62.3, 27.0, pe - 0.02)
 
     f("norte_c", 0.25, -4.0, [("norte_c.fenda3", 0.10, 0.25), ], semente=43,
-      boleado=0.04, aresta=0.12, inclina=-0.16, facetas=7, teto=teto, base=26.5, ondas=0.26, rugosidade=0.10, fundo=pe_norte,
+      boleado=0.04, aresta=0.12, inclina=-0.08, facetas=7, teto=teto, base=26.5, ondas=0.26, rugosidade=0.10, fundo=pe_norte,
       planta=[(-4.4, 60.9), (6.6, 60.9), (6.6, 66.2), (-4.4, 66.2)])
     f("norte_o", 0.75, -2.6, [], semente=45, boleado=0.04, aresta=0.12, facetas=6, inclina=-0.10, teto=teto, ondas=0.20, rugosidade=0.09, fundo=pe_norte,
       planta=[(-7.6, 60.7), (-3.8, 60.7), (-3.8, 64.8), (-7.6, 64.8)])

@@ -12,13 +12,13 @@ from kit.fotos import USADAS, textura_foto
 from kit.texturas import fbm, imagem
 
 MATS = {}
-COR_PEDRA = (0.60, 0.60, 0.59)
+COR_PEDRA = (0.665, 0.655, 0.63)
 COR_CANTARIA = (0.72, 0.71, 0.68)
 TOM_ROCHA = 0.83
 # média das texturas que se multiplicam por cor de vértice (que no glTF não passa de 1)
 MEDIA_ERVA, MEDIA_SAIBRO, FOLGA_PEDRA = 0.80, 0.84, 1.25
 # cor média do chão (sRGB), multiplicada pela textura e pelo tom por vértice; afinadas na vitrina
-COR_ERVA = (0.74, 0.575, 0.355)
+COR_ERVA = (0.75, 0.562, 0.335)
 COR_MANTA = (0.47, 0.42, 0.26)      # chão debaixo do mato: erva e folhas secas, à sombra
 COR_TRILHO = (0.84, 0.75, 0.625)
 COR_RONDA = (0.74, 0.70, 0.64)
@@ -104,11 +104,11 @@ def liquenes(t, n, metros, semente, claro=0.20, escuro=0.16, verde=0.05, tam=1.0
     c = lambda m: max(3, int(round(metros / (m * tam))))
     onde = 0.35 + 0.9 * degrau(pfbm(n, c(1.7), semente + 9, 3), 0.35, 0.65)   # há zonas com mais líquen do que outras
     br = np.maximum(manchas(n, c(0.42), semente, claro * 0.55), manchas(n, c(0.13), semente + 1, claro * 0.6)) * onde
-    pt = manchas(n, c(0.045), semente + 2, claro * 0.35, 0.10, 3)
+    pt = manchas(n, max(3, int(round(metros / (0.075 * max(tam, 0.55))))), semente + 2, claro * 0.40, 0.08, 4)
     pr = np.maximum(manchas(n, c(0.50), semente + 3, escuro * 0.7), manchas(n, c(0.11), semente + 4, escuro * 0.5))
     vd = manchas(n, c(0.30), semente + 5, verde)
     m = t.mean()
-    for a, cor, f in ((pr, (0.62, 0.62, 0.60), 0.73 * placas), (vd, (0.98, 0.99, 0.80), 0.35), (br, (1.36, 1.37, 1.32), placas), (pt, (1.50, 1.50, 1.45), 0.85)):
+    for a, cor, f in ((pr, (0.62, 0.62, 0.60), 0.73 * placas), (vd, (0.98, 0.99, 0.80), 0.35), (br, (1.36, 1.37, 1.32), placas), (pt, (1.55, 1.55, 1.50), 0.95)):
         w = np.clip(a * f, 0, 1)[..., None]
         t = t * (1 - w) + (np.array(cor) * m * (0.7 + 0.3 * t / m)) * w
     return t
@@ -215,7 +215,7 @@ def criar():
     material("pedra", (1, 1, 1), 0.92, imagem("pedra", np.clip(pd / pd.mean() * np.array(COR_PEDRA) * FOLGA_PEDRA, 0, 1)), True, nrm, 0.8)
     ct = guardado("cantaria", lambda: (liquenes(g, 1024, 4.0, 700, claro=0.24, escuro=0.08, verde=0.02, tam=0.24, placas=0.40),) * 2)[0]
     material("cantaria", (1, 1, 1), 0.9, imagem("cantaria", np.clip(ct / ct.mean() * np.array(COR_CANTARIA) * FOLGA_PEDRA, 0, 1)), True, nrm, 0.6)
-    material("junta", (0.34, 0.325, 0.29), 1.0)
+    material("junta", (0.20, 0.19, 0.17), 1.0)
     ada, alt_a = solo.textura_saibro_fino(n=1024, metros=6.0)
     ada = ada / fbm_largo(ada.mean(2), 60)[..., None]
     ada = ada / ada.reshape(-1, 3).mean(0)

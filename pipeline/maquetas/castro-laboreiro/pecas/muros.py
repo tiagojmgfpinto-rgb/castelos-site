@@ -351,11 +351,11 @@ class Pano:
         estação e faixas (fração da largura, peso da rampa). Os muros estreitos ficam só com os patamares."""
         z = self.zk[self.k] - 0.035
         if np.median(np.linalg.norm(fr - dr, axis=1)) < 1.25:
-            return np.append(z, z[-1]), [(0.0, 1.0, 0.0, 0.0)]
+            return np.append(z, z[-1]), [(-0.03, 1.03, 0.0, 0.0)]
         s = comprimentos((fr + dr) / 2)
         d = np.maximum(np.maximum(s[:-1][None] - s[:, None], s[:, None] - s[1:][None]), 0)
         zs = np.where(d < 2.2, z[None] - 0.19 * d, -99).max(1)
-        return zs, [(0.0, 0.14, 0.0, 0.55), (0.14, 0.32, 0.55, 0.97), (0.32, 0.68, 0.97, 0.97), (0.68, 0.86, 0.97, 0.55), (0.86, 1.0, 0.55, 0.0)]
+        return zs, [(-0.02, 0.14, 0.0, 0.55), (0.14, 0.32, 0.55, 0.97), (0.32, 0.68, 0.97, 0.97), (0.68, 0.86, 0.97, 0.55), (0.86, 1.02, 0.55, 0.0)]
 
     @staticmethod
     def _tom_saibro(p):
@@ -414,7 +414,7 @@ class Pano:
                 q = np.column_stack([np.cos(an), al * np.sin(an)]) * raio
                 q = q @ np.array([[np.cos(rot), np.sin(rot)], [-np.sin(rot), np.cos(rot)]]) + p
                 z = self.zk[self.k[i]] - 0.035
-                z += (zs[i] * (1 - u) + zs[i + 1] * u - z) * float(np.interp(v, [q[0] for q in rampa] + [1.0], [q[2] for q in rampa] + [0.0]))
+                z += (zs[i] * (1 - u) + zs[i + 1] * u - z) * float(np.interp(v, [max(q[0], 0.0) for q in rampa] + [1.0], [q[2] for q in rampa] + [0.0]))
                 h = (r.uniform(0.05, 0.16) if degrau else r.uniform(0.02, 0.075)) + r.normal(0, 0.008, k_)
                 V = np.vstack([np.column_stack([q, np.full(k_, z - (0.16 if degrau else 0.05))]), np.column_stack([p + (q - p) * 0.82, z + h])])
                 m.solido(V, [(a, (a + 1) % k_, k_ + (a + 1) % k_, k_ + a) for a in range(k_)] + [tuple(range(k_, 2 * k_))], PEDRA, tom_pedra(r))

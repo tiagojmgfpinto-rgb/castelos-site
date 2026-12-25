@@ -24,7 +24,7 @@ def alicerces(chao):
 def capela(chao):
     m = Malha()
     t = planta.CAPELA_TAB
-    Pano(t, chao, niveis(20, 28, 26.75, 71), 171, minimo=2, falta=0.05, lajes=0.4).construir(m)
+    Pano(t, chao, niveis(20, 28, 26.75, 71), 173, minimo=2, falta=0.05, lajes=0.4).construir(m)
     return m
 
 

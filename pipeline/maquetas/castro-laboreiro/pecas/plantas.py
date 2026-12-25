@@ -138,9 +138,11 @@ TIPOS = {
     "erva": [((0.62, 0.50, 0.30), (0.86, 0.73, 0.47)), ((0.58, 0.46, 0.28), (0.80, 0.65, 0.40)), ((0.60, 0.50, 0.31), (0.90, 0.79, 0.55))],
     "giesta": [((0.27, 0.30, 0.12), (0.44, 0.47, 0.20)), ((0.31, 0.32, 0.14), (0.49, 0.49, 0.23))],
     "urze": [((0.27, 0.27, 0.13), (0.42, 0.42, 0.21)), ((0.31, 0.27, 0.15), (0.48, 0.41, 0.24)), ((0.25, 0.28, 0.12), (0.39, 0.43, 0.18))],
+    "tojo": [((0.33, 0.35, 0.15), (0.52, 0.54, 0.25)), ((0.37, 0.35, 0.18), (0.57, 0.52, 0.28))],
     "longe": [((0.27, 0.27, 0.13), (0.42, 0.42, 0.21)), ((0.31, 0.27, 0.15), (0.48, 0.41, 0.24)), ((0.25, 0.28, 0.12), (0.39, 0.43, 0.18))],
     "feto": [((0.23, 0.33, 0.10), (0.40, 0.52, 0.17))],
     "copa": [((0.21, 0.25, 0.13), (0.33, 0.38, 0.20)), ((0.23, 0.25, 0.14), (0.36, 0.38, 0.22)), ((0.19, 0.23, 0.13), (0.30, 0.34, 0.20))],
+    "copa_larga": [((0.21, 0.25, 0.13), (0.33, 0.38, 0.20)), ((0.19, 0.23, 0.13), (0.30, 0.34, 0.20))],
     "copa_perto": [((0.21, 0.27, 0.12), (0.37, 0.44, 0.20))],
 }
 
@@ -154,19 +156,21 @@ def modelos(MATS):
         for i, (cor, ponta) in enumerate(cores):
             for j in range({"feto": 3, "copa_perto": 1}.get(tipo, 2)):
                 if tipo == "erva":
-                    g = vassoura(r, 18, 0.34, 0.60, cor, ponta, 0.032, 0.25, 0.45)
+                    g = vassoura(r, 26, 0.40, 0.66, cor, ponta, 0.024, 0.25, 0.45)
                 elif tipo == "giesta":
-                    g = vassoura(r, 270, 0.30, 0.68, cor, ponta, 0.015, 0.0, 0.55)
+                    g = vassoura(r, 240, 0.30, 0.68, cor, ponta, 0.015, 0.0, 0.55)
                 elif tipo == "feto":
-                    g = vassoura(r, 110, 0.30, 1.15, cor, ponta, 0.085, 0.45, 0.6)
-                elif tipo == "urze":
+                    g = moita(r, 110, cor, ponta, larg=0.70, nu=0.66, ramo=0.55, largo=0.060, sobe=0.6)
+                elif tipo in ("urze", "tojo"):
                     g = moita(r, 230, cor, ponta, nu=0.56, ramo=0.56, largo=0.022, sub=1)
                 elif tipo == "copa":
-                    g = copa(r, cor, ponta, n=150, folha=0.26)
+                    g = copa(r, cor, ponta, n=130, folha=0.22)
+                elif tipo == "copa_larga":
+                    g = copa(r, cor, ponta, n=230, folha=0.15)
                 elif tipo == "copa_perto":
                     g = copa(r, cor, ponta, n=11000, lobos=26, folha=0.050, tronco=0.24, miudo=True)
                 else:
-                    g = moita(r, 44, cor, ponta, ramo=0.55, largo=0.070)
+                    g = moita(r, 34, cor, ponta, ramo=0.55, largo=0.070)
                 out[tipo].append(_malha(f"planta_{tipo}_{i}{j}", *g, MATS["folhagem"]))
     return out
 
@@ -190,13 +194,14 @@ def plantar(nome, pontos, malhas, chao, pai, semente, afunda=0.05, inclina=0.07)
     return n
 
 
-def arvores(nome, lista, malhas, pai, semente):
+def arvores(nome, lista, malhas, pai, semente, largas=None):
     """lista: {x, y, z, h, raio} do LiDAR. As copas dos modelos têm 1 m de raio e as árvores 1 m de altura."""
     import bpy
     r = np.random.default_rng(semente)
     n = 0
     for i, a in enumerate(lista):
-        me = malhas[int(r.integers(len(malhas)))]
+        quais = largas if largas and a["raio"] > 2.2 else malhas     # nas copas largas as folhas não crescem com a copa
+        me = quais[int(r.integers(len(quais)))]
         ob = bpy.data.objects.new(f"{nome}_{i}", me)
         ob.location = (a["x"], a["y"], a["z"] - 0.05)
         ob.rotation_euler = (0, 0, r.uniform(0, 2 * math.pi))
