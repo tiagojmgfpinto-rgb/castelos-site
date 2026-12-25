@@ -61,8 +61,7 @@ def lista():
       rebaixo=[(-13.4, -61.6), (-12.0, -61.6), (-11.6, -64.0), (-11.6, -69.6), (-13.4, -69.6)])
     f("ponta_h", 0.7, -2.4, semente=21, boleado=0.20, aresta=0.42, fundo=15.8, facetas=2)
     f("ponta_i", 1.2, -4.5, semente=23, boleado=0.15, aresta=0.35, base=13.0)
-    f("ponta_g", 1.9, -2.6, [([(3.4, 17.6), (5.0, 18.1), (7.6, 17.4)], 0.16, 0.6), ([(3.4, 16.9), (5.6, 17.2), (7.6, 16.5)], 0.12, 0.5)],
-      semente=19, boleado=0.12, aresta=0.25, teto=teto, base=14.0, facetas=2)
+    f("ponta_g", 1.9, -2.6, semente=19, boleado=0.12, aresta=0.25, teto=teto, base=14.0, facetas=5, ondas=0.14)
 
     # ------------------------------------------------ penedos do muro entre recintos (fotos 30, 47, 62, 13, 59)
     f("recintos_alto", 1.5, -2.4, semente=31, boleado=0.10, aresta=0.20, base=27.0, razao=0.25, facetas=4, ondas=0.10)
@@ -74,10 +73,10 @@ def lista():
         pe = np.interp(x, [-7.5, -5.5, -4.6, -3.5, -2.4, 0.06, 2.36, 6.4], [26.95, 27.0, 27.6, 28.0, 28.33, 29.05, 29.9, 30.75])
         return np.where(y > 62.3, 27.0, pe - 0.02)
 
-    f("norte_c", 0.25, -4.0, [("norte_c.fenda3", 0.10, 0.25), ("norte_c.fenda", 0.12, 0.35), ("norte_c.fenda2", 0.10, 0.3)], semente=43,
-      boleado=0.04, aresta=0.12, inclina=-0.16, facetas=3, teto=teto, base=26.5, ondas=0.13, fundo=pe_norte,
+    f("norte_c", 0.25, -4.0, [("norte_c.fenda3", 0.10, 0.25), ], semente=43,
+      boleado=0.04, aresta=0.12, inclina=-0.16, facetas=7, teto=teto, base=26.5, ondas=0.26, rugosidade=0.10, fundo=pe_norte,
       planta=[(-4.4, 60.9), (6.6, 60.9), (6.6, 66.2), (-4.4, 66.2)])
-    f("norte_o", 0.75, -2.6, [("norte_o.beiral", 0.12, 0.35)], semente=45, boleado=0.04, aresta=0.12, facetas=3, inclina=-0.10, teto=teto, ondas=0.10, fundo=pe_norte,
+    f("norte_o", 0.75, -2.6, [], semente=45, boleado=0.04, aresta=0.12, facetas=6, inclina=-0.10, teto=teto, ondas=0.20, rugosidade=0.09, fundo=pe_norte,
       planta=[(-7.6, 60.7), (-3.8, 60.7), (-3.8, 64.8), (-7.6, 64.8)])
     # do lado de fora: maciço do cunhal, a E, e maciço central, com a garganta de mato entre os dois (foto 69)
     b("norte_e", [(2.9, 69.15), (3.6, 69.75), (6.0, 69.9), (8.6, 69.4), (9.2, 67.2), (8.0, 64.6), (6.4, 63.4), (3.3, 63.0), (2.6, 65.5)],

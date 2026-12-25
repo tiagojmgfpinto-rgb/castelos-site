@@ -14,13 +14,13 @@ from kit.texturas import fbm, imagem
 MATS = {}
 COR_PEDRA = (0.60, 0.60, 0.59)
 COR_CANTARIA = (0.72, 0.71, 0.68)
-TOM_ROCHA = 0.93
+TOM_ROCHA = 0.83
 # média das texturas que se multiplicam por cor de vértice (que no glTF não passa de 1)
 MEDIA_ERVA, MEDIA_SAIBRO, FOLGA_PEDRA = 0.80, 0.84, 1.25
 # cor média do chão (sRGB), multiplicada pela textura e pelo tom por vértice; afinadas na vitrina
-COR_ERVA = (0.75, 0.595, 0.375)
+COR_ERVA = (0.74, 0.575, 0.355)
 COR_MANTA = (0.47, 0.42, 0.26)      # chão debaixo do mato: erva e folhas secas, à sombra
-COR_TRILHO = (0.80, 0.73, 0.62)
+COR_TRILHO = (0.84, 0.75, 0.625)
 COR_RONDA = (0.74, 0.70, 0.64)
 
 
@@ -99,16 +99,16 @@ def manchas(n, celulas, semente, parte, orla=0.05, oit=6):
     return degrau(a, lim - orla * 0.6, lim + orla * 1.2)
 
 
-def liquenes(t, n, metros, semente, claro=0.20, escuro=0.16, verde=0.05):
+def liquenes(t, n, metros, semente, claro=0.20, escuro=0.16, verde=0.05, tam=1.0):
     """Granito com líquen: placas brancas e cinzento-escuras de 5 a 40 cm, pintas miúdas e algum verde-amarelado."""
-    c = lambda m: max(3, int(round(metros / m)))
+    c = lambda m: max(3, int(round(metros / (m * tam))))
     onde = 0.35 + 0.9 * degrau(pfbm(n, c(1.7), semente + 9, 3), 0.35, 0.65)   # há zonas com mais líquen do que outras
     br = np.maximum(manchas(n, c(0.42), semente, claro * 0.55), manchas(n, c(0.13), semente + 1, claro * 0.6)) * onde
     pt = manchas(n, c(0.045), semente + 2, claro * 0.35, 0.10, 3)
     pr = np.maximum(manchas(n, c(0.50), semente + 3, escuro * 0.7), manchas(n, c(0.11), semente + 4, escuro * 0.5))
     vd = manchas(n, c(0.30), semente + 5, verde)
     m = t.mean()
-    for a, cor, f in ((pr, (0.70, 0.70, 0.685), 0.55), (vd, (0.98, 0.99, 0.80), 0.35), (br, (1.36, 1.37, 1.32), 0.75), (pt, (1.42, 1.42, 1.38), 0.7)):
+    for a, cor, f in ((pr, (0.62, 0.62, 0.60), 0.62), (vd, (0.98, 0.99, 0.80), 0.35), (br, (1.36, 1.37, 1.32), 0.85), (pt, (1.50, 1.50, 1.45), 0.85)):
         w = np.clip(a * f, 0, 1)[..., None]
         t = t * (1 - w) + (np.array(cor) * m * (0.7 + 0.3 * t / m)) * w
     return t
@@ -124,6 +124,13 @@ def textura_erva_seca(n=1024, metros=8.0, semente=19):
     cor = np.array([0.76, 0.71, 0.62]) * (1 - q) + np.array([1.20, 1.20, 1.16]) * q
     casta = manchas(n, int(metros / 0.55), semente + 7, 0.24, 0.12)[..., None]   # restos castanhos (fetos e urze secos)
     cor = cor * (1 - 0.50 * casta) + cor * np.array([0.80, 0.70, 0.60]) * 0.50 * casta
+    # touceiras: cabeças de palha de um palmo com a sombra entre elas
+    touca = 0.6 * roido(n, int(metros / 0.20), semente + 12, 4) + 0.8 * roido(n, int(metros / 0.62), semente + 14, 5)
+    touca = (touca - fbm_largo(touca, n / metros * 0.7))
+    touca = np.clip(touca / (touca.std() + 1e-9), -2, 2)
+    cor = cor * (1 + 0.085 * touca)[..., None] * (1 - 0.10 * np.clip(-touca - 0.5, 0, 1.5))[..., None] ** np.array([0.6, 1.0, 1.5])
+    alt = alt / (alt.std() + 1e-9) + 1.6 * touca
+    alt = alt * 0.05
     return cor / cor.reshape(-1, 3).mean(0), alt
 
 
@@ -145,8 +152,8 @@ def textura_rocha(n, metros, semente, riscos=False):
     g = np.clip(1 + 1.9 * (g - 1), 0.35, 1.8) * 0.70
     escuros = manchas(n, int(metros / 0.05), semente + 15, 0.16, 0.10, 3)[..., None]      # pintas de líquen preto
     g = g * (1 - 0.34 * escuros)
-    g = g * (0.86 + 0.28 * pfbm(n, int(metros / 0.9), semente + 11, 5))[..., None]
-    g = liquenes(g, n, metros, semente + 20, claro=0.17, escuro=0.22, verde=0.05)
+    g = g * (0.78 + 0.44 * pfbm(n, int(metros / 1.6), semente + 11, 5))[..., None]
+    g = liquenes(g, n, metros, semente + 20, claro=0.20, escuro=0.30, verde=0.05, tam=0.42)
     alt = alt - fbm_largo(alt, n // 60)
     alt = alt / (alt.std() + 1e-9) * 0.05
     if riscos:
@@ -156,17 +163,17 @@ def textura_rocha(n, metros, semente, riscos=False):
         U = (u[None, :] + onda) % 1.0
         sulco = np.zeros((n, n))
         faixa = np.zeros((n, n))
-        k = int(metros / 0.85)
+        k = int(metros / 1.8)
         c = (np.arange(k) + r.uniform(-0.38, 0.38, k)) / k
         for i, ci in enumerate(c):
             d = np.abs((U - ci + 0.5) % 1.0 - 0.5) * metros
             f = degrau(pfbm(n, 4, semente + 40 + i, 2)[:, n // 2], 0.30, 0.50)[:, None]     # riscos que morrem e recomeçam
             sulco = np.maximum(sulco, np.exp(-(d / r.uniform(0.018, 0.045)) ** 2) * f * r.uniform(0.5, 1.0))
             if i % 3 == 0:
-                faixa += r.choice((-1, 1)) * np.exp(-(d / r.uniform(0.12, 0.30)) ** 2) * f
+                faixa += r.choice((-1.6, 1)) * np.exp(-(d / r.uniform(0.12, 0.30)) ** 2) * f
         esc = fbm_largo(r.random((n, n)), (n / 14, n / 340))   # escorrências finas
         esc = (esc - esc.mean()) / esc.std()
-        g = g * (1 + 0.030 * esc + 0.07 * faixa)[..., None] * (1 - 0.52 * sulco)[..., None]
+        g = g * (1 + 0.030 * esc + 0.07 * faixa)[..., None] * (1 - 0.42 * sulco)[..., None]
         alt = alt - 0.20 * sulco
     return np.clip(g, 0, 1), alt
 
@@ -203,12 +210,12 @@ def textura_pedra():
 def criar():
     # pedra: grão miúdo do granito com líquen; cada silhar mostra outro bocado (desvio da UV por pedra)
     g, alt_g = guardado("grao", textura_pedra)
-    pd = guardado("pedra", lambda: (liquenes(g, 1024, 4.0, 500, claro=0.26, escuro=0.16, verde=0.05),) * 2)[0]
+    pd = guardado("pedra", lambda: (liquenes(g, 1024, 4.0, 500, claro=0.30, escuro=0.12, verde=0.03, tam=0.30),) * 2)[0]
     nrm = imagem("granito_normal", normais(meia(alt_g), 4.0))
     material("pedra", (1, 1, 1), 0.92, imagem("pedra", np.clip(pd / pd.mean() * np.array(COR_PEDRA) * FOLGA_PEDRA, 0, 1)), True, nrm, 0.8)
-    ct = guardado("cantaria", lambda: (liquenes(g, 1024, 4.0, 700, claro=0.12, escuro=0.10, verde=0.02),) * 2)[0]
+    ct = guardado("cantaria", lambda: (liquenes(g, 1024, 4.0, 700, claro=0.18, escuro=0.08, verde=0.02, tam=0.30),) * 2)[0]
     material("cantaria", (1, 1, 1), 0.9, imagem("cantaria", np.clip(ct / ct.mean() * np.array(COR_CANTARIA) * FOLGA_PEDRA, 0, 1)), True, nrm, 0.6)
-    material("junta", (0.25, 0.24, 0.215), 1.0)
+    material("junta", (0.34, 0.325, 0.29), 1.0)
     ada, alt_a = solo.textura_saibro_fino(n=1024, metros=6.0)
     ada = ada / fbm_largo(ada.mean(2), 60)[..., None]
     ada = ada / ada.reshape(-1, 3).mean(0)
@@ -227,7 +234,7 @@ def criar():
     material("cal", (0.90, 0.90, 0.875), 0.85, vcor=True)
     material("faixa_preta", (0.13, 0.13, 0.135), 0.85)
     material("base", (0.33, 0.26, 0.20), 0.95)
-    material("agua", (0.10, 0.12, 0.11), 0.12)
+    material("agua", (0.17, 0.19, 0.16), 0.12)
     material("ferro", (0.26, 0.42, 0.42), 0.6)           # ferragens pintadas de verde (M07: #42696a)
     material("corrimao", (0.42, 0.29, 0.21), 0.7)       # tubo castanho da subida norte (fotos 64 e 69)
     material("chapa", (0.60, 0.63, 0.64), 0.4)
@@ -249,7 +256,10 @@ def tom_rocha(V, N):
     pique = np.clip(1.15 - np.abs(N[:, 2]) * 1.35, 0, 1)
     v = v * (1 - 0.30 * np.clip((e - 0.54) / 0.16, 0, 1) * pique) * (1 + 0.10 * np.clip((0.40 - e) / 0.14, 0, 1) * pique)
     q = 0.5 + 0.5 * np.sin(a * 9.0)
-    return np.stack([v * (1.0 + 0.02 * q), v, v * (0.985 - 0.035 * q)], 1) * TOM_ROCHA
+    # granito sem líquen, rosado: às manchas largas e sobretudo no dorso ao pé da ponta sul (foto 35) e junto ao chão
+    h = 0.55 * np.clip((fbm(x + 0.5 * z, y - 0.4 * z, 7.0, 341) - 0.50) / 0.12, 0, 1)
+    h = np.maximum(h, np.clip(1.5 - np.hypot(x - 8.8, y + 72.0) / 3.4, 0, 1) * np.clip((15.4 - z + 1.2 * (b - 0.5)) / 0.8, 0.25, 1))[:, None]
+    return np.stack([v * (1.0 + 0.02 * q), v, v * (0.985 - 0.035 * q)], 1) * TOM_ROCHA * (1 + h * np.array([0.24, 0.11, -0.02]))
 
 
 def abertura(V, N, bvh, raios=14, alcance=5.0, semente=9):

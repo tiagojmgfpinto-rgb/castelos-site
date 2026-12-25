@@ -54,42 +54,34 @@ def vassoura(r, n, raio, abre, cor, ponta, largo=0.016, verga=0.0, curto=0.62):
     return V, F, C, N
 
 
-def arbusto(r, n, cor, ponta, larg=0.62, raminho=0.20, largo=0.05, sobe=0.8, lobos=4, sub=1, escuro=0.62):
-    """Arbusto denso de contorno desfeito (urze, tojo, silva): miolo escuro em lobos e raminhos finos por toda a pele."""
+def moita(r, n, cor, ponta, larg=0.55, ramo=0.42, largo=0.03, sobe=1.1, sub=1):
+    """Arbusto (urze, tojo, silva), para 1 m de altura: miolo baixo e escuro, todo coberto de ramos finos, cada um a sair
+    do seu lado e para cima. O contorno é o dos ramos, nunca o do miolo."""
     from kit.arvores import _ico
     v0, f0 = _ico(sub)
     v0 = v0 / np.linalg.norm(v0, axis=1)[:, None]
     V, F, C, N = [], [], [], []
-    cen = [(np.array([0.0, 0.0, 0.36]), np.array([larg * 0.62, larg * 0.62, 0.44]))]
-    for i in range(lobos - 1):
-        a = 2 * math.pi * (i + r.uniform(-0.25, 0.25)) / (lobos - 1)
-        q = larg * r.uniform(0.38, 0.62)
-        cen.append((np.array([math.cos(a) * q, math.sin(a) * q, r.uniform(0.16, 0.34)]), np.array([larg * 0.46, larg * 0.46, r.uniform(0.26, 0.42)])))
-    for c, e in cen:
-        B = c + v0 * e * r.uniform(0.80, 1.10, (len(v0), 1))
-        f = f0[(B[f0].mean(1)[:, 2] > 0.02) & (v0[f0].mean(1)[:, 2] > -0.55)]
-        k = len(V)
-        V += [tuple(q) for q in B]
-        N += [tuple(q + [0, 0, 0.3]) for q in v0]
-        C += [tuple(np.array(cor) * (escuro + 0.40 * np.clip(q[2], 0, 1)) * r.uniform(0.9, 1.1)) for q in B]
-        F += [tuple(int(i) + k for i in q) for q in f]
-    # raminhos: na pele de cada lobo, para fora e para cima
-    peso = np.array([e[0] * e[2] for _, e in cen])
-    qual = r.choice(len(cen), n, p=peso / peso.sum())
+    e = np.array([larg * 0.74, larg * 0.74, 0.48])
+    B = v0 * e * r.uniform(0.82, 1.08, (len(v0), 1))
+    f = f0[v0[f0].mean(1)[:, 2] > -0.12]
+    V += [tuple(q) for q in B]
+    N += [tuple(q + [0, 0, 0.6]) for q in v0]
+    C += [tuple(np.array(cor) * (0.60 + 0.35 * np.clip(q[2], 0, 1)) * r.uniform(0.85, 1.12)) for q in v0]
+    F += [tuple(int(i) for i in q) for q in f]
     d = r.normal(size=(n, 3))
-    d[:, 2] = np.abs(d[:, 2]) * 0.9 - 0.15
+    d[:, 2] = np.abs(d[:, 2])
     d /= np.linalg.norm(d, axis=1)[:, None]
-    P0 = np.array([cen[i][0] + q * cen[i][1] * 0.86 for i, q in zip(qual, d)])
-    D = d + [0, 0, sobe] + r.normal(0, 0.35, (n, 3))
+    P0 = d * e * 0.75
+    D = d * [1.2, 1.2, 0.8] + [0, 0, 0.72 * sobe] + r.normal(0, 0.30, (n, 3))
     D /= np.linalg.norm(D, axis=1)[:, None]
-    claro = 0.72 + 0.38 * np.clip(P0[:, 2:], 0, 1)
+    claro = 0.78 + 0.40 * np.clip(P0[:, 2] / 0.5, 0, 1)
     for i in range(n):
-        _hastes(r, V, F, C, N, P0[i:i + 1], D[i:i + 1], [raminho * r.uniform(0.6, 1.4)], [largo * r.uniform(0.7, 1.4)],
-                np.array(cor) * claro[i] * 1.05, np.array(ponta) * claro[i])
+        _hastes(r, V, F, C, N, P0[i:i + 1], D[i:i + 1], [ramo * r.uniform(0.55, 1.35)], [largo * r.uniform(0.7, 1.4)],
+                np.array(cor) * claro[i], np.array(ponta) * claro[i])
     return V, F, C, N
 
 
-def copa(r, cor, ponta, n=150, tronco=0.30, lobos=7, folha=0.24):
+def copa(r, cor, ponta, n=150, tronco=0.30, lobos=7, folha=0.24, miudo=False):
     """Folhosa de 1 m de altura e 1 m de raio (escala-se à medida do LiDAR): tronco e copa irregular em lobos com a pele
     de ramagem miúda, sem recortes."""
     from kit.arvores import _ico
@@ -108,11 +100,11 @@ def copa(r, cor, ponta, n=150, tronco=0.30, lobos=7, folha=0.24):
     cen = [(np.array([0.0, 0.0, tronco + ac * 0.55]), np.array([0.58, 0.58, ac * 0.42]))]
     for i in range(lobos):
         t = 2.4 * i + r.uniform(-0.3, 0.3)
-        q = r.uniform(0.40, 0.64)
-        e = r.uniform(0.28, 0.42)
-        cen.append((np.array([math.cos(t) * q, math.sin(t) * q, tronco + ac * r.uniform(0.28, 0.74)]), np.array([e, e, ac * r.uniform(0.20, 0.30)])))
+        q = r.uniform(0.45, 0.82) if miudo else r.uniform(0.40, 0.64)
+        e = r.uniform(0.16, 0.32) if miudo else r.uniform(0.28, 0.42)
+        cen.append((np.array([math.cos(t) * q, math.sin(t) * q, tronco + ac * r.uniform(0.18, 0.62 + 0.26 * (0.82 - q))]), np.array([e, e, ac * (e * 0.8 if miudo else r.uniform(0.20, 0.30))])))
     for c, e in cen:
-        B = c + v0 * e * r.uniform(0.82, 1.08, (len(v0), 1))
+        B = c + v0 * e * (0.62 if miudo else 0.84) * r.uniform(0.82, 1.08, (len(v0), 1))
         j = len(V)
         V += [tuple(q) for q in B]
         N += [tuple(q + [0, 0, 0.35]) for q in v0]
@@ -125,23 +117,31 @@ def copa(r, cor, ponta, n=150, tronco=0.30, lobos=7, folha=0.24):
     d /= np.linalg.norm(d, axis=1)[:, None]
     for i, q in zip(qual, d):
         c, e = cen[i]
-        p = c + q * e * 0.90
-        D = q + r.normal(0, 0.55, 3)
-        D /= np.linalg.norm(D)
-        claro = 0.66 + 0.46 * np.clip((p[2] - tronco) / ac, 0, 1)
-        _hastes(r, V, F, C, N, p[None], D[None], [folha * r.uniform(0.6, 1.3)], [folha * r.uniform(0.5, 0.9)], np.array(cor) * claro, np.array(ponta) * claro)
+        # folhagem: triângulos soltos de todos os lados, na pele do lobo, com a normal do lobo (luz de copa, não de folha)
+        p = c + q * e * r.uniform(0.70, 1.06)
+        claro = 0.66 + 0.46 * np.clip((p[2] - tronco) / ac, 0, 1) * r.uniform(0.75, 1.2)
+        t1 = np.cross(q, r.normal(size=3))
+        t1 /= np.linalg.norm(t1)
+        t2 = np.cross(q, t1) + q * r.normal(0, 0.55)
+        m = folha * r.uniform(0.6, 1.3)
+        k = len(V)
+        V += [tuple(p + t1 * m * 0.5), tuple(p - t1 * m * 0.5 * r.uniform(0.5, 1)), tuple(p + t2 * m * 0.9)]
+        N += [tuple(q + [0, 0, 0.35])] * 3
+        w = r.uniform(0.2, 1.0)
+        C += [tuple((np.array(cor) * (1 - w) + np.array(ponta) * w) * claro)] * 3
+        F.append((k, k + 1, k + 2) if np.cross(np.array(V[k + 1]) - V[k], np.array(V[k + 2]) - V[k]) @ q > 0 else (k, k + 2, k + 1))
     return V, F, C, N
 
 
 # (verde ou castanho do miolo, ponta), em sRGB; afinados na vitrina contra a M08
 TIPOS = {
     "erva": [((0.62, 0.50, 0.30), (0.86, 0.73, 0.47)), ((0.58, 0.46, 0.28), (0.80, 0.65, 0.40)), ((0.60, 0.50, 0.31), (0.90, 0.79, 0.55))],
-    "giesta": [((0.27, 0.29, 0.13), (0.42, 0.44, 0.20)), ((0.30, 0.31, 0.14), (0.47, 0.47, 0.23))],
-    "urze": [((0.27, 0.26, 0.13), (0.43, 0.41, 0.21)), ((0.31, 0.27, 0.15), (0.48, 0.41, 0.24)), ((0.25, 0.27, 0.12), (0.39, 0.41, 0.18))],
-    "longe": [((0.26, 0.26, 0.13), (0.41, 0.40, 0.20)), ((0.30, 0.27, 0.15), (0.46, 0.41, 0.23)), ((0.24, 0.27, 0.12), (0.38, 0.41, 0.18))],
-    "feto": [((0.24, 0.31, 0.11), (0.42, 0.50, 0.19))],
+    "giesta": [((0.27, 0.30, 0.12), (0.44, 0.47, 0.20)), ((0.31, 0.32, 0.14), (0.49, 0.49, 0.23))],
+    "urze": [((0.27, 0.27, 0.13), (0.42, 0.42, 0.21)), ((0.31, 0.27, 0.15), (0.48, 0.41, 0.24)), ((0.25, 0.28, 0.12), (0.39, 0.43, 0.18))],
+    "longe": [((0.27, 0.27, 0.13), (0.42, 0.42, 0.21)), ((0.31, 0.27, 0.15), (0.48, 0.41, 0.24)), ((0.25, 0.28, 0.12), (0.39, 0.43, 0.18))],
+    "feto": [((0.23, 0.33, 0.10), (0.40, 0.52, 0.17))],
     "copa": [((0.21, 0.25, 0.13), (0.33, 0.38, 0.20)), ((0.23, 0.25, 0.14), (0.36, 0.38, 0.22)), ((0.19, 0.23, 0.13), (0.30, 0.34, 0.20))],
-    "copa_perto": [((0.21, 0.26, 0.12), (0.36, 0.42, 0.20))],
+    "copa_perto": [((0.21, 0.27, 0.12), (0.37, 0.44, 0.20))],
 }
 
 
@@ -154,19 +154,19 @@ def modelos(MATS):
         for i, (cor, ponta) in enumerate(cores):
             for j in range({"feto": 3, "copa_perto": 1}.get(tipo, 2)):
                 if tipo == "erva":
-                    g = vassoura(r, 26, 0.34, 0.62, cor, ponta, 0.030, 0.25, 0.45)
+                    g = vassoura(r, 18, 0.34, 0.60, cor, ponta, 0.032, 0.25, 0.45)
                 elif tipo == "giesta":
-                    g = vassoura(r, 190, 0.24, 0.62, cor, ponta, 0.020, 0.0, 0.55)
+                    g = vassoura(r, 270, 0.30, 0.68, cor, ponta, 0.015, 0.0, 0.55)
                 elif tipo == "feto":
-                    g = vassoura(r, 70, 0.26, 1.05, cor, ponta, 0.085, 0.45, 0.6)
+                    g = vassoura(r, 110, 0.30, 1.15, cor, ponta, 0.085, 0.45, 0.6)
                 elif tipo == "urze":
-                    g = arbusto(r, 170, cor, ponta, raminho=0.20, largo=0.032, lobos=3)
+                    g = moita(r, 230, cor, ponta, ramo=0.52, largo=0.020, sub=1)
                 elif tipo == "copa":
-                    g = copa(r, cor, ponta)
+                    g = copa(r, cor, ponta, n=150, folha=0.26)
                 elif tipo == "copa_perto":
-                    g = copa(r, cor, ponta, n=1500, lobos=11, folha=0.095, tronco=0.26)
+                    g = copa(r, cor, ponta, n=7500, lobos=24, folha=0.062, tronco=0.24, miudo=True)
                 else:
-                    g = arbusto(r, 34, cor, ponta, raminho=0.30, largo=0.12, lobos=3, sub=1)
+                    g = moita(r, 44, cor, ponta, ramo=0.55, largo=0.070)
                 out[tipo].append(_malha(f"planta_{tipo}_{i}{j}", *g, MATS["folhagem"]))
     return out
 

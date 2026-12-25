@@ -62,8 +62,8 @@ class Face:
 
 def tom_pedra(r):
     """Tom de cada silhar: cinzento-quente, com alguns rosados, castanhos, mais escuros ou esverdeados (fotos 30 e 36)."""
-    b = np.array([(1.0, 0.985, 0.955), (1.06, 0.985, 0.90), (0.94, 0.95, 0.90), (0.98, 0.98, 0.985), (0.95, 0.88, 0.80)][r.choice(5, p=[0.42, 0.24, 0.13, 0.13, 0.08])])
-    return tuple(b * np.clip(r.normal(0.99, 0.095), 0.74, 1.22))
+    b = np.array([(1.0, 0.985, 0.955), (1.04, 0.985, 0.92), (0.94, 0.95, 0.90), (0.98, 0.98, 0.985), (0.96, 0.91, 0.85)][r.choice(5, p=[0.42, 0.24, 0.13, 0.13, 0.08])])
+    return tuple(b * np.clip(r.normal(0.99, 0.07), 0.80, 1.16))
 
 
 def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, vivo=(False, False), chanfro=None,
@@ -84,7 +84,7 @@ def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, v
     cen = c.mean(0)
     g = []
     k = len(c)
-    corte = min(0.055 * tosco, 0.24 * min(s1 - s0, z1 - z0))
+    corte = min(0.036 * tosco, 0.22 * min(s1 - s0, z1 - z0))
     for i in range(k):
         p, pa, pb = c[i], c[i - 1], c[(i + 1) % k]
         la, lb = np.linalg.norm(pa - p), np.linalg.norm(pb - p)
@@ -178,7 +178,7 @@ def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.40, 1.02), pontas=(
     if miudo:
         comp = (0.20, 0.62)
     media = (0.33, 0.46) if miudo else (0.53, 0.70)
-    p_alta, p_baixa = (0.10, 0.34) if miudo else (0.05, 0.05)
+    p_alta, p_baixa = (0.10, 0.34) if miudo else (0.05, 0.015)
     ocupado = {}                                   # fiada -> troços já tapados por uma pedra alta da fiada de baixo
     for k in range(base, len(zk) - 1):
         ativo = topo_k > k

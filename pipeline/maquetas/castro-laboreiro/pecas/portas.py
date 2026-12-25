@@ -192,7 +192,7 @@ def folhas(m, A, B, recuo, abre, cor, mats=(0, 1), verde=0.25):
             cortes = np.concatenate([[pe], pe + (min(zt) - pe) * np.sort(r.uniform(0.08, 0.94, 6)), [0]])
             tm = r.uniform(0.86, 1.12)
             for k in range(len(cortes) - 1):
-                tinta = np.array([0.62, 0.88, 0.86]) if r.random() < verde else np.array([1.0, 1.0, 1.0]) * r.uniform(0.88, 1.12)
+                tinta = np.array([0.76, 0.92, 0.90]) if r.random() < verde else np.array([1.0, 1.0, 1.0]) * r.uniform(0.88, 1.12)
                 cima = [zt[0], zt[1], zt[1], zt[0]] if k == len(cortes) - 2 else cortes[k + 1]
                 m.prisma(q, cortes[k], cima, mats[0], tuple(tm * tinta * np.array(cor)), fundo=k == 0)
         for f in (0.10, 0.36, 0.62, 0.88, 1.12):
