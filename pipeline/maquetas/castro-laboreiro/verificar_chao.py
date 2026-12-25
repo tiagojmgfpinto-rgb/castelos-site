@@ -125,7 +125,8 @@ def main():
     mau += len(acima)
     # 4. pé dos muros
     from pecas import planta
-    parede = junta([p for p in pecas if p[0].startswith(MUROS + ("Porta_",))])
+    # os penedos também fecham o pé (há muro assente neles)
+    parede = junta([p for p in pecas if p[0].startswith(MUROS + ("Porta_", "Afloramentos_Penedos"))])
     ar = []
     bocas = [(9.6, -46.3)] + [q[:2] for c in json.loads((AQUI / "saida" / "passagens.json").read_text()) for q in c[1:3]]
     for nome, tab in {**planta.MUROS, "pano_n": planta.PANO_N, "resto_n": planta.RESTO_N}.items():
@@ -137,6 +138,8 @@ def main():
                 n = np.array([q[1], -q[0]]) * sinal
                 p = (a + b) / 2 + n * 0.15
                 z = queda(solo, p[None])[0]
+                if z > np.interp(s, [ln.project(shapely.Point(c)) for c in ln.coords], np.asarray(tab)[:, 4]) - 0.15:
+                    continue   # muro rente ao chão deste lado: não há pé à vista
                 if any(np.hypot(p[0] - x, p[1] - y) < 1.1 for x, y in bocas) or any(np.hypot(p[0] - x, p[1] - y) < k for x, y, k, _ in JUSTIFICADOS):
                     continue
                 # raios horizontais logo abaixo do chão, contra o muro: um tem de bater nele a menos de 40 cm

@@ -97,32 +97,38 @@ def degraus(chao, linha, n, larg=1.25):
     return m
 
 
-def giestas(pontos, chao, MATS, pai, semente=501, nome="Vegetacao_Mato", material="giesta",
-            cores=((0.62, 0.70, 0.40), (0.80, 0.78, 0.50), (0.52, 0.60, 0.36)), n_min=5):
-    """Tufos de raminhos recortados que se cruzam (giesta, urze e carqueja, ou erva seca): (x, y, altura)."""
+def giestas(pontos, chao, MATS, pai, semente=501, nome="Vegetacao_Mato", material="folhagem",
+            cores=((0.40, 0.46, 0.24), (0.50, 0.50, 0.28), (0.33, 0.39, 0.22)), laminas=64, largo=0.040, abre=0.55):
+    """Tufos de hastes finas em geometria (giesta, urze e carqueja, ou erva seca): (x, y, altura).
+
+    Sem recorte por alfa: a oclusão do visor desenha as folhas recortadas como retângulos inteiros e escuros."""
     import bpy
     r = np.random.default_rng(semente)
-    V, F, C, N, U = [], [], [], [], []
+    V, F, C, N = [], [], [], []
     for x, y, h in pontos:
         z = min(chao(x + a, y + b) for a, b in ((0, 0), (0.2 * h, 0), (-0.2 * h, 0), (0, 0.2 * h), (0, -0.2 * h))) - 0.06
-        base = np.array(cores[r.choice(3, p=[0.5, 0.25, 0.25])]) * r.uniform(0.85, 1.15)
-        a0, n = r.uniform(0, math.pi), 7 if h > 0.8 else n_min
-        for i in range(n):
-            a = a0 + math.pi * i / n * 2 + r.normal(0, 0.2)
-            d, t = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
-            w, alto, cai = h * r.uniform(0.62, 0.85), h * r.uniform(0.75, 1.15), h * r.uniform(0.1, 0.6)
-            p = np.array([x, y]) + d * h * r.uniform(0.0, 0.18)
+        base = np.array(cores[r.choice(3, p=[0.5, 0.25, 0.25])]) * r.uniform(0.88, 1.12)
+        n = int(laminas * (0.7 + 0.5 * min(h, 1.2)))
+        az = r.uniform(0, 2 * math.pi, n)
+        inc = abre * np.sqrt(r.random(n)) * 1.25          # inclinação da haste
+        comp = h * r.uniform(0.70, 1.12, n) * (1 - 0.22 * (inc / 1.2) ** 2)
+        for a, q, c in zip(az, inc, comp):
+            d = np.array([math.cos(a), math.sin(a)])
+            t = np.array([-d[1], d[0]]) * largo * r.uniform(0.6, 1.2) * (0.6 + 0.6 * h)
+            p0 = np.array([x, y]) + d * h * (0.06 + 0.40 * q) * r.uniform(0.3, 1.3)
+            p1 = p0 + d * c * math.sin(q) + r.normal(0, 0.03 * h, 2)
+            zt = z + c * math.cos(q)
             b = len(V)
-            V += [(*(p - t * w), z), (*(p + t * w), z), (*(p + d * cai + t * w), z + alto), (*(p + d * cai - t * w), z + alto)]
-            V += V[-4:]
-            N += ([(*(d * 0.4), 0.8)] * 2 + [(*(d * 0.35), 1.0)] * 2) * 2
-            C += ([tuple(base * 0.72)] * 2 + [tuple(base * 1.1)] * 2) * 2
-            U += [(0, 0), (1, 0), (1, 1), (0, 1), (0, 1), (1, 1), (1, 0), (0, 0)]   # por canto de face
-            F += [(b, b + 1, b + 2, b + 3), (b + 7, b + 6, b + 5, b + 4)]
+            tri = [(*(p0 - t), z), (*(p0 + t), z), (*p1, zt)]
+            V += tri
+            tom = r.uniform(0.85, 1.18)
+            C += [tuple(base * 0.62 * tom)] * 2 + [tuple(base * 1.18 * tom)]
+            N += [(*(d * 0.5), 0.8), (*(d * 0.5), 0.8), (*(d * 0.4), 1.0)]
+            # uma cara por haste, quase sempre a de fora: o tufo é redondo e vê-se cheio de qualquer lado
+            F += [(b, b + 1, b + 2) if r.random() < 0.65 else (b + 1, b, b + 2)]
     me = bpy.data.meshes.new(nome)
     me.from_pydata(V, [], F)
     me.materials.append(MATS[material])
-    me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(U, np.float32).ravel())
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     ca.data.foreach_set("color", np.column_stack([np.clip(C, 0, 2) ** 2.2, np.ones(len(C))]).astype(np.float32).ravel())
     me.color_attributes.active_color = ca
@@ -169,7 +175,7 @@ def muretes(chao):
                     h = ConvexHull(k)
                     cen = k.mean(0)
                     F = [(a, b, d) if np.cross(k[b] - k[a], k[d] - k[a]) @ (k[a] - cen) > 0 else (a, d, b) for a, b, d in h.simplices]
-                    m.solido(k, F, 0, tuple(1.22 * q for q in tom_pedra(r)))
+                    m.solido(k, F, 0, tuple(1.45 * q for q in tom_pedra(r)))
             s += 0.24
     return m
 

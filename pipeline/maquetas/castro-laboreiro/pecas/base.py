@@ -95,13 +95,16 @@ class Malha:
         self.solido(V, F, mat, tom)
 
 
-    def tirar_enterradas(self, chao, folga=-0.02):
-        """Tira as pedras que ficam inteiras debaixo do chão ou dentro dos penedos."""
+    def tirar_enterradas(self, chao, folga=-0.02, assente=None):
+        """Tira as pedras que ficam inteiras debaixo do chão ou dentro dos penedos.
+        assente(x, y): cota da superfície virada para cima (None se não houver), a regra do tecnico.py."""
         fim = self.s[1:] + [(len(self.v), len(self.f))]
         nova = [], [], [], [], []
         n = 0
         for (v0, f0), (v1, f1) in zip(self.s, fim):
-            if all(q[2] < chao(q[0], q[1]) - folga for q in self.v[v0:v1]):
+            fundas = [q[2] < chao(q[0], q[1]) - folga for q in self.v[v0:v1]]
+            pousa = [q[2] < c - 0.02 for q in self.v[v0:v1] if (c := assente(q[0], q[1])) is not None] if assente else []
+            if all(fundas) or (len(fundas) > 8 and sum(fundas) > 0.7 * len(fundas)) or (len(pousa) > 3 and all(pousa)):
                 n += 1
                 continue
             d = len(nova[0]) - v0

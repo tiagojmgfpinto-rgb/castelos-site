@@ -119,6 +119,19 @@ classes = {k: g.difference(corr) for k, g in classes.items()}
 classes["terra"] = classes["terra"].union(corr)
 abrigo = shapely.Polygon([(-5.0, -68.4), (-4.9, -65.2), (-7.0, -62.2), (-9.2, -60.6), (-12.0, -60.4), (-12.3, -68.4)])
 classes = {k: (g.union(abrigo) if k == "rocha" else g.difference(abrigo)) for k, g in classes.items()}
+# encostas a pique não seguram erva nem mato: são rocha à vista
+gy, gx = np.gradient(terreno.ndi.gaussian_filter(Z, 1.0), terreno.PASSO)
+pique = (np.hypot(gx, gy) > 1.35) & (np.abs(terreno.X) < 34) & (np.abs(terreno.Y) < 84)
+pique = terreno.ndi.binary_opening(pique, iterations=2)
+rot, nr = terreno.ndi.label(pique)
+grandes = np.isin(rot, 1 + np.nonzero(terreno.ndi.sum(pique, rot, range(1, nr + 1)) > 24)[0])
+gx, gy = terreno.X[grandes], terreno.Y[grandes]
+pique = shapely.union_all(shapely.box(gx - 0.13, gy - 0.13, gx + 0.13, gy + 0.13)).buffer(0.6).buffer(-0.35).simplify(0.12)
+pique = pique.intersection(shapely.union_all([classes["erva"], classes["mato"]])).buffer(-0.02).buffer(0.02)
+classes = {k: (g.union(pique) if k == "rocha" else g.difference(pique) if k != "terra" else g) for k, g in classes.items()}
+laje = shapely.Polygon([(5.8, -72.0), (7.0, -70.4), (10.6, -70.2), (11.4, -73.5), (8.0, -74.6)]).buffer(0.4)   # a laje à direita da foto 04
+classes = {k: (g.union(laje) if k == "rocha" else g.difference(laje) if k != "terra" else g) for k, g in classes.items()}
+MEDIDAS["encosta_a_pique_m2"] = round(float(pique.area), 1)
 # a erva e os trilhos são chão corrido: sem os picos que as plantas deixam na nuvem
 pe = terreno.ndi.gaussian_filter((terreno.dentro(classes["erva"]) | terreno.dentro(classes["terra"])).astype(float), 1.0)
 Z = Z * (1 - pe) + terreno.ndi.gaussian_filter(terreno.ndi.grey_opening(Z, 7), 1.6) * pe
@@ -158,6 +171,8 @@ for Vc, Fc in (*pecas_chao.values(), (V, F)):
     _v += [tuple(p) for p in Vc]
     _f += [tuple(int(b + i) for i in f) for f in Fc]
 SOLO = BVHTree.FromPolygons(_v, _f)
+_n = materiais.normais_f(np.array(_v), np.array(_f))
+SOLO_CIMA = BVHTree.FromPolygons(_v, [f for f, n in zip(_f, _n) if n[2] > 0.1])
 del _v, _f
 # rocha: tom por vértice, mais escuro onde vê pouco céu
 Ve = np.array(esculpidos.v)
@@ -179,6 +194,13 @@ def cota(x, y):
     return h.z if h is not None else float(terreno.amostra(Z, x, y))
 
 
+
+
+def assente(x, y):
+    h = SOLO_CIMA.ray_cast(Vector((x, y, 90.0)), Vector((0, 0, -1)))[0]
+    return h.z if h is not None else None
+
+
 # ---------------------------------------------------------------- muros e portas
 diz("muros…")
 ZE = niveis(4, 37, 21.2, 11)
@@ -189,7 +211,7 @@ MP = MATERIAIS + ["fundo_escuro"]
 
 def grava(m, nome, elemento, grupo, mats=MP):
     if m.v:
-        MEDIDAS["pedras_enterradas_tiradas"] = MEDIDAS.get("pedras_enterradas_tiradas", 0) + m.tirar_enterradas(cota)
+        MEDIDAS["pedras_enterradas_tiradas"] = MEDIDAS.get("pedras_enterradas_tiradas", 0) + m.tirar_enterradas(cota, assente=assente)
         m.objeto(nome, mats, MATS, elemento, GRUPOS[grupo], suave=28)
         MEDIDAS.setdefault("triangulos_obra", {})[nome] = sum(len(f) - 2 for f in m.f)
 
@@ -341,7 +363,12 @@ for x, y in rng.uniform((-34, -80), (36, 80), (9000, 2)):
     if fbm3(x, y, 0.0, 4.0, 93) > 0.42 and matos.contains(shapely.Point(x, y)) and min(math.hypot(x - e[0], y - e[1]) for e in eixo) > 3.0 \
             and all(math.hypot(x - q[0], y - q[1]) > 0.8 for q in moitas[-60:]):
         moitas.append((float(x), float(y), float(rng.uniform(0.45, 1.05))))
-pequenas.giestas(moitas, cota, MATS, GRUPOS["Vegetacao"])
+perto = recinto.buffer(7)   # ao pé das muralhas, hastes finas; longe, menos e mais largas
+shapely.prepare(perto)
+eh = [perto.contains(shapely.Point(q[:2])) or (-6 < q[0] < 16 and q[1] < -60) for q in moitas]
+pequenas.giestas([q for q, e in zip(moitas, eh) if e], cota, MATS, GRUPOS["Vegetacao"], laminas=130, largo=0.020)
+pequenas.giestas([q for q, e in zip(moitas, eh) if not e], cota, MATS, GRUPOS["Vegetacao"], 503, "Vegetacao_Mato_Longe", laminas=34, largo=0.045)
+diz("moitas", len(moitas), sum(eh))
 # erva seca alta em tufos, por manchas (fotos 04, 30 e 59)
 livre = classes["erva"].buffer(-0.15).difference(fora_de)
 pt = rng.uniform((-30, -72), (24, 66), (14000, 2))
@@ -349,8 +376,9 @@ f_ = fbm3(pt[:, 0], pt[:, 1], 0 * pt[:, 0], 6.0, 91)
 ok = shapely.contains_xy(livre, pt[:, 0], pt[:, 1]) & (rng.random(len(pt)) < np.clip((f_ - 0.36) * 3.2, 0.05, 1)) \
     & shapely.contains_xy(recinto.buffer(2), pt[:, 0], pt[:, 1])
 tufos = [(float(x), float(y), float(rng.uniform(0.28, 0.62))) for x, y in pt[ok]]
-pequenas.giestas(tufos, cota, MATS, GRUPOS["Vegetacao"], 502, "Vegetacao_Erva", "erva_alta",
-                 ((1.0, 0.95, 0.85), (1.05, 0.92, 0.72), (0.80, 0.90, 0.60)), 3)
+pequenas.giestas(tufos, cota, MATS, GRUPOS["Vegetacao"], 502, "Vegetacao_Erva",
+                 cores=((0.74, 0.64, 0.42), (0.80, 0.68, 0.42), (0.58, 0.60, 0.34)), laminas=42, largo=0.013, abre=0.42)
+diz("tufos", len(tufos))
 MEDIDAS["vegetacao"] = {"castanheiros": r1["plantadas"], "sobreiros": r2["plantadas"], "recinto": r3["plantadas"], "moitas": len(moitas), "tufos_erva": len(tufos)}
 
 # ---------------------------------------------------------------- medidas e âncoras das placas
