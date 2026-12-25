@@ -354,8 +354,8 @@ class Pano:
             return np.append(z, z[-1]), [(0.0, 1.0, 0.0, 0.0)]
         s = comprimentos((fr + dr) / 2)
         d = np.maximum(np.maximum(s[:-1][None] - s[:, None], s[:, None] - s[1:][None]), 0)
-        zs = np.where(d < 2.2, z[None] - 0.24 * d, -99).max(1)
-        return zs, [(0.0, 0.22, 0.0, 0.8), (0.22, 0.5, 0.8, 1.0), (0.5, 0.78, 1.0, 0.8), (0.78, 1.0, 0.8, 0.0)]
+        zs = np.where(d < 2.2, z[None] - 0.19 * d, -99).max(1)
+        return zs, [(0.0, 0.14, 0.0, 0.55), (0.14, 0.32, 0.55, 0.97), (0.32, 0.68, 0.97, 0.97), (0.68, 0.86, 0.97, 0.55), (0.86, 1.0, 0.55, 0.0)]
 
     @staticmethod
     def _tom_saibro(p):
@@ -402,10 +402,12 @@ class Pano:
         for i in range(len(fr) - 1):
             A = shapely.Polygon([fr[i], fr[i + 1], dr[i + 1], dr[i]]).area
             larg = np.linalg.norm(fr[i] - dr[i])
-            for _ in range(r.poisson(self.lajes * A)):
+            # onde o saibro sobe o degrau, as pedras dos bordos da fiada de cima ficam à vista, meio enterradas (foto 31)
+            degrau = len(rampa) > 1 and max(zs[i], zs[i + 1]) - self.zk[self.k[i]] > 0.06
+            for _ in range(r.poisson(self.lajes * A * (6.0 if degrau else 1.0))):
                 u, v = r.uniform(0, 1), r.choice((r.uniform(0.16, 0.34), r.uniform(0.66, 0.84), r.uniform(0.3, 0.7)), p=(0.4, 0.4, 0.2))
                 p = (fr[i] * (1 - u) + fr[i + 1] * u) * (1 - v) + (dr[i] * (1 - u) + dr[i + 1] * u) * v
-                raio = min(r.uniform(0.12, 0.34), 0.3 * larg)
+                raio = min(r.uniform(0.16, 0.42) if degrau else r.uniform(0.12, 0.34), 0.3 * larg)
                 k_ = r.integers(5, 8)
                 an = np.sort(r.uniform(0, 2 * np.pi / k_ * 0.6, k_) + np.arange(k_) * 2 * np.pi / k_)
                 al, rot = r.uniform(0.6, 1.0), r.uniform(0, np.pi)
@@ -413,6 +415,6 @@ class Pano:
                 q = q @ np.array([[np.cos(rot), np.sin(rot)], [-np.sin(rot), np.cos(rot)]]) + p
                 z = self.zk[self.k[i]] - 0.035
                 z += (zs[i] * (1 - u) + zs[i + 1] * u - z) * float(np.interp(v, [q[0] for q in rampa] + [1.0], [q[2] for q in rampa] + [0.0]))
-                h = r.uniform(0.02, 0.075) + r.normal(0, 0.008, k_)
-                V = np.vstack([np.column_stack([q, np.full(k_, z - 0.05)]), np.column_stack([p + (q - p) * 0.82, z + h])])
+                h = (r.uniform(0.05, 0.16) if degrau else r.uniform(0.02, 0.075)) + r.normal(0, 0.008, k_)
+                V = np.vstack([np.column_stack([q, np.full(k_, z - (0.16 if degrau else 0.05))]), np.column_stack([p + (q - p) * 0.82, z + h])])
                 m.solido(V, [(a, (a + 1) % k_, k_ + (a + 1) % k_, k_ + a) for a in range(k_)] + [tuple(range(k_, 2 * k_))], PEDRA, tom_pedra(r))

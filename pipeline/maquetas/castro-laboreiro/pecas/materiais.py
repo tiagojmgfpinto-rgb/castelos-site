@@ -99,7 +99,7 @@ def manchas(n, celulas, semente, parte, orla=0.05, oit=6):
     return degrau(a, lim - orla * 0.6, lim + orla * 1.2)
 
 
-def liquenes(t, n, metros, semente, claro=0.20, escuro=0.16, verde=0.05, tam=1.0):
+def liquenes(t, n, metros, semente, claro=0.20, escuro=0.16, verde=0.05, tam=1.0, placas=0.85):
     """Granito com líquen: placas brancas e cinzento-escuras de 5 a 40 cm, pintas miúdas e algum verde-amarelado."""
     c = lambda m: max(3, int(round(metros / (m * tam))))
     onde = 0.35 + 0.9 * degrau(pfbm(n, c(1.7), semente + 9, 3), 0.35, 0.65)   # há zonas com mais líquen do que outras
@@ -108,7 +108,7 @@ def liquenes(t, n, metros, semente, claro=0.20, escuro=0.16, verde=0.05, tam=1.0
     pr = np.maximum(manchas(n, c(0.50), semente + 3, escuro * 0.7), manchas(n, c(0.11), semente + 4, escuro * 0.5))
     vd = manchas(n, c(0.30), semente + 5, verde)
     m = t.mean()
-    for a, cor, f in ((pr, (0.62, 0.62, 0.60), 0.62), (vd, (0.98, 0.99, 0.80), 0.35), (br, (1.36, 1.37, 1.32), 0.85), (pt, (1.50, 1.50, 1.45), 0.85)):
+    for a, cor, f in ((pr, (0.62, 0.62, 0.60), 0.73 * placas), (vd, (0.98, 0.99, 0.80), 0.35), (br, (1.36, 1.37, 1.32), placas), (pt, (1.50, 1.50, 1.45), 0.85)):
         w = np.clip(a * f, 0, 1)[..., None]
         t = t * (1 - w) + (np.array(cor) * m * (0.7 + 0.3 * t / m)) * w
     return t
@@ -210,10 +210,10 @@ def textura_pedra():
 def criar():
     # pedra: grão miúdo do granito com líquen; cada silhar mostra outro bocado (desvio da UV por pedra)
     g, alt_g = guardado("grao", textura_pedra)
-    pd = guardado("pedra", lambda: (liquenes(g, 1024, 4.0, 500, claro=0.30, escuro=0.12, verde=0.03, tam=0.30),) * 2)[0]
+    pd = guardado("pedra", lambda: (liquenes(g, 1024, 4.0, 500, claro=0.34, escuro=0.12, verde=0.03, tam=0.24, placas=0.48),) * 2)[0]
     nrm = imagem("granito_normal", normais(meia(alt_g), 4.0))
     material("pedra", (1, 1, 1), 0.92, imagem("pedra", np.clip(pd / pd.mean() * np.array(COR_PEDRA) * FOLGA_PEDRA, 0, 1)), True, nrm, 0.8)
-    ct = guardado("cantaria", lambda: (liquenes(g, 1024, 4.0, 700, claro=0.18, escuro=0.08, verde=0.02, tam=0.30),) * 2)[0]
+    ct = guardado("cantaria", lambda: (liquenes(g, 1024, 4.0, 700, claro=0.24, escuro=0.08, verde=0.02, tam=0.24, placas=0.40),) * 2)[0]
     material("cantaria", (1, 1, 1), 0.9, imagem("cantaria", np.clip(ct / ct.mean() * np.array(COR_CANTARIA) * FOLGA_PEDRA, 0, 1)), True, nrm, 0.6)
     material("junta", (0.34, 0.325, 0.29), 1.0)
     ada, alt_a = solo.textura_saibro_fino(n=1024, metros=6.0)

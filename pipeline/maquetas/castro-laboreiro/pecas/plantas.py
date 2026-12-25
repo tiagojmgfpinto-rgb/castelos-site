@@ -54,19 +54,19 @@ def vassoura(r, n, raio, abre, cor, ponta, largo=0.016, verga=0.0, curto=0.62):
     return V, F, C, N
 
 
-def moita(r, n, cor, ponta, larg=0.55, ramo=0.42, largo=0.03, sobe=1.1, sub=1):
+def moita(r, n, cor, ponta, larg=0.55, nu=0.74, ramo=0.42, largo=0.03, sobe=1.1, sub=1):
     """Arbusto (urze, tojo, silva), para 1 m de altura: miolo baixo e escuro, todo coberto de ramos finos, cada um a sair
     do seu lado e para cima. O contorno é o dos ramos, nunca o do miolo."""
     from kit.arvores import _ico
     v0, f0 = _ico(sub)
     v0 = v0 / np.linalg.norm(v0, axis=1)[:, None]
     V, F, C, N = [], [], [], []
-    e = np.array([larg * 0.74, larg * 0.74, 0.48])
+    e = np.array([larg * nu, larg * nu, 0.65 * nu])
     B = v0 * e * r.uniform(0.82, 1.08, (len(v0), 1))
     f = f0[v0[f0].mean(1)[:, 2] > -0.12]
     V += [tuple(q) for q in B]
     N += [tuple(q + [0, 0, 0.6]) for q in v0]
-    C += [tuple(np.array(cor) * (0.60 + 0.35 * np.clip(q[2], 0, 1)) * r.uniform(0.85, 1.12)) for q in v0]
+    C += [tuple(np.array(cor) * (0.72 + 0.35 * np.clip(q[2], 0, 1)) * r.uniform(0.85, 1.12)) for q in v0]
     F += [tuple(int(i) for i in q) for q in f]
     d = r.normal(size=(n, 3))
     d[:, 2] = np.abs(d[:, 2])
@@ -122,10 +122,10 @@ def copa(r, cor, ponta, n=150, tronco=0.30, lobos=7, folha=0.24, miudo=False):
         claro = 0.66 + 0.46 * np.clip((p[2] - tronco) / ac, 0, 1) * r.uniform(0.75, 1.2)
         t1 = np.cross(q, r.normal(size=3))
         t1 /= np.linalg.norm(t1)
-        t2 = np.cross(q, t1) + q * r.normal(0, 0.55)
+        t2 = np.cross(q, t1) * r.choice((-1, 1)) + q * r.normal(0, 0.55)
         m = folha * r.uniform(0.6, 1.3)
         k = len(V)
-        V += [tuple(p + t1 * m * 0.5), tuple(p - t1 * m * 0.5 * r.uniform(0.5, 1)), tuple(p + t2 * m * 0.9)]
+        V += [tuple(p + t1 * m * 0.5), tuple(p - t1 * m * 0.5 * r.uniform(0.5, 1)), tuple(p + t2 * m * 0.55)]
         N += [tuple(q + [0, 0, 0.35])] * 3
         w = r.uniform(0.2, 1.0)
         C += [tuple((np.array(cor) * (1 - w) + np.array(ponta) * w) * claro)] * 3
@@ -160,11 +160,11 @@ def modelos(MATS):
                 elif tipo == "feto":
                     g = vassoura(r, 110, 0.30, 1.15, cor, ponta, 0.085, 0.45, 0.6)
                 elif tipo == "urze":
-                    g = moita(r, 230, cor, ponta, ramo=0.52, largo=0.020, sub=1)
+                    g = moita(r, 230, cor, ponta, nu=0.56, ramo=0.56, largo=0.022, sub=1)
                 elif tipo == "copa":
                     g = copa(r, cor, ponta, n=150, folha=0.26)
                 elif tipo == "copa_perto":
-                    g = copa(r, cor, ponta, n=7500, lobos=24, folha=0.062, tronco=0.24, miudo=True)
+                    g = copa(r, cor, ponta, n=11000, lobos=26, folha=0.050, tronco=0.24, miudo=True)
                 else:
                     g = moita(r, 44, cor, ponta, ramo=0.55, largo=0.070)
                 out[tipo].append(_malha(f"planta_{tipo}_{i}{j}", *g, MATS["folhagem"]))

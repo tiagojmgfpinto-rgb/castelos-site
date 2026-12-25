@@ -1,54 +1,65 @@
 {
  "penedos": {
   "blocos": 22,
-  "triangulos": 70610
+  "triangulos": 69752
  },
- "encosta_a_pique_m2": 1007.5,
+ "encosta_a_pique_m2": 991.2,
  "chao": {
   "erva": {
-   "area_m2": 4090.8,
-   "triangulos": 19444
+   "area_m2": 4135.5,
+   "triangulos": 54965
   },
   "mato": {
-   "area_m2": 11672.4,
-   "triangulos": 51763
+   "area_m2": 11654.8,
+   "triangulos": 0
   },
   "rocha": {
-   "area_m2": 10417.6,
-   "triangulos": 223875
+   "area_m2": 10454.4,
+   "triangulos": 175798
   },
   "terra": {
-   "area_m2": 321.6,
-   "triangulos": 2653
+   "area_m2": 257.7,
+   "triangulos": 4579
   }
  },
- "pedras_enterradas_tiradas": 887,
+ "pedras_enterradas_tiradas": 1079,
  "triangulos_obra": {
-  "Porta_Sol": 2232,
-  "Porta_Sol_Folhas": 200,
-  "Porta_Fonte": 953,
-  "Cerca_Nascente": 115220,
-  "Cerca_Muro_Alto": 5226,
-  "Cerca_Ponta_Oeste": 13738,
-  "Cerca_Poente": 24362,
-  "Castelo_Nascente": 42571,
-  "Castelo_Muro_Estreito": 16651,
-  "Porta_Recintos": 2316,
-  "Muro_Recintos": 34672,
-  "Castelo_Norte_Resto": 658,
-  "Castelo_Norte": 11343,
-  "Porta_Traicao": 2710,
-  "Porta_Traicao_Folhas": 200,
-  "Castelo_Poente": 20262,
-  "Alicerces": 11563,
-  "Capela": 6889
+  "Porta_Sol": 1914,
+  "Porta_Sol_Folhas": 1812,
+  "Porta_Fonte": 673,
+  "Cerca_Nascente": 86796,
+  "Cerca_Muro_Alto": 4529,
+  "Cerca_Ponta_Oeste": 9409,
+  "Cerca_Poente": 18137,
+  "Castelo_Nascente": 32611,
+  "Castelo_Muro_Estreito": 11801,
+  "Porta_Recintos": 2006,
+  "Muro_Recintos": 26876,
+  "Castelo_Norte_Resto": 798,
+  "Castelo_Norte": 14823,
+  "Porta_Traicao": 2410,
+  "Porta_Traicao_Folhas": 1800,
+  "Castelo_Poente": 15306,
+  "Alicerces": 16590,
+  "Capela": 5796
  },
  "vegetacao": {
   "castanheiros": 215,
   "sobreiros": 70,
   "recinto": 1,
-  "moitas": 1758,
-  "tufos_erva": 1914
+  "arbustos": 2148,
+  "giestas_soltas": 477,
+  "tufos_erva": 4019,
+  "triangulos": {
+   "arvores_castanheiros": 67940,
+   "arvores_sobreiros": 22120,
+   "arvores_recinto": 11546,
+   "longe": 97362,
+   "urze": 104160,
+   "giesta": 113940,
+   "feto": 8910,
+   "erva": 72342
+  }
  },
  "muros": {
   "cerca_e": {
@@ -228,24 +239,8 @@
    -65.6
   ]
  },
- "texturas_polyhaven": {
-  "cal": "white_stucco",
-  "chao_terra": "park_dirt"
- },
+ "texturas_polyhaven": {},
  "texturas_foto": {
-  "park_dirt": {
-   "titulo": "Park Dirt",
-   "autores": [
-    "Christopher Melani"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/park_dirt",
-   "metros": [
-    3.0,
-    3.0
-   ],
-   "uso": "terra batida de parque (recintos sem calçada)"
-  },
   "rock_01": {
    "titulo": "Rock 01",
    "autores": [
@@ -258,19 +253,6 @@
     1.5
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
-  },
-  "white_stucco": {
-   "titulo": "White Stucco",
-   "autores": [
-    "Amal Kumar"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/white_stucco",
-   "metros": [
-    2.0,
-    2.0
-   ],
-   "uso": "reboco caiado branco (igrejas, casas caiadas)"
   }
  }
 }

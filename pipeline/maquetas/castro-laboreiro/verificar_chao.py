@@ -40,6 +40,21 @@ JUSTIFICADOS = [
 ]
 
 
+def sem_plantas(glb):
+    """Cópia do GLB sem as plantas (cada uma tem a sua rotação e escala, e não contam para o chão)."""
+    b = Path(glb).read_bytes()
+    n = struct.unpack("<I", b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+    for nd in j["nodes"]:
+        if nd.get("name", "").startswith(("Vegetacao", "arvores")):
+            nd.pop("mesh", None)
+    q = json.dumps(j).encode()
+    q += b" " * (-len(q) % 4)
+    out = AQUI / "saida" / "castro-laboreiro-sem-plantas.glb"
+    out.write_bytes(struct.pack("<4sII", b"glTF", 2, 20 + len(q) + len(b) - 20 - n) + struct.pack("<I4s", len(q), b"JSON") + q + b[20 + n:])
+    return out
+
+
 def materiais(glb):
     b = Path(glb).read_bytes()
     j = json.loads(b[20:20 + struct.unpack("<I", b[12:16])[0]])
@@ -62,6 +77,7 @@ def queda(m, xy, z=60.0):
 
 def main():
     glb = sys.argv[1] if len(sys.argv) > 1 else AQUI / "saida" / "castro-laboreiro-bruto.glb"
+    glb = sem_plantas(glb)
     todas = ler(glb)
     mats = materiais(glb)
     fora = ("Vegetacao", "arvores")

@@ -367,6 +367,8 @@ for x, y, topo, _, r in LID["arvores"]:
     p = shapely.Point(x, y)
     if math.hypot(x, y) > RAIO - 2 or recinto.buffer(1.0).contains(p):
         continue
+    if math.hypot(x - 14.5, y + 66.9) < 6.5 or math.hypot(x - 8.5, y + 88) < 5:   # o carreiro donde se vê a Porta do Sol e a ponta sul está limpo
+        continue
     r = min(r, pes.distance(p) - 1.0, recinto.distance(p) - 1.0, RAIO - 0.6 - math.hypot(x, y))
     sobra = float(np.clip(1 - terreno.amostra(veg_largo, x, y) * 1.4, 0, 1))
     especie = "sobreiro" if rng.random() < 0.2 + 0.6 * sobra else "castanheiro"
@@ -449,7 +451,7 @@ sel = sitio(x, y, classes["erva"].difference(obras).difference(trilho.buffer(0.3
 sel &= r_.random(len(x)) < np.clip((g_ - 0.40) * 2.4, 0.05, 0.60) * np.where(beira < 1.6, 1.7, 0.8)
 sel &= ~((np.abs(x + 1) < 6) & (y > 9) & (y < 19.5) & (r_.random(len(x)) < 0.8))
 soltas = [(a_, b_, float(r_.uniform(0.35, 0.95)), float(r_.uniform(0.9, 1.5))) for a_, b_ in zip(x[sel], y[sel])]
-gs = r_.random(len(soltas)) < 0.45
+gs = r_.random(len(soltas)) < 0.65
 giestas += [q for q, g in zip(soltas, gs) if g]
 TRI["urze"] += plantas.plantar("Vegetacao_Tojo", [q for q, g in zip(soltas, gs) if not g], PL["urze"], cota, GRUPOS["Vegetacao"], 704, 0.10)
 
