@@ -158,11 +158,11 @@ def modelos(MATS):
                 if tipo == "erva":
                     g = vassoura(r, 26, 0.40, 0.66, cor, ponta, 0.024, 0.25, 0.45)
                 elif tipo == "giesta":
-                    g = vassoura(r, 240, 0.30, 0.68, cor, ponta, 0.015, 0.0, 0.55)
+                    g = vassoura(r, 190, 0.30, 0.68, cor, ponta, 0.018, 0.0, 0.55)
                 elif tipo == "feto":
                     g = moita(r, 110, cor, ponta, larg=0.70, nu=0.66, ramo=0.55, largo=0.060, sobe=0.6)
                 elif tipo in ("urze", "tojo"):
-                    g = moita(r, 230, cor, ponta, nu=0.56, ramo=0.56, largo=0.022, sub=1)
+                    g = moita(r, 165, cor, ponta, nu=0.56, ramo=0.56, largo=0.022, sub=1)
                 elif tipo == "copa":
                     g = copa(r, cor, ponta, n=130, folha=0.22)
                 elif tipo == "copa_larga":

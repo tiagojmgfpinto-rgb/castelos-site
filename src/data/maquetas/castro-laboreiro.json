@@ -54,7 +54,7 @@
     "As portas estão no sítio e com o arco medidos nas fotografias. Da Porta da Fonte só há fotografias por dentro: não se sabe se o vão ainda atravessa o pano e fica com o fundo escuro.",
     "Os penedos junto às muralhas têm a silhueta tirada das fotografias e o topo do LiDAR; as faces que nenhuma fotografia mostra são aproximadas. O resto do relevo vem do LiDAR a 25 cm.",
     "Não se representam a torre de menagem (destruída em 1659), as torres e o cubelo desenhados por Duarte de Armas c. 1509 nem as escadas embutidas nas muralhas, porque não há vestígio visível nem planta que os situe.",
-    "O chão vai por classes nítidas (erva seca, mato, rocha e terra dos trilhos). As árvores estão nas posições e alturas medidas na nuvem de pontos, com forma esquemática; a espécie de cada uma (castanheiro ou sobreiro) é atribuída pelo coberto à volta. A erva alta e parte do mato baixo são distribuídos por manchas."
+    "O chão vai por classes nítidas (erva seca, mato, rocha e terra dos trilhos). As árvores estão nas posições e alturas medidas na nuvem de pontos, com forma esquemática; a espécie de cada uma (castanheiro ou sobreiro) é atribuída pelo coberto à volta. As giestas, urzes, fetos e touceiras de erva seca são plantas simplificadas: as manchas seguem as fotografias aéreas e a altura medida na nuvem, mas cada pé não corresponde a uma planta real."
   ],
   "muralha": {
     "espessura": 2.3,
@@ -126,7 +126,7 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "O fim da subida da vila até à Porta da Traição: degraus toscos na rocha com corrimão de ferro e um patamar de chapa metálica diante da soleira.",
+      "descricao": "O fim da subida da vila até à Porta da Traição: degraus talhados na laje, com corrimão castanho de ferro ao lado, e um patamar de chapa metálica diante da soleira.",
       "medidas": "Patamar de c. 1,4 × 1,4 m, um degrau abaixo da soleira (estimativa pelas fotografias).",
       "fontes": [
         "sipa",

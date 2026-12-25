@@ -35,7 +35,9 @@ O `bpy` do PyPI não traz o Draco: o script comprime o GLB com `npx @gltf-transf
 - `pecas/muros.py`: panos pedra a pedra, com fiadas, coroamento em degraus e miolo. `pecas/portas.py`: arcos, aduelas, túneis e folhas.
 - `pecas/penedos.py` e `pecas/rochas.py`: penedos esculpidos (campo de distâncias e cubos marchantes), limitados em cima pelo relevo medido.
 - `pecas/terreno.py`: relevo de 25 cm limpo debaixo dos muros e dos penedos. O chão é uma triangulação única por classes (`kit/chao.py`); as encostas a pique são sempre rocha.
-- `pecas/pequenas.py`: capela, alicerces, tanques, marco, corrimão, degraus, muretes e tufos. Os tufos são geometria e não folhas recortadas por alfa: a oclusão ambiental do visor desenha os recortes como retângulos escuros.
+- `pecas/pequenas.py`: capela, alicerces, tanques, marco, corrimão, degraus e muretes.
+- `pecas/plantas.py`: erva, giestas, urzes, fetos e árvores. São geometria de hastes e folhas soltas, não folhas recortadas por alfa (a oclusão ambiental do visor desenha os recortes como retângulos escuros). Cada modelo repete-se por instâncias (`EXT_mesh_gpu_instancing`): o `saida/castro-laboreiro-bruto.glb`, que o `tecnico.py` mede, tem uma planta por nó; o publicado tem uma malha por modelo.
+- `pecas/materiais.py`: texturas procedimentais (líquen, diaclases, erva seca) guardadas em `saida/` enquanto o código não mudar. A cor de vértice no glTF não passa de 1, por isso as texturas têm uma folga (`FOLGA_PEDRA`, `MEDIA_ERVA`, `MEDIA_SAIBRO`).
 - `verificar_chao.py`: buracos, costas à vista, passagens das portas livres, chão por cima dos topos e frestas no pé dos muros.
 
 ## Fontes e limitações
