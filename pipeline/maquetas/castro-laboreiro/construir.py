@@ -109,6 +109,21 @@ diz("terreno…")
 PORTAS_CHAO = corredores()
 Z = terreno.construir(rebaixo, PORTAS_CHAO)
 xs = terreno.XS
+# pé do pano E do castelo e do canto NE, por fora: o relevo medido traz ali lascas de parede tomadas por solo
+fora_e = shapely.LineString(planta.CASTELO_E_TODO[1:, :2])
+lado_f = shapely.Polygon(np.vstack([planta.CASTELO_E_TODO[1:, :2], [(12.6, 75.0), (40.0, 75.0), (40.0, 21.0)]])).buffer(0)
+W_ = terreno.dentro(lado_f.buffer(-0.10)).astype(float)
+liso = terreno.ndi.gaussian_filter(terreno.ndi.grey_opening(np.where(W_ > 0, Z, 99.0), 5) * W_, 2.0) / np.maximum(terreno.ndi.gaussian_filter(W_, 2.0), 1e-3)
+i_, j_ = terreno.janela(fora_e.buffer(3.0))
+d_ = np.full(Z.shape, 9.0)
+d_[i_, j_] = shapely.distance(fora_e, shapely.points(terreno.X[i_, j_], terreno.Y[i_, j_]))
+w_ = np.clip((2.6 - d_) / 1.1, 0, 1) * W_
+Z = Z * (1 - w_) + np.minimum(liso, 99) * w_
+# e ao pé do penedo da ponta sul: bicos do relevo entre os blocos (V08)
+bico = shapely.box(-8.6, -74.2, -2.4, -72.4)
+w_ = np.clip(1 - shapely.distance(bico, shapely.points(terreno.X.ravel(), terreno.Y.ravel())).reshape(Z.shape) / 0.9, 0, 1)
+Z = Z * (1 - w_) + np.minimum(Z, terreno.ndi.gaussian_filter(terreno.ndi.grey_opening(Z, 11), 2.0)) * w_
+ESCADA = pequenas.Escada()
 disco = chao.disco(RAIO - 0.15)
 classes = chao.ler(AQUI / "dados/chao.json")
 classes = classes[0] if isinstance(classes, tuple) else classes
@@ -132,6 +147,9 @@ pique = pique.intersection(shapely.union_all([classes["erva"], classes["mato"]])
 classes = {k: (g.union(pique) if k == "rocha" else g.difference(pique) if k != "terra" else g) for k, g in classes.items()}
 laje = shapely.Polygon([(5.8, -72.0), (7.0, -70.4), (10.6, -70.2), (11.4, -73.5), (8.0, -74.6)]).buffer(0.4)   # a laje à direita da foto 04
 classes = {k: (g.union(laje) if k == "rocha" else g.difference(laje) if k != "terra" else g) for k, g in classes.items()}
+# a subida norte é laje nua à volta dos degraus talhados e do corrimão (foto 69)
+subida_n = shapely.LineString([(9.4, 90.6), (9.2, 88.0), (8.0, 85.2), (7.0, 82.6)]).buffer(2.4)
+classes = {k: (g.union(subida_n) if k == "rocha" else g.difference(subida_n)) for k, g in classes.items()}
 MEDIDAS["encosta_a_pique_m2"] = round(float(pique.area), 1)
 # a erva e os trilhos são chão corrido: sem os picos que as plantas deixam na nuvem
 pe = terreno.ndi.gaussian_filter((terreno.dentro(classes["erva"]) | terreno.dentro(classes["terra"])).astype(float), 1.0)
@@ -155,15 +173,16 @@ Z[jan] += 0.16 * np.exp(-(shapely.distance(aresta_, pj) / 0.55) ** 2) - 0.34 * n
 pm = terreno.ndi.gaussian_filter(terreno.dentro(classes["mato"]).astype(float), 1.5)
 pm = np.clip((pm - 0.6) / 0.4, 0, 1)
 Z = Z * (1 - pm) + terreno.ndi.gaussian_filter(terreno.ndi.grey_opening(Z, 9), 3.0) * pm
+Z = ESCADA.relevo(Z, terreno.X, terreno.Y)
 # pontos do relevo todos na rocha à vista dentro e à volta da cerca; mais longe basta a árvore quaternária
 zona = shapely.box(-32, -78, 34, 90)
 rocha = classes["rocha"].intersection(zona)
 G2 = np.hypot(*np.gradient(np.gradient(Z)[0])) + np.hypot(*np.gradient(np.gradient(Z)[1]))
-sel = shapely.contains_xy(rocha.buffer(0.2), terreno.X, terreno.Y) & (G2 > 0.14)
+sel = shapely.contains_xy(rocha.buffer(0.2), terreno.X, terreno.Y) & (G2 > np.where(terreno.Y < -52, 0.15, 0.28))
 extra = np.column_stack([terreno.X[sel], terreno.Y[sel]])
 MATO = classes["mato"]
 na_malha = {"erva": shapely.union_all([classes["erva"], MATO]).buffer(0), "rocha": classes["rocha"], "terra": classes["terra"]}
-pecas_chao = chao.malhas_adaptativas(na_malha, xs, xs, Z, disco, tol=0.15, nivel_max=5, segmento=0.8, pontos_extra=extra)
+pecas_chao = chao.malhas_adaptativas(na_malha, xs, xs, Z, disco, tol=0.18, nivel_max=5, segmento=0.8, pontos_extra=extra)
 V, F = pecas_chao.pop("rocha")
 # erva seca e saibro: a cor é a mesma em todo o lado; por vértice só há uma variação larga e fraca, a terra que passa da
 # borda dos trilhos para a erva e o tom mais escuro da sombra e da manta de folhas debaixo do mato
@@ -267,7 +286,7 @@ def assente(x, y):
 # ---------------------------------------------------------------- muros e portas
 diz("muros…")
 ZE = niveis(4, 37, 21.2, 11)
-ZR = niveis(18, 36, 32.6, 12)
+ZR = np.array(sorted({*niveis(18, 27.25, 27.25, 12).round(3), *planta.NIVEIS_RECINTOS, *niveis(32.6, 36, 32.6, 12).round(3)}))
 ZN = niveis(14, 37, 33.9, 13)
 MP = MATERIAIS + ["fundo_escuro"]
 
@@ -279,7 +298,7 @@ def grava(m, nome, elemento, grupo, mats=MP):
         MEDIDAS.setdefault("triangulos_obra", {})[nome] = sum(len(f) - 2 for f in m.f)
 
 
-cerca = Pano(planta.CERCA_E, cota, ZE, 21, pontas=(True, False))
+cerca = Pano(planta.CERCA_E, cota, ZE, 21, pontas=(True, False), degraus=True)
 m = Malha()
 b = portas.porta(m, cerca, SOL["fora"], SOL["dentro"], aro=0.68, k=7)
 A, B = portas.tunel(m, cerca, b)
@@ -293,15 +312,14 @@ b = portas.porta(m, cerca, None, FONTE["dentro"])
 portas.tunel(m, cerca, b, fundo_cego=1.2)
 grava(m, "Porta_Fonte", "porta_fonte", "Portas")
 grava(cerca.construir(Malha()), "Cerca_Nascente", "cerca", "Cerca")
-grava(Pano(planta.MURO_ALTO, cota, ZE, 22, minimo=2, base_z=20.8, lajes=0.4, passo=0.5).construir(Malha()),
+grava(Pano(planta.MURO_ALTO, cota, ZE, 22, minimo=2, base_z=20.8, passo=0.5).construir(Malha()),
       "Cerca_Muro_Alto", "cerca", "Cerca")
 grava(Pano(planta.PONTA_O, cota, ZE, 23).construir(Malha()), "Cerca_Ponta_Oeste", "cerca", "Cerca")
-grava(Pano(planta.POENTE, cota, ZE, 24, minimo=2, lajes=0.3).construir(Malha()), "Cerca_Poente", "cerca", "Cerca")
+grava(Pano(planta.POENTE, cota, ZE, 24, minimo=2).construir(Malha()), "Cerca_Poente", "cerca", "Cerca")
 
-grava(Pano(planta.CASTELO_E, cota, ZE, 25, pontas=(False, True)).construir(Malha()), "Castelo_Nascente", "castelo", "Castelo")
-grava(Pano(planta.ESTREITO, cota, ZE, 26, minimo=2, lajes=0.2).construir(Malha()), "Castelo_Muro_Estreito", "castelo", "Castelo")
+grava(Pano(planta.CASTELO_E_TODO, cota, ZE, 25, pontas=(False, True), minimo=2, degraus=True).construir(Malha()), "Castelo_Nascente", "castelo", "Castelo")
 
-rec = Pano(planta.RECINTOS, cota, ZR, 34)
+rec = Pano(planta.RECINTOS, cota, ZR, 34, minimo=1)
 m = Malha()
 b = portas.porta(m, rec, RECINTOS["fora"], RECINTOS["dentro"], aro=0.62, k=7)
 A, _ = portas.tunel(m, rec, b)
@@ -348,7 +366,7 @@ for x, y in ((-12.2, 68.65), (-10.85, 68.65), (-11.0, 67.4), (-12.2, 67.4)):
 m.objeto("Escada_Norte_Patamar", ["chapa"], MATS, "escada_norte", GRUPOS["Portas"])
 # o corrimão castanho e os degraus talhados na laje: a linha da foto 69, passada ao chão pela câmara da V10
 CORRIMAO = [(11.75, 91.0), (11.35, 90.0), (10.8, 88.9), (10.2, 87.7), (9.55, 86.4), (8.9, 85.1), (8.35, 83.7), (7.8, 82.2)]
-SUBIDA = [(9.9, 91.0), (8.9, 89.0), (7.9, 87.0), (6.85, 85.2)]
+SUBIDA = [(9.9, 90.0), tuple(ESCADA.A), tuple(ESCADA.B), (7.0, 83.2)]
 m = pequenas.corrimao(cota, CORRIMAO)
 for a, c in (((-12.22, 67.35), (-12.22, 68.68)),):
     for h in (0.5, 0.95):
@@ -356,7 +374,8 @@ for a, c in (((-12.22, 67.35), (-12.22, 68.68)),):
     for q in (a, c):
         m.viga((*q, s - 0.05), (*q, s + 0.95), 0.05, 0.05)
 m.objeto("Escada_Norte_Corrimao", ["corrimao"], MATS, "escada_norte", GRUPOS["Portas"])
-pequenas.degraus(cota, SUBIDA, 6).objeto("Escada_Norte_Degraus", ["rocha_aflora"], MATS, "escada_norte", GRUPOS["Portas"], suave=28)
+Ve_, Fe_, Ce_ = ESCADA.malha(lambda x, y: terreno.amostra(Z, x, y))
+objeto("Escada_Norte_Degraus", Ve_, Fe_, ["rocha_aflora"], MATS, "escada_norte", GRUPOS["Portas"], cor=Ce_, metros=8.0, suave=35)
 
 # ---------------------------------------------------------------- vegetação
 diz("vegetação…")
@@ -426,7 +445,7 @@ def espalha(caixa, n, semente):
 
 # 1. mato das encostas: arbustos densos de 0,5 a 1,8 m por cima de erva seca, com a altura que a nuvem mediu
 na_erva = shapely.union_all([classes["erva"], MATO]).difference(obras).difference(trilho.buffer(0.3)).buffer(-0.05)
-x, y, r_ = espalha((-91, -91, 91, 91), 17000, 311)
+x, y, r_ = espalha((-91, -91, 91, 91), 11000, 311)
 PERTO = recinto.buffer(8).union(shapely.Point(7, -78).buffer(15))   # onde as vistas chegam ao pé das plantas
 perto_ = shapely.contains_xy(PERTO, x, y)
 gm = fbm3(x, y, 0 * x, 8.0, 97, 3)   # o mato junta-se em manchas; entre elas fica erva seca
@@ -445,11 +464,32 @@ mato = [(a_, b_, h, min(l_, max(0.5, (folga.distance(shapely.Point(a_, b_)) + 0.
 # as moitas grandes em cima da ponta sul, a poente (V01 e V03)
 CIMO = [(-15.6, -65.6, 1.5, 1.5), (-15.2, -64.3, 1.6, 1.5), (-15.6, -63.0, 1.5, 1.5), (-14.4, -62.4, 1.3, 1.4), (-14.2, -63.8, 1.2, 1.4)]
 pt_ = [PERTO.contains(shapely.Point(q[:2])) for q in mato]
-TRI["longe"] = plantas.plantar("Vegetacao_Longe", [q for q, e in zip(mato, pt_) if not e], PL["longe"], cota, GRUPOS["Vegetacao"], 701, 0.12)
+TRI["longe"] = plantas.plantar("Vegetacao_Longe", [q for q, e in zip(mato, pt_) if not e], PL["longe"], cota, GRUPOS["Vegetacao"], 701, 0.10)
 TRI["longe"] += plantas.plantar("Vegetacao_Cimo", CIMO, PL["longe"], cota, GRUPOS["Vegetacao"], 709, 0.08)
+# mato encostado: ao pé dos panos de nascente e na orla das lajes, em grupos (V02, V03 e V09)
+x, y, r_ = espalha((-32, -84, 48, 76), 15000, 361)
+FORA_E = shapely.LineString(LINHA_E[_o])
+de_fora = x > np.interp(y, LINHA_E[_o, 1], LINHA_E[_o, 0]) + 0.3
+P_ = shapely.points(x, y)
+ao_muro, a_rocha = shapely.distance(FORA_E, P_), shapely.distance(shapely.boundary(classes["rocha"]), P_)
+g_ = fbm3(x, y, 0 * x, 6.0, 363, 2)
+prob = np.where(ao_muro < 7.5, np.where((y > 4) & (y < 56), 0.62, 0.30) * np.clip((g_ - 0.34) * 5, 0.15, 1), np.where(a_rocha < 1.3, 0.55 * np.clip((g_ - 0.40) * 6, 0, 1), 0.0))
+sel = de_fora & sitio(x, y, na_erva) & longe_das_portas(x, y, 3.0) & (r_.random(len(x)) < prob) & ~sitio(x, y, FOTOGRAFOS) & ~((x > 3) & (x < 13) & (y > -88) & (y < -56.5))
+encostado = [(a_, b_, float(h), float(l_)) for a_, b_, h, l_ in zip(x[sel], y[sel], r_.uniform(0.7, 1.6, sel.sum()), r_.uniform(1.0, 1.5, sel.sum()))]
+encostado = [(a_, b_, h, min(l_, max(0.5, (folga.distance(shapely.Point(a_, b_)) + 0.25) / (0.75 * h)))) for a_, b_, h, l_ in encostado]
+TRI["encostado"] = plantas.plantar("Vegetacao_Encostado", [q for q in encostado if shapely.MultiPoint([(8.5, -88.0), (14.54, -66.93)]).distance(shapely.Point(q[:2])) >= 20], PL["longe"], cota, GRUPOS["Vegetacao"], 711, 0.10)
 # ao pé da cerca, urzes e giestas misturadas
 rg = np.random.default_rng(702)
 gi = rg.random(len(mato)) < 0.30
+# e à frente da V08 só giestas de hastes finas
+CAMARAS = shapely.MultiPoint([(8.5, -88.0), (14.54, -66.93)])
+v08 = np.array([CAMARAS.distance(shapely.Point(q[:2])) for q in mato]) < 20
+FINAS = [(q[0], q[1], min(q[2], 1.3), min(q[3], 1.3)) for q, v in zip(mato, v08) if v]
+FINAS += [(q[0], q[1], min(q[2], 1.3), min(q[3], 1.3)) for q in encostado if CAMARAS.distance(shapely.Point(q[:2])) < 20]
+MEDIAS = [q for q in FINAS if CAMARAS.distance(shapely.Point(q[:2])) >= 6.5]
+FINAS = [q for q in FINAS if q not in MEDIAS]
+TRI["giesta_media"] = plantas.plantar("Vegetacao_Giesta_Media", MEDIAS, PL["giesta_media"], cota, GRUPOS["Vegetacao"], 712, 0.08)
+gi, pt_ = gi & ~v08, [e and not v for e, v in zip(pt_, v08)]
 TRI["urze"] = plantas.plantar("Vegetacao_Urze", [q for q, e, g in zip(mato, pt_, gi) if e and not g], PL["urze"], cota, GRUPOS["Vegetacao"], 703, 0.10)
 giestas = [(q[0], q[1], q[2] * 1.05, q[3] * 0.85) for q, e, g in zip(mato, pt_, gi) if e and g]
 
@@ -475,7 +515,14 @@ CERTAS = [(-0.9, 18.75, 1.3, 0.8), (2.7, 17.4, 1.5, 0.9), (3.4, 17.9, 1.2, 0.9),
           (10.5, 70.3, 1.3, 1.3), (9.4, 71.0, 1.2, 1.3), (12.1, 70.4, 1.1, 1.3), (8.6, 71.3, 0.9, 1.3), (-3.1, 69.8, 1.3, 1.4), (-4.8, 70.0, 1.4, 1.3),
           (-6.6, 69.4, 1.2, 1.3), (-1.6, 70.3, 1.0, 1.3), (0.5, 69.8, 0.9, 1.2), (17.4, 60.6, 1.9, 1.1), (20.1, 66.8, 1.2, 1.4), (20.4, 69.9, 1.3, 1.4),
           (22.7, 67.6, 1.4, 1.4), (19.6, 68.4, 1.1, 1.4), (13.6, 70.6, 1.0, 1.3)]   # frente da V08 (35)
-giestas += [q for q in CERTAS if not obras.contains(shapely.Point(q[:2]))]
+certas = [q for q in CERTAS if not obras.contains(shapely.Point(q[:2]))]
+# ao alcance das câmaras do chão (V05, V08) as giestas são de hastes finas, às centenas
+PERTISSIMO = shapely.MultiPoint([(5.4, -80.4), (13.2, -55.6), (3.8, -63.0)]).buffer(3.4)
+fino = [q for q in certas if PERTISSIMO.contains(shapely.Point(q[:2]))]
+giestas += [q for q in certas if q not in fino]
+fino += FINAS
+print("finas", len(fino), len(MEDIAS))
+TRI["giesta_perto"] = plantas.plantar("Vegetacao_Giesta_Perto", fino, PL["giesta_perto"], cota, GRUPOS["Vegetacao"], 708, 0.06)
 TRI["giesta"] = plantas.plantar("Vegetacao_Giesta", giestas, PL["giesta"], cota, GRUPOS["Vegetacao"], 705, 0.06)
 
 # 4. fetos verdes diante do abrigo da ponta sul (fotos 03 e 49)
@@ -485,7 +532,7 @@ TRI["feto"] = plantas.plantar("Vegetacao_Fetos", [(a_, b_, float(r_.uniform(0.8,
                               PL["feto"], cota, GRUPOS["Vegetacao"], 706)
 
 # 5. touceiras de erva seca, densas e baixas, no recinto e à volta
-x, y, r_ = espalha((-34, -84, 34, 78), 24000, 341)
+x, y, r_ = espalha((-34, -84, 34, 78), 20500, 341)
 g_ = fbm3(x, y, 0 * x, 3.2, 95, 3)
 sel = sitio(x, y, classes["erva"].difference(obras).difference(trilho.buffer(0.10))) & longe_das_portas(x, y, 0.9) & (np.hypot(x, y) < RAIO - 2)
 sel &= shapely.contains_xy(recinto.buffer(6), x, y)
@@ -493,8 +540,8 @@ sel &= r_.random(len(x)) < np.clip((g_ - 0.30) * 3.0, 0.22, 0.95)
 erva_ = [(a_, b_, float(np.clip(0.24 + 0.55 * (q_ - 0.3), 0.18, 0.46) * k_), float(l_)) for a_, b_, q_, k_, l_ in
          zip(x[sel], y[sel], g_[sel], r_.uniform(0.75, 1.3, sel.sum()), r_.uniform(1.0, 1.6, sel.sum()))]
 TRI["erva"] = plantas.plantar("Vegetacao_Erva", erva_, PL["erva"], cota, GRUPOS["Vegetacao"], 707, 0.04)
-diz("plantas", TRI, "mato", len(mato), "soltas", len(soltas), "erva", len(erva_))
-MEDIDAS["vegetacao"] = {"castanheiros": len(lista["castanheiro"]), "sobreiros": len(lista["sobreiro"]), "recinto": 1, "arbustos": len(mato),
+diz("plantas", TRI, "mato", len(mato), "encostado", len(encostado), "soltas", len(soltas), "erva", len(erva_))
+MEDIDAS["vegetacao"] = {"castanheiros": len(lista["castanheiro"]), "sobreiros": len(lista["sobreiro"]), "recinto": 1, "arbustos": len(mato) + len(encostado),
                         "giestas_soltas": len(soltas), "tufos_erva": len(erva_), "triangulos": TRI}
 
 # ---------------------------------------------------------------- medidas e âncoras das placas
@@ -533,8 +580,10 @@ if RAPIDO:
     sys.exit(0)
 SAIDA.mkdir(parents=True, exist_ok=True)
 final = SAIDA / "castro-laboreiro.glb"
+# grelha de 16 bits comum a toda a cena: cada peça com a sua abria frestas entre as classes do chão
 # o bpy do PyPI não traz o Draco: comprime-se com o glTF Transform; depois as texturas JPEG -> WebP
-subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(inst), str(final), "--quantize-position", "15"], check=True)
+subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(inst), str(final), "--quantize-position", "16", "--quantization-volume", "scene",
+                "--quantize-texcoord", "14"], check=True)
 subprocess.run([sys.executable, str(RAIZ / "pipeline/kit/webp.py"), str(final)], check=True)
 diz("GLB Draco", round(final.stat().st_size / 1e6, 2), "MB")
 

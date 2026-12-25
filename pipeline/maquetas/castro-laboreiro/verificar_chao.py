@@ -1,6 +1,9 @@
 """Castro Laboreiro: o chão tem buracos? (modelo: Monção)
 
-    python pipeline/maquetas/castro-laboreiro/verificar_chao.py [GLB sem Draco]
+    python pipeline/maquetas/castro-laboreiro/verificar_chao.py [GLB]
+
+Sem argumento mede o GLB publicado, o que o visitante recebe: o Draco é descodificado pelo gltf-transform para uma pasta
+temporária. A quantização pode abrir frestas que o bruto não tem.
 
 1. Raios verticais numa grelha de 0,25 m dentro da base redonda: o que bate primeiro na base, ou em nada, é um buraco; o que
    bate nas costas do chão, de um penedo ou de um muro é uma peça aberta por cima.
@@ -13,7 +16,9 @@ Sai com código 1 se alguma conta não for zero.
 import importlib.util
 import json
 import struct
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -35,9 +40,28 @@ MUROS = ("Cerca_", "Castelo_", "Muro_Recintos", "Capela", "Alicerces")
 JUSTIFICADOS = [
     (-7.6, 65.2, 1.4, "o corpo da Porta da Traição encosta ao penedo do pano N e entra nele"),
     (-6.0, -69.0, 1.6, "o muro S encosta ao penedo da ponta e entra nele"),
+    (-7.3, -67.9, 0.9, "a cabeça do pano S entra 1,3 m no penedo da ponta, para não haver vazio entre os dois"),
     (-14.0, -69.2, 2.0, "o troço a poente da ponta morre no penedo"),
     (-10.6, 20.6, 1.6, "o muro entre recintos encosta ao penedo O"),
 ]
+
+
+PUBLICADO = AQUI.parents[2] / "public" / "maquetas" / "castro-laboreiro" / "castro-laboreiro.glb"
+
+
+def cabecalho(glb):
+    b = Path(glb).read_bytes()
+    return json.loads(b[20:20 + struct.unpack("<I", b[12:16])[0]])
+
+
+def descodificado(glb, pasta):
+    """O mesmo GLB sem Draco (o próprio, se já não o tiver)."""
+    if "KHR_draco_mesh_compression" not in cabecalho(glb).get("extensionsUsed", []):
+        return glb
+    out = Path(pasta) / "descodificado.glb"
+    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "copy", str(glb), str(out)], check=True, stdout=subprocess.DEVNULL)
+    assert "KHR_draco_mesh_compression" not in cabecalho(out).get("extensionsUsed", []), "o Draco não saiu"
+    return out
 
 
 def sem_plantas(glb):
@@ -76,8 +100,10 @@ def queda(m, xy, z=60.0):
 
 
 def main():
-    glb = sys.argv[1] if len(sys.argv) > 1 else AQUI / "saida" / "castro-laboreiro-bruto.glb"
-    glb = sem_plantas(glb)
+    glb = Path(sys.argv[1]) if len(sys.argv) > 1 else PUBLICADO
+    print("a medir", glb, f"({glb.stat().st_size / 1e6:.1f} MB)")
+    with tempfile.TemporaryDirectory() as pasta:
+        glb = sem_plantas(descodificado(glb, pasta))
     todas = ler(glb)
     mats = materiais(glb)
     fora = ("Vegetacao", "arvores")

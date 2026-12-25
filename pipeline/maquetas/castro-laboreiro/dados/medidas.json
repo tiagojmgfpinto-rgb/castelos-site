@@ -3,67 +3,69 @@
   "blocos": 22,
   "triangulos": 70974
  },
- "encosta_a_pique_m2": 991.2,
+ "encosta_a_pique_m2": 991.3,
  "chao": {
   "erva": {
-   "area_m2": 4135.5,
-   "triangulos": 54965
+   "area_m2": 4122.5,
+   "triangulos": 50363
   },
   "mato": {
-   "area_m2": 11654.8,
+   "area_m2": 11643.1,
    "triangulos": 0
   },
   "rocha": {
-   "area_m2": 10454.4,
-   "triangulos": 175798
+   "area_m2": 10485.0,
+   "triangulos": 148564
   },
   "terra": {
-   "area_m2": 257.7,
-   "triangulos": 4579
+   "area_m2": 251.8,
+   "triangulos": 4426
   }
  },
- "pedras_enterradas_tiradas": 1088,
+ "pedras_enterradas_tiradas": 1099,
  "triangulos_obra": {
-  "Porta_Sol": 1914,
+  "Porta_Sol": 1890,
   "Porta_Sol_Folhas": 1812,
   "Porta_Fonte": 673,
-  "Cerca_Nascente": 86796,
-  "Cerca_Muro_Alto": 4621,
-  "Cerca_Ponta_Oeste": 9435,
-  "Cerca_Poente": 18261,
-  "Castelo_Nascente": 32611,
-  "Castelo_Muro_Estreito": 11801,
+  "Cerca_Nascente": 86258,
+  "Cerca_Muro_Alto": 4687,
+  "Cerca_Ponta_Oeste": 9616,
+  "Cerca_Poente": 18570,
+  "Castelo_Nascente": 44044,
   "Porta_Recintos": 2084,
-  "Muro_Recintos": 26074,
-  "Castelo_Norte_Resto": 798,
-  "Castelo_Norte": 14799,
+  "Muro_Recintos": 26761,
+  "Castelo_Norte_Resto": 914,
+  "Castelo_Norte": 15543,
   "Porta_Traicao": 2410,
   "Porta_Traicao_Folhas": 1800,
-  "Castelo_Poente": 15306,
-  "Alicerces": 17462,
-  "Capela": 6056
+  "Castelo_Poente": 14777,
+  "Alicerces": 17771,
+  "Capela": 5975
  },
  "vegetacao": {
-  "castanheiros": 215,
+  "castanheiros": 216,
   "sobreiros": 70,
   "recinto": 1,
-  "arbustos": 2067,
+  "arbustos": 1854,
   "giestas_soltas": 650,
-  "tufos_erva": 4019,
+  "tufos_erva": 3430,
   "triangulos": {
-   "arvores_castanheiros": 82040,
-   "arvores_sobreiros": 25720,
-   "arvores_recinto": 11546,
-   "longe": 76076,
-   "urze": 88200,
-   "giesta": 99370,
-   "feto": 11640,
-   "erva": 104494
+   "arvores_castanheiros": 81792,
+   "arvores_sobreiros": 25640,
+   "arvores_recinto": 22084,
+   "longe": 118140,
+   "encostado": 53570,
+   "giesta_media": 36300,
+   "urze": 74860,
+   "giesta_perto": 29900,
+   "giesta": 53648,
+   "feto": 13580,
+   "erva": 41160
   }
  },
  "muros": {
   "cerca_e": {
-   "comprimento": 100.3,
+   "comprimento": 101.6,
    "topo": [
     1020.7,
     1026.6
@@ -77,7 +79,7 @@
    ]
   },
   "estreito": {
-   "comprimento": 18.9,
+   "comprimento": 18.8,
    "topo": [
     1030.8,
     1031.4
@@ -93,7 +95,7 @@
   "recintos": {
    "comprimento": 30.5,
    "topo": [
-    1027.3,
+    1027.2,
     1032.6
    ]
   },

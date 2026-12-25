@@ -160,20 +160,29 @@ def textura_rocha(n, metros, semente, riscos=False):
         r = np.random.default_rng(semente)
         u = np.arange(n) / n
         onda = (pfbm(n, 3, semente + 31, 3) - 0.5) * 0.03
-        U = (u[None, :] + onda) % 1.0
         sulco = np.zeros((n, n))
         faixa = np.zeros((n, n))
-        k = int(metros / 1.8)
-        c = (np.arange(k) + r.uniform(-0.38, 0.38, k)) / k
+        # diaclases: passo de 0,4 a 4 m, cada uma com o seu rumo, a sua ondulação e o seu comprimento (V01 e V03)
+        v = u[:, None]
+        c = np.cumsum(r.choice((0.45, 0.8, 1.6, 2.8, 4.0), 40, p=(0.24, 0.20, 0.22, 0.20, 0.14)) * r.uniform(0.7, 1.3, 40))
+        c = c[c < metros - 0.4] / metros
         for i, ci in enumerate(c):
-            d = np.abs((U - ci + 0.5) % 1.0 - 0.5) * metros
-            f = degrau(pfbm(n, 4, semente + 40 + i, 2)[:, n // 2], 0.30, 0.50)[:, None]     # riscos que morrem e recomeçam
-            sulco = np.maximum(sulco, np.exp(-(d / r.uniform(0.018, 0.045)) ** 2) * f * r.uniform(0.5, 1.0))
-            if i % 3 == 0:
-                faixa += r.choice((-1.6, 1)) * np.exp(-(d / r.uniform(0.12, 0.30)) ** 2) * f
+            foge = r.uniform(0.006, 0.050) * np.sin(2 * np.pi * (v + r.random())) + r.uniform(0.004, 0.014) * np.sin(2 * np.pi * (2 * v + r.random()))
+            foge = foge + 0.05 * (pfbm(n, 6, semente + 60 + i, 4)[:, [n // 3]] - 0.5)
+            d = np.abs((u[None, :] + 0.6 * onda - foge - ci + 0.5) % 1.0 - 0.5) * metros
+            meio, comp = r.random(), r.uniform(0.10, 0.46)          # acaba nas pontas; as mais compridas interrompem-se
+            f = degrau(comp - np.abs((v - meio + 0.5) % 1.0 - 0.5), 0.0, 0.07) * degrau(pfbm(n, 5, semente + 40 + i, 2)[:, [n // 2]], 0.24, 0.44)
+            sulco = np.maximum(sulco, np.exp(-(d / (r.uniform(0.012, 0.055) * (0.5 + 0.5 * f))) ** 2) * f * r.uniform(0.35, 1.0))
+            if r.random() < 0.3:
+                faixa += r.choice((-1.6, 1)) * np.exp(-(d / r.uniform(0.12, 0.45)) ** 2) * f
+        for i in range(7):      # quebras curtas, atravessadas às outras
+            a, x0, y0, L = r.uniform(0.6, 1.3) * r.choice((-1, 1)), r.random(), r.random(), r.uniform(0.35, 1.3)
+            du, dv = ((u[None, :] - x0 + 0.5) % 1 - 0.5) * metros, ((v - y0 + 0.5) % 1 - 0.5) * metros
+            s_, d = du * np.sin(a) + dv * np.cos(a), np.abs(du * np.cos(a) - dv * np.sin(a) + 0.5 * onda * metros)
+            sulco = np.maximum(sulco, np.exp(-(d / 0.022) ** 2) * degrau(L - np.abs(s_), 0, 0.3) * r.uniform(0.4, 0.8))
         esc = fbm_largo(r.random((n, n)), (n / 14, n / 340))   # escorrências finas
         esc = (esc - esc.mean()) / esc.std()
-        g = g * (1 + 0.030 * esc + 0.07 * faixa)[..., None] * (1 - 0.42 * sulco)[..., None]
+        g = g * (1 + 0.030 * esc + 0.07 * faixa)[..., None] * (1 - 0.58 * sulco)[..., None]
         alt = alt - 0.20 * sulco
     return np.clip(g, 0, 1), alt
 
@@ -207,10 +216,29 @@ def textura_pedra():
     return np.clip(1 + 1.5 * (g - 1), 0.4, 1.7) * 0.8, alt - fbm_largo(alt, 9)
 
 
+def textura_ramagem(n=512, semente=5):
+    """Ramagem miúda para a massa interior dos arbustos: folhas estreitas sobrepostas, as de baixo quase pretas (repete)."""
+    r = np.random.default_rng(semente)
+    v, u = np.mgrid[0:n, 0:n].astype(np.float32)
+    t = np.full((n, n), 0.20, np.float32)
+    k = 5200
+    for i in range(k):
+        x, y, a, L, w = r.uniform(0, n), r.uniform(0, n), r.normal(math.pi / 2, 0.75), r.uniform(9, 24), r.uniform(1.6, 3.6)
+        m = int(L) + 3
+        ix, iy = np.arange(int(x) - m, int(x) + m) % n, np.arange(int(y) - m, int(y) + m) % n
+        g, h = np.meshgrid(np.arange(-m, m), np.arange(-m, m))
+        s, d = g * math.cos(a) + h * math.sin(a), -g * math.sin(a) + h * math.cos(a)
+        folha = np.abs(d) < w * (1 - np.abs(s) / L)
+        bloco = t[np.ix_(iy, ix)]
+        tom = (0.22 + 0.72 * (i / k) ** 1.6) * r.uniform(0.75, 1.15)
+        t[np.ix_(iy, ix)] = np.where(folha, tom * (0.85 + 0.15 * s / L), bloco)
+    return np.clip(t, 0, 1)
+
+
 def criar():
     # pedra: grão miúdo do granito com líquen; cada silhar mostra outro bocado (desvio da UV por pedra)
     g, alt_g = guardado("grao", textura_pedra)
-    pd = guardado("pedra", lambda: (liquenes(g, 1024, 4.0, 500, claro=0.34, escuro=0.12, verde=0.03, tam=0.24, placas=0.48),) * 2)[0]
+    pd = guardado("pedra", lambda: (liquenes(g, 1024, 4.0, 500, claro=0.44, escuro=0.13, verde=0.03, tam=0.27, placas=0.66),) * 2)[0]
     nrm = imagem("granito_normal", normais(meia(alt_g), 4.0))
     material("pedra", (1, 1, 1), 0.92, imagem("pedra", np.clip(pd / pd.mean() * np.array(COR_PEDRA) * FOLGA_PEDRA, 0, 1)), True, nrm, 0.8)
     ct = guardado("cantaria", lambda: (liquenes(g, 1024, 4.0, 700, claro=0.24, escuro=0.08, verde=0.02, tam=0.24, placas=0.40),) * 2)[0]
@@ -241,6 +269,8 @@ def criar():
     material("madeira_porta_sol", (1, 1, 1), 0.88, vcor=True)
     material("madeira_porta_traicao", (1, 1, 1), 0.88, vcor=True)
     material("folhagem", (1, 1, 1), 0.95, None, True).use_backface_culling = True   # cor por vértice, sem recortes
+    rm = textura_ramagem()
+    material("ramagem", (1, 1, 1), 0.95, imagem("ramagem", np.repeat(rm[..., None], 3, 2)), True).use_backface_culling = True
     return MATS
 
 

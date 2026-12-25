@@ -98,23 +98,75 @@ def corrimao(chao, linha, alto=0.98):
     return m
 
 
-def degraus(chao, linha, n, larg=0.85):
-    """Degraus talhados na laje (foto 69): patamares curtos com o espelho à vista do lado de baixo."""
-    m = Malha()
-    r = np.random.default_rng(431)
-    ln = shapely.LineString(linha)
-    for i in range(n):
-        s = ln.length * (i + 0.5) / n
-        c, d = np.array(ln.interpolate(s).coords[0]), np.array(ln.interpolate(min(s + 0.2, ln.length)).coords[0])
-        u = (d - c) / np.linalg.norm(d - c)
-        t = np.array([-u[1], u[0]])
-        w, f = larg / 2 * r.uniform(0.75, 1.15), r.uniform(0.17, 0.24)
-        P = [c - t * w - u * f, c - t * w * 0.4 - u * (f + r.uniform(0.02, 0.07)), c + t * w * r.uniform(.8, 1.1) - u * f, c + t * w + u * f, c - t * w * r.uniform(.8, 1.1) + u * f]
-        z = [chao(*q) for q in P]
-        baixo = min(chao(*(c - u * f)), chao(*(c + u * f)))
-        topo = 0.5 * (min(z) + max(z)) + 0.05
-        m.prisma(P, baixo - 0.45, topo + r.normal(0, 0.010, 5), 0, (0.98, 0.98, 0.97))
-    return m
+class Escada:
+    """Sete degraus talhados na laje, a 0,8 m do corrimão do lado poente (foto 69): a rocha segue a inclinação da subida e
+    os degraus são cortes nela, com o espelho de 0,21 m e a aresta gasta. O relevo ajusta-se com `relevo` e a malha fina
+    dos cortes sai de `malha`."""
+    A, B, Z0, N, ALTO, LARG = np.array([9.48, 88.06]), np.array([8.18, 85.46]), 21.20, 7, 0.21, 0.84
+
+    def __init__(self):
+        d = self.B - self.A
+        self.L = float(np.linalg.norm(d))
+        self.u = d / self.L
+        self.n = np.array([-self.u[1], self.u[0]])
+
+    def st(self, x, y):
+        return (x - self.A[0]) * self.u[0] + (y - self.A[1]) * self.u[1], (x - self.A[0]) * self.n[0] + (y - self.A[1]) * self.n[1]
+
+    def rampa(self, s):
+        return self.Z0 + self.ALTO * (self.N * np.clip(s / self.L, 0, 1) + 0.9 * np.clip(1 + np.minimum(s, 0) / 0.35, 0, 1) * (1 - np.clip((s - self.L) / 0.3 + 1, 0, 1)))
+
+    def relevo(self, Z, X, Y):
+        s, t = self.st(X, Y)
+        fora = np.hypot(np.maximum(np.maximum(-0.2 - s, s - self.L - 0.2), 0), np.maximum(np.abs(t) - 1.15, 0))
+        w = np.clip(1 - fora / 1.7, 0, 1)
+        w = w * w * (3 - 2 * w)
+        Z = Z * (1 - w) + (self.rampa(s) + 0.05 * (ruido3(X, Y, 0 * X, 0.9, 433) - 0.5)) * w
+        dentro = (s > -0.10) & (s < self.L + 0.10) & (np.abs(t) < 0.62)
+        return np.where(dentro, Z - 0.40, Z)
+
+    def malha(self, relevo):
+        from .materiais import normais_v, tom_rocha
+        r = np.random.default_rng(431)
+        passo = self.L / self.N
+        ss = [-0.42, -0.22]
+        for i in range(self.N):
+            a = i * passo
+            ss += [a - 0.035, a - 0.012, a + 0.012, a + 0.035, a + 0.5 * passo]
+        ss += [self.L - 0.03, self.L + 0.02, self.L + 0.22, self.L + 0.42]
+        h = self.LARG / 2
+        tt = np.array([-1.15, -0.82, -h - 0.10, -h - 0.02, -h + 0.03, -h + 0.16, -0.12, 0.10, h - 0.16, h - 0.03, h + 0.02, h + 0.10, 0.82, 1.15])
+        S, T = np.meshgrid(ss, tt, indexing="ij")
+        # cada espelho anda um pouco para a frente e para trás e não chega sempre à mesma largura
+        onda = 0.13 * (ruido3(np.round(S / passo) * 3.1, T, 0 * T, 0.33, 434) - 0.5)
+        S2 = S + onda * (np.abs(T) < h + 0.05) * ((S > 0.01 - 0.05) & (S < self.L))
+        T2 = T + 0.10 * (ruido3(np.round(S / passo) * 2.3, 0 * T, np.sign(T), 0.5, 435) - 0.5) * (np.abs(np.abs(T) - h) < 0.12)
+        i = np.clip(np.floor(S / passo + 1e-9), 0, self.N)
+        gasta = 0.02 * (ruido3(S * 1.0, T, 0 * T, 0.12, 436) - 0.5) + 0.035 * (ruido3(S, T, 0 * T, 0.45, 437) - 0.5)
+        pisa = self.Z0 + self.ALTO * (i + np.where(S < -0.001, -0.0, 0.0)) + gasta
+        ramp = self.Z0 + self.ALTO * (np.clip(S / self.L, 0, 1) * self.N + 0.95 * np.clip((self.L - S) / passo, 0, 1) * np.clip(1 + S / 0.35, 0, 1)) + gasta
+        k = np.clip((np.abs(T) - h + 0.03) / 0.06, 0, 1)          # corte vivo de lado
+        Z = np.minimum(pisa, ramp) * (1 - k) + ramp * k
+        X = self.A[0] + self.u[0] * S2 + self.n[0] * T2
+        Y = self.A[1] + self.u[1] * S2 + self.n[1] * T2
+        R = relevo(X.ravel(), Y.ravel()).reshape(X.shape)
+        borda = np.zeros(X.shape, bool)
+        borda[0], borda[-1], borda[:, 0], borda[:, -1] = True, True, True, True
+        Z = np.where(borda, np.minimum(R, Z) - 0.12, Z)
+        a, b = X.shape
+        V = np.column_stack([X.ravel(), Y.ravel(), Z.ravel()])
+        F = []
+        for p in range(a - 1):
+            for q in range(b - 1):
+                e = p * b + q
+                F += [(e, e + b, e + b + 1), (e, e + b + 1, e + 1)]
+        F = np.array(F)
+        N = normais_v(V, F)
+        if N[:, 2].mean() < 0:
+            F, N = F[:, ::-1], -N
+        fundo = np.clip((ramp - Z) / 0.2, 0, 1).ravel()
+        cor = tom_rocha(V, N) * (1 - 0.22 * fundo - 0.25 * np.clip(0.75 - N[:, 2], 0, 1))[:, None]
+        return V, F, np.clip(cor * r.uniform(0.97, 1.03, (len(V), 1)), 0, 1)
 
 
 # muretes de pedra solta à frente do muro entre recintos: a linha da foto 30, passada ao chão pela câmara da V04
@@ -129,13 +181,13 @@ def muretes(chao):
     r = np.random.default_rng(808)
     for pts, alto in MURETES:
         ln = shapely.LineString(pts)
-        for _ in range(int(ln.length * 30)):
+        for _ in range(int(ln.length * 17)):
             s = r.uniform(0, ln.length)
             c = np.array(ln.interpolate(s).coords[0])
             q = np.array(ln.interpolate(min(s + 0.3, ln.length)).coords[0]) - np.array(ln.interpolate(max(s - 0.3, 0)).coords[0])
             t = q / np.linalg.norm(q)
             n = np.array([-t[1], t[0]])
-            alta = alto * (0.45 + 0.55 * float(ruido3(s, 3.0, alto, 1.4, 811)))      # derruído aos troços
+            alta = 0.55 * alto * (0.45 + 0.55 * float(ruido3(s, 3.0, alto, 1.4, 811)))      # derruído aos troços
             l_ = float(np.clip(r.normal(0, 0.20), -0.55, 0.55))
             h = max(alta * (1 - (abs(l_) / 0.42) ** 1.5), 0.0)                       # monte: alto a meio, a morrer para os lados
             e = r.uniform(0.055, 0.105) * np.array([r.uniform(1.0, 1.6), r.uniform(0.9, 1.25), r.uniform(0.65, 1.0)])
@@ -148,7 +200,7 @@ def muretes(chao):
             g = math.atan2(t[1], t[0]) + r.normal(0, 0.8)
             k[:, 2] += k[:, 0] * r.normal(0, 0.25)
             k[:, :2] = k[:, :2] @ np.array([[math.cos(g), math.sin(g)], [-math.sin(g), math.cos(g)]])
-            z = chao(*p) + r.uniform(-0.3, 1.0) * max(h - e[2], 0.0) + 0.25 * e[2]
+            z = chao(*p) + r.uniform(-0.3, 0.9) * max(h - e[2], 0.0) - 0.15 * e[2]
             k += [p[0], p[1], z]
             hull = ConvexHull(k)
             cen = k.mean(0)
@@ -159,4 +211,4 @@ def muretes(chao):
     return m
 
 
-__all__ = ["alicerces", "capela", "marco", "tanques", "corrimao", "degraus", "muretes", "MATERIAIS"]
+__all__ = ["alicerces", "capela", "marco", "tanques", "corrimao", "Escada", "muretes", "MATERIAIS"]

@@ -16,6 +16,7 @@ from .materiais import COR_RONDA, MEDIA_SAIBRO
 PEDRA, JUNTA, SAIBRO, CANTARIA = 0, 1, 2, 3
 MATERIAIS = ["pedra", "junta", "adarve", "cantaria"]
 RECUO = 0.05
+SAIBRO_ABAIXO = 0.04   # o saibro fica 4 cm abaixo da cara das pedras do coroamento
 
 
 def niveis(z0, z1, ancora, semente):
@@ -139,9 +140,14 @@ def pedra(m, r, face, pol, fundo=0.08, tampo=False, saliencia=None, mat=PEDRA, v
         return
     B = mundo(tras, np.where(viva, 0.0, min(e, 0.0) - 0.03))
     C = mundo(tras, -fundo * np.ones(k) + r.normal(0, min(0.05, 0.12 * fundo), k))
-    if tampo:  # a cara de cima não é um plano perfeito
+    if tampo:  # a cara de cima não é um plano perfeito e o bordo de dentro entra no saibro de maneira desigual (foto 23)
         alto = tras[:, 1] > cen[1]
-        C[alto, 2] += r.normal(-0.015, 0.025, alto.sum())
+        C[alto, 2] += r.normal(-0.008, 0.008)   # a mesma cota para todos: torcidas, as caras ficavam pretas
+        if fundo > 0.2:
+            # função contínua da posição ao longo da pedra: com um sorteio por vértice os cantos trocavam de ordem e abriam furos
+            f = (tras[:, 0] - cen[0]) / meia[0]
+            d_ = r.normal(0, 0.07) + r.normal(0, 0.09) * f + r.normal(0, 0.07) * (1 - f ** 2)
+            C[:, :2] += n * np.clip(d_, -0.18, 0.12)[:, None] + u * (-abs(r.normal(0, 0.10)) * f * meia[0])[:, None]
     F = [tuple(range(k))] + [(k + i, k + (i + 1) % k, (i + 1) % k, i) for i in range(k)]
     F += [(2 * k + i, 2 * k + (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
     F += [tuple(range(3 * k - 1, 2 * k - 1, -1))]
@@ -167,7 +173,7 @@ def _onda(s, k):
     return 0.12 * (float(ruido3(s, k * 3.7, 0.0, 2.6, 919)) - 0.5)
 
 
-def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.40, 1.02), pontas=(False, False), fundo_coroa=(0.32, 0.62),
+def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.40, 1.02), pontas=(False, False), fundo_coroa=(0.30, 0.72),
               falta=0.0, mat=PEDRA, base=0, miudo=False):
     """Enche uma face de silhares. topo_k: índice da última cota (em zk) em cada intervalo entre estações da face;
     chao: função (x, y) -> cota do chão à frente da face; vaos: polígonos (s, z) a deixar livres. Há pedras altas que
@@ -231,7 +237,7 @@ def aparelhar(m, r, face, zk, topo_k, chao, vaos=(), comp=(0.40, 1.02), pontas=(
                     z0, z1 = zk[k], zk[k1]
                     f1 = 0.3 if tampo else 1.0
                     dz = np.array([_onda(s0, k), _onda(s1, k), f1 * _onda(s1, k1), f1 * _onda(s0, k1)]) + r.normal(0, 0.005, 4)
-                    cima = r.normal(0, .028, 2) if tampo else (0.0, 0.0)
+                    cima = np.clip(r.normal(0, .018, 2), -.03, .035) if tampo else (0.0, 0.0)
                     b0, b1, c1, c0 = s0 - tl[i], s1 - tl[i + 1], s1 + tl[i + 1], s0 + tl[i]
                     pol = shapely.Polygon([(b0, z0 + dz[0]), (b1, z0 + dz[1]), (c1, z1 + dz[2] + cima[0]), (c0, z1 + dz[3] + cima[1])])
                     vivo = (any(abs(s0 - c) < 1e-6 for c in cantos) or (pontas[0] and s0 == s[0]),
@@ -267,6 +273,19 @@ def quantizar(topo, zk, minimo=3):
     return k
 
 
+def suavizar_degraus(k):
+    """Um desnível de duas ou mais fiadas desce uma de cada vez: patamares de um intervalo do lado mais alto."""
+    k = k.copy()
+    for _ in range(6):
+        for i in range(1, len(k)):
+            if k[i] > k[i - 1] + 1:
+                k[i] = k[i - 1] + 1
+        for i in range(len(k) - 2, -1, -1):
+            if k[i] > k[i + 1] + 1:
+                k[i] = k[i + 1] + 1
+    return k
+
+
 def estacoes(tab, passo=0.55):
     """tab: [(xe, ye, xi, yi, topo)] -> estações densas; repete a cota do troço (sem rampas) entre pontos dados."""
     tab = np.asarray(tab, float)
@@ -280,11 +299,14 @@ def estacoes(tab, passo=0.55):
 class Pano:
     """Muro completo. tab: estações (fora x, y, dentro x, y, topo). portas: dicionários com 'face', 'vao', 'aro'."""
 
-    def __init__(self, tab, chao, zk, semente, pontas=(True, True), minimo=3, base_z=None, falta=0.0, lajes=0.22, passo=0.55, miudo=False):
+    def __init__(self, tab, chao, zk, semente, pontas=(True, True), minimo=3, base_z=None, falta=0.0, lajes=0.55, passo=0.55, miudo=False,
+                 degraus=False):
         self.e = estacoes(tab, passo)
         self.fora, self.dentro = Face(self.e[:, :2]), Face(self.e[:, 2:4][::1])
         self.zk, self.chao, self.r = zk, chao, np.random.default_rng(semente)
         self.k = quantizar(self.e[:, 4], zk, minimo)
+        if degraus:
+            self.k = suavizar_degraus(self.k)
         self.miudo = miudo
         self.pontas, self.falta, self.lajes, self.base_z = pontas, falta, lajes, base_z
         self.vaos_f, self.vaos_d = [], []   # contornos dos vãos (s, z) em cada face
@@ -315,9 +337,8 @@ class Pano:
         pd = np.array([self.chao(*q) for q in self.dentro.p])
         vf = shapely.union_all(self.vaos_f) if self.vaos_f else None
         vd = shapely.union_all(self.vaos_d) if self.vaos_d else None
-        zs, rampa = self._saibro(fr, dr)
         for i in range(n - 1):
-            z1 = zk[k[i]] - 0.035
+            z1 = zk[k[i]] - SAIBRO_ABAIXO
             zb = zk[base] if self.base_z is not None else None
             for face, rec, pe, v, sinal in ((self.fora, fr, pf, vf, 1), (self.dentro, dr, pd, vd, -1)):
                 s0, s1 = face.s[i], face.s[i + 1]
@@ -335,27 +356,15 @@ class Pano:
                     f = ((c[:, 0] - s0) / (s1 - s0))[:, None]
                     P = np.column_stack([rec[i] + (rec[i + 1] - rec[i]) * f, c[:, 1]])
                     m.face(P if sinal > 0 else P[::-1], JUNTA, (0.9,) * 3)
-            for f0, f1, w0, w1 in rampa:
-                q = [(*(fr[j] + (dr[j] - fr[j]) * f), z1 + (zs[j] - z1) * w) for j, f, w in ((i, f0, w0), (i + 1, f0, w0), (i + 1, f1, w1), (i, f1, w1))]
-                m.face(q, SAIBRO, [self._tom_saibro(p) for p in q])
+            q = [(*(fr[j] + (dr[j] - fr[j]) * f), z1) for j, f in ((i, -0.02), (i + 1, -0.02), (i + 1, 1.02), (i, 1.02))]
+            m.face(q, SAIBRO, [self._tom_saibro(p) for p in q])   # patamar horizontal
             if i and k[i] != k[i - 1]:  # espelho do degrau: uma fiada atravessada
                 self._travessa(m, i, min(k[i], k[i - 1]), max(k[i], k[i - 1]), sobe=k[i] > k[i - 1])
         for ponta, i in ((0, 0), (1, n - 1)):
             if self.pontas[ponta]:
                 self._travessa(m, i, base, k[0 if ponta == 0 else -1], sobe=ponta == 0, ponta=True)
-        self._lajes(m, fr, dr, zs, rampa)
+        self._lajes(m, fr, dr)
         return m
-
-    def _saibro(self, fr, dr):
-        """O saibro do caminho de ronda sobe em rampa curta por cima dos degraus (fotos 31, 68 e 71): cota a meio em cada
-        estação e faixas (fração da largura, peso da rampa). Os muros estreitos ficam só com os patamares."""
-        z = self.zk[self.k] - 0.035
-        if np.median(np.linalg.norm(fr - dr, axis=1)) < 1.25:
-            return np.append(z, z[-1]), [(-0.03, 1.03, 0.0, 0.0)]
-        s = comprimentos((fr + dr) / 2)
-        d = np.maximum(np.maximum(s[:-1][None] - s[:, None], s[:, None] - s[1:][None]), 0)
-        zs = np.where(d < 2.2, z[None] - 0.19 * d, -99).max(1)
-        return zs, [(-0.02, 0.14, 0.0, 0.55), (0.14, 0.32, 0.55, 0.97), (0.32, 0.68, 0.97, 0.97), (0.68, 0.86, 0.97, 0.55), (0.86, 1.02, 0.55, 0.0)]
 
     @staticmethod
     def _tom_saibro(p):
@@ -385,36 +394,51 @@ class Pano:
         # a face olha para o lado mais baixo; "fora à direita" dela
         f = Face([b, a] if sobe else [a, b])
         chao = self.chao if ponta else (lambda x, y: -1e9)
-        aparelhar(m, self.r, f, self.zk, np.array([k1]), chao, base=k0, fundo_coroa=(0.25, 0.5),
+        zk = self.zk.copy()
+        if not ponta:
+            zk[k0] -= 0.12   # o pé do degrau entra no saibro do patamar de baixo
+        aparelhar(m, self.r, f, zk, np.array([k1]), chao, base=k0, fundo_coroa=(0.25, 0.5),
                   pontas=(ponta, ponta), miudo=self.miudo)
         t, q = f.t[0], np.array([f.t[0][1], -f.t[0][0]])
         z0 = self.zk[k0] - 0.1
         if ponta and self.base_z is None:
             z0 = min(self.chao(*a), self.chao(*b)) - 1.2
         P = [f.p[0] - q * RECUO + t * RECUO, f.p[1] - q * RECUO - t * RECUO]
-        z1 = self.zk[k1] - 0.035
+        z1 = self.zk[k1] - SAIBRO_ABAIXO
         if z0 < z1:
             m.face([(*P[0], z0), (*P[1], z0), (*P[1], z1), (*P[0], z1)], JUNTA, (0.9,) * 3)
 
-    def _lajes(self, m, fr, dr, zs, rampa):
-        """Lajes rasas e irregulares à cota do saibro, no meio do coroamento (fotos 02, 31, 68, 71)."""
+    def _lajes(self, m, fr, dr):
+        """Lajes rasas e irregulares assentes no saibro, quase todas encostadas às pedras dos bordos (fotos 23, 31, 68, 71):
+        saem 1 a 5 cm, de cara horizontal e aresta gasta. Nenhuma passa de um patamar para o outro."""
         r = self.r
-        for i in range(len(fr) - 1):
-            A = shapely.Polygon([fr[i], fr[i + 1], dr[i + 1], dr[i]]).area
-            larg = np.linalg.norm(fr[i] - dr[i])
-            # onde o saibro sobe o degrau, as pedras dos bordos da fiada de cima ficam à vista, meio enterradas (foto 31)
-            degrau = len(rampa) > 1 and max(zs[i], zs[i + 1]) - self.zk[self.k[i]] > 0.06
-            for _ in range(r.poisson(self.lajes * A * (6.0 if degrau else 1.0))):
-                u, v = r.uniform(0, 1), r.choice((r.uniform(0.16, 0.34), r.uniform(0.66, 0.84), r.uniform(0.3, 0.7)), p=(0.4, 0.4, 0.2))
+        troco = np.flatnonzero(np.diff(self.k, prepend=self.k[0] - 1))
+        for a, b in zip(troco, [*troco[1:], len(self.k)]):
+            pol = shapely.Polygon(np.vstack([fr[a:b + 1], dr[a:b + 1][::-1]])).buffer(0)
+            larg = np.median(np.linalg.norm(fr[a:b + 1] - dr[a:b + 1], axis=1))
+            livre = pol.buffer(-0.07)
+            z = self.zk[self.k[a]] - SAIBRO_ABAIXO
+            postas = []
+            for _ in range(r.poisson(self.lajes * pol.area)):
+                i = int(r.integers(a, b))
+                u = r.uniform(0, 1)
+                v = 0.5 if larg < 0.9 else r.choice((r.uniform(0.20, 0.34), r.uniform(0.66, 0.80), r.uniform(0.35, 0.65)), p=(0.42, 0.42, 0.16))
                 p = (fr[i] * (1 - u) + fr[i + 1] * u) * (1 - v) + (dr[i] * (1 - u) + dr[i + 1] * u) * v
-                raio = min(r.uniform(0.16, 0.42) if degrau else r.uniform(0.12, 0.34), 0.3 * larg)
-                k_ = r.integers(5, 8)
-                an = np.sort(r.uniform(0, 2 * np.pi / k_ * 0.6, k_) + np.arange(k_) * 2 * np.pi / k_)
-                al, rot = r.uniform(0.6, 1.0), r.uniform(0, np.pi)
-                q = np.column_stack([np.cos(an), al * np.sin(an)]) * raio
+                raio = min(r.uniform(0.17, 0.42), 0.32 * larg)
+                k_ = int(r.integers(6, 9))
+                an = (np.arange(k_) + r.uniform(-0.30, 0.30, k_)) * 2 * np.pi / k_
+                d = fr[i + 1] - fr[i]
+                rot = math.atan2(d[1], d[0]) + r.normal(0, 0.5)
+                q = np.column_stack([np.cos(an), r.uniform(0.5, 0.85) * np.sin(an)]) * (raio * r.uniform(0.80, 1.12, k_))[:, None]
                 q = q @ np.array([[np.cos(rot), np.sin(rot)], [-np.sin(rot), np.cos(rot)]]) + p
-                z = self.zk[self.k[i]] - 0.035
-                z += (zs[i] * (1 - u) + zs[i + 1] * u - z) * float(np.interp(v, [max(q[0], 0.0) for q in rampa] + [1.0], [q[2] for q in rampa] + [0.0]))
-                h = (r.uniform(0.05, 0.16) if degrau else r.uniform(0.02, 0.075)) + r.normal(0, 0.008, k_)
-                V = np.vstack([np.column_stack([q, np.full(k_, z - (0.16 if degrau else 0.05))]), np.column_stack([p + (q - p) * 0.82, z + h])])
-                m.solido(V, [(a, (a + 1) % k_, k_ + (a + 1) % k_, k_ + a) for a in range(k_)] + [tuple(range(k_, 2 * k_))], PEDRA, tom_pedra(r))
+                g = shapely.Polygon(q).convex_hull
+                if not livre.contains(g) or any(g.distance(o) < 0.03 for o in postas):
+                    continue
+                postas.append(g)
+                q = np.array(shapely.geometry.polygon.orient(g, 1.0).exterior.coords)[:-1]
+                k_, h = len(q), r.uniform(0.012, 0.045)
+                p = q.mean(0)
+                V = np.vstack([np.column_stack([q, np.full(k_, z - 0.05)]), np.column_stack([p + (q - p) * 0.97, np.full(k_, z + 0.55 * h)]),
+                               np.column_stack([p + (q - p) * 0.86, z + h + r.normal(0, 0.004, k_)])])
+                F = [(c + e, c + (e + 1) % k_, c + k_ + (e + 1) % k_, c + k_ + e) for c in (0, k_) for e in range(k_)] + [tuple(range(2 * k_, 3 * k_))]
+                m.solido(V, F, PEDRA, tom_pedra(r))
