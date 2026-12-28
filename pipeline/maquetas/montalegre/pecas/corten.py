@@ -1,0 +1,110 @@
+"""Corredor de aço corten em três troços: montantes a c. 1 m, painéis e cobertura de chapa perfurada, pórtico aberto junto à
+menagem e muro baixo de pedra por baixo (fotos 10, 11, 13, 18, 20 e 22; cobertura a 1016,25 na nuvem)."""
+from pecas.torre_comum import *  # noqa: F401,F403
+from pecas.cerca import Z_CHAO_S
+
+Z_COB = 1016.25
+F_, D_ = [np.array(p) for p in PL.CORTEN_FORA], [np.array(p) for p in PL.CORTEN_DENTRO]
+
+
+def _pontos(L, n):
+    return [L[0] + (L[1] - L[0]) * i / n for i in range(n + 1)]
+
+
+def _barra(m, a, b, z0, z1, mat, esp=0.08):
+    """Perfil retangular horizontal entre a e b (planta)."""
+    d = unit(b - a)
+    n = np.array([d[1], -d[0]]) * esp / 2
+    m.prisma([a + n, b + n, b - n, a - n], z0, z1, mat, fundo=True)
+
+
+def _prumo(m, p, d, z0, z1, esp=0.07):
+    n = np.array([d[1], -d[0]])
+    m.prisma([p + (d * a + n * b) * esp / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], z0, z1, "corten_montantes", fundo=True)
+
+
+def _painel(m, a, b, za0, zb0, z1):
+    """Painel perfurado entre dois montantes (uma face; o material é visível dos dois lados), UV em metros."""
+    L = float(np.hypot(*(b - a)))
+    m.face([(*a, za0), (*b, zb0), (*b, z1), (*a, z1)], "corten_chapa", uv=[(0, 0), (L, zb0 - za0), (L, z1 - za0), (0, z1 - za0)])
+
+
+def construir():
+    e = Malha(["corten_montantes", "corten", "corten_escuro"])
+    chapas = {"fora": Malha(["corten_chapa"]), "dentro": Malha(["corten_chapa"]), "cobertura": Malha(["corten_chapa"])}
+    b = Malha([])
+    z_viga = Z_COB - 0.16
+    ruina = PL.RUINA.buffer(0.05)
+    for k in range(3):
+        fo, de = (F_[k], F_[k + 1]), (D_[k], D_[k + 1])
+        n = max(2, int(round((np.hypot(*(fo[1] - fo[0])) + np.hypot(*(de[1] - de[0]))) / 2 / 1.05)))
+        P, Q = _pontos(fo, n), _pontos(de, n)
+        df, dd = unit(fo[1] - fo[0]), unit(de[1] - de[0])
+        n_cob = n if k < 2 else int(round(n * 0.5))     # a cobertura acaba a meio do troço da escada (foto 20)
+        def zbf(p):
+            """Pé do painel de fora: rente ao chão, ou em cima dos degraus da ruína."""
+            z = cota(*(p + np.array([df[1], -df[0]]) * -0.9)) + 0.32
+            if k == 2:
+                t = float(np.hypot(*(p - fo[0])) / np.hypot(*(fo[1] - fo[0])))
+                z = max(z, 1010.95 + t * 3.6)
+            return z
+        piso = Z_CHAO_S
+        for i in range(n + 1):
+            p, q = P[i], Q[i]
+            ab_f = k == 0 and i in (1, 2)       # vãos da entrada (foto 18)
+            zf = zbf(p)
+            if i < n or k == 2:
+                _prumo(e, p, df, zf - 0.3, Z_COB, 0.09 if i in (0, n) else 0.06)
+                if k > 0 or i == 0:
+                    zi = max(piso, cota(*q) - 0.0) if k < 2 else 1012.2 + 2.5 * float(np.clip(i / n * 1.5, 0, 1))
+                    _prumo(e, q, dd, min(zi, piso) - 0.3 if k < 2 else zi - 0.2, Z_COB, 0.09 if i in (0, n) else 0.06)
+            if i <= n_cob:
+                _barra(e, p, q, z_viga, Z_COB, "corten_montantes", 0.06)
+            if i == n:
+                continue
+            p1, q1 = P[i + 1], Q[i + 1]
+            if not ab_f:
+                z0, z1 = zf, zbf(p1)
+                e.prisma([p + np.array([df[1], -df[0]]) * 0.015, p1 + np.array([df[1], -df[0]]) * 0.015, p1 - np.array([df[1], -df[0]]) * 0.015, p - np.array([df[1], -df[0]]) * 0.015],
+                         [z0 - 0.12, z1 - 0.12, z1 - 0.12, z0 - 0.12], [z0 + 0.3, z1 + 0.3, z1 + 0.3, z0 + 0.3], "corten", fundo=True)   # rodapé de chapa cheia
+                _painel(chapas["fora"], p, p1, z0 + 0.3, z1 + 0.3, z_viga)
+            if k > 0:
+                if k == 1:
+                    a0 = a1 = piso + 0.1
+                else:
+                    a0, a1 = (1012.35 + 2.5 * float(np.clip(j / n * 1.5, 0, 1)) for j in (i, i + 1))
+                _painel(chapas["dentro"], q, q1, a0, a1, z_viga)
+            if i < n_cob:
+                c = chapas["cobertura"]
+                L, W1 = float(np.hypot(*(p1 - p))), float(np.hypot(*(q - p)))
+                c.face([(*p, Z_COB - 0.03), (*p1, Z_COB - 0.03), (*q1, Z_COB - 0.03), (*q, Z_COB - 0.03)], "corten_chapa", uv=[(0, 0), (L, 0), (L, W1), (0, W1)])
+        _barra(e, fo[0], fo[1], z_viga, Z_COB, "corten_montantes", 0.09)
+        _barra(e, de[0], de[1], z_viga, Z_COB, "corten_montantes", 0.09)
+    # pórtico retangular aberto para o pátio junto à menagem: dois montantes de chapa e padieira (foto 11)
+    a, c = D_[0], D_[1]
+    d = unit(c - a)
+    n = np.array([d[1], -d[0]])
+    if n @ (np.array(C.CENTRO_PATIO) - a) < 0:
+        n = -n
+    f = Plano(c - d * 0.05, -d, n)
+    zi = min(cota(*f.xy(0.1, 0.6)), cota(*f.xy(1.7, 0.6))) - 0.15
+    L = float(np.hypot(*(c - a)))
+    for s in (0.0, 1.75):
+        e.caixa_face(f, s, s + 0.22, -0.45, 0.06, zi, Z_COB - 0.05, "corten", fundo=True)
+    e.caixa_face(f, 0.0, 1.97, -0.45, 0.06, Z_COB - 0.42, Z_COB + 0.02, "corten", fundo=True)
+    e.caixa_face(f, 1.97, L + 0.02, -0.12, 0.04, Z_COB - 0.42, Z_COB, "corten", fundo=True)
+    # muro baixo de pedra e piso do corredor
+    base = shapely.Polygon([F_[0], F_[1], F_[2]] + [D_[2], D_[1], D_[0]]).buffer(0.14, join_style="mitre").difference(PL.TORRES["menagem"].buffer(0.1)).difference(ruina)
+    dentro = shapely.Polygon([F_[0], F_[1], F_[2]] + [D_[2], D_[1], D_[0]]).buffer(-0.12, join_style="mitre")
+    lado = shapely.Polygon([F_[0], F_[1], D_[1], D_[0]]).buffer(0.3)
+    muro = base.difference(dentro).difference(lado)
+    # troço junto à menagem ao nível do chão (passa-se a pé do adro para o pátio)
+    chao1 = base.intersection(lado)
+    prisma_z(b, muro, lambda x, y: cota(x, y) - 0.7, lambda x, y: max(cota(x, y) + 0.12, Z_CHAO_S + 0.06), "corredor_muro")
+    prisma_z(b, shapely.segmentize(chao1, 1.0), lambda x, y: cota(x, y) - 0.6, lambda x, y: max(cota(x, y) + 0.06, Z_CHAO_S), "corredor_muro", "corredor_chao")
+    prisma_z(b, dentro.difference(lado).difference(ruina), lambda x, y: cota(x, y) - 0.6, lambda x, y: max(cota(x, y) + 0.05, Z_CHAO_S), "corredor_muro", "corredor_chao")
+    b.objeto("corredor_muro", "corredor", GRUPOS["Muralhas"], uv=2.0)
+    e.objeto("corredor_corten", "corredor", GRUPOS["Muralhas"], uv=2.0)
+    for nome, m in chapas.items():
+        m.objeto("corredor_chapa_" + nome, "corredor", GRUPOS["Muralhas"], uv=0.4)
+    MEDIDAS["corredor"] = {"cobertura": Z_COB, "piso": Z_CHAO_S, "porta": [round(float(v), 2) for v in f.o]}
