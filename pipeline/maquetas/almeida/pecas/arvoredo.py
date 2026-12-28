@@ -21,7 +21,7 @@ MANSOS = [(131.0, -237.5, 9.0, 5.3), (143.0, -234.0, 10.0, 6.0)]      # x, y, al
 CRUZ = shapely.Polygon([(100, -265), (190, -285), (200, -188), (150, -195), (105, -250)])
 JARDIM = shapely.box(84, -172, 140, -96)
 CEDRO = (112.1, -139.3, 11.4, 3.9)     # o cedro da ponta do Quartel (F27, F28): altura da nuvem, copa estreita e afastada da escadaria
-CORES = {"mansos": (0.28, 0.34, 0.16), "cruz": (0.37, 0.28, 0.19), "persistentes": (0.27, 0.32, 0.18), "caducas": (0.42, 0.36, 0.25), "ciprestes": (0.21, 0.27, 0.16), "cedro": (0.24, 0.30, 0.20)}
+CORES = {"mansos": (0.17, 0.27, 0.055), "cruz": (0.37, 0.28, 0.19), "persistentes": (0.27, 0.32, 0.18), "caducas": (0.42, 0.36, 0.25), "ciprestes": (0.21, 0.27, 0.16), "cedro": (0.24, 0.30, 0.20)}
 
 
 def _verdes(xy):
@@ -56,17 +56,17 @@ def _textura_agulhas(n=512):
     d = ImageDraw.Draw(im)
     base = np.array(CORES["mansos"])
     nos = []
-    for _ in range(17):
+    for _ in range(9):
         a_, r_ = rng.uniform(0, 2 * math.pi), n * 0.66 * math.sqrt(rng.random())
         nos.append((n + r_ * math.cos(a_), n + r_ * math.sin(a_)))
         d.line([(n, n), nos[-1]], fill=(74, 58, 42, 255), width=7)
     for k in range(3):                              # agulhas de trás escuras, da frente claras
         for x, y in nos:
-            for _ in range(26):
-                a_, c_ = rng.uniform(0, 2 * math.pi), n * rng.uniform(0.18, 0.36)
-                cor = np.clip(base * (0.55 + 0.38 * k) * rng.uniform(0.8, 1.25), 0, 1)
+            for _ in range(34):
+                a_, c_ = rng.uniform(0, 2 * math.pi), n * rng.uniform(0.22, 0.42)
+                cor = np.clip(base * (0.40 + 0.55 * k) * rng.uniform(0.65, 1.4), 0, 1)
                 s = np.where(cor <= 0.0031308, cor * 12.92, 1.055 * cor ** (1 / 2.4) - 0.055)
-                d.line([(x, y), (x + c_ * math.cos(a_), y + c_ * math.sin(a_))], fill=(*(int(v * 255) for v in s), 255), width=6)
+                d.line([(x, y), (x + c_ * math.cos(a_), y + c_ * math.sin(a_))], fill=(*(int(v * 255) for v in s), 255), width=5)
     im = im.resize((n, n), Image.LANCZOS)
     arr = np.asarray(im, np.float32) / 255
     cheio = arr[..., 3] > 0.5                       # por baixo do recorte fica a cor média, para não haver orlas escuras
@@ -88,7 +88,7 @@ def _raminhos(ob, lista):
     rng = np.random.default_rng(615)
     A, B, C = co[tri[:, 0]], co[tri[:, 1]], co[tri[:, 2]]
     area = np.linalg.norm(np.cross(B - A, C - A), axis=1) / 2
-    n = int(area.sum() * 9)
+    n = int(area.sum() * 17)
     k = rng.choice(len(tri), n, p=area / area.sum())
     r1, r2 = np.sqrt(rng.random(n)), rng.random(n)
     P = A[k] * (1 - r1)[:, None] + B[k] * (r1 * (1 - r2))[:, None] + C[k] * (r1 * r2)[:, None]
@@ -97,16 +97,16 @@ def _raminhos(ob, lista):
     N[:, 2] += 0.25
     fundo = rng.uniform(0, 1, n)                    # 0 à flor da copa, 1 metido para dentro
     P = P + N * (0.12 - 0.45 * fundo)[:, None]
-    F = N + rng.normal(0, 0.55, (n, 3))             # cada raminho com a sua inclinação, sempre virado para fora
+    F = N + rng.normal(0, 0.36, (n, 3))             # cada raminho com a sua inclinação, sempre virado para fora
     F /= np.linalg.norm(F, axis=1)[:, None]
     F = np.where((np.sum(F * N, 1) < 0.15)[:, None], N / np.linalg.norm(N, axis=1)[:, None], F)
     U = np.cross(F, rng.normal(0, 1, (n, 3)))
     U /= np.linalg.norm(U, axis=1)[:, None]
     V = np.cross(F, U)
-    m_ = rng.uniform(0.30, 0.52, n)[:, None]
+    m_ = rng.uniform(0.19, 0.34, n)[:, None]
     Q = np.stack([P - U * m_ - V * m_, P + U * m_ - V * m_, P + U * m_ + V * m_, P - U * m_ + V * m_], 1).reshape(-1, 3)
     zb, zt = co[:, 2].min(), co[:, 2].max()
-    tom = (0.40 + 0.36 * np.clip((P[:, 2] - zb) / (zt - zb), 0, 1)) * (1 - 0.45 * fundo) * rng.uniform(0.85, 1.15, n)
+    tom = (0.40 + 0.32 * np.clip((P[:, 2] - zb) / (zt - zb), 0, 1)) * (1 - 0.45 * fundo) * rng.uniform(0.85, 1.15, n)
     m2 = bpy.data.meshes.new("arvores_mansos_raminhos")
     m2.from_pydata(Q.tolist(), [], np.arange(4 * n).reshape(-1, 4).tolist())
     uv = m2.uv_layers.new(name=me.uv_layers[0].name)
