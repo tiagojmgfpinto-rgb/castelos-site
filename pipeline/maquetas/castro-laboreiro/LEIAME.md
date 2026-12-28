@@ -32,7 +32,7 @@ O `bpy` do PyPI não traz o Draco: o script comprime o GLB com `npx @gltf-transf
 
 - `dados/tracado.json`: borda de fora, borda de dentro e topo de cada pano, ponto a ponto, da fotogrametria (câmaras das fotografias resolvidas contra a nuvem LiDAR). É a fonte do traçado; `pecas/planta.py` lê-a.
 - `dados/contornos.json`: silhuetas dos penedos seguidas nas fotografias e projetadas pelas câmaras no plano de cada face.
-- `pecas/muros.py`: panos pedra a pedra, com fiadas, coroamento em degraus e miolo. `pecas/portas.py`: arcos, aduelas, túneis e folhas.
+- `pecas/muros.py`: panos pedra a pedra, com fiadas, coroamento (em degraus; nos panos de nascente, em declive contínuo, `rampas()`) e miolo. `pecas/portas.py`: arcos, aduelas, túneis e folhas.
 - `pecas/penedos.py` e `pecas/rochas.py`: penedos esculpidos (campo de distâncias e cubos marchantes), limitados em cima pelo relevo medido.
 - `pecas/terreno.py`: relevo de 25 cm limpo debaixo dos muros e dos penedos. O chão é uma triangulação única por classes (`kit/chao.py`); as encostas a pique são sempre rocha.
 - `pecas/pequenas.py`: capela, alicerces, tanques, marco, corrimão, degraus e muretes.

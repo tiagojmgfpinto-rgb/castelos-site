@@ -126,3 +126,14 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Antes de mandar tirar um elemento, o coordenador vê a fotografia da própria vista: a faixa de lajes da calçada do Meio foi retirada por engano e teve de voltar.
 - A alvenaria de foto com pedras arredondadas lê-se como seixo. Medir a cor não chega: comparar também a forma das pedras de perto, e ver se a textura se repete num pano largo.
 - Os agentes longos podem ser cortados pelo limite de uso: commit por peça e uma nota de estado, para o seguinte continuar sem refazer.
+
+### Castro Laboreiro 1.0 (25 a 28 dez. 2026, nota 10,0)
+
+- Identificar cada porta pelo que se vê por trás dela (a vila fica a norte): a 0.10 tinha juntado numa só a Porta do Sol e a Porta da Traição, a partir de fotografias com nomes errados.
+- Procurar no modelo de superfície as copas encostadas aos muros: um «bloco de muralha» da 0.10 era uma árvore.
+- Resolver as câmaras contra a nuvem LiDAR antes de congelar e traçar os muros por fotogrametria: as três vistas mal postas da 0.10 escondiam c. 100 m de muro que nenhuma fotografia mostra.
+- Um topo de muro em declive quantizado por fiadas lê-se como escadaria nas aéreas, mesmo cumprindo a condição «degraus nos desníveis». Onde o declive é suave, desfazer cada desnível ao longo do patamar e cortar as pedras de bordo à mesma linha.
+- Nota 10,0 não quer dizer sem defeitos: ler as observações do revisor e corrigir as que se veem de longe antes de publicar.
+- Ao mexer no coroamento, ver logo de perto os sítios onde o muro muda de largura e os panos que não se queria mudar (a primeira tentativa entortou pedras no muro entre recintos).
+- As plantas por instâncias (`EXT_mesh_gpu_instancing`) abrem bem no visor do site e poupam peso; ficam no elemento «vegetacao», que não conta para tapar as placas.
+- O mato junto à orla precisa do mesmo limite de raio que o resto: 15 pés saíam da peana e o `tecnico.py` reprovou.
