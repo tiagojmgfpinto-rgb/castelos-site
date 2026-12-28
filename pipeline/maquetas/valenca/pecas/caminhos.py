@@ -176,6 +176,15 @@ def meio_vila():
         s, t = VILA.st(x, y)
         return np.where((s > -2.9) & (s < 8.85) & (t > -0.28) & (t < 0.10), z_vila(s, t), z)
     b.EDICOES.append(rente)
+
+    def encostar(V):
+        """A orla da rua entra 2 cm no pano (menos no vão): o salto para o terrapleno fica todo na grossura dele."""
+        s, t = VILA.st(V[:, 0], V[:, 1])
+        k = (s > -2.95) & (s < 9.0) & ((s < -0.6) | (s > 1.8)) & (t > -0.022) & (t < 0.10) & (V[:, 2] < 72)
+        V = V.copy()
+        V[k, :2] += VILA.n * (-0.022 - t[k])[:, None]
+        return V
+    b.ENCOSTAR.append(encostar)
     b.PONTOS += [tuple(p) for p in shapely.get_coordinates(shapely.segmentize(g, 0.8))] + [tuple(VILA.p(s, t)) for s in np.arange(-2.5, 9.6, 1.0) for t in (0.6, 1.6, 2.8, 4.0)]
     b.CHAO.append(("calcada", g))
     fx = [(0.22, 0.0), (0.24, 0.3), (0.75, 1.7), (1.35, 3.1), (2.2, 5.0), (3.1, 7.0)]

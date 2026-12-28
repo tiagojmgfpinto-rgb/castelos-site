@@ -26,6 +26,7 @@ class Contexto:
 
 K = Contexto()
 EDICOES, BURACOS, CHAO, PONTOS = [], [], [], []
+ENCOSTAR = []      # f(V) -> V sobre os nós da malha do chão já feita: orlas que têm de entrar num pano a prumo
 FIXOS = []      # polígonos de cota imposta: o alisamento do campo não lhes toca (campo.py)
 PORTAO = []
 PASSAGENS = []  # eixos (x, y, z do chão) dos túneis, para o verificar_chao.py

@@ -514,17 +514,17 @@ def sol_fora(m, f, v):
     """Portas do Sol por fora (V13; medidas.md, 1): aduelas compridas à face da silharia, mísula gasta no fecho, folha verde aberta,
     dois frades e a grelha da soleira."""
     z, r, zn = v["p"][2], v["r"], v["p"][2] + v["omb"]
-    n = 17
+    n = 17                    # 3 cm à frente do pano: menos do que isso, a compressão do GLB punha-as às lascas
     comp = [0.62, 0.95, 1.30, 1.05, 1.40, 1.15, 1.45, 1.20, 1.0]
     comp = comp + comp[-2::-1]
     for k in range(n):
         t0, t1, R = math.pi * k / n, math.pi * (k + 1) / n, r + comp[k]
         arc = lambda q, x, y, j: [(q * math.cos(t), zn + q * math.sin(t)) for t in np.linspace(x + j / q, y - j / q, 4)]  # noqa: E731
-        f.extrudir(Pg(arc(R + 0.008, t0, t1, -0.004) + arc(r + 0.012, t0, t1, -0.004)[::-1]), -0.06, 0.005, JUN)
-        f.extrudir(Pg(arc(R, t0, t1, 0.005) + arc(r, t0, t1, 0.005)[::-1]), -0.06, 0.009, SIL)
+        f.extrudir(Pg(arc(R + 0.008, t0, t1, -0.004) + arc(r + 0.012, t0, t1, -0.004)[::-1]), -0.06, 0.012, JUN)
+        f.extrudir(Pg(arc(R, t0, t1, 0.005) + arc(r, t0, t1, 0.005)[::-1]), -0.06, 0.036, SIL)
     for sg in (-1, 1):
-        f.extrudir(caixa(min(sg * r, sg * (r + 0.06)), z - 0.3, max(sg * r, sg * (r + 0.06)), 60.8), -0.06, 0.005, SIL)
-        f.extrudir(caixa(min(sg * r, sg * (r + 0.06)), 60.8, max(sg * r, sg * (r + 0.06)), zn + 0.02), -0.06, 0.005, SIL)
+        f.extrudir(caixa(min(sg * r, sg * (r + 0.06)), z - 0.3, max(sg * r, sg * (r + 0.06)), 60.8), -0.06, 0.036, SIL)
+        f.extrudir(caixa(min(sg * r, sg * (r + 0.06)), 60.8, max(sg * r, sg * (r + 0.06)), zn + 0.02), -0.06, 0.036, SIL)
     # mísula
     f.extrudir(Pg([(-0.10, 62.78), (0.10, 62.78), (0.125, 63.02), (0.12, 63.22), (-0.12, 63.22), (-0.125, 63.02)]), -0.05, 0.13, CCZ, tras=True)
     f.extrudir(Pg([(-0.075, 63.20), (0.075, 63.20), (0.05, 63.36), (-0.05, 63.36)]), -0.05, 0.08, CCZ, tras=True)
@@ -570,7 +570,7 @@ def sol_fora(m, f, v):
 def meio_vila(m, f, v):
     """Porta do Meio, face da vila (V14; medidas.md, 2): arco liso, cantos em bico, portinha com moldura, degrau e fresta, mísula com
     hera e pilastra lisa no canto poente. Aqui s conta-se do canto O das medidas."""
-    f.aduelas(0, v["p"][2], v["r"], v["omb"], 0.34, 0.016, n=11, d0=-0.05, mat=ADE, fecho=0.0)
+    f.aduelas(0, v["p"][2], v["r"], v["omb"], 0.34, 0.03, n=11, d0=-0.05, mat=ADE, fecho=0.0)
     g = b.Face(m, (78.71, -62.47), (0.3762, 0.9265))
     for s0, sg in ((-2.98, 1), (8.92, -1)):
         q = Pg([(s0, 78.14), (s0 + sg * 0.80, 78.14), (s0 + sg * 0.62, 78.22), (s0 + sg * 0.16, 79.33), (s0, 79.35)])

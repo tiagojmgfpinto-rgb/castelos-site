@@ -371,6 +371,8 @@ def construir():
     for V, _ in pecas.values():
         V[:, 2] = relevo(V[:, 0], V[:, 1])
     pecas = sem_lascas(pecas)
+    for f in b.ENCOSTAR:
+        pecas = {k: (f(V), t) for k, (V, t) in pecas.items()}
     K.ZTER[:] = [Z]
     pav = {k: v for k, v in pecas.items() if k not in NATURAIS + LAJES}
     acabamento.lajes({k: pecas[k] for k in LAJES if k in pecas})

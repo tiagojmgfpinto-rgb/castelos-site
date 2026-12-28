@@ -2878,8 +2878,8 @@
   "triangulos": 542458
  },
  "forro": {
-  "faces": 309,
-  "area_m2": 194.0
+  "faces": 307,
+  "area_m2": 192.1
  },
  "escarpas_subidas": {
   "e004": {
@@ -3087,11 +3087,11 @@
   "Chao_passeio": 1561,
   "Chao_plataforma": 2378,
   "Chao_saibro": 3323,
-  "Chao_solo": 573837,
+  "Chao_solo": 573839,
   "Chao_terraco": 993,
   "Cunhais": 25432,
   "Escarpas": 370515,
-  "Escarpas_forro": 309,
+  "Escarpas_forro": 307,
   "Escarpas_remates": 3200,
   "Estatua_Sao_Teotonio": 29383,
   "Guaritas": 21624,
