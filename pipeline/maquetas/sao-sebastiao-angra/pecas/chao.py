@@ -2,6 +2,7 @@
 numa malha única com as fronteiras exatas; mar, saia e fundo da base."""
 from kit import chao as kchao
 
+from . import mar as mmar
 from . import terreno
 from .bateria import FORA
 from .geo import *  # noqa: F403
@@ -17,6 +18,10 @@ RAMPA_G = Polygon([(48.3, 40.7), (52.3, 44.7), (62.4, 55.2), (65.5, 51.5), (51.6
 PONTE = Polygon([(2.6, 42.3), (6.2, 41.5), (2.6, 31.3), (-1.0, 32.2)])
 
 ILHA_N = Polygon([(-17, 97), (-9.3, 84.3), (1, 70), (6, 61.3), (9, 58.9), (13, 59.4), (22, 63.5), (32, 68.8), (40, 72.8), (48, 77.3), (50, 80), (47, 83.6), (38, 84.6), (28, 86.2), (18, 89.2), (12, 91.2), (4.5, 91), (4, 97)])
+# canteiros de cascalho cinzento dos relvados do largo norte, a começar pelo que tem forma de gota (aérea 01)
+CANTEIROS = shapely.union_all([Polygon([(8.0, 67.2), (9.5, 67.65), (11.5, 66.75), (13.25, 66.25), (13.4, 65.25), (12.5, 64.25), (11.6, 63.25), (11.25, 62.0), (10.25, 61.5), (9.25, 62.0), (8.75, 63.5), (8.75, 64.75), (8.15, 65.75)]).buffer(-.5).buffer(.5),
+                               Point(17.4, 64.1).buffer(1.05), Point(19.25, 64.9).buffer(.95),
+                               LineString([(45.1, 58.6), (47.2, 59.5)]).buffer(.75), LineString([(34.0, 54.0), (36.4, 54.9)]).buffer(.85)])
 RELVA_NE = Polygon([(22, 52), (30, 57), (40, 61.4), (50, 66), (56, 67), (60, 64.5), (62.4, 60), (62.7, 56), (60, 53.2), (52.6, 45.6), (44.7, 53), (31, 48.6), (29.5, 49), (24.5, 46.4)])
 CALCADA = Polygon([(2.6, 53.6), (10, 51), (20, 53.6), (22, 52), (24.6, 46.4), (22.6, 45), (20, 41.4), (6, 41.6), (3.1, 43.2), (4.2, 46), (3.4, 50)])
 RELVA_N = Polygon([(-72, 79.5), *MURO_O[1:12], (-66, 26), (-55, 62), (-45, 70), (-46, 90), (-30, 85.4), (-22, 82.2), (-15, 77), (-10, 70.7), (-5, 63.2), (0, 55.3), (2.4, 50), (3.1, 46), (2, 42), (-1, 31), (-17, 36), (-13, 46), (-40, 64), (-43, 44), (-41, 43), (-44, 25)]).buffer(0)
@@ -42,15 +47,19 @@ def classes():
     c["tinta"] = c["tinta"].difference(c["passeio"])          # a passadeira acaba no lancil, não sobe ao passeio
     c["calcada"] = CALCADA
     c["relva"] = shapely.union_all([RELVA_N.difference(PLANTACAO), ILHA_N, RELVA_NE, FOSSO_E, ilha_o.buffer(-1.7)])
+    c["cascalho"] = CANTEIROS
     c["erva"] = erva_o
     c["asfalto"] = rua_o.union(rua_n).difference(c["relva"]).difference(erva_o)
     c["relva"] = c["relva"].union(Polygon([(-75, 96), (-45, 96), (-40, 60), (-58, 60), (-62, 70), (-68, 76), (-75, 80)]).difference(c["asfalto"]))
     c["plantacao"] = PLANTACAO
     c["canas"] = Polygon([(51, 23), (36.5, 9), (41, 5), (45, 8), (52, 14), (60, 22), (66, 30), (78, 42), (90, 52), (120, 60), (120, 48), (90, 35), (76, 28), (66, 18), (56, 9), (47, 2), (42, 2), (41, 5.5)]).buffer(0)
     c["rocha"] = _rocha()
+    # a encosta de nordeste é toda mato e canas, da orla da rocha até aos muros (fotos do lado do mar)
+    c["canas"] = c["canas"].union(Polygon([(14, -26), (24, -10), (38, 4), (52, 21), (66, 31), (90, 52), (120, 60), (120, 30), (90, 30), (56, 5), (30, -16)])).difference(c["rocha"])
+    c["terra"] = mmar.faixa_terra()
     c["canas"] = c["canas"].union(Polygon([(-53, -60), (-46, -61.5), (-45.8, -63.4), (-53, -64.2)]))      # canavial encostado ao muro transversal da bateria
     c["erva"] = c["erva"].union(DISCO)
-    return kchao.resolver(c, ordem=["tinta", "passeio", "calcada", "asfalto", "relva", "plantacao", "canas", "rocha", "erva"], dentro=DISCO)
+    return kchao.resolver(c, ordem=["tinta", "passeio", "calcada", "asfalto", "cascalho", "relva", "plantacao", "canas", "terra", "rocha", "erva"], dentro=DISCO)
 
 
 def _rocha():
@@ -76,9 +85,12 @@ def cor_mar(n=1024):
     baixio = np.clip(1.15 - d / (8 + 3 * a), 0, 1) ** 1.2
     c = hexa("#0c3350") * (1 + .07 * a + .05 * b)[..., None]
     c = c * (1 - baixio[..., None]) + hexa("#2c6460") * (1 + .10 * b + .06 * f)[..., None] * baixio[..., None]
-    # espuma: faixa fina e corrida junto à rocha e uma renda ténue logo a seguir
-    e = np.clip((.95 + .45 * b + .25 * f - d) / .55, 0, 1) * .85
-    renda = np.clip(1 - np.abs(f + .3 * b) / .28, 0, 1) * np.clip(1 - d / 5, 0, 1) * .5
+    # espuma (foto do lado do mar): faixa larga e rasgada junto à rocha, água leitosa turquesa e renda que se perde para o largo
+    larga = np.clip(2.6 + 1.5 * a + .9 * b, .7, 7.5)
+    leite = np.clip(1.25 - d / (larga * 2.4), 0, 1)[..., None] * .55
+    c = c * (1 - leite) + hexa("#4f9a9c") * leite
+    e = np.clip((larga * .62 + .75 * f + .35 * b - d) / 1.1, 0, 1) * np.clip(.80 + .16 * f, .45, .92)
+    renda = np.clip(1 - np.abs(f + .5 * b) / .34, 0, 1) * np.clip(1.15 - d / (larga * 2.6), 0, 1) * .62
     e = np.maximum(e, renda)[..., None]
     return np.clip(c * (1 - e) + hexa("#e9eeec") * e, 0, 1)
 
@@ -88,7 +100,7 @@ def preparar():
     # do lado do mar o talude é quase a prumo e há uma berma ao pé: só se apaga a faixa do muro (a berma vem da nuvem)
     mar = LineString([V[k] for k in ("T0", "T1", "V10", "M1", "M2", "V11", "V12", "V13")]).buffer(.6, cap_style="flat")
     pe = CONTORNO.buffer(1.3).difference(mar).union(CONTORNO.buffer(.1))
-    return shapely.union_all([pe, FORA.buffer(1.5), ESTALEIRO.buffer(1.5), GARAGEM.buffer(.6), RAMPA_G.buffer(.4), PONTE.buffer(.6)])
+    return shapely.union_all([pe, mmar.patamar_xy(.5), FORA.buffer(1.5), ESTALEIRO.buffer(1.5), GARAGEM.buffer(.6), RAMPA_G.buffer(.4), PONTE.buffer(.6)])
 
 
 def construir(m):

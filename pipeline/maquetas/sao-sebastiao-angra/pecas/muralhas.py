@@ -1,5 +1,5 @@
 """Muralhas: talude em planos contínuos do pé ao cordão, cordão redondo, parapeito com capeamento, entalhes e cunhais."""
-from . import terreno
+from . import mar, terreno
 from .geo import *  # noqa: F403
 from .geo import uv_metros
 from .planta import DEGRAU, GUARITAS, PANOS, V, corte_guarita
@@ -91,9 +91,11 @@ def zona(p, s, z):
     f = (z - pe) / max(p.zc(s) - pe, 1.0)
     S = p.s0 + s
     k = .98 - .92 * min(1, abs(f - .62) / .62) ** 1.7 if h < 0 else .20 + .10 * min(h, 1.5)
+    if p.nome == "face_no_o" and h < 0:       # a cal segura-se à volta das pedras negras, do lado da cortina (foto 43)
+        k += .22 / (1 + math.exp((s - 12.0) / 2.0))
     if p.nome == "cortina_n":
         k *= .72                            # à sombra e mais suja (foto 47)
-    k = min(max(k + .42 * onda(S, z, 5), 0), 1)
+    k = min(max(k + .55 * onda(S, z, 5), 0), 1)
     c = ESCURO + (CLARO - ESCURO) * k
     if p.nome == "cortina_n":           # pé quase preto junto ao portão
         g = min(max((30.3 + .5 * onda(S, z, 8) - z) / 1.6, 0), 1) * min(max((9.5 - abs(s - PORTAO_S)) / 3, 0), 1)
@@ -145,6 +147,13 @@ def construir(m):
     for z in (22.2, 22.8, 23.4):
         portas.tubo([p.fora(2.32, z, -.35), p.fora(3.68, z, -.35)], .025, "metal", 6)
 
+    # --- nichos do pano de alvenaria do mar, medidos na nuvem
+    p = POR["mar_norte"]
+    FUROS["mar_norte"] = [ret(p.L + a, p.L + b, mar.PEITORIL, mar.VERGA_N) for a, b in mar.NICHOS]
+    nichos = m("Muralha_mar_nichos", "Muralhas", "muralha_mar") if mar.NICHOS else None
+    for g in FUROS["mar_norte"]:
+        nicho(nichos, p, g, .5, "alvenaria_vista", "nicho_fundo")
+
     # --- pés: a mesma cota nos dois lados de cada vértice, para as arestas fecharem
     n = len(PAN)
     zpe = {}
@@ -167,8 +176,10 @@ def construir(m):
         a0 = np.array([*p.A, p.cord[0]])
         b0 = np.array([*p.B, p.cord[1]])
         a1 = aresta(ant, p, zA) if ant else p.fora(0, zA)
-        b1 = aresta(p, seg, zB) if seg else p.fora(p.L, zB)
-        mat = "alvenaria_zonas" if p.el == "frente_terra" else "alvenaria_mar"
+        b1 = aresta(p, seg, zB) if seg and p.nome != "mar_norte" else p.fora(p.L, zB)
+        mat = "alvenaria_zonas" if p.el == "frente_terra" else "alvenaria_vista" if p.nome == "mar_norte" else "alvenaria_mar"
+        if p.nome == "mar_sul":
+            continue
         e = escarpa[p.el]
         nn = (*p.n, p.k)
 
@@ -197,6 +208,10 @@ def construir(m):
     # --- cordão contínuo
     linha, el = [], None
     for p in PAN:
+        if p.nome == "mar_sul":       # o cordão deste troço morre nas nervuras (mar.py)
+            cord[el].tubo(linha, .17, "cordao")
+            linha = []
+            continue
         a, b = [*p.A, p.cord[0]], [*p.B, p.cord[1]]
         if linha and (el != p.el or np.linalg.norm(np.array(linha[-1]) - a) > .05):
             cord[el].tubo(linha, .17, "cordao")
@@ -235,7 +250,7 @@ def construir(m):
             k = INICIO[p.nome]
             meio = Polygon([p.A + p.u * a + p.n * b for a, b in ((k, 2), (99, 2), (99, -5), (k, -5))])
             corpo, coroa = corpo.intersection(meio), coroa.intersection(meio)
-        mat = "alvenaria_zonas" if p.el == "frente_terra" else "alvenaria_mar"
+        mat = "alvenaria_zonas" if p.el == "frente_terra" else "alvenaria_vista" if p.nome == "mar_norte" else "alvenaria_mar"
         o = para[p.el]
         # as duas faces compridas são polígonos inteiros em (s, z), com os entalhes recortados (sem costuras no pano)
         deg = DEGRAU.get(p.nome)
@@ -278,6 +293,7 @@ def construir(m):
     blocos_negros(m, zpe)
     pedras_portao(m)
     escorrencias(m)
+    mar.construir(m, POR, cord["muralha_mar"], para["muralha_mar"], cap["muralha_mar"])
     merloes(para["muralha_mar"], cap["muralha_mar"])
 
     # --- cunhais em silhares alternados nos vértices salientes
@@ -342,7 +358,7 @@ def blocos_negros(m, zpe):
     """Baluartes NO e NE: pedras negras angulosas, pouco salientes (fotos 43, 44 e 46). O empreiteiro largou-as a olho: cada uma sai da sua
     fiada e do seu lugar e faltam muitas. Na face poente do NO juntam-se do lado da cortina, em baixo; no NE são raras (foto 10)."""
     r = np.random.default_rng(21)
-    for nome, dens in (("face_no_o", .78), ("face_no_n", .32), ("flanco_no_n", .40), ("flanco_ne", .28), ("face_ne", .24)):
+    for nome, dens in (("face_no_o", .95), ("face_no_n", .30), ("flanco_no_n", .36), ("flanco_ne", .28), ("face_ne", .24)):
         p = POR[nome]
         o = m(f"Muralha_blocos_{nome}", "Muralhas", p.el, True)
         f1, f2 = r.uniform(0, 6.3, 2)
@@ -354,11 +370,11 @@ def blocos_negros(m, zpe):
                 q = p.fora(s, zz)
                 d = dens + .20 * (math.sin(s * .62 + f1) + math.sin(z * .9 + s * .35 + f2)) * dens / .74
                 if nome == "face_no_o":
-                    d *= .16 + .84 / (1 + math.exp((s - 8.5 - 2.5 * (p.zc(s) - zz) / alto) / 1.8))
+                    d *= .16 + .84 / (1 + math.exp((s - 11.0 - 2.5 * (p.zc(s) - zz) / alto) / 1.8))
                 if r.random() > d or zz < terreno.z(*(q[:2] + p.n * .1)) + .25 or zz > p.zc(s) - .5 or s < 1.2 or s > p.L - 1.2:
                     continue
-                w = r.uniform(.12, .22) * (1 if r.random() < .8 else .75)
-                h = w * r.uniform(.55, .90)
+                w = r.uniform(.15, .27) * (1 if r.random() < .75 else .7)
+                h = w * r.uniform(.50, .82)
                 if any(math.hypot(s - a, zz - b) < 1.05 * (w + c) for a, b, c in postas):
                     continue
                 postas.append((s, zz, w))
@@ -470,25 +486,23 @@ MERLOES = [(1.55, 8.6), (9.75, 13.4), (14.5, 18.35), (19.55, 23.35), (24.75, 28.
 
 
 def merloes(o, cap):
-    """Sete merlões largos em trapézio (a canhoneira tem 0,8 m por dentro e abre em funil para o mar), sobre um
-    embasamento com berma exterior a 25 m; topo inclinado de 27,5 para 27,0."""
+    """Sete merlões largos em trapézio (a canhoneira tem 0,8 m por dentro e abre em funil para o mar), rebocados, sobre um murete com
+    berma exterior a 25 m; o topo desce para o mar, de 27,5 para 26,9 m. A face de fora recua de 0 a 0,35 m da magistral."""
     p = POR["mar_sul"]
     q = lambda s, t: p.A + p.u * s + p.n * t  # noqa: E731
     dentro = lambda s: -3.05 - .55 * s / p.L  # noqa: E731
-    fora = lambda s: -.5 - .4 * s / p.L  # noqa: E731
-    base = Polygon([q(0, 0), q(p.L, 0), q(p.L, dentro(p.L)), q(0, dentro(0))])
-    zb = rampa(p.A, p.B, p.cord[0], p.cord[1])
-    o.prisma(base, 22.0, mais(zb, .05), "alvenaria_mar", mat_topo="capeamento")
-    sol = Polygon([q(.3, fora(0)), q(p.L, fora(p.L)), q(p.L, dentro(p.L)), q(.3, dentro(0))])
-    o.prisma(sol, 24.5, 26.1, "alvenaria_mar", mat_topo="capeamento")
-    zt = plano((*q(0, -3.0), 27.5), (*q(30, -3.45), 27.4), (*q(0, -.5), 27.05))
+    fora = lambda s: .02 - .37 * s / p.L  # noqa: E731
+    sol = Polygon([q(1.5, fora(0)), q(p.L, fora(p.L)), q(p.L, dentro(p.L)), q(.3, dentro(0)), q(.3, -1.0), q(1.5, -1.0)])
+    soleira = plano((*q(0, -3.0), 26.12), (*q(30, -3.0), 26.10), (*q(0, 0), 25.90))
+    o.prisma(sol, 24.5, soleira, "reboco_merlao", mat_topo="berma")
+    zt = plano((*q(4.5, -3.0), 27.53), (*q(36.5, -3.0), 27.32), (*q(4.5, -.5), 27.03))
     canto = Polygon([(-3.75, -45.75), (-2.35, -47.9), (-3.1, -49.2), (-3.0, -50.35), (-4.4, -51.45), (-6.4, -49.05)])     # o último dobra o canto
-    o.prisma(canto, 25.0, mais(zt, -.16), "alvenaria_mar", topo=False)
-    cap.prisma(canto.buffer(.04, join_style="mitre"), mais(zt, -.16), zt, "capeamento", fundo=True)
+    o.prisma(canto, 24.6, mais(zt, -.16), "reboco_merlao", topo=False)
+    cap.prisma(canto.buffer(.015, join_style="mitre"), mais(zt, -.16), zt, "reboco_merlao", mat_topo="topo_merlao", fundo=True)
     for i, (a, b) in enumerate(MERLOES[:-1]):
         fa, fb = (0 if i == 0 else .45), .45
         g = Polygon([q(a - fa * .4, dentro(a)), q(b + fb * .4, dentro(b)), q(b - fb, fora(b)), q(a + fa, fora(a))])
-        o.prisma(g, 26.0, mais(zt, -.16), "alvenaria_mar", topo=False)
-        cap.prisma(g.buffer(.04, join_style="mitre"), mais(zt, -.16), zt, "capeamento", fundo=True)
+        o.prisma(g, 25.8, mais(zt, -.16), "reboco_merlao", topo=False)
+        cap.prisma(g.buffer(.015, join_style="mitre"), mais(zt, -.16), zt, "reboco_merlao", mat_topo="topo_merlao", fundo=True)
     # remate com a muralha baixa: topo do primeiro bloco até ao parapeito das lajes
-    cap.prisma(Polygon([q(-.1, -.4), q(1.6, -.5), q(1.6, -3.0), q(-.1, -1.2)]), 24.5, 26.35, "capeamento")
+    cap.prisma(Polygon([q(-.1, -1.05), q(1.6, -1.05), q(1.6, -3.0), q(-.1, -1.2)]), 24.5, 26.35, "capeamento")

@@ -2,6 +2,8 @@
 
 Versão 1.0 (23 dez. 2026), feita de raiz com o sistema de `pipeline/sistema/`; nada vem das versões 0.x. Fechou na **volta 3**: a volta 2 fez a lista da revisão 1 (pedra, guaritas, terceira varanda, buracos, portão, costa e bateria), e três arranjos finais: chão recolhido para dentro dos merlões do sul, pala do bloco norte e pedra dos panos.
 
+Versão 1.1 (28 dez. 2026): muralha do mar refeita com duas fotografias do lado do mar enviadas ao projeto (`pecas/mar.py`), blocos negros dos baluartes mais legíveis ao longe, araucária fechada, anexo gradeado da Casa e canteiros de cascalho.
+
 Gerada por código, à escala 1:1. Origem num ponto do recinto (38,651886 N, 27,211995 W; PTRA08 / UTM 26N 481553,4; 4278168,5), x para este, y para norte; no visor, −z é o norte. As cotas são altitudes. Base redonda com centro em (0; −20) e raio de 114 m; mar a 0,63 m.
 
 ## Como reconstruir
@@ -29,6 +31,7 @@ Os ficheiros de `dados/` estão no repositório; `saida/` não.
 | `geo.py` | Malhas, prismas, faces com vãos recuados, telhados, exportação |
 | `materiais.py`, `texturas.py` | Um material por elemento, com a cor medida na vitrina; imagens da Poly Haven recoloridas e desenhos periódicos, guardados em `saida/cache` (a primeira construção leva c. 5 min) |
 | `muralhas.py` | Escarpas, cordão, parapeitos com capeamento, merlões e cunhais |
+| `mar.py` | Muralha do mar: panos rebocados, nervuras, furos de drenagem, patamar, base de betão e sopé |
 | `pisos.py` | Plataformas, adarves, rampas e escadas do forte |
 | `torres.py` | As duas guaritas e a sineira |
 | `portao.py` | Portão de Armas, armas reais, passagem abobadada e ponte |
@@ -74,6 +77,6 @@ Os ficheiros de `dados/` estão no repositório; `saida/` não.
 ## Limites
 
 - Precisão típica de 0,1 a 0,3 m em cota e 0,3 a 0,5 m em planta.
-- A muralha virada ao mar e a fachada sudeste da Casa do Governador só se veem de longe nas fotografias: o número e o lugar dos vãos têm uma margem de um.
+- Muralha do mar: a nuvem mostra sete recuos no pano de alvenaria (peitoril a 21,15 m) sem fotografia que os confirme; estão anotados em `mar.py` e não modelados.
 - Dois degraus pequenos da mesma muralha, em (9; −36,5) e (20,5; −22,5), estão simplificados; os blocos da costa têm forma gerada.
 - Os interiores não estão modelados, salvo a passagem do portão.

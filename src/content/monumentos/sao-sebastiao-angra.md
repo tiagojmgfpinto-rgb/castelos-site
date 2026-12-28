@@ -16,7 +16,7 @@ classificacao:
   categoria: "Imóvel de Interesse Público (Decreto n.º 47.508, de 24-01-1967); Património Mundial da UNESCO (Centro Histórico de Angra, 1983)"
 estadoFicha: publicada
 estadoMaqueta: concluida
-adicionado: "2026-12-23T23:00:00Z"
+adicionado: "2026-12-28T16:25:00Z"
 prioritario: true
 
 subtitulo: "Forte abaluartado à entrada da baía de Angra, na ilha Terceira"
@@ -40,7 +40,7 @@ oQueVer:
   - nome: "Casa do Governador"
     texto: "Casa ocre de dois pisos do lado nascente do recinto, com dois telhados de quatro águas, cunhais brancos, soco negro e aventais recortados por baixo das janelas do andar."
   - nome: "Muralha do mar e bateria baixa"
-    texto: "A sul, as muralhas sobem da rocha basáltica da costa; mais abaixo, rente à água, fica a bateria baixa, a Bateria da Heroicidade."
+    texto: "A sul, as muralhas erguem-se sobre a rocha basáltica da costa, com panos de alvenaria e panos rebocados separados por nervuras salientes; mais abaixo, rente à água, fica a bateria baixa, a Bateria da Heroicidade."
 cronologia:
   - ano: "1567"
     texto: "O engenheiro Tommaso Benedetto é enviado aos Açores para estudar as defesas das ilhas."
@@ -73,7 +73,7 @@ medidas:
     valor: "Vão de 2,1 m com a soleira a 27,5 m; ponte de c. 9,6 m sobre o fosso, com o fundo a c. 25,2 m"
   - conceito: "Recinto (LiDAR 2024)"
     valor: "Chão a c. 26,6 m; beirado da Casa do Governador a c. 32,2 m"
-verificadoEm: "2026-12-23"
+verificadoEm: "2026-12-28"
 fontes:
   - titulo: "Wikipédia — Forte de São Sebastião (Angra do Heroísmo)"
     url: "https://pt.wikipedia.org/wiki/Forte_de_S%C3%A3o_Sebasti%C3%A3o_(Angra_do_Hero%C3%ADsmo)"

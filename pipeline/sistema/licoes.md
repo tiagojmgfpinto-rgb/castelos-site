@@ -138,6 +138,12 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - As plantas por instâncias (`EXT_mesh_gpu_instancing`) abrem bem no visor do site e poupam peso; ficam no elemento «vegetacao», que não conta para tapar as placas.
 - O mato junto à orla precisa do mesmo limite de raio que o resto: 15 pés saíam da peana e o `tecnico.py` reprovou.
 
+### São Sebastião de Angra 1.1 (muralha do mar, 28 dez. 2026, nota 10,0)
+
+- Uma face sem fotografia saiu errada mesmo com nota 10: a muralha do mar era um pano único e tinha nervuras, panos rebocados e uma base de betão. As condições não a cobriam. Pedir logo ao Tiago as fotografias das faces em falta e dizer na entrega quais são.
+- A nuvem já tinha a resposta: perfis horizontais do pano, a várias cotas e metro a metro, mostram ressaltos de 0,5 m que o traçado em planta esconde. Fazer isto em todas as faces sem fotografia.
+- O que só a nuvem mostra, sem fotografia que o confirme (sete recuos a meia altura), fica anotado no código e fora da maqueta.
+
 ### Castro Laboreiro 1.1 (28 dez. 2026, Porta da Traição)
 
 - A nota só mede o que está nas condições: uma zona nova pode ter 10,0 e trazer defeitos (chapa no ar, prumos a atravessá-la). Pedir ao revisor a lista de defeitos dessa zona, além da nota.
