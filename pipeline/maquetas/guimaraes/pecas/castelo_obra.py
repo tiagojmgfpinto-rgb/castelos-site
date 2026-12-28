@@ -82,7 +82,7 @@ def merlao(m, c, u, larg, z0, ponta, corpo, prof=0.58, vao=False, afunda=0.0):
     solido(m, base, topo, 4)
 
 
-def misula(m, p, t, n, y0, y1, larg=0.42, sai=0.45):
+def misula(m, p, t, n, y0, y1, larg=0.36, sai=0.42):
     """Mísula: pedra saliente da face, com o fundo cortado em chanfro."""
     h = y1 - y0
     perfil = [(-0.15, y1), (-0.15, y0), (sai * 0.35, y0), (sai, y0 + h * 0.5), (sai, y1)]  # (n, z)
@@ -195,6 +195,8 @@ class Castelo:
             v = cs[i] + np.linalg.solve(A, np.array([0.41, 0.41]))
             merlao(m, v, tn, 0.8, d["parapeito"], d["cunhais"][i], d["corpo"], prof=0.8)
         self.conta[tid] = n_mer
+        if tid == "torre_sudoeste":  # o merlão do pedaço de parede entre a escada e o terraço (058; não é da gola)
+            merlao(m, *self._merlao_so, 0.85, 56.1, 57.7, 0.95, prof=0.48)
         co.construir(lambda p, nome: m)
         self.cunhais(m, faces, d)
         for t_, i, p, y0, y1 in T.MISULAS:
@@ -303,7 +305,9 @@ class Castelo:
             co.zona(faixa(a, b, -larg - 0.36 * (i + 1), -larg - 0.36 * i, s1 - 0.25, L - 0.62), [(None, 53.6 + 1.2 * (i + 1) / 5)], mat_topo=6)
         t = unit(b - a)
         co.zona(faixa(a, b, -larg - 0.5, -larg, 0.62, 2.35), [(None, 56.1)], mat_topo=0)
-        self._muro_so = (a + t * 1.6 - esq(t) * (larg + 0.25), t)
+        co.zona(faixa(a, b, -larg - 0.5, -larg, 2.35, 2.8), [(None, 55.7)], mat_topo=0)  # a ponta cai em dentes (058)
+        co.zona(faixa(a, b, -larg - 0.5, -larg, 2.8, 3.2), [(None, 55.25)], mat_topo=0)
+        self._merlao_so = (a + t * 1.55 - esq(t) * (larg + 0.25), t)
 
     def escada_no(self, co, poly, d):
         """Gola da torre NO (066): um só lanço encostado à gola, de NE para SO, de 50,4 a 53,4, 14 degraus; a NE a gola
@@ -332,18 +336,25 @@ class Castelo:
         for s in (-0.55, 0.55):  # mísulas do passadiço
             misula(m, q + t * s, t, -nin, 47.35, 47.85, larg=0.35, sai=0.7)
         self.porta_alta = (q, t, -nin)
-        rng = np.random.default_rng(52)  # hera em tufos soltos (0.14) no cunhal S, sobretudo na face SE, y 57 a 63 (028, 052)
+        # hera: folhagem miúda do cunhal S, sobretudo na face SE, y 57 a 63, em manchas com escorrimento (028, 052)
+        rng = np.random.default_rng(52)
         n = 0
-        for i, sg, k in ((1, -1, 60), (2, 1, 25)):
+        for i, sg, k in ((1, -1, 9), (2, 1, 4)):
             a, b, t, nin = faces[i]
             c0 = b if sg < 0 else a
-            for _ in range(k):
-                z = float(np.clip(rng.normal(60.0, 1.7), 56.0, 63.5))
-                s = abs(rng.normal(0, 0.55)) + 0.05
-                w, h = rng.uniform(0.18, 0.5), rng.uniform(0.15, 0.5)
-                bloco(m, c0 + t * sg * (s + w / 2) - nin * 0.03, t, w, 0.14, z, z + h, 8)
-                n += 1
-        self.MED["menagem_hera"] = {"tufos": n, "y": [56.0, 63.5]}
+            for _ in range(k):  # manchas
+                zc, sc, ra = rng.uniform(58.2, 62.6), abs(rng.normal(0, 0.5)) + 0.15, rng.uniform(0.35, 0.8)
+                for _ in range(26):
+                    s = abs(sc + rng.normal(0, 0.45 * ra))
+                    z = zc + rng.normal(0, 0.75 * ra) - 0.5 * rng.random() ** 3
+                    if not 56.4 < z < 63.6:
+                        continue
+                    w = rng.uniform(0.09, 0.2)
+                    c, e = c0 + t * sg * (s + w / 2) - nin * 0.02, rng.uniform(-0.05, 0.05, 4)
+                    v = [(-w / 2, -w * 0.45 + e[0]), (w * 0.35, -w / 2 + e[1]), (w / 2, w * 0.3 + e[2]), (-w * 0.2, w / 2 + e[3])]
+                    extrudir(m, [(x, z + y) for x, y in v], c, t, -nin, -0.02, rng.uniform(0.05, 0.13), 8)
+                    n += 1
+        self.MED["menagem_hera"] = {"tufos": n, "y": [56.4, 63.6]}
 
     # ------------------------------------------------------------ panos, alcáçova e portas
     def adarve(self, x, y):
@@ -376,9 +387,9 @@ class Castelo:
         co.zona(cena([(33.3, -73.9), (37.7, -77.3), (41.2, -73.6), (43.9, -71.4), (40.9, -66.4), (38.0, -68.4)]), [(None, 51.0)], nome="patamar")
         degraus((33.5, -78.7), (35.5, -75.6), 8, 48.9, 51.0)
         degraus((42.3, -69.0), (45.3, -67.0), 10, 51.0, 48.4)
-        co.zona(cena([(24.0, -104.2), (26.3, -100.2), (29.2, -101.7), (26.5, -106.0)]), [(None, 50.2)], nome="patamar")
-        degraus((22.5, -100.7), (24.9, -102.1), 7, 48.6, 50.2, larg=1.9)
-        degraus((27.3, -103.4), (29.65, -104.75), 8, 50.2, 48.15, larg=1.9)
+        co.zona(cena([(23.2, -105.0), (26.6, -99.2), (29.2, -101.7), (26.5, -106.0)]), [(None, 50.2)], nome="patamar")
+        degraus((22.5, -100.7), (24.9, -102.1), 7, 48.6, 50.2, larg=3.4)
+        degraus((27.3, -103.4), (29.65, -104.75), 8, 50.2, 48.15, larg=2.6)
         # --- alcáçova: 2,0 m de espessura até 48,1, 0,85 m daí para cima
         A, B = G(T.ALC_A, T.ALC_B)
         uA = unit(B - A)
@@ -402,9 +413,9 @@ class Castelo:
             if tipo == "conopial":
                 k = 8
                 us = np.linspace(-w / 2, w / 2, k + 1)
-                f = lambda u: y1 - 0.22 * (abs(u) / (w / 2)) ** 0.6 * (0.55 + 0.45 * abs(u) / (w / 2))
+                f = lambda u, y1=y1, w=w: y1 - 0.22 * (abs(u) / (w / 2)) ** 0.6 * (0.55 + 0.45 * abs(u) / (w / 2))
                 for u0, u1 in zip(us[:-1], us[1:]):
-                    ceu = lambda x, y, u0=u0, u1=u1: float(np.interp((np.array([x, y]) - A) @ uA - sc, [u0, u1], [f(u0), f(u1)]))
+                    ceu = lambda x, y, u0=u0, u1=u1, f=f, sc=sc: float(np.interp((np.array([x, y]) - A) @ uA - sc, [u0, u1], [f(u0), f(u1)]))
                     vao_reto(co, A, B, -0.05, 0.32, sc + u0, sc + u1, y0, ceu)
             else:
                 vao_reto(co, A, B, -0.05, 0.32, sa, sb, y0, y1)
@@ -661,20 +672,24 @@ class Castelo:
         LB, LU = Linha(B), Linha(U)
         fecho = cena([(58.5, -87.5), (57.0, -92.0), (55.0, -98.0), (53.8, -101.6)])
         topos = [40.1, 40.55, 41.0, 41.5]
-        self.socalco_polys = []
-        n = 26
-        for k, z in enumerate(topos):
+        for k, z in enumerate(topos):  # miolo recuado e, à frente, as pedras da fiada, uma a uma, com bordo irregular
             f = k / (len(topos) - 1)
-            pts = []
-            for i in range(n):  # pedras de 0,6 a 1 m: o bordo avança e recua uns centímetros de pedra para pedra
-                r = i / (n - 1)
-                p = LB.ponto(r * LB.ac[-1] * 0.9999) * (1 - f) + LU.ponto(r * LU.ac[-1] * 0.9999) * f
-                pts.append(p + rng.uniform(-0.06, 0.06, 2))
-            pol = Polygon([*pts, *fecho]).buffer(0)
+            ln = Linha([LB.ponto(r * LB.ac[-1] * 0.9999) * (1 - f) + LU.ponto(r * LU.ac[-1] * 0.9999) * f for r in np.linspace(0, 1, 26)])
+            pol = Polygon([*ln.p, *fecho]).buffer(0)
             pol = max(getattr(pol, "geoms", [pol]), key=lambda q: q.area)
-            self.socalco_polys.append(pol)
-            q = np.array(shapely.geometry.polygon.orient(pol, 1.0).exterior.coords)[:-1]
-            solido(m, [(*p, 38.2) for p in q], [(*p, z) for p in q], 0)
+            miolo = pol.buffer(-0.35, join_style="mitre")
+            miolo = max(getattr(miolo, "geoms", [miolo]), key=lambda q: q.area)
+            q = np.array(shapely.geometry.polygon.orient(miolo.simplify(0.02), 1.0).exterior.coords)[:-1]
+            solido(m, [(*p, 38.0) for p in q], [(*p, z - 0.02) for p in q], 0)
+            s = 0.0
+            while s < ln.ac[-1] - 0.3:
+                c_ = min(rng.uniform(0.55, 1.15), ln.ac[-1] - s)
+                p0, p1 = ln.ponto(s), ln.ponto(min(s + c_, ln.ac[-1] - 1e-6))
+                t = unit(p1 - p0)
+                n = esq(t) if esq(t) @ (np.mean(fecho, 0) - p0) > 0 else -esq(t)
+                av, dz = rng.uniform(-0.12, 0.1), rng.uniform(-0.07, 0.03)
+                bloco(m, (p0 + p1) / 2 + n * (0.42 - av) , t, float(np.hypot(*(p1 - p0))) - 0.015, 0.84, 38.0, z + dz, 0)
+                s += c_
         # lanço estreito: 5 degraus de c. 1 m, da relva (39,3) ao segundo ressalto (40,5)
         a, b = cena([(61.0, -98.0), (63.45, -98.95)])
         u = unit(b - a)
@@ -739,30 +754,29 @@ class Castelo:
         self.MED["passadico"] = {"comprimento": 5.5, "cota": 248.2, "largura": 1.2}
         # --- escadas do pátio: dois lanços a partir do mesmo patamar (54,2; -94,5; y 42,7)
         mp, m = self.Malha(), self.Malha()
-        for nome, a, b, z0, z1, larg in (("sul", (54.9, -93.2), (57.2, -86.0), 42.9, 48.05, 1.15), ("norte", (53.6, -95.5), (49.0, -103.9), 43.0, 48.1, 1.1)):
+        for nome, a, b, z0, z1, larg in (("sul", (55.0, -93.2), (57.3, -86.1), 42.95, 48.0, 1.15), ("norte", (54.05, -95.6), (49.55, -103.75), 43.0, 48.1, 1.2)):
             a, b = cena([a, b])
             t = unit(b - a)
             L = float(np.hypot(*(b - a)))
             nd = int(round((z1 - z0) / 0.18))
-            dentro_ = esq(t) if nome == "sul" else -esq(t)  # lado do pátio
+            patio = -esq(t) if nome == "sul" else esq(t)  # lado do pátio
             for i in range(nd):
                 z = z0 + (z1 - z0) * (i + 1) / nd
-                bloco(m, a + t * L * (i + 0.5) / nd, t, L / nd + 0.03, larg, z - 0.06, z, 1)
-            # corpo de pedra por baixo, em degraus largos (082)
-            ns = 14
+                bloco(m, a + t * L * (i + 0.5) / nd + t * 0.01, t, L / nd + 0.03, larg, z - 0.06, z, 1)
+            # muro de pedra por baixo, em degraus largos, que sai 0,45 m para fora da guarda (082)
+            ns, fora = (13, 0.45) if nome == "norte" else (11, 0.2)
             for i in range(ns):
-                z = z0 + (z1 - z0) * i / ns
+                z = z0 + (z1 - z0) * (i + 0.35) / ns
                 p = a + t * L * (i + 0.5) / ns
                 m0 = self.chao_min(*p, r=0.5) - 0.6
-                bloco(mp, p + dentro_ * 0.02, t, L / ns, larg + 0.12, m0, z - 0.03, 0)
-            # guarda de ripas: alta do lado do pátio na escada norte, mais baixa na sul; prumos no lado do muro
-            alt = 1.25 if nome == "norte" else 1.0
-            for s in np.arange(0.06, L, 0.165):
+                bloco(mp, p + patio * (fora - 0.1) / 2, t, L / ns, larg + 0.1 + fora, m0, z - 0.18, 0)
+            # guarda de ripas do lado do pátio, alta na escada norte (duas alturas alternadas), baixa na sul
+            alt = 1.2 if nome == "norte" else 1.0
+            for k, s in enumerate(np.arange(0.06, L, 0.165)):
                 z = z0 + (z1 - z0) * s / L
-                bloco(m, a + t * s + dentro_ * (larg / 2 + 0.03), t, 0.13, 0.04, z - 0.05, z + alt, 0)
-                if nome == "norte" and s > L - 2.2 or nome == "sul" and s > 1.0:
-                    if int(s / 0.165) % 6 == 0:
-                        bloco(m, a + t * s - dentro_ * (larg / 2 - 0.05), t, 0.09, 0.09, z - 0.05, z + 1.0, 0)
+                bloco(m, a + t * s + patio * (larg / 2 + 0.03 + 0.03 * (k % 2)), t, 0.13, 0.04, z - 0.05, z + alt - (0.14 if k % 2 else 0), 0)
+            for s in (0.1, L - 0.1):  # prumos das pontas
+                bloco(m, a + t * s + patio * (larg / 2 - 0.05), t, 0.1, 0.1, z0 + (z1 - z0) * s / L - 0.05, z0 + (z1 - z0) * s / L + alt, 0)
         # patamar comum
         c = cena((54.2, -94.45))
         t = unit(cena((53.6, -95.5)) - cena((54.9, -93.2)))

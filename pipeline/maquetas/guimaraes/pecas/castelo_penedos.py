@@ -4,7 +4,7 @@ Dois feitios, os das fotografias:
 - blocos: granito partido, de faces planas quase a pique e arestas gastas. Cada bloco é a interseção de planos (os lados da
   planta, com o seu encosto, e os planos do topo), arredondada nas arestas, com grão e lascas;
 - lajes: dorsos largos e baixos que o terreno do LiDAR já tem em relevo; aqui ganham a superfície de rocha, com o bordo a
-  mergulhar na terra, degraus de esfoliação e fendas retas.
+  mergulhar na terra e fendas retas.
 Plantas em (x, z) do GLB e cotas y do GLB, lidas nas curvas de nível. Não há malha da fotogrametria."""
 import math
 
@@ -31,11 +31,15 @@ BLOCOS = {
                             encosto=0.12, el="alcacova", topo=[[(35.8, -113.0, 41.3), (39.4, -112.5, 42.75), (37.5, -110.4, 42.4)], [(36.0, -114.6, 40.9), (38.6, -114.0, 41.2), (37.5, -112.2, 42.4)]]),
     "alcacova_nascente": dict(planta=[(40.5, -114.4), (41.3, -115.9), (44.2, -115.9), (45.4, -114.3), (44.6, -112.3), (41.2, -112.2)], encosto=0.12, el="alcacova",
                               topo=[[(41.2, -113.4, 42.1), (44.0, -113.5, 43.3), (42.8, -115.4, 41.8)]]),
-    "alcacova_baixo": dict(planta=[(33.2, -115.2), (33.3, -117.8), (35.8, -118.1), (37.6, -118.8), (39.2, -117.2), (41.0, -116.2), (40.7, -113.8), (35.0, -113.8)], encosto=0.2,
-                           el="alcacova", topo=[[(33.8, -115.6, 38.6), (40.3, -115.4, 39.7), (36.5, -117.8, 38.1)]]),
+    "alcacova_baixo_a": dict(planta=[(33.1, -115.4), (33.3, -117.7), (35.0, -118.0), (36.0, -116.6), (35.6, -114.6)], encosto=0.12, el="alcacova",
+                             topo=[[(33.6, -115.8, 38.4), (35.6, -115.6, 38.7), (34.4, -117.6, 38.2)]]),
+    "alcacova_baixo_b": dict(planta=[(35.8, -115.0), (35.7, -117.4), (37.6, -118.9), (38.9, -117.2), (38.6, -114.6)], encosto=0.12, el="alcacova",
+                             topo=[[(36.2, -115.4, 39.4), (38.4, -115.4, 39.6), (37.4, -118.4, 37.8)]]),
+    "alcacova_baixo_c": dict(planta=[(38.8, -114.4), (38.6, -116.9), (40.3, -116.9), (41.2, -115.4), (40.6, -113.8)], encosto=0.12, el="alcacova",
+                             topo=[[(39.0, -114.8, 39.9), (40.8, -115.0, 39.7), (39.6, -116.8, 39.0)]]),
     "alcacova_canto": dict(planta=[(44.4, -115.8), (44.9, -117.2), (47.0, -117.3), (48.0, -116.0), (46.6, -114.0)], encosto=0.2, el="alcacova",
                            topo=[[(45.0, -115.8, 39.0), (47.2, -115.8, 39.5), (46.0, -117.0, 38.9)]]),
-    "alcacova_solto": dict(planta=[(30.5, -113.0), (31.0, -114.3), (32.5, -114.2), (33.3, -112.9), (32.0, -111.7)], encosto=0.25, el="alcacova",
+    "alcacova_solto": dict(planta=[(30.5, -113.0), (31.0, -114.3), (32.5, -114.2), (33.3, -112.9), (32.0, -111.7)], encosto=0.12, el="alcacova",
                            topo=[[(31.0, -113.4, 39.0), (32.8, -113.2, 39.15), (31.9, -112.0, 38.7)]]),
     "poente_norte": dict(planta=[(16.9, -101.9), (16.4, -103.0), (16.7, -104.8), (18.3, -107.0), (20.6, -108.2), (23.0, -106.0), (22.0, -101.4), (19.2, -101.3)], encosto=0.10,
                          el="muralha_noroeste", topo=[[(17.4, -104.4, 40.1), (20.6, -103.0, 41.9), (19.6, -106.3, 40.8)]]),
@@ -55,7 +59,7 @@ LAJES = {
     "passadico": dict(planta=[(28.2, -88.8), (28.0, -87.0), (30.6, -83.4), (33.2, -83.6), (34.2, -86.0), (33.7, -88.8), (31.2, -90.2)], fendas=[((29.0, -89.2), (33.6, -84.4))], el="muralha_sudoeste"),
     "inclinada_so": dict(planta=[(22.4, -82.7), (23.4, -79.6), (25.2, -76.5), (26.6, -74.0), (27.4, -70.8), (30.2, -71.0), (32.0, -72.6), (35.0, -75.0), (34.0, -76.4), (28.6, -81.4), (24.2, -82.6)],
                          fendas=[((24.0, -76.3), (33.4, -75.7)), ((25.4, -81.9), (30.8, -75.6)), ((29.6, -75.2), (30.6, -70.8))], el="muralha_sudoeste"),
-    "traicao": dict(planta=[(18.4, -87.2), (18.7, -84.6), (19.6, -82.2), (21.0, -79.8), (23.6, -79.0), (23.4, -82.9), (22.0, -82.0), (19.6, -86.2)],
+    "traicao": dict(planta=[(17.4, -87.6), (17.7, -84.6), (18.7, -82.0), (20.4, -79.4), (23.6, -78.8), (23.4, -82.9), (22.0, -82.0), (19.6, -86.2)],
                     fendas=[((19.0, -84.0), (23.2, -80.4))], el="porta_traicao"),
     "relvado_s": dict(planta=[(54.4, -57.6), (54.0, -55.0), (55.4, -52.8), (58.8, -51.6), (62.6, -52.2), (65.2, -54.4), (65.8, -57.2), (63.0, -58.8), (59.0, -59.4)],
                       fendas=[((55.2, -53.4), (64.6, -57.8))], el="torre_sul"),
@@ -87,7 +91,7 @@ def _ico(n):
     return v, f
 
 
-def bloco(g, d, sem):
+def bloco(g, d, sem, sub=None):
     """Vértices e faces de um bloco: r(direção) = mínimo arredondado das distâncias aos planos."""
     rr = np.random.default_rng(sem)
     pl = shapely.geometry.polygon.orient(Polygon([_p(q) for q in d["planta"]]), 1.0)
@@ -100,7 +104,7 @@ def bloco(g, d, sem):
     for a, b in zip(cs, np.roll(cs, -1, 0)):
         t = (b - a) / np.hypot(*(b - a))
         n = np.array([t[1], -t[0], d["encosto"] * rr.uniform(0.5, 1.6)])
-        planos.append((n / np.linalg.norm(n), np.array([*a, chao + 0.3])))
+        planos.append((n / np.linalg.norm(n), np.array([*a, (chao + topo) / 2])))
     for t in d["topo"]:
         q = np.array([[*_p(x), x[2]] for x in t])
         n = np.cross(q[1] - q[0], q[2] - q[0])
@@ -118,35 +122,36 @@ def bloco(g, d, sem):
     of = np.array([n @ (p - cen) for n, p in planos])
     N = np.array([n for n, _ in planos])
     N, of = N[of > 0.15], of[of > 0.15]
-    V, F = _ico(5 if max(ext) > 2.2 else 4)
+    V, F = _ico(sub or (5 if max(ext) > 2.2 else 4))
     D = V * np.array([ext[0], ext[1], H / 2])
     q = np.maximum(D @ N.T, 0) / of
-    r = 1 / (np.sum(q ** 16, 1) ** (1 / 16))
+    r = 1 / (np.sum(q ** 36, 1) ** (1 / 36))  # expoente alto: faces planas e arestas só gastas
     P = cen + D * r[:, None]
     for i, p in enumerate(P):
         u = (p - cen) / np.linalg.norm(p - cen)
-        k = 0.10 * _fbm(p, 1.7, sem) + 0.035 * _fbm(p, 0.45, sem + 5) - 0.10 * max(0.0, 0.35 - abs(_fbm(p, 2.6, sem + 9, 2)) * 6)
+        k = 0.07 * _fbm(p, 2.2, sem, 2) + 0.018 * _fbm(p, 0.5, sem + 5, 2)
         P[i] = p + u * k
     return P, F
 
 
 def laje(g, d, sem, passo=0.3):
-    """Superfície de uma laje sobre o relevo do terreno, com esfoliação em degraus baixos, fendas e o bordo enterrado."""
+    """Superfície de uma laje sobre o relevo do terreno, ondulada, com fendas e o bordo enterrado."""
     pl = Polygon([_p(q) for q in d["planta"]])
     fen = [LineString([_p(a), _p(b)]) for a, b in d["fendas"]]
     x0, y0, x1, y1 = pl.bounds
     xs, ys = np.arange(x0 - 0.1, x1 + passo, passo), np.arange(y0 - 0.1, y1 + passo, passo)
     idx, V, F = {}, [], []
     X, Y = np.meshgrid(xs, ys)
-    dentro = shapely.contains_xy(pl.buffer(0.15), X, Y)
+    dentro = shapely.contains_xy(pl.buffer(0.75), X, Y)
     for j, i in zip(*np.nonzero(dentro)):
         x, y = xs[i] + 0.09 * noise.noise(Vector((i * 0.7, j * 0.7, sem))), ys[j] + 0.09 * noise.noise(Vector((i * 0.7, j * 0.7, sem + 9.5)))
         pt = shapely.Point(x, y)
         e = pl.exterior.distance(pt) * (1 if pl.contains(pt) else -1)
-        k = float(np.clip(e / 0.7, -0.4, 1))
-        z = float(g["cota"](x, y))
+        k = float(np.clip(e / 0.7, -1, 1))
+        zs = [float(g["cota"](x + a, y + b)) for a in (-0.4, 0, 0.4) for b in (-0.4, 0, 0.4)]
+        z = max(zs) if k > 0 else max(zs) * (1 + k) - min(zs) * k  # o bordo mergulha na terra
         f = _fbm((x, y, 0), 2.4, sem, 3)
-        z += -0.22 + 0.42 * math.sin(max(k, -0.4) * math.pi / 2) + 0.10 * (math.floor(f * 4) / 4) * max(k, 0) + 0.05 * _fbm((x, y, 0), 0.7, sem + 3) * max(k, 0)
+        z += -0.18 + 0.44 * math.sin(k * math.pi / 2) + 0.16 * f * max(k, 0) + 0.02 * _fbm((x, y, 0), 0.9, sem + 3, 2) * max(k, 0)
         for ln in fen:
             z -= 0.22 * max(0.0, 1 - ln.distance(pt) / 0.32) * max(k, 0)
         idx[(j, i)] = len(V)
@@ -186,6 +191,17 @@ def _objeto(g, nome, el, V, F, metros=2.0):
     return ob
 
 
+def pedras_alcacova():
+    """Pedras soltas de 0,6 a 1,3 m no pé da alcáçova (041), entre os blocos grandes e o relvado."""
+    rr = np.random.default_rng(41)
+    out = []
+    for x, z in ((34.4, -114.3), (33.7, -113.7), (32.9, -115.2), (33.9, -112.9), (32.2, -116.4), (31.7, -115.3), (35.0, -118.9), (30.2, -114.9), (34.6, -113.2), (29.9, -112.6)):
+        r_, a0 = rr.uniform(0.35, 0.7), rr.uniform(0, 6.28)
+        q = [(x + r_ * rr.uniform(0.8, 1.15) * math.cos(a0 + k * 1.257), z + 0.8 * r_ * rr.uniform(0.8, 1.15) * math.sin(a0 + k * 1.257)) for k in range(5)]
+        out.append((q, r_ * rr.uniform(0.7, 1.1), rr.uniform(-0.15, 0.15, 2)))
+    return out
+
+
 def construir_penedos(g):
     n = 0
     med = {}
@@ -194,6 +210,17 @@ def construir_penedos(g):
         _objeto(g, "Penedo_" + nome.title(), d["el"], V, F)
         med[nome] = {"topo": round(float(V[:, 2].max()) + 200, 2)}
         n += len(F)
+    PV, PF, nb = [], [], 0
+    for k, (q, h, inc) in enumerate(pedras_alcacova()):
+        z = max(float(g["cota"](*_p(p))) for p in q) + h
+        c = np.mean(q, 0)
+        d = dict(planta=q, encosto=0.25, topo=[[(c[0] - 1, c[1] - 1, z - inc[0]), (c[0] + 1, c[1] - 1, z + inc[0]), (c[0], c[1] + 1, z + inc[1])]])
+        V, F = bloco(g, d, 90 + k, sub=3)
+        PV.append(V)
+        PF += [[i + nb for i in f] for f in F]
+        nb += len(V)
+    _objeto(g, "Penedos_Soltos", "alcacova", np.concatenate(PV), PF)
+    n += len(PF)
     for k, (nome, d) in enumerate(LAJES.items()):
         V, F = laje(g, d, 61 + k)
         _objeto(g, "Laje_" + nome.title(), d["el"], V, F)
