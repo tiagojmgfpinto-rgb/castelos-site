@@ -1,4 +1,4 @@
-"""Igrejas da Fortaleza de Valença (0.8): Santo Estêvão, Santa Maria dos Anjos, Misericórdia, Bom Jesus, capela do
+"""Igrejas da Fortaleza de Valença (0.9): Santo Estêvão, Santa Maria dos Anjos, Misericórdia, Bom Jesus, capela do
 Senhor do Encontro e estátua de São Teotónio.
 
 Integração no construir.py (depois de haver cena e terreno):
@@ -9,7 +9,7 @@ Integração no construir.py (depois de haver cena e terreno):
     MEDIDAS.update(r["medidas"]); MEDIDAS["ancoras"].update(r["ancoras"])
     # r["lajeados"]: polígonos (x, y) do lajeado dos adros, para o chão por classes
 
-- cota(x, y): altitude do terreno desenhado (só a estátua a usa; as igrejas têm as cotas da nuvem);
+- cota(x, y): altitude do terreno desenhado (fica no contrato; todas as peças têm as cotas da nuvem);
 - zref: altitude que na cena vale z = 0;
 - pai, pai_estatua: objetos-mãe (ou None);
 - so: lista de nomes de elementos, para construir só alguns ("igreja_estevao", ...).
@@ -20,7 +20,7 @@ O módulo cria os seus materiais (prefixo `igr_`, um por elemento arquitetónico
 De onde vêm as medidas: planta, orientação e cotas da nuvem de pontos do LiDAR de 2025 (planos dos telhados com 3 cm
 de desvio-padrão); vãos, molduras e remates das fotografias, retificadas no plano de cada fachada com câmaras
 resolvidas sobre pontos da nuvem (r2_b, r2_c, r2_d, igreja_romanica_*, igreja_rosacea, igreja_lateral_relevo e o drone
-topo-vila-para-N). Todas as igrejas usam um referencial Q (ver solidos.py): s para a esquerda de quem olha para a
+topo-vila-para-N). A capela do Senhor do Encontro e a estátua (0.9) vêm das fotografias enviadas pelo Tiago. Todas as igrejas usam um referencial Q (ver solidos.py): s para a esquerda de quem olha para a
 fachada (norte, nas viradas a poente), z a altitude, d para fora da fachada.
 """
 import hashlib
@@ -35,11 +35,11 @@ from shapely.geometry import Polygon
 from .solidos import PI, Obra, Q, arco, ret
 
 # materiais
-CAN, GRA, GRE, CAL, CALV, TEL, TEC, MAV, MAA, MAE, FER, FEV, BRO, VID, SOM, MUR, LAJ, REL, CXL, GRV, CHU, GRT, GRM, BRE, GCI, GCL, PED, MAP, TES = (
+CAN, GRA, GRE, CAL, CALV, TEL, TEC, MAV, MAA, MAE, FER, FEV, BRO, VID, SOM, MUR, LAJ, REL, CXL, GRV, CHU, GRT, GRM, BRE, GCI, GCL, PED, MAP, TES, BRV = (
     "igr_cantaria", "igr_granito_anjos", "igr_granito_escuro", "igr_cal", "igr_cal_velha", "igr_telha", "igr_telha_cinza",
     "igr_madeira_verde", "igr_madeira_azul", "igr_madeira_escura", "igr_ferro", "igr_ferro_verde", "igr_bronze",
     "igr_vidro", "igr_sombra", "igr_muro_adro", "igr_laje", "igr_relevo", "igr_caixilho", "igr_granito_cal", "igr_chumbo", "igr_granito_torre", "igr_granito_miser", "igr_bronze_estatua",
-    "igr_granito_cinza", "igr_granito_liso", "igr_pedestal", "igr_porta_capela", "igr_telha_sombra")
+    "igr_granito_cinza", "igr_granito_liso", "igr_pedestal", "igr_porta_capela", "igr_telha_sombra", "igr_bronze_vara")
 # metros por imagem de cada material com textura
 ESCALA = {CAN: 4.0, GRA: 4.0, GRE: 4.0, CAL: 3.0, CALV: 4.0, TEL: 3.0, TEC: 3.0, MUR: 4.0, LAJ: 4.0, GRV: 4.0, GRT: 4.0, GRM: 4.0, GCI: 4.0, GCL: 2.5}
 # cor de cada material (sRGB), acertada na vitrina com a luz do visor
@@ -49,7 +49,7 @@ CORES = {
     FEV: (0.17, 0.30, 0.26), BRO: (0.25, 0.36, 0.32), VID: (0.33, 0.35, 0.38), SOM: (0.05, 0.05, 0.05), MUR: (0.50, 0.46, 0.40), LAJ: (0.74, 0.70, 0.63),
     REL: (0.66, 0.60, 0.52), CXL: (0.86, 0.85, 0.82), CHU: (0.55, 0.56, 0.56),
     GRT: (0.74, 0.65, 0.49), GRM: (0.50, 0.46, 0.40), BRE: (0.27, 0.27, 0.265),
-    GCI: (0.60, 0.59, 0.565), GCL: (0.58, 0.57, 0.545), PED: (0.62, 0.565, 0.47), MAP: (0.13, 0.33, 0.26), TES: (0.30, 0.17, 0.11)}
+    GCI: (0.60, 0.592, 0.56), GCL: (0.58, 0.57, 0.545), PED: (0.62, 0.565, 0.47), MAP: (0.13, 0.33, 0.26), TES: (0.30, 0.17, 0.11), BRV: (0.27, 0.31, 0.29)}
 
 
 # ================================================================ peças comuns
@@ -1359,7 +1359,7 @@ def capela_encontro(m, cota):
         q.placa([*e, (sg * 2.6, 79.195), (sg * 2.6, 79.44)], FIM - 0.2, FIM - 0.17, GCL, tras=True)
     # cruz latina sobre peanha
     d = -0.70
-    q.quadrado(0, d, [(0.34, 0.30, 82.05), (0.32, 0.29, 82.34), (0.27, 0.24, 82.40), (0.17, 0.16, 82.50), (0.13, 0.13, 82.62), (0.13, 0.13, 82.70), (0.20, 0.19, 82.76), (0.20, 0.19, 82.83), (0.12, 0.12, 82.85), (0.10, 0.10, 82.92)], GCL)
+    q.quadrado(0, d, [(0.32, 0.23, 82.19), (0.32, 0.23, 82.34), (0.27, 0.21, 82.40), (0.17, 0.16, 82.50), (0.13, 0.13, 82.62), (0.13, 0.13, 82.70), (0.20, 0.19, 82.76), (0.20, 0.19, 82.83), (0.12, 0.12, 82.85), (0.10, 0.10, 82.92)], GCL)
     b = 0.06
     q.quadrado(0, d, [(b, b, 82.90), (b, b, 84.09), (b + 0.025, b + 0.02, 84.12), (b + 0.025, b + 0.02, 84.18)], GCL)
     for sg in (-1, 1):
@@ -1463,7 +1463,7 @@ def figura_teotonio():
     bainha = 0.36 + 0.95 * u + 1.3 * u ** 2
     fase = (z - 0.36 - (2.25 - 0.45 * z) * u) / (0.235 + 0.10 * np.clip(z - 0.5, 0, 1)) + 0.10 * np.sin(9 * x + 3 * z)
     vv = (0.5 + 0.5 * np.cos(2 * PI * fase)) ** 1.6 * (1 - 0.35 * np.sin(5.3 * z + 1.0) ** 2)
-    ampl = 0.046 * (1 - s(1.30, 1.64, z)) * (1 - 0.6 * s(0.25, 0.36, u)) * frente
+    ampl = 0.066 * (1 - s(1.30, 1.64, z)) * (1 - 0.6 * s(0.25, 0.36, u)) * frente
     costas = 0.012 * np.cos(13 * ang) * (1 - frente) * (1 - s(1.4, 1.9, z))
     fino = 0.005 * np.cos(2 * PI * (z - 2.1 * u) / 0.13 + 2 * np.sin(4 * x)) * (1 - s(1.2, 1.5, z)) * frente
     peito = 0.008 * np.cos(2 * PI * (z - 0.75 * u) / 0.19 + 1.5) * s(1.40, 1.55, z) * (1 - s(1.62, 1.80, z)) * frente + 0.004 * np.cos(2 * PI * x / 0.12 + 1) * s(1.7, 1.9, z)
@@ -1481,11 +1481,11 @@ def figura_teotonio():
         c.tira(c.capsula(a, b, 0.052, 0.075), 0.012)
         c.une(c.capsula((a[0], 0.05, a[2]), (b[0], 0.24, b[2] + 0.02), 0.045, 0.037), 0.006)  # punho da túnica
     # capuz caído: gola grossa em duas pregas, aberta em V
-    dz = z - 0.25 * np.clip(-y, 0, 0.14) + 0.55 * np.clip(y, 0, 0.2) * np.exp(-((x - 0.045) / 0.075) ** 2)
+    dz = z - 0.25 * np.clip(-y, 0, 0.14) + 0.35 * np.clip(y, 0, 0.2) * np.exp(-((x - 0.045) / 0.10) ** 2)
     c2, c.z = c.z, dz
-    sulcos = -0.010 * np.exp(-((dz - 2.135) / 0.012) ** 2) - 0.010 * np.exp(-((dz - 2.205 - 0.25 * (x - 0.045)) / 0.012) ** 2)
+    sulcos = -0.024 * np.exp(-((dz - 2.125) / 0.016) ** 2) - 0.022 * np.exp(-((dz - 2.205 - 0.25 * (x - 0.045)) / 0.016) ** 2)
     c.une(c.seccoes([(2.06, -0.215, 0.305, -0.195, 0.185), (2.11, -0.210, 0.30, -0.195, 0.185), (2.18, -0.180, 0.27, -0.18, 0.165), (2.26, -0.150, 0.24, -0.165, 0.135), (2.335, -0.130, 0.22, -0.15, 0.115)], 2.1, sulcos), 0.006)
-    c.tira(c.seccoes([(2.07, 0.03, 0.06, 0.02, 0.24), (2.16, -0.015, 0.105, -0.06, 0.22), (2.26, -0.075, 0.165, -0.115, 0.17), (2.36, -0.108, 0.198, -0.13, 0.13), (2.6, -0.108, 0.198, -0.13, 0.13)], 2.0), 0.008)
+    c.tira(c.seccoes([(2.13, 0.015, 0.075, 0.02, 0.24), (2.19, -0.025, 0.115, -0.06, 0.22), (2.26, -0.075, 0.165, -0.115, 0.17), (2.36, -0.108, 0.198, -0.13, 0.13), (2.6, -0.108, 0.198, -0.13, 0.13)], 2.0), 0.018)
     c.z = c2
     # pés
     for px, gx in ((-0.165, -0.035), (0.165, 0.035)):
@@ -1502,17 +1502,18 @@ def figura_teotonio():
     c.une(c.elipsoide((h, 0.050, 2.415), (0.062, 0.072, 0.075)), 0.03)    # queixada
     c.une(c.elipsoide((h, 0.112, 2.372), (0.027, 0.020, 0.020)), 0.015)   # queixo
     for sg in (-1, 1):
-        c.une(c.elipsoide((h + sg * 0.055, 0.082, 2.478), (0.030, 0.026, 0.022)), 0.02)   # maçãs do rosto
+        c.une(c.elipsoide((h + sg * 0.056, 0.076, 2.485), (0.028, 0.022, 0.018)), 0.035)   # maçãs do rosto
         c.une(c.capsula((h + sg * 0.016, 0.121, 2.561), (h + sg * 0.072, 0.093, 2.553), 0.0125, 0.009), 0.008)  # sobrolho
         c.tira(c.elipsoide((h + sg * 0.040, 0.128, 2.527), (0.027, 0.022, 0.017)), 0.010)  # órbitas
         c.une(c.elipsoide((h + sg * 0.040, 0.099, 2.526), (0.018, 0.013, 0.010)), 0.004)   # olhos
-        c.tira(c.capsula((h + sg * 0.034, 0.128, 2.470), (h + sg * 0.045, 0.118, 2.425), 0.006), 0.008)  # sulcos da face
+        c.tira(c.capsula((h + sg * 0.030, 0.128, 2.468), (h + sg * 0.047, 0.112, 2.412), 0.005), 0.008)  # sulcos da face
         # cabelo até à gola, em madeixas
-        ond = 0.008 * np.sin(2 * PI * z / 0.062 + sg) + 0.004 * np.sin(2 * PI * y / 0.035)
-        c.une(c.capsula((h + sg * 0.104, 0.012, 2.62), (h + sg * 0.118, -0.005, 2.36), 0.038, 0.040) - ond, 0.012)
+        ond = 0.0045 * np.sin(2 * PI * (z + 0.6 * y) / 0.055 + sg) + 0.004 * np.sin(2 * PI * (y + 0.3 * z) / 0.032)
+        c.une(c.capsula((h + sg * 0.104, 0.012, 2.62), (h + sg * 0.112, -0.005, 2.37), 0.036, 0.036) - ond, 0.012)
     c.une(c.capsula((h, 0.128, 2.548), (h, 0.158, 2.478), 0.011, 0.017), 0.010)   # nariz
-    c.une(c.elipsoide((h, 0.130, 2.437), (0.030, 0.014, 0.0075)), 0.005)
-    c.une(c.elipsoide((h, 0.127, 2.420), (0.024, 0.014, 0.0085)), 0.005)
+    for sg in (-1, 1):  # lábios, de cantos descaídos
+        c.une(c.capsula((h, 0.121, 2.437), (h + sg * 0.031, 0.108, 2.428), 0.0075, 0.004), 0.004)
+        c.une(c.capsula((h, 0.119, 2.421), (h + sg * 0.026, 0.108, 2.418), 0.0085, 0.004), 0.004)
     c.une(c.elipsoide((h, -0.075, 2.50), (0.125, 0.085, 0.17)) - 0.006 * np.sin(2 * PI * z / 0.06), 0.02)   # cabelo atrás
     # mitra: dois panos em ogiva unidos em baixo, com barra e galão ao meio
     zz = np.array([2.59, 2.625, 2.68, 2.755, 2.80, 2.85, 2.90, 2.95, 2.99, 3.025])
@@ -1599,7 +1600,7 @@ def estatua_teotonio(m, cota):
         raios.append(0.024 - 0.011 * t)
     _tubo(q, z0, esp, raios, 7)
     z_ref = z0
-    m.uv = {BRE: lambda P, nn: np.c_[((P[:, :2] - [E["x"], E["y"]]) @ q.es + 0.65) / 1.6, (P[:, 2] + m.zref - z_ref + 0.12) / 3.2], PED: lambda P, nn: _uv_pedestal(P, nn, m.zref, q)}
+    m.uv = {BRE: lambda P, nn: np.c_[((P[:, :2] - [E["x"], E["y"]]) @ q.es + 0.65) / 3.2 + (0.5 if nn[:2] @ q.ed < -0.05 else 0.0), (P[:, 2] + m.zref - z_ref + 0.12) / 3.2], PED: lambda P, nn: _uv_pedestal(P, nn, m.zref, q)}
     c = lambda s, d: q.p(s, 0, d)[:2]  # noqa: E731
     r = 1.45
     return dict(planta=[c(-r, -r), c(r, -r), c(r, r), c(-r, r)], ancora=(E["x"], E["y"], z0 + 3.5), aresta=50)
@@ -1623,9 +1624,9 @@ def _tubo(q, z0, pts, raios, k):
             g = (j + 1) % k
             fs = [an[i][j], an[i][g], an[i + 1][g], an[i + 1][j]]
             m = (p[i] + p[i + 1]) / 2
-            q.m.face([w(v) for v in fs], BRE, fora=w(np.mean(fs, 0)) - w(m), liso=True)
+            q.m.face([w(v) for v in fs], BRV, fora=w(np.mean(fs, 0)) - w(m), liso=True)
     for i, sg in ((0, -1), (-1, 1)):
-        q.m.face([w(v) for v in an[i]], BRE, fora=w(p[i] + sg * t[i]) - w(p[i]))
+        q.m.face([w(v) for v in an[i]], BRV, fora=w(p[i] + sg * t[i]) - w(p[i]))
 
 
 def _uv_pedestal(P, n, zref, q):
@@ -1710,14 +1711,18 @@ def _pedestal_img(cor, n=512):
     return np.clip(t, 0, 1)
 
 
-def _patine(w=384, h=768):
-    """Bronze com patine verde-acinzentada, em projeção de frente da figura (1,6 x 3,2 m): escuro na mitra, no rosto e no
+def _patine(w=320, h=768):
+    """Bronze com patine verde-acinzentada: à esquerda a figura vista de frente, à direita as costas (1,6 x 3,2 m cada): escuro na mitra, no rosto e no
     fundo das pregas, verde nas pregas ao de cima e nos escorridos."""
     from scipy.ndimage import distance_transform_edt, gaussian_filter, median_filter
     if not _FIGURA:
         _FIGURA.update(figura_teotonio())
+    return np.concatenate([_patine_lado(w, h, sg, distance_transform_edt, gaussian_filter, median_filter) for sg in (1, -1)], 1)
+
+
+def _patine_lado(w, h, sg, distance_transform_edt, gaussian_filter, median_filter):
     H = np.full((h, w), -9.0)
-    for k in ("corpo", "cabeca", "mao_d", "mao_e"):
+    for k in ("corpo", "cabeca"):
         V, F = _FIGURA[k]
         T = V[F]
         g = np.random.default_rng(3)
@@ -1727,7 +1732,7 @@ def _patine(w=384, h=768):
         p = np.einsum("na,nab->nb", a, T)
         i = np.clip(((1 - (p[:, 2] + 0.12) / 3.2) * h).astype(int), 0, h - 1)
         j = np.clip(((p[:, 0] + 0.65) / 1.6 * w).astype(int), 0, w - 1)
-        np.maximum.at(H, (i, j), p[:, 1])
+        np.maximum.at(H, (i, j), sg * p[:, 1])
     vazio = H < -8
     H = H[tuple(distance_transform_edt(vazio, return_distances=False, return_indices=True))]
     H = median_filter(H, 3)
@@ -1744,7 +1749,7 @@ def _patine(w=384, h=768):
     eixo = np.exp(-((x - 0.03) / 0.13) ** 2)[None] * np.exp(-((z - 1.2) / 0.45) ** 2)
     v = np.clip(0.55 * np.clip(esc - 0.7, 0, 1) + 0.55 * eixo * np.clip(0.4 + 0.5 * esc - 0.25 * cav, 0, 1), 0, 0.8)[..., None] * (1 - cab[..., None])
     cor = cor * (1 - v) + vd * v
-    return np.clip(cor * (1 + 0.20 * np.clip(cav, -1.6, 1.0))[..., None] * (1 + 0.03 * np.random.default_rng(5).normal(size=(h, w, 1))), 0, 1)
+    return np.clip(cor * (1 + 0.20 * np.clip(1.4 * cav, -2.4, 1.0))[..., None] * (1 - 0.28 * cab)[..., None] * (1 + 0.03 * np.random.default_rng(5).normal(size=(h, w, 1))), 0, 1)
 
 
 # ================================================================ materiais, malhas e entrada
@@ -1783,7 +1788,7 @@ def materiais():
         CALV: ("plastered_stone_wall", 512, 0.9, CORES[CALV], 0.92, 57, dict(saturacao=0.15)),
         GRV: ("plastered_stone_wall", 256, 1.2, CORES[GRV], 0.92, 58, dict(saturacao=0.15)),
         LAJ: ("large_sandstone_blocks", 512, 0.6, CORES[LAJ], 0.93, 59, dict(saturacao=0.2)),
-        GCI: ("silhares", 512, None, CORES[GCI], 0.93, 62, dict(fiada=(0.42, 0.62), comp=(0.45, 0.9), desvio=0.07, junta_m=0.008, junta_cor=(0.42, 0.40, 0.37), grao=0.45, liquen=0.0)),
+        GCI: ("silhares", 512, None, CORES[GCI], 0.93, 62, dict(fiada=(0.42, 0.62), comp=(0.45, 0.9), desvio=0.07, junta_m=0.006, gasto_m=0.015, junta_cor=(0.42, 0.40, 0.37), grao=0.45, liquen=0.0)),
     }
     # imagens próprias, sem relevo: granito liso da capela e da laje, bloco com letras e patine da estátua
     PROPRIAS = {GCL: (lambda: _granito(CORES[GCL]), 0.93), PED: (lambda: _pedestal_img(CORES[PED])[::-1], 0.9), BRE: (lambda: _patine()[::-1], 0.55)}
@@ -1798,7 +1803,7 @@ def materiais():
         mt.use_backface_culling = False
         nt = mt.node_tree
         b = nt.nodes["Principled BSDF"]
-        b.inputs["Roughness"].default_value = {FER: 0.55, FEV: 0.5, BRO: 0.5, BRE: 0.5, VID: 0.25}.get(nome, 0.9)
+        b.inputs["Roughness"].default_value = {FER: 0.55, FEV: 0.5, BRO: 0.5, BRE: 0.5, BRV: 0.55, VID: 0.25}.get(nome, 0.9)
         b.inputs["Base Color"].default_value = (*[c ** 2.2 for c in cor], 1)
         if nome in T:
             tid, n, con, cor_, rug, sem, ex = T[nome]
