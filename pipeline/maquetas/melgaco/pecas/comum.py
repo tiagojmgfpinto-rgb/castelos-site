@@ -3,7 +3,6 @@
 Um quadro é uma face de muro com coordenadas (s, z, d): s ao longo da face, z a cota e d para fora dela, em metros.
 Coordenadas da cena: x este, y norte, z altitude, com a origem no centro da torre."""
 import json
-import math
 from pathlib import Path
 
 import numpy as np
@@ -59,6 +58,8 @@ def unit(v):
 class Malha:
     """Vértices com normal, UV e cor próprias (cor em sRGB, multiplica a textura) e faces com material."""
 
+    ESCALA = {}       # material -> fator da cor por vértice (as texturas não têm todas a mesma média)
+
     def __init__(self, mats):
         self.mats = list(mats)
         self.V, self.N, self.UV, self.C, self.F, self.M = [], [], [], [], [], []
@@ -70,7 +71,7 @@ class Malha:
         self.V.append(V)
         self.N.append(np.broadcast_to(np.asarray(N, float), (k, 3)))
         self.UV.append(np.broadcast_to(np.asarray(UV, float), (k, 2)))
-        self.C.append(np.broadcast_to(np.asarray(C, float), (k, 3)))
+        self.C.append(np.broadcast_to(np.asarray(C, float) * self.ESCALA.get(mat, 1.0), (k, 3)))
         b = self.n
         self.F.extend(tuple(b + int(i) for i in f) for f in F)
         self.M.extend([self.mats.index(mat)] * len(F))
@@ -97,6 +98,11 @@ class Malha:
         if not self.F:
             return None
         V, N, UV, C = (np.concatenate(a) for a in (self.V, self.N, self.UV, self.C))
+        # o sentido de cada face segue as normais dadas (o visor só desenha a frente)
+        F0 = np.array([f[:3] for f in self.F])
+        g = np.cross(V[F0[:, 1]] - V[F0[:, 0]], V[F0[:, 2]] - V[F0[:, 0]])
+        vira = (g * N[F0].sum(1)).sum(1) < 0
+        self.F = [f[::-1] if v else f for f, v in zip(self.F, vira)]
         me = bpy.data.meshes.new(nome)
         me.from_pydata(V.tolist(), [], self.F)
         me.update()
@@ -104,7 +110,7 @@ class Malha:
             me.materials.append(MATS[m])
         me.polygons.foreach_set("material_index", np.asarray(self.M, np.int32))
         ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-        c = np.clip(C, 0, 1) ** 2.2
+        c = (np.maximum(C, 0) / np.maximum(C.max(1, keepdims=True), 1.0)) ** 2.2   # o que passa de 1 perde luz, não o tom
         ca.data.foreach_set("color", np.hstack([c, np.ones((len(c), 1))]).astype(np.float32).ravel())
         me.color_attributes.active_color = ca
         lv = np.empty(len(me.loops), np.int32)
@@ -207,6 +213,10 @@ class QuadroTorre(Quadro):
         m = self.meia(Z)
         xy = self.en * (m + D)[..., None] + self.et * (S * m / self.A)[..., None]
         return np.concatenate([xy, self.nivel(S, Z)[..., None]], -1)
+
+    def nivel(self, S, Z):
+        """A ondulação das fiadas morre nos cunhais, para as faces vizinhas casarem."""
+        return Z + (super().nivel(S, Z) - Z) * (1 - np.clip(np.abs(S) / self.A, 0, 1) ** 4)
 
     def nor(self, S):
         S = np.asarray(S, float)

@@ -54,6 +54,9 @@ from kit import chao, chao_blender  # noqa: E402
 from kit import solo, telhas, arvores  # noqa: E402  (0.7: chão fino, telha de canudo e árvores com folhagem)
 from kit.cena import Obra  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pecas import pedra as pedra_castelo, torre as torre_menagem  # noqa: E402
+
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
 CFG = json.loads((RAIZ / "src" / "data" / "maquetas" / "melgaco.json").read_text())
@@ -107,21 +110,7 @@ def superficie(x, y):
 ROT = math.radians(26.7)
 EU = np.array([math.cos(ROT), math.sin(ROT)])
 EV = np.array([-math.sin(ROT), math.cos(ROT)])
-A = 4.40                 # meia largura do corpo da torre (8,8 m entre faces; o parapeito tem 9,6 m)
-SAL = 0.40               # saliência do parapeito sobre a cachorrada (LiDAR: topo de 9,6 × 9,5 m)
 CHAO_T = {"NNO": 191.1, "OSO": 190.3, "ENE": 190.5, "SSE": 190.2}  # chão junto a cada face (LiDAR)
-Z_SOCO = 191.40          # topo do soco saliente (fotografia de baixo da face SSE)
-# 1.0 (volta 1): a cachorrada sobe 0,55-0,65 m. Nas fotos 04, 09 e 23 o parapeito tem c. 1,0 m (e não 1,55) e as
-# mísulas c. 1,05 m, de quatro fiadas boleadas; o pé das mísulas reprojetado na foto 09 com a câmara da V04 dá
-# 206,6 m. O fundo do parapeito fica à cota do adarve de dentro (207,55).
-Z_MISULA = 206.50        # pé da cachorrada (quatro fiadas de mísulas; fotos 09, 23)
-N_FIADAS = 4             # fiadas de cada mísula (fotos 09 e 23: quatro, boleadas)
-Z_PAR = 207.55           # fundo do parapeito saliente, por cima das mísulas
-Z_AMEIA = 208.55         # soleira das ameias (LiDAR)
-Z_ADARVE_T = 207.55      # chão do adarve da torre, por dentro do parapeito
-Z_BEIRAL = 207.70        # beiral do telhado de quatro águas (LiDAR)
-Z_CUME = 208.90          # cume do telhado (LiDAR)
-ESP_PAR = 0.80           # espessura do parapeito (o telhado começa a 4,0 m do centro; LiDAR)
 
 
 def W(u, v):
@@ -261,22 +250,6 @@ for g in ["Terreno", "Torre", "Muralhas", "Muralha_vila", "Envolvente", "Vegetac
 # fria e igual). Com uv=2.0 e escala=0.5 cada imagem cobre 4 m de parede.
 # Paleta por pedra: a maioria cinzenta, umas douradas/ocre e algumas rosadas (fotos c29, m09, c42).
 PAL_MELGACO = [((1.0, 1.0, 1.0), 0.62), ((1.025, 1.0, 0.95), 0.20), ((1.02, 0.99, 0.97), 0.10), ((0.98, 0.99, 1.01), 0.08)]
-# torre: cantaria pseudo-isódoma, fiadas de 0,40–0,55 m e silhares de 0,7–1,2 m, juntas finas; o tom de cada face
-# vem da patine (patine_torre: SSE e ENE douradas, NNO e OSO cinzento-escuras)
-TEX, ALT = textura_silhares(n=1024, metros=4.0, fiada=(0.28, 0.35), comp=(0.5, 0.9), cor=(0.86, 0.80, 0.70), desvio=0.07,
-                            paleta=PAL_MELGACO, junta_m=0.009, junta_cor=(0.40, 0.37, 0.33), liquen=0.12, oxido=0.06,
-                            escorrencias=0.5, semente=21)
-material("cantaria_torre", (1, 1, 1), 0.9, imagem("cantaria_torre", TEX), normal=imagem("cantaria_torre_n", normais(ALT, 4.0)),
-         forca=0.8, escala=0.5, vcor=True)
-# volta 2 (item 9 da revisão, L06): nas faces ao sol (SSE e ENE) o granito tem manchas grandes de líquen laranja
-# (fotos 09 e 26: placas de 0,3-1 m, sobretudo a meia altura). A mesma cantaria (mesma semente, as fiadas casam nos
-# cunhais), com manchas laranja por cima; a cor média continua a do M01, medida na vitrina.
-_m = _fbm_periodico(1024, 77, base=6)
-_a = np.clip((_m - np.quantile(_m, 0.80)) / 0.035, 0, 1)[..., None] * 0.55
-_lum = (TEX @ np.array([0.2126, 0.7152, 0.0722]))[..., None]
-TEX_SOL = np.clip(TEX * (1 - _a) + np.array([0.86, 0.56, 0.24]) * (0.55 + 0.6 * _lum) * _a, 0, 1)
-material("cantaria_torre_sol", (1, 1, 1), 0.9, imagem("cantaria_torre_sol", TEX_SOL), normal=imagem("cantaria_torre_sol_n", normais(ALT, 4.0)),
-         forca=0.8, escala=0.5, vcor=True)
 # cerca e muralha: a mesma cantaria em fiadas regulares, por dentro e por fora (fotos c05, c10, "Muralhas de
 # Melgaço (2)"): cinzento-claro ao sol (#b0b1aa), mais líquen branco e negro, juntas escuras
 # volta 2 (item 5 da revisão, G14): o pano lia-se em grelha regular (repetição de 4 m e juntas a prumo). A imagem
@@ -305,7 +278,7 @@ material("cantaria_lisa", (0.63, 0.61, 0.56), 0.85)
 material("intradorso", (0.34, 0.33, 0.31), 0.95)
 material("sombra", (0.06, 0.055, 0.05), 1.0)
 # folha da porta alta da torre: vermelho vivo (fotografia c38, "Melgaço Castle (12163275254)"; revisão do perito)
-material("madeira", (0.64, 0.15, 0.16), 0.75)
+material("madeira", (0.42, 0.17, 0.16), 0.75)
 material("madeira_postigo", (0.35, 0.23, 0.15), 0.8)  # folhas das portas da traição (#5a3a26, fotografias)
 material("ferro", (0.16, 0.16, 0.17), 0.5)
 # 0.7 (9 dez. 2026, pedido do Tiago sobre as telhas): telha de canudo com relevo do kit (kit/telhas.py, a de Guimarães)
@@ -346,34 +319,6 @@ material("arvore", (1, 1, 1), 0.9, None, vcor=True)
 MEDIDAS = {}
 
 
-TOM_OSO = (0.072, 0.070, 0.074)
-
-
-def patine_torre(co, nrm):
-    """Tom de cada face: SSE e ENE douradas-ocre, NNO e OSO cinzento-escuras (condições M01 e M02). A cantaria escurece um pouco para o alto (líquenes) e junto ao chão."""
-    z = co[:, 2]
-    t = np.clip((z - 198.0) / 12.0, 0, 1) ** 1.3
-    base = np.stack([1.0 - 0.10 * t, 1.0 - 0.07 * t, 1.0 - 0.09 * t], 1)
-    pe = np.clip(1 - (z - 190.3) / 1.6, 0, 1)[:, None] * 0.15
-    # quanto a face olha a sul/poente (SSE: -v; OSO: -u) contra norte/nascente
-    du, dv = nrm[:, :2] @ EU, nrm[:, :2] @ EV
-    # 1.0 (volta 1, M01/M02 congeladas): faces ao sol SSE e ENE ocre-douradas (#ba9d6f), NNO e OSO em cinzento-escuro
-    # frio (#494746), medidas na vitrina; a 0.5 tinha a OSO dourada e a ENE cinzenta
-    sol = np.clip(np.maximum(-dv, du), 0, 1)[:, None]
-    # tom forte nas faces ao sol: o tone mapping AgX do visor tira saturação (revisão da cor, 15 nov.)
-    tom = sol * np.array([1.0, 0.80, 0.47]) + (1 - sol) * np.array([0.27, 0.30, 0.40])
-    # volta 2 (item 12 da revisão, G13): a face OSO, que na luz do visor apanha o sol de poente, ficava clara e azulada
-    # na V07; com um albedo mais baixo e neutro a cor medida nela fica igual à da NNO na V02 (M02, em sombra)
-    # (só no lado OSO da torre: as ombreiras viradas a OSO dos vãos das outras faces ficam como estavam)
-    lado_oso = (co[:, :2] @ EU) < -A + 0.6
-    oso = (np.clip(-du, 0, 1) * (1 - sol[:, 0]) * lado_oso)[:, None]
-    tom = (1 - oso) * tom + oso * np.array(TOM_OSO)
-    # faces horizontais e inclinadas (topos, capas, fundos das mísulas): tom intermédio, não o da face norte
-    vert = (1 - np.abs(nrm[:, 2:3])) ** 2
-    tom = vert * tom + (1 - vert) * np.array([0.62, 0.58, 0.52])
-    return np.clip(base * tom * (1 - pe), 0, 1)
-
-
 def patine_muro(co):
     """Os muros têm manchas grandes mais claras e mais escuras (pedra reposta e pedra velha, musgo) e são mais
     escuros ao pé."""
@@ -408,179 +353,16 @@ class Plano:
 def face_torre(nuv, off):
     nuv = np.array(nuv, float)
     tuv = np.array([nuv[1], -nuv[0]])
-    return Plano(W(*(nuv * off)), W(*tuv), W(*nuv), meia=A)
+    return Plano(W(*(nuv * off)), W(*tuv), W(*nuv))
 
 
-FACES = {"ENE": face_torre((1, 0), A), "NNO": face_torre((0, 1), A), "OSO": face_torre((-1, 0), A), "SSE": face_torre((0, -1), A)}
+# face NNO à altura do patamar da escada metálica (o corpo tem um ligeiro talude: pecas/torre.py)
+FACES = {"NNO": face_torre((0, 1), 4.335)}
 
 
 # ---------------------------------------------------------------- torre de menagem
 
-MAT_T = ["cantaria_torre", "cantaria_lisa", "sombra", "madeira", "ferro", "telha", "cantaria_torre_sol"]
-
-# vãos por face (s ao longo da face: na NNO s = u, na SSE s = -u, na OSO s = v, na ENE s = -v)
-# NNO: a porta alta em arco de volta perfeita, ao cimo da escada metálica (patamar do LiDAR a 195,6 m, de u -1,3
-# a 0,2; fotografia do recinto a olhar para SSE); por cima, uma fresta (estimativa).
-PORTA_S, PORTA_W, PORTA_Z, PORTA_ALT = -0.55, 1.00, 195.75, 2.20
-# 1.0 (volta 1, condição G05): sem a fresta por cima da porta (nenhuma foto a mostra); na NNO uma seteira 2,4 m à
-# esquerda da porta, vista de fora, quase à altura da soleira (foto 01, a 82 px/m); na SSE o rasgo vertical
-# contínuo e uma seteira à esquerda dele (foto 09, reprojetados no plano da face com a câmara da V04: rasgo em
-# s = -0,85 de 197,4 a 206,6 m, seteira em s = -0,33 de 201,5 a 202,4 m); na ENE e na OSO uma seteira a c. 2/3
-# da altura.
-RASGO_SSE = (-0.85, 0.07, 197.40, Z_MISULA - 0.05)   # s, largura, de, até
-VAOS = {
-    "NNO": [(PORTA_S - PORTA_W / 2, PORTA_S + PORTA_W / 2, PORTA_Z, PORTA_Z + PORTA_ALT, True),
-            (1.80, 1.90, 195.95, 196.75, False)],
-    "SSE": [(-0.38, -0.28, 201.50, 202.40, False),
-            (RASGO_SSE[0] - RASGO_SSE[1] / 2, RASGO_SSE[0] + RASGO_SSE[1] / 2, RASGO_SSE[2], RASGO_SSE[3], False)],
-    "OSO": [(-0.05, 0.05, 202.10, 203.00, False)],
-    "ENE": [(-0.05, 0.05, 202.10, 203.00, False)],
-}
-# merlões: sete por face, contando os dos cunhais (revisão do perito, contados nas fotos c29, m09, m02, m03 e c42):
-# os dos cunhais com 0,95 m por face, em L, e c. 0,3 m mais altos; cinco intermédios de 0,75 m com seis ameias
-# de c. 0,66 m (9,6 m de parapeito).
-# 1.0 (volta 1, forma): na foto 23 (V05, a 112 px/m no parapeito) os intermédios têm c. 0,85 m de largo, um corpo
-# baixo (c. 0,3 m, uma fiada) e o remate em pirâmide alto e em bico; os de cunhal são uma peça só em L, sem corpo
-# à vista, com a pirâmide mais alta a nascer quase do parapeito e o bico perto do canto.
-MERLOES = [(c - 0.425, c + 0.425) for c in np.arange(-2, 3) * 1.408]
-ESP_MERLAO = 0.50
-L_BRACO, L_ESP = 0.95, ESP_MERLAO
-# pontas: na V04 e na V05 (câmaras afinadas) as de 210,05/210,30 passavam c. 0,4 m acima da foto; ficam no
-# limite de baixo da tolerância da condição G01 (210,05 ± 0,4), com corpo de 0,4 m e pirâmide de 0,75 m
-# volta 2 (item 11 da revisão, G02/L02): pirâmides 15 % mais altas e de ponta mais aguda (fotos 23 e 07): 0,75 →
-# 0,86 m nos intermédios e 1,00 → 1,15 m nos cunhais; as pontas ficam em 209,81 e 210,10 (210,05 ± 0,4)
-Z_MERLAO, Z_PONTA = 208.95, 208.95 + 0.75 * 1.15     # intermédios
-Z_MERLAO_C, Z_PONTA_C = 208.95, 208.95 + 1.00 * 1.15  # cunhais, mais altos
-# mísulas: dez por face entre os cunhais, a c. 0,8 m de entre-eixo, mais a do cunhal (mesmas fotos)
-MISULAS = np.linspace(-3.60, 3.60, 10)
-
-
-def torre():
-    m = Malha(MAT_T)
-    mc = Malha(MAT_T)  # coroamento (mísulas, matacães, parapeito, merlões): elemento próprio no visor
-    mp = Malha(MAT_T)  # porta
-    zb = 189.4
-    R = A + SAL
-    # piso interior escondido à altura das seteiras da OSO e da ENE (o fundo escuro delas ficava "a flutuar" no
-    # oco da torre para as comprovações técnicas)
-    m.caixa_uv(-A + 0.6, A - 0.6, -A + 0.6, A - 0.6, 201.90, 202.05, "cantaria_lisa")
-    # e quatro pilares escondidos que o assentam no chão da torre (sem eles o piso ficava "a flutuar"; a torre é oca
-    # e fechada, nada disto se vê de fora)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            cx, cy = sx * (A - 0.75), sy * (A - 0.75)
-            m.caixa_uv(cx - 0.15, cx + 0.15, cy - 0.15, cy + 0.15, Z_SOCO, 201.90, "cantaria_lisa")
-    # soco saliente junto ao chão (fotografia de baixo: c. 1 m acima do chão a SSE)
-    m.caixa_uv(-A - 0.12, A + 0.12, -A - 0.12, A + 0.12, zb, Z_SOCO, "cantaria_torre")
-    m.caixa_uv(-A - 0.12, A + 0.12, -A - 0.12, A + 0.12, Z_SOCO - 0.06, Z_SOCO, "cantaria_lisa", topo=False)
-    for nome, f in FACES.items():
-        # volta 2 (item 9, L06): as faces ao sol com o líquen laranja
-        parede(m, f, -A, A, Z_SOCO, Z_PAR, VAOS[nome], "cantaria_torre_sol" if nome in ("SSE", "ENE") else "cantaria_torre")
-        for sa, sb, za, zb_, arco in VAOS[nome]:
-            w = sb - sa
-            sc = (sa + sb) / 2
-            if arco:
-                vao(mp, f, sc, w, za, zb_, 0.55, True, "cantaria_torre", "madeira")
-                aduelas(mp, f, sc, w, za, zb_, 0.34, 0.03, n=11)
-                mp.caixa_face(f, sa - 0.2, sb + 0.2, -0.02, 0.10, za - 0.12, za, "cantaria_lisa")
-            else:
-                vao(m, f, sc, w, za, zb_, 0.7, False, "cantaria_torre", "sombra")  # seteira: só a fresta escura
-        # parapeito saliente: face de fora (de cunhal a cunhal), fundo com os matacães, face de dentro e soleira
-        quad(mc, f, -R, R, Z_PAR, Z_AMEIA, d=SAL, mat="cantaria_torre")
-        quad(mc, f, R - ESP_PAR, -(R - ESP_PAR), Z_ADARVE_T, Z_AMEIA, d=SAL - ESP_PAR, mat="cantaria_torre")
-        mc.face([f.p(-R, SAL, Z_AMEIA), f.p(R, SAL, Z_AMEIA), f.p(R - ESP_PAR, SAL - ESP_PAR, Z_AMEIA),
-                 f.p(-(R - ESP_PAR), SAL - ESP_PAR, Z_AMEIA)], "cantaria_torre")
-        # fundo do parapeito entre a face e a saliência: laje de pedra por baixo, com os matacães como fendas
-        # junto ao pano (0,18 m) entre as mísulas, recuadas para cima com o fundo escuro; a face de fora do
-        # parapeito é contínua por cima (fotos 23 e 02: de baixo só se vê a fenda, nunca um buraco na fachada)
-        ms = list(MISULAS)
-        bordas = [-A] + [x for s_ in ms for x in (s_ - 0.18, s_ + 0.18)] + [A]
-        FENDA, FUNDO = 0.18, 0.30
-        for i in range(0, len(bordas) - 1):
-            a_, b_ = bordas[i], bordas[i + 1]
-            if i % 2 == 0:
-                mc.face([f.p(a_, FENDA, Z_PAR), f.p(b_, FENDA, Z_PAR), f.p(b_, SAL, Z_PAR), f.p(a_, SAL, Z_PAR)], "cantaria_torre")
-                zf = Z_PAR + FUNDO
-                # paredes da fenda (pedra) e o fundo (sombra), viradas para baixo/para dentro da fenda
-                mc.face([f.p(a_, FENDA, Z_PAR), f.p(a_, FENDA, zf), f.p(b_, FENDA, zf), f.p(b_, FENDA, Z_PAR)], "cantaria_torre")
-                mc.face([f.p(a_, 0.0, Z_PAR), f.p(a_, 0.0, zf), f.p(a_, FENDA, zf), f.p(a_, FENDA, Z_PAR)], "cantaria_torre")
-                mc.face([f.p(b_, FENDA, Z_PAR), f.p(b_, FENDA, zf), f.p(b_, 0.0, zf), f.p(b_, 0.0, Z_PAR)], "cantaria_torre")
-                mc.face([f.p(a_, 0.0, zf), f.p(b_, 0.0, zf), f.p(b_, FENDA, zf), f.p(a_, FENDA, zf)], "sombra")
-            else:
-                mc.face([f.p(a_, 0.0, Z_PAR), f.p(b_, 0.0, Z_PAR), f.p(b_, SAL, Z_PAR), f.p(a_, SAL, Z_PAR)], "cantaria_torre")
-        # um friso de pedra (a laje do parapeito) à frente dos matacães
-        mc.caixa_face(f, -R, R, SAL - 0.02, SAL + 0.03, Z_PAR - 0.02, Z_PAR + 0.16, "cantaria_lisa")
-        # mísulas: três fiadas, cada uma mais saliente, de frente arredondada
-        for s_ in ms:
-            misula(mc, f, s_)
-        # merlões do meio, com remate piramidal
-        for a_, b_ in MERLOES:
-            merlao(mc, f, a_, b_, SAL, SAL - ESP_MERLAO)
-    # cunhais: mísula de canto (em diagonal), fundo do parapeito e merlão do cunhal (0,95 × 0,95 m)
-    for su in (-1, 1):
-        for sv in (-1, 1):
-            alt_f = (Z_PAR - Z_MISULA) / N_FIADAS
-            for k in range(N_FIADAS):
-                z0, z1 = Z_MISULA + alt_f * k + 0.01, Z_MISULA + alt_f * (k + 1) - 0.01
-                s = 0.12 + (SAL - 0.12) * k / (N_FIADAS - 1)
-                mc.caixa_uv(*sorted((su * (A - 0.25), su * (A + s))), *sorted((sv * (A - 0.25), sv * (A + s))), z0, z1, "cantaria_torre", fundo=True)
-            mc.caixa_uv(*sorted((su * A, su * R)), *sorted((sv * A, sv * R)), Z_PAR - 0.01, Z_PAR + 0.01, "cantaria_torre", fundo=True)
-            merlao_cunhal(mc, su, sv, R)
-    # adarve e telhado de quatro águas por dentro do parapeito (LiDAR: beiral 207,7, cume 208,9)
-    ri = R - ESP_PAR
-    m.caixa_uv(-ri, ri, -ri, ri, Z_ADARVE_T - 0.2, Z_ADARVE_T, "cantaria_lisa", topo=True)
-    q = [W(-ri + 0.05, -ri + 0.05), W(ri - 0.05, -ri + 0.05), W(ri - 0.05, ri - 0.05), W(-ri + 0.05, ri - 0.05)]
-    m.prisma(q, Z_ADARVE_T, Z_BEIRAL, "cantaria_torre", topo=False)
-    m.piramide(q, Z_BEIRAL, Z_CUME, "telha")
-    ob_t = m.objeto("torre", "torre", GRUPOS["Torre"], uv=2.0, vcor=patine_torre)
-    telhas.uv_pendente(ob_t, ("telha",), prefixo=False)
-    # cumeeiras: uma fiada de meia-cana em cada tacaniça, do canto do beiral ao vértice (drone 05)
-    mk = Malha(["telha_cumeeira"])
-    topo = (0.0, 0.0, Z_CUME)
-    for c_ in q:
-        a_ = np.array([c_[0], c_[1], Z_BEIRAL])
-        for f_ in telhas.cumeeira(a_, a_ + (np.array(topo) - a_) * 0.97, r=0.11):
-            mk.face(f_, 0)
-    mk.objeto("torre_cumeeiras", "torre", GRUPOS["Torre"], uv=None, recalc=False)
-    mc.objeto("coroamento", "coroamento", GRUPOS["Torre"], uv=2.0, vcor=patine_torre)
-    mp.objeto("porta_torre", "porta_torre", GRUPOS["Torre"], uv=2.0, vcor=patine_torre)
-
-
-def merlao_cunhal(m, su, sv, R):
-    """Merlão de cunhal em L, de uma peça: corpo baixo em L (dois braços de L_BRACO ao longo das faces, L_ESP de
-    espessura) e um remate piramidal único sobre o L, com o bico sobre o quadrado do canto, mais alto que os
-    intermédios (foto 23: o bico fica perto do canto)."""
-    e, b = L_ESP, L_BRACO
-    uv = [(R, R), (R - b, R), (R - b, R - e), (R - e, R - e), (R - e, R - b), (R, R - b)]
-    q = [W(su * u, sv * v) for u, v in uv]
-    if su * sv < 0:
-        q = q[::-1]
-    m.prisma(q, Z_AMEIA, Z_MERLAO_C, "cantaria_torre", topo=False)
-    c = W(su * (R - e / 2), sv * (R - e / 2))
-    for i in range(len(q)):
-        a, bb = q[i], q[(i + 1) % len(q)]
-        m.face([(a[0], a[1], Z_MERLAO_C), (bb[0], bb[1], Z_MERLAO_C), (c[0], c[1], Z_PONTA_C)], "cantaria_torre")
-
-
-def misula(m, f, s, larg=0.36):
-    """Mísula de quatro fiadas por baixo do parapeito, cada uma mais saliente que a de baixo (0,13 a 0,40 m; fotos
-    09 e 23), de frente reta e cantos chanfrados."""
-    alt = (Z_PAR - Z_MISULA) / N_FIADAS
-    for k in range(N_FIADAS):
-        z0, z1 = Z_MISULA + alt * k + 0.01, Z_MISULA + alt * (k + 1) - 0.01
-        sal = 0.13 + (SAL - 0.13) * k / (N_FIADAS - 1)
-        # 1.0 (volta 1, item 4 do ponto de controlo): frente reta com os cantos só chanfrados (foto 23: blocos
-        # retangulares sobrepostos, não boleados)
-        ch = 0.035
-        pts = [f.xy(s - larg / 2, -0.02), f.xy(s - larg / 2, sal - ch), f.xy(s - larg / 2 + ch, sal),
-               f.xy(s + larg / 2 - ch, sal), f.xy(s + larg / 2, sal - ch), f.xy(s + larg / 2, -0.02)]
-        m.prisma(pts, z0, z1, "cantaria_torre", fundo=True)
-
-
-def merlao(m, f, sa, sb, d_fora, d_dentro):
-    q = [f.xy(sa, d_fora), f.xy(sb, d_fora), f.xy(sb, d_dentro), f.xy(sa, d_dentro)]
-    m.prisma(q, Z_AMEIA, Z_MERLAO, "cantaria_torre", topo=False)
-    m.piramide(q, Z_MERLAO, Z_PONTA, "cantaria_torre")
+PORTA_S = 0.45           # eixo da porta alta (s da face NNO, para poente do eixo da torre)
 
 
 def escada_metalica():
@@ -1618,7 +1400,7 @@ def lancis_porta_baixo(classes, xs, ys, Z):
 
 def monumento_pl():
     """Planta de tudo o que é monumento (para tirar as casas e as árvores de cima dele)."""
-    torre_pl = shapely.Polygon([W(-A - 1, -A - 1), W(A + 1, -A - 1), W(A + 1, A + 1), W(-A - 1, A + 1)])
+    torre_pl = shapely.Polygon([W(-5.4, -5.4), W(5.4, -5.4), W(5.4, 5.4), W(-5.4, 5.4)])
     pb = shapely.Polygon([Plano(PB_O, PB_T, PB_N).xy(s, d) for s, d in ((PB_S0, 0.6), (PB_S1, 0.6), (PB_S1, -PB_PROF), (PB_S0, -PB_PROF))])
     return shapely.union_all([poligono_castelo().buffer(0.5), torre_pl, poligono_muralha(0.3), pb,
                               shapely.Polygon(TORRE_SE).buffer(0.3), shapely.Polygon(PLAT_NO).buffer(0.3),
@@ -1800,36 +1582,39 @@ def construir_arvores(mon):
 
 # ---------------------------------------------------------------- construção
 
-print("terreno…")
-construir_terreno()
-print("torre…")
-torre()
-escada_metalica()
-print("cerca…")
-cerca()
-postigos()
-escadas()
-torres_cerca()
-cisterna()
-alicerces()
-barbaca()
-matacao_cerca()
-print("muralha…")
-muralha()
-PC_C, PC_Z = porta_carvalho()
-porta_baixo()
-print("envolvente…")
+# --pecas=torre,cerca,…: só essas peças, para ver depressa (grava saida/melgaco-bruto.glb e não toca no publicado)
+PECAS = next((a_.split("=")[1].split(",") for a_ in sys.argv if a_.startswith("--pecas=")), None)
+
+
+def fazer(nome, *funcoes):
+    if PECAS is None or nome in PECAS:
+        print(nome + "…", flush=True)
+        for fn in funcoes:
+            fn()
+
+
+pedra_castelo.fazer_materiais()
+fazer("terreno", construir_terreno)
+fazer("torre", lambda: torre_menagem.torre(MATS, GRUPOS["Torre"]), escada_metalica)
+fazer("cerca", cerca, postigos, escadas, alicerces, matacao_cerca)
+fazer("torres_cerca", torres_cerca)
+fazer("cisterna", cisterna)
+fazer("barbaca", barbaca)
+fazer("muralha", muralha)
+PC_C, PC_Z = (-48.4, 30.7), 190.0
+if PECAS is None or "muralha" in PECAS:
+    PC_C, PC_Z = porta_carvalho()
+    porta_baixo()
 MON = monumento_pl()
-construir_envolvente(MON)
-construir_arvores(MON)
+fazer("envolvente", lambda: construir_envolvente(MON), lambda: construir_arvores(MON))
 
 # medidas de conferência
 PT = np.load(AQUI / "dados" / "torre.npz")["pontos"]
 uvp = np.stack([PT[:, :2] @ EU, PT[:, :2] @ EV], 1)
-dentro = (np.abs(uvp[:, 0]) < A + 0.8) & (np.abs(uvp[:, 1]) < A + 0.8) & ~np.isin(PT[:, 3], (3, 4, 5))  # sem pontos soltos de 'vegetação'
-MEDIDAS["torre"] = {"ponto_mais_alto": round(float(PT[dentro, 2].max()), 2), "planta_corpo": 2 * A, "planta_parapeito": 2 * (A + SAL),
-                    "chao": CHAO_T, "altura_ate_ameias_sse": round(Z_AMEIA - CHAO_T["SSE"], 2),
-                    "altura_ate_pontas_sse": round(Z_PONTA - CHAO_T["SSE"], 2), "azimute_faces": [63.3, 153.3]}
+dentro = (np.abs(uvp[:, 0]) < 5.2) & (np.abs(uvp[:, 1]) < 5.2) & ~np.isin(PT[:, 3], (3, 4, 5))  # sem pontos soltos de 'vegetação'
+MEDIDAS["torre"] = {"ponto_mais_alto": round(float(PT[dentro, 2].max()), 2), "planta_corpo": 2 * torre_menagem.A, "planta_parapeito": 2 * torre_menagem.R,
+                    "chao": CHAO_T, "altura_ate_ameias_sse": round(torre_menagem.Z_AMEIA - CHAO_T["SSE"], 2),
+                    "altura_ate_pontas_sse": round(torre_menagem.Z_PONTA - CHAO_T["SSE"], 2), "azimute_faces": [63.3, 153.3]}
 MEDIDAS["cerca"] = {"adarve_norte": round(adarve_az(0), 2), "adarve_sul": round(adarve_az(230), 2),
                     "diametro_ns": round(rout_az(0) + rout_az(180), 1), "diametro_eo": round(rout_az(90) + rout_az(270), 1),
                     "recinto_m2": round(poligono_recinto().area),
@@ -1847,7 +1632,7 @@ _pne, _pn = pt_cerca(55, rin_az(55) - 1.0), pt_cerca(345, rin_az(345) - 1.0)
 _porta = FACES["NNO"].xy(PORTA_S, 0.6)
 MEDIDAS["ancoras"] = {
     "torre": _anc(0, 0, 212.5),
-    "coroamento": _anc(*W(-A - 0.6, -A - 0.6), 210.6),
+    "coroamento": _anc(*W(-5.0, -5.0), 210.6),
     "porta_torre": _anc(*_porta, 199.0),
     "cerca": _anc(*pt_cerca(300, rout_az(300) + 0.5), 196.0),
     "escadas": _anc(*_pne, 197.5),
@@ -1871,7 +1656,8 @@ MEDIDAS["olhar"] = {
 from kit import polyhaven  # noqa: E402
 MEDIDAS["texturas_polyhaven"] = polyhaven.aplicar()  # madeira, ferro, telha, reboco e chão com fotos (21 dez. 2026)
 MEDIDAS["texturas_foto"] = fontes_fotos()  # créditos das fotos de pedra, telha e rocha
-(AQUI / "dados" / "medidas.json").write_text(json.dumps(MEDIDAS, ensure_ascii=False, indent=1))
+if PECAS is None:
+    (AQUI / "dados" / "medidas.json").write_text(json.dumps(MEDIDAS, ensure_ascii=False, indent=1))
 print(json.dumps({k: v for k, v in MEDIDAS.items() if k not in ("ancoras", "olhar")}, ensure_ascii=False))
 
 # ---------------------------------------------------------------- exportação
@@ -1889,6 +1675,8 @@ if "export_active_vertex_color_when_no_material" in props:
 if "--sem-glb" not in sys.argv:
     bpy.ops.export_scene.gltf(**{k: v for k, v in opcoes.items() if k in props})
     print("GLB:", glb, round(glb.stat().st_size / 1e6, 2), "MB")
+    if PECAS is not None:
+        sys.exit()
     import subprocess  # noqa: E402
     final = SAIDA / "melgaco.glb"
     subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(final)], check=True)
