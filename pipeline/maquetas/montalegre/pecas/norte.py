@@ -21,11 +21,11 @@ def construir():
         anel = fora.difference(miolo).difference(shapely.Polygon(PL.RAMPA).buffer(0.02))
         pe = lambda x, y: cota(x, y) - 0.7  # noqa: E731
         prisma_z(m, anel, pe, lambda x, y: zt(x, y) - 0.16, "rodas_pedra")
-        empedrado(m, anel.buffer(0.03), lambda x, y: zt(x, y) - 0.2, zt, 0.62, "rodas_topo", jz=0.025, r=r, junta=0.012)
+        empedrado(m, anel.buffer(0.03), lambda x, y: zt(x, y) - 0.2, zt, 0.44, "rodas_topo", jz=0.025, r=r, junta=0.012)
         prisma_z(m, miolo.buffer(0.05).intersection(fora), lambda x, y: Z_MIOLO[k] - 0.5, lambda x, y: Z_MIOLO[k], "rodas_pavimento")
     # murete da roda nascente à menagem, em blocos rasteiros
     l = shapely.LineString(PL.MURETE_E)
-    empedrado(m, l.buffer(0.42, cap_style="flat"), lambda x, y: cota(x, y) - 0.5, lambda x, y: cota(x, y) + 0.48, 0.45, "murete_pedra", jz=0.06, falta=0.06, r=r)
+    empedrado(m, l.buffer(0.58, cap_style="flat"), lambda x, y: cota(x, y) - 0.5, lambda x, y: cota(x, y) + 0.48, 0.45, "murete_pedra", jz=0.06, falta=0.06, r=r)
     m.objeto("ruinas", "ruinas", GRUPOS["Muralhas"], uv=2.0)
     q = Malha([])
     ram = shapely.Polygon(PL.RAMPA)

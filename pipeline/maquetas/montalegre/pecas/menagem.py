@@ -87,7 +87,7 @@ def balcao(m, f, s, sal, w=2.4, esp=0.26):
            (0, 0, 1), "menagem_adarve")
 
 
-def guarita(m, iu, iv, R=0.95, esp=0.24):
+def guarita(m, iu, iv, R=1.12, esp=0.24):
     """Corpo semicircular em diagonal no cunhal, sobre três mísulas em degraus, com dois merlõezinhos pontiagudos."""
     cn = T.W(iu * T.mu, iv * T.mv)
     dg = unit(T.eu * iu + T.ev * iv)
