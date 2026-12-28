@@ -111,7 +111,7 @@ def solo_limpo(naturais, tapar, relvado, n):
         r_ = ndi.gaussian_filter(np.random.default_rng(semente).normal(0, 1, (m_, m_)).astype(np.float32), px * m_ / n, mode="wrap")
         return np.clip(big(r_ / r_.std()), -2.5, 2.5)
     rv = np.clip(big(ndi.gaussian_filter(raster(relvado, m, x0, y0, L).astype(np.float32), 1.2)), 0, 1)[..., None]
-    liso = lin(hexa(RELVA)) * (1.0 + 0.09 * redondo(40, 31) + 0.09 * redondo(11, 32) + 0.08 * redondo(4.5, 33) + 0.05 * redondo(2, 34))[..., None]
+    liso = lin(hexa(RELVA)) * (1.0 + 0.09 * redondo(40, 31) + 0.09 * redondo(11, 32) + 0.10 * redondo(4.5, 33) + 0.13 * redondo(2, 34) + 0.13 * redondo(1.1, 37))[..., None]
     seca = np.clip(0.30 + 0.22 * redondo(24, 35) + 0.20 * redondo(6, 36), 0, 1)[..., None] * 0.35                # erva seca em nódoas
     liso = liso * (1 - seca) + lin(hexa("#a89868")) * seca
     liso = liso * (0.90 + 0.20 * big(ndi.gaussian_filter(t, 12)))[..., None]
@@ -252,7 +252,8 @@ def vestir(ob, classes, relvado, casas, n):
     r_ = ndi.gaussian_filter(lin(t[::4, ::4]), (3, 3, 0))
     q = r_.shape[0]
     s_ = r_[np.clip(((1 - (P[i, 1] - y0) / L) * q).astype(int), 0, q - 1), np.clip(((P[i, 0] - x0) / L * q).astype(int), 0, q - 1)]
-    col[i] = np.clip(s_ / media, 0, 1)
+    s_ = s_ / media
+    col[i] = s_ / np.maximum(s_.max(1, keepdims=True), 1)      # cortar canal a canal deixava as faces inclinadas castanhas
     for a in list(me.color_attributes):
         me.color_attributes.remove(a)
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
