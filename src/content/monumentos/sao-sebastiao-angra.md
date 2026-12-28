@@ -86,8 +86,8 @@ maquetas:
     publicada: "2026-11-19"
     ficheiro: "maquetas/sao-sebastiao-angra/sao-sebastiao-angra.glb"
     capa: "maquetas/sao-sebastiao-angra/capa.jpg"
-    validada: false
-    provisoria: true
+    validada: true
+    provisoria: false
     fontes:
       - titulo: "Governo dos Açores — LiDAR 2024 da ilha Terceira (nuvem de pontos RGBI, MDT e MDS)"
         url: "https://ot.azores.gov.pt"
