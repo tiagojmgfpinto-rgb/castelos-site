@@ -150,7 +150,7 @@ def construir(m):
     # --- nichos do pano de alvenaria do mar, medidos na nuvem
     p = POR["mar_norte"]
     FUROS["mar_norte"] = [ret(p.L + a, p.L + b, mar.PEITORIL, mar.VERGA_N) for a, b in mar.NICHOS]
-    nichos = m("Muralha_mar_nichos", "Muralhas", "muralha_mar")
+    nichos = m("Muralha_mar_nichos", "Muralhas", "muralha_mar") if mar.NICHOS else None
     for g in FUROS["mar_norte"]:
         nicho(nichos, p, g, .5, "alvenaria_vista", "nicho_fundo")
 

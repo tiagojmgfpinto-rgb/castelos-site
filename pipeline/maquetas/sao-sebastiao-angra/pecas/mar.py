@@ -1,4 +1,4 @@
-"""Muralha do mar (nuvem de 2024 e duas fotografias do lado do mar): dois panos rebocados, duas nervuras salientes, nichos no pano de
+"""Muralha do mar (nuvem de 2024 e duas fotografias do lado do mar): dois panos rebocados, duas nervuras salientes, pano de
 alvenaria, patamar com base de betão ao pé e a vegetação do sopé.
 
 Coordenadas do pano sul: s em metros desde M1 para sudoeste, t para fora (para o mar), z em cota. Cada face é um plano
@@ -15,8 +15,10 @@ FIM = float(np.linalg.norm(V["M2"] - V["M1"]))
 SUL, MEIO = (.538, -.0126, .08), (.54, -.0155, .095)
 # nervuras: s de início e fim, plano da face de fora
 NERVURAS = [(1.40, 2.50, (1.04, 0, .131)), (20.02, 21.15, (.744, 0, .116))]
-# nichos do pano norte, em s: 1,15 m de alto, peitoril a 21,15 m
-NICHOS = [(-30.65, -29.4), (-26.4, -24.95), (-22.05, -20.55), (-17.6, -16.3), (-13.3, -11.75), (-8.8, -7.25), (-4.4, -2.75)]
+# Sete recuos do pano norte (peitoril a 21,15 m, a cada c. 4,4 m) que só a nuvem mostra: nenhuma fotografia os confirma, por isso não se
+# modelam. Se aparecer uma, voltar a pôr em NICHOS (s de início e fim):
+# (-30.65, -29.4), (-26.4, -24.95), (-22.05, -20.55), (-17.6, -16.3), (-13.3, -11.75), (-8.8, -7.25), (-4.4, -2.75)
+NICHOS = []
 PEITORIL, VERGA_N = 21.15, 22.35
 # patamar: bordo de fora, cota junto ao muro e cota no bordo; de s = 20 para sul é a laje de betão
 BORDO = np.array([(-16, 4.65, 13.7, 11.9), (-12, 4.6, 13.7, 11.9), (-7, 4.45, 13.65, 11.9), (-3, 4.25, 13.55, 11.9), (0, 4.0, 12.7, 11.9), (2.5, 3.8, 12.3, 11.85), (6, 3.45, 12.3, 11.85),
