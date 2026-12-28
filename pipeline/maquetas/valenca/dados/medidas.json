@@ -2884,8 +2884,8 @@
   "triangulos": 542458
  },
  "forro": {
-  "faces": 308,
-  "area_m2": 181.1
+  "faces": 306,
+  "area_m2": 184.4
  },
  "escarpas_subidas": {
   "e004": {
@@ -3097,7 +3097,7 @@
   "Chao_terraco": 993,
   "Cunhais": 25576,
   "Escarpas": 371663,
-  "Escarpas_forro": 308,
+  "Escarpas_forro": 306,
   "Escarpas_remates": 3120,
   "Estatua_Sao_Teotonio": 568,
   "Guaritas": 21624,

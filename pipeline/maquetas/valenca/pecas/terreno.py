@@ -254,6 +254,18 @@ def limar(V, F, n=160):
         for no, val in ((q, -w * pq[k2]), (a, w * pp[k2]), (c_, w * pp[k2])):
             np.add.at(s, no[k2], val), np.add.at(c, no[k2], 1)
         z += s / np.maximum(c, 1)
+    # as poucas faces pequenas que ficam a pique (nós presos de um lado, livres do outro) deitam-se para a média delas
+    ar = np.abs((T[:, 1, 0] - T[:, 0, 0]) * (T[:, 2, 1] - T[:, 0, 1]) - (T[:, 1, 1] - T[:, 0, 1]) * (T[:, 2, 0] - T[:, 0, 0]))
+    for _ in range(25):
+        q3 = np.column_stack([V[:, :2], z])[F]
+        nz = np.linalg.norm(np.cross(q3[:, 1] - q3[:, 0], q3[:, 2] - q3[:, 0]), axis=1)
+        k3 = np.nonzero((ar < 0.55 * nz) & (nz < 3.0) & (np.ptp(q3[:, :, 2], axis=1) > 0.1) & ~longe[F].any(1))[0]
+        if not len(k3):
+            break
+        s, c = np.zeros(len(V)), np.zeros(len(V))
+        dz = (q3[k3, :, 2].mean(1)[:, None] - q3[k3, :, 2]) * 0.35 * ~fixo[F[k3]]
+        np.add.at(s, F[k3], dz), np.add.at(c, F[k3], 1)
+        z += s / np.maximum(c, 1)
     print(f"  lima: {(np.abs(z - z0) > 0.01).sum()} nós mexidos, {(np.abs(z - z0) > 0.3).sum()} mais de 0,3 m; máx. {np.abs(z - z0).max():.2f} m; arestas ainda a mais: {len(k)}")
     return np.column_stack([V[:, :2], z])
 
