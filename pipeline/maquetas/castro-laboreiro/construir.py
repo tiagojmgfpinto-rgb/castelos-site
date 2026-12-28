@@ -133,6 +133,12 @@ for p, n, _s, larg, comp, _r in PORTAS_CHAO:
 corr = shapely.union_all(corr)
 classes = {k: g.difference(corr) for k, g in classes.items()}
 classes["terra"] = classes["terra"].union(corr)
+subida = shapely.Polygon([(-12.4, 67.2), (-8.2, 67.2), (-5.6, 69.6), (-5.6, 70.8), (-8.2, 71.8), (-10.4, 70.4)])   # rocha talhada (foto T7)
+classes = {k: (g.union(subida) if k == "rocha" else g.difference(subida)) for k, g in classes.items()}
+# ponta fina de saibro que sobrava junto ao pé da subida
+_perto = shapely.box(-9.5, 70.5, -4.0, 75.5)
+_fino = classes["terra"].intersection(_perto).difference(classes["terra"].buffer(-0.3).buffer(0.35))
+classes = {k: (g.union(_fino) if k == "rocha" else g.difference(_fino)) for k, g in classes.items()}
 abrigo = shapely.Polygon([(-5.0, -68.4), (-4.9, -65.2), (-7.0, -62.2), (-9.2, -60.6), (-12.0, -60.4), (-12.3, -68.4)])
 classes = {k: (g.union(abrigo) if k == "rocha" else g.difference(abrigo)) for k, g in classes.items()}
 # encostas a pique não seguram erva nem mato: são rocha à vista
@@ -341,7 +347,7 @@ for x in (-10.65, -11.38):
 m.prisma([(-12.0, 66.9), (-10.75, 66.9), (-10.8, 67.32), (-11.95, 67.3)], TRAICAO["fora"]["sole"] - 0.6, TRAICAO["fora"]["sole"] - 0.03)   # degrau da soleira
 grava(m, "Porta_Traicao", "porta_traicao", "Portas")
 m = Malha()
-portas.folhas(m, A, B, 0.50, (30, 66), (0.56, 0.47, 0.45), verde=0.35)
+portas.folhas(m, A, B, 0.50, (30, 66), (0.56, 0.47, 0.45), verde=0.5, beiras=True)
 grava(m, "Porta_Traicao_Folhas", "porta_traicao", "Portas", ["madeira_porta_traicao", "ferro"])
 grava(tra.construir(Malha()), "Castelo_Poente", "castelo", "Castelo")
 
@@ -360,19 +366,20 @@ agua.objeto("Tanques_Agua", ["agua"], MATS, "castelo", GRUPOS["Vestigios"])
 m = Malha()
 s = TRAICAO["fora"]["sole"]
 s -= 0.36   # a chapa fica um degrau abaixo da soleira (foto 64)
-m.prisma([(-12.25, 67.3), (-10.95, 67.3), (-10.75, 68.7), (-12.25, 68.7)], s - 0.07, s - 0.01, fundo=True)
-for x, y in ((-12.2, 68.65), (-10.85, 68.65), (-11.0, 67.4), (-12.2, 67.4)):
-    m.viga((x, y, min(cota(x, y), s) - 0.4), (x, y, s - 0.07), 0.07, 0.07)
+# assenta na rocha, sem pés à vista, e a beira de fora corta em diagonal por baixo do corrimão (fotos T7 e T8 e LiDAR)
+m.prisma([(-12.02, 67.28), (-10.2, 67.28), (-9.95, 68.1), (-10.1, 68.95), (-11.72, 67.75)], s - 0.10, s - 0.01, fundo=True)
 m.objeto("Escada_Norte_Patamar", ["chapa"], MATS, "escada_norte", GRUPOS["Portas"])
 # o corrimão castanho e os degraus talhados na laje: a linha da foto 69, passada ao chão pela câmara da V10
 CORRIMAO = [(11.75, 91.0), (11.35, 90.0), (10.8, 88.9), (10.2, 87.7), (9.55, 86.4), (8.9, 85.1), (8.35, 83.7), (7.8, 82.2)]
 SUBIDA = [(9.9, 90.0), tuple(ESCADA.A), tuple(ESCADA.B), (7.0, 83.2)]
 m = pequenas.corrimao(cota, CORRIMAO)
-for a, c in (((-12.22, 67.35), (-12.22, 68.68)),):
-    for h in (0.5, 0.95):
-        m.viga((*a, s + h), (*c, s + h), 0.045, 0.045)
-    for q in (a, c):
-        m.viga((*q, s - 0.05), (*q, s + 0.95), 0.05, 0.05)
+# corrimão do patamar: uma só barra; a linha em planta é a da nuvem LiDAR e a altura, 0,6 m, sai das fotos 64 e T8
+BARRA = [(-11.95, 67.33, s + 0.60), (-10.25, 68.76, s + 0.62), (-9.10, 69.60, s + 0.62), (-8.70, 69.68, s + 0.58)]
+for a, c in zip(BARRA[:-1], BARRA[1:]):
+    m.viga(a, c, 0.055, 0.045)
+for q in (BARRA[0], tuple(np.mean(BARRA[:2], axis=0)), BARRA[1], BARRA[3]):
+    # os prumos da chapa acabam nela; o último, já fora dela, vai à rocha
+    m.viga((q[0], q[1], s - 0.05 if q[0] < -10.0 else cota(q[0], q[1]) - 0.15), q, 0.05, 0.05)
 m.objeto("Escada_Norte_Corrimao", ["corrimao"], MATS, "escada_norte", GRUPOS["Portas"])
 Ve_, Fe_, Ce_ = ESCADA.malha(lambda x, y: terreno.amostra(Z, x, y))
 objeto("Escada_Norte_Degraus", Ve_, Fe_, ["rocha_aflora"], MATS, "escada_norte", GRUPOS["Portas"], cor=Ce_, metros=8.0, suave=35)

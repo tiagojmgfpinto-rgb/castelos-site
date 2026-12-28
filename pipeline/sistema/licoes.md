@@ -137,3 +137,9 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Ao mexer no coroamento, ver logo de perto os sítios onde o muro muda de largura e os panos que não se queria mudar (a primeira tentativa entortou pedras no muro entre recintos).
 - As plantas por instâncias (`EXT_mesh_gpu_instancing`) abrem bem no visor do site e poupam peso; ficam no elemento «vegetacao», que não conta para tapar as placas.
 - O mato junto à orla precisa do mesmo limite de raio que o resto: 15 pés saíam da peana e o `tecnico.py` reprovou.
+
+### Castro Laboreiro 1.1 (28 dez. 2026, Porta da Traição)
+
+- A nota só mede o que está nas condições: uma zona nova pode ter 10,0 e trazer defeitos (chapa no ar, prumos a atravessá-la). Pedir ao revisor a lista de defeitos dessa zona, além da nota.
+- Quando a nuvem e as fotografias não concordam (o corrimão estava a 1,15 m na nuvem e a 0,6 m em duas fotografias), medir a altura por duas câmaras e ficar com o que as fotografias mostram.
+- Penedos em bloco: três cotas de topo quase em linha fazem o plano disparar e nasce um pico. Dar pontos bem afastados nas duas direções.
