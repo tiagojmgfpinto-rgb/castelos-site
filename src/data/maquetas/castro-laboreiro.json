@@ -2,7 +2,7 @@
   "monumento": "castro-laboreiro",
   "titulo": "Castelo de Castro Laboreiro",
   "variante": "estado-atual",
-  "versao": "1.0",
+  "versao": "1.1",
   "data": "2026-12-28",
   "sol": [
     0.35,
@@ -126,8 +126,8 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "O fim da subida da vila até à Porta da Traição: degraus talhados na laje, com corrimão castanho de ferro ao lado, e um patamar de chapa metálica diante da soleira.",
-      "medidas": "Patamar de c. 1,4 × 1,4 m, um degrau abaixo da soleira (estimativa pelas fotografias).",
+      "descricao": "O fim da subida da vila até à Porta da Traição: degraus talhados na laje, com corrimão castanho de ferro ao lado, a passagem estreita entre dois penedos e um patamar de chapa metálica diante da soleira, cortado em diagonal e assente na rocha.",
+      "medidas": "Patamar de c. 2 m de comprido, um degrau abaixo da soleira; corrimão a c. 0,6 m da chapa (LiDAR e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
