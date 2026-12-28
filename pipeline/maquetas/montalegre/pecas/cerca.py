@@ -139,7 +139,7 @@ def ruina():
     # perfis da nuvem (t, cota): degraus de cantaria de fora, em duas filas, e a guarda baixa de pedra da escada
     FORA = ([0, .07, .14, .21, .29, .36, .43, .5, .64, .72, .82, .93, 1], [1018.2, 1017.9, 1017.4, 1016.5, 1015.4, 1014.9, 1014.5, 1014.2, 1013.6, 1013.0, 1012.2, 1011.4, 1010.9])
     MEIO = ([0, .07, .14, .21, .29, .36, .43, .5, .58, .7], [1019.7, 1019.3, 1018.7, 1017.9, 1016.9, 1016.2, 1015.7, 1015.3, 1015.0, 1014.0])
-    GUARDA = ([0, .05, .40, .56], [1020.35, 1020.3, 1016.75, 1016.15])   # acaba à altura da cobertura do corredor (foto 18)
+    GUARDA = ([0, .05, .40, .61], [1020.35, 1020.3, 1016.75, 1016.15])   # acaba à altura da cobertura do corredor (foto 18)
     fiada = 0.42
     for (ts, zs), w0, w1, tmax in ((FORA, 0.0, 0.15, 1.0), (MEIO, 0.13, 0.27, 0.62)):
         t = 0.0
@@ -154,7 +154,7 @@ def ruina():
             prisma_z(m, g, zpe, 1009 + round((z - fiada * 0.4 - 1009) / fiada) * fiada + r.uniform(-0.03, 0.03), "ruina_pedra", "ruina_degraus")
             t = u
     # guarda baixa de pedra do lado de fora da escada, em rampa, com blocos de capa
-    for i, (a, b) in enumerate(zip(np.linspace(0.0, 0.56, 13)[:-1], np.linspace(0.0, 0.56, 13)[1:])):
+    for i, (a, b) in enumerate(zip(np.linspace(0.0, 0.61, 14)[:-1], np.linspace(0.0, 0.61, 14)[1:])):
         g = _faixa(a, b - 0.002, 0.255, 0.37).buffer(0).difference(so)
         pa, pb = pt(a, 0.3), pt(b, 0.3)
         L = float(np.hypot(*(pb - pa)))
