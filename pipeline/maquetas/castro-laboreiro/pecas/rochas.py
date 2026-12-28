@@ -24,6 +24,22 @@ def teto(x, y):
     return terreno.amostra(_ALTO, x, y) + 0.05
 
 
+# degraus da subida à Porta da Traição, de baixo para cima: (planta, cotas do topo); o último é a rocha debaixo da chapa
+SUBIDA_N = [
+    ([(-6.95, 69.9), (-6.8, 70.5), (-6.15, 70.75), (-5.85, 70.25), (-6.2, 69.8)], [(-6.4, 70.2, 22.97), (-6.0, 70.4, 22.93), (-6.8, 70.4, 22.98)]),
+    ([(-7.75, 69.65), (-7.8, 70.4), (-7.0, 70.6), (-6.8, 70.15), (-6.95, 69.7)], [(-7.2, 70.0, 23.30), (-7.0, 70.4, 23.27), (-7.7, 70.2, 23.34)]),
+    ([(-9.1, 69.2), (-9.1, 70.0), (-7.9, 70.4), (-7.6, 69.95), (-7.7, 69.3)], [(-9.0, 69.5, 23.80), (-7.8, 69.6, 23.66), (-8.2, 70.2, 23.60)]),
+    ([(-10.15, 68.2), (-9.95, 69.1), (-8.7, 69.4), (-8.2, 69.0), (-8.4, 68.2)], [(-10.0, 68.4, 24.05), (-8.5, 68.4, 24.12), (-9.2, 69.3, 23.98)]),
+    ([(-12.12, 66.95), (-12.12, 67.35), (-11.8, 67.88), (-10.15, 69.08), (-9.85, 68.9), (-9.85, 66.95)], [(-11.8, 67.2, 24.07), (-10.2, 68.5, 24.07), (-10.2, 67.2, 24.07)]),
+]
+_ENCOSTO = np.array([(-30.0, 68.4), (-9.8, 68.5), (-8.6, 68.65), (-7.4, 69.0), (-6.6, 69.6), (-5.4, 70.0), (-4.0, 70.7), (0.0, 73.0), (30.0, 80.0)])
+
+
+def passagem(X, Y, Z):
+    """Vazio da subida: a face do penedo da esquerda é quase a prumo e não entra no caminho (foto T7)."""
+    return np.interp(X, _ENCOSTO[:, 0], _ENCOSTO[:, 1]) + 0.10 * np.clip(25.0 - Z, 0, 4) - Y
+
+
 def lista():
     """[(nome, função que faz a malha, razão da simplificação, planta onde o relevo desce, cota a que desce)]"""
     L = []
@@ -84,11 +100,18 @@ def lista():
       talude=0.10, aresta=0.45, facetas=4, semente=41, teto=teto)
     b("norte_pe", [(-7.4, 68.0), (-5.6, 68.7), (-0.5, 69.2), (2.0, 68.0), (2.2, 65.0), (-7.4, 66.2)],
       [(-7.2, 67.6, 26.6), (-4.0, 67.6, 28.9), (0.5, 67.4, 30.6), (0, 65.5, 32.0), (-5, 65.5, 31.6)], 19.0, talude=0.22, aresta=0.4, facetas=5, semente=47,
-      fendas=[((-3.2, 68.5, 27), (1, 0.3, 0.2), 0.3, 1.2)], teto=teto)
+      fendas=[((-3.2, 68.5, 27), (1, 0.3, 0.2), 0.3, 1.2)], teto=teto, vazios=[passagem])
 
     # penedo com mato em cima à esquerda da Porta da Traição, por fora (foto 64)
     b("traicao_pe", [(-10.35, 67.75), (-10.05, 67.1), (-8.5, 67.0), (-7.4, 67.4), (-7.6, 68.6), (-9.0, 68.8), (-10.05, 68.4)],
-      [(-10.2, 67.8, 24.5), (-9.5, 67.6, 24.95), (-8.0, 67.8, 25.7)], 21.5, talude=0.08, aresta=0.35, facetas=3, semente=61)
+      [(-9.9, 67.2, 24.85), (-8.8, 67.5, 25.25), (-9.4, 67.9, 24.30)], 21.5, talude=0.08, aresta=0.35, facetas=3, semente=61)
+    # a subida entre os dois penedos (foto T7 do Tiago; sítios e cotas do LiDAR): o penedo alto da direita, os blocos
+    # talhados em degraus, a laje inclinada e a rocha onde assenta a chapa do patamar
+    b("subida_dir", [(-8.0, 71.0), (-7.3, 70.82), (-6.75, 70.88), (-6.5, 71.3), (-7.0, 71.7), (-8.0, 71.6)],
+      [(-7.1, 70.95, 24.5), (-6.5, 71.4, 23.7), (-8.0, 71.1, 23.3)], 20.8, talude=0.24, aresta=0.32, facetas=0, semente=63, ondas=0.12, passo=0.10)
+    for i, (planta_, topo) in enumerate(SUBIDA_N):
+        b(f"subida_{i + 1}", planta_, topo, min(q[2] for q in topo) - 2.6, talude=0.06, aresta=0.04, facetas=0, semente=65 + i,
+          ondas=0.02 if i == 4 else 0.035, rugosidade=0.015 if i == 4 else 0.03, passo=0.08, razao=0.3)
 
     # ------------------------------------------------ penedo em pé, a N (foto 69)
     f("em_pe", 1.25, -1.35, [("em_pe.fenda", 0.12, 0.4)], semente=51, boleado=0.35, aresta=0.55, razao=0.3, ondas=0.14)
