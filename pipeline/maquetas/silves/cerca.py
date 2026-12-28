@@ -655,7 +655,7 @@ def vegetacao(cota, pai, pai_arb, casas=None):
 
     def planta_arb(x, y, h, raio, tipo="folhosa", enterra=0.7):
         p = shapely.Point(x, y)
-        if PLANTA.distance(p) > raio * 0.9 and (casas is None or casas.distance(p) > raio * 0.9):
+        if PLANTA.distance(p) > raio * 0.9 and shapely.Polygon(SAPATA).distance(p) > raio * 0.6 and (casas is None or casas.distance(p) > raio * 0.9):
             arb.append(dict(x=x, y=y, z=float(cota(x, y)) - enterra, h=h, raio=raio, tipo=tipo))
     # canteiro: maciço de arbustos junto ao muro e pela encosta acima, e os ciprestes novos em fila no alto
     x0, y0, x1, y1 = CANTEIRO.bounds
@@ -669,11 +669,22 @@ def vegetacao(cota, pai, pai_arb, casas=None):
     # baldio: copas da foto do Tiago (lugar e tamanho reprojetados) acertadas com as copas do MDS: grandes, e de tamanhos diferentes
     for x, y, h, raio in ARBUSTOS:
         planta_arb(x, y, h, raio, enterra=(0.42 if h > 5 else 0.34) * h)
+    # mato encostado ao pé do pano poente (foto do Tiago): moitas baixas, de tamanhos diferentes, quase seguidas
+    t = D["trocos"]["poente"]
+    F, G, ss = np.array(t["fora"]), np.array(t["dentro"]), np.array(t["s"])
+    r2, s = np.random.default_rng(23), ss[0] + 0.8
+    while s < ss[-1] - 9.0:                                # nos últimos 9 m há o bloco caído
+        rr = float(np.clip(r2.lognormal(-0.05, 0.35), 0.55, 1.8))
+        a, b = (np.array([np.interp(s, ss, Q[:, k]) for k in (0, 1)]) for Q in (F, G))
+        p = a + unit(a - b) * (rr * r2.uniform(0.95, 1.25) + 0.15)
+        if r2.random() < 0.78 and all(math.hypot(q["x"] - p[0], q["y"] - p[1]) > 0.5 * (q["raio"] + rr) for q in arb):
+            planta_arb(*p, rr * r2.uniform(1.5, 2.1), rr, enterra=0.6 * rr)
+        s += rr * r2.uniform(1.0, 1.9)
     x0, y0, x1, y1 = BALDIO.bounds
     for x, y in zip(r.uniform(x0, x1, 220), r.uniform(y0, y1, 220)):
         rr = float(np.clip(r.lognormal(-0.25, 0.4), 0.5, 1.7))
         if BALDIO.buffer(-0.8).contains(shapely.Point(x, y)) and all(math.hypot(a["x"] - x, a["y"] - y) > 0.7 * (a["raio"] + rr) + 0.9 for a in arb):
-            planta_arb(x, y, rr * r.uniform(1.5, 2.1), rr, enterra=0.3 * rr)
+            planta_arb(x, y, rr * r.uniform(1.5, 2.1), rr, enterra=0.55 * rr)
     fino = arvores._ICO[2] if 2 in arvores._ICO else arvores._ico(2)
     arvores._ICO[2] = arvores._ico(1)
     inf = arvores.plantar(arb, obra=None, pai=pai_arb, nome="arbustos_cerca", semente=19, tronco_frac=0.14)

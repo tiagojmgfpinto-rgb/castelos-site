@@ -1,4 +1,4 @@
-# Maqueta do Castelo e da Muralha de Silves (estado atual, 0.4)
+# Maqueta do Castelo e da Muralha de Silves (estado atual, 0.5)
 
 Pedido do Tiago a 18 nov. 2026, pelo prompt-modelo v4 ("vamos fazer a maqueta do Castelo e Muralha de Silves… ao mais
 ínfimo detalhe"). Âmbito: a alcáçova ao máximo detalhe, os troços da cerca da vila que sobrevivem com a Porta da
@@ -76,7 +76,17 @@ faz-se sempre sem essa opção.
 - `limpar_enterradas` tira as faces da cerca a mais de 15 cm debaixo do chão, depois de haver terreno.
 - `visor_elementos.py` só refresca medidas e âncoras; os textos vivem no JSON (`--textos` repõe os do guião, mais antigos).
 - Condições, revisões e fotografias: `/mnt/project-files/refs/silves/cidade-se/`. Notas: 7,0 e 10,0.
-- Por melhorar: arbustos do baldio a poente mais juntos ao pano, pé da torre SO, zimbros da praça da Sé vistos de perto.
+
+## 0.5: Porta da Traição e retoques (28 dez. 2026)
+
+- **Porta da Traição** (`traicao.py`): fotografia do Tiago de dentro e nuvem do LiDAR. Pano `norte_diagonal` com 2,3 m de espessura (era 3,0), vão em arco,
+  escada funda, muro de tijolo do terreiro, guarda de cabos e quatro degraus do adarve (57,5 → 58,3 m). Por fora não há foto: a face ficou sem vão.
+- **Sé**: janelas do anexo sudeste na face sul (estavam na nascente), reboco caído, 16 pilaretes no lancil da ortofoto (lugar aproximado), silhares com mais
+  ocre. `se_cal_norte` tem uma emissão leve: imita a luz refletida da praça, que o visor não tem.
+- Moitas ao pé do pano poente, pé da torre SO com relevo, zimbros próprios (`se.zimbros`).
+- O grupo `Se` conta para o enquadramento inicial (visor e vitrina).
+- Condições e revisões: `/mnt/project-files/refs/silves/traicao/`. Notas: 7,0 e 10,0.
+- Por melhorar: zimbros um pouco altos, xadrez da cabeceira regular de mais, bordo duro do reboco caído, um buraco redondo em falta sob os merlões da porta.
 
 ## Referencial
 
