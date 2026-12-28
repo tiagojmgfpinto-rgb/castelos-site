@@ -381,7 +381,7 @@ terreno.construir()
 terreno.guarda_caminho()
 if SO_CAMPO:
     import pickle
-    pickle.dump(dict(C={k: v for k, v in terreno.campo.C.items() if k in ("Z", "maus")}, B=terreno.campo.BARREIRAS, FX=escarpas.FAIXAS, AF=escarpas.AFINS, SU=escarpas.SUBIDAS, LG=terreno.campo.LIGACOES, FRONT=portas.FRONT, VAOS=portas.VAOS, CHAO=pb.CHAO), open(AQUI / "saida" / "campo.pkl", "wb"))
+    pickle.dump(dict(C={k: v for k, v in terreno.campo.C.items() if k in ("Z", "maus")}, B=terreno.campo.BARREIRAS, FX=escarpas.FAIXAS, AF=escarpas.AFINS, SU=escarpas.SUBIDAS, LG=terreno.campo.LIGACOES, FRONT=portas.FRONT, VAOS=portas.VAOS, CHAO=pb.CHAO, CNH=[dict(id=p.id, o=p.o, d=p.d, w=p.w, um=p.um, h0=p.h0, ab=p.ab, fim=p.fim, zf=p.zf, alt=p.alt, alvo=p.alvo, reta=p.reta, pz=p.pz) for p in canhoneiras.PECAS]), open(AQUI / "saida" / "campo.pkl", "wb"))
     passo("fim")
     os._exit(0)
 

@@ -102,6 +102,10 @@ def preparar():
     rua = shapely.Polygon([(64.0, -101.5), (66.7, -102.6), (67.2, -104.5), (71.1, -109.1), (75.4, -112.9), (73.6, -115.2), (66.0, -109.5), (63.0, -105.0)])
     b.nivelar(rua, lambda x, y: 72.38 + 0.022 * np.clip(-102 - np.asarray(y, float), 0, 14), 0.9)
     b.CHAO.append(("calcada", rua))
+    # boca norte da Porta do Meio: a rua chega calçada ao pano (Street View e ortofoto), sem cunhas de erva
+    b.CHAO.append(("calcada", shapely.Polygon([(71.7, -61.0), (73.6, -61.95), (77.9, -62.95), (81.2, -64.8), (83.9, -65.1), (88.4, -64.65), (91.0, -65.3), (92.2, -64.6), (83.0, -60.8), (76.4, -57.2), (72.4, -57.4)])))
+    # a rua do sul transbordava para o fosso por cima do muro e000: uma faixa de calçada ao pé dele, 4 m abaixo da rua
+    b.CHAO.append(("erva", shapely.Polygon([(32.0, -101.9), (50.0, -99.85), (56.5, -100.6), (60.6, -98.9), (61.2, -99.3), (57.2, -103.55), (54.0, -103.3), (45.2, -102.95), (40.0, -102.4), (33.0, -102.15)])))
     # caminho fundo da Gaviarra: calçada de c. 4 m entre os dois muros
     cam = shapely.LineString([(71.9, 318.1), (69.6, 316.5), (65.6, 317.6), (58.6, 323.2), (52.4, 328.2)])
     fundo = shapely.Polygon([(72.5, 316.4), (66.4, 315.0), (60.2, 319.9), (56.2, 322.9), (52.0, 324.9), (52.8, 330.4), (57.3, 328.0), (65.9, 322.3), (70.7, 318.7)])

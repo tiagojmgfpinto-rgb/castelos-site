@@ -331,6 +331,7 @@ def construir():
     campo.calcular(ZB, lambda x, y: faixa(x, y), F, [degrau] + b.EDICOES, b.FIXOS,
                    dict(corte=canhoneiras.no_rasgo, plataforma=canhoneiras.plataformas, subir=canhoneiras.subir, coroa=portas.fechos),
                    [[g["x"], g["y"]] for g in LISTA], coroas, acabamento.CACHE)
+    canhoneiras.retas()
     b.CHAO.append(("faixa", tiras))
     X, Y = np.meshgrid(K.LXS, K.LYS)
     Z = relevo(X, Y).reshape(X.shape)
@@ -362,7 +363,7 @@ def construir():
         if n in ("asfalto", "calcada", "lajeado", "saibro", "balastro"):
             o["elemento"] = "caminhos"
     nat = [k for k in NATURAIS if k in pecas]
-    acabamento.solo_natural([pecas[k] for k in nat], {i for i, k in enumerate(nat) if k.startswith(("canhoneira", "faixa"))})
+    acabamento.solo_natural([pecas[k] for k in nat], {i for i, k in enumerate(nat) if k.startswith(("canhoneira", "faixa"))}, [i for i, k in enumerate(nat) if k == "terra"])
     nf = sum(len(f) for _, f in pecas.values())
     K.MEDIDAS["terreno"] = {"triangulos": nf, "area_ha": round(CONTORNO.area / 1e4, 1), "buracos": len(b.BURACOS)}
     K.MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0} for k, g in classes.items()}

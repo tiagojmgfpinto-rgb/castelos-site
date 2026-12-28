@@ -126,7 +126,11 @@ def construir(cota_malha, tapado):
     dados = json.loads((DADOS / "arvores.json").read_text())
     # G23: quatro copas da nuvem que tapavam a porta de Santo Estêvão, a canhoneira C102 e a boca norte da Porta do Meio,
     # recuadas e estreitadas (copa a mais de 2 m do vão e do corte)
-    MEXIDAS = {(66.5, 160.5): (65.5, 165.4, 3.0), (70.0, 161.0): (70.8, 166.0, 2.8), (35.5, -36.0): (37.8, -39.8, 1.8), (72.0, -55.5): (69.5, -54.0, 2.4)}
+    MEXIDAS = {(66.5, 160.5): (65.5, 165.4, 3.0), (70.0, 161.0): (70.8, 166.0, 2.8), (35.5, -36.0): (37.8, -39.8, 1.8), (72.0, -55.5): (69.5, -54.0, 2.4),
+              # o mesmo nas canhoneiras C168, C171 e C114
+              (84.5, -193.0): (81.5, -182.5, 2.0), (75.0, -185.5): (75.0, -185.5, 4.2), (88.5, -184.5): (88.5, -184.5, 3.7),
+              (-39.0, -147.0): (-36.5, -148.5, 2.7), (-35.5, -145.5): (-35.5, -145.5, 2.9),
+              (136.0, -90.5): (133.8, -91.0, 2.2), (136.0, -87.0): (134.0, -88.0, 2.0)}
     for a in dados:
         if (a[0], a[1]) in MEXIDAS:
             a[0], a[1], a[4] = MEXIDAS.pop((a[0], a[1]))

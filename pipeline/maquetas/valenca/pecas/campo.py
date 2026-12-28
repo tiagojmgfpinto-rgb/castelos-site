@@ -170,10 +170,10 @@ def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
     dn = np.einsum("ij,ij->i", v, F["nr"][kk])
     tn = np.abs(-v[:, 0] * F["nr"][kk, 1] + v[:, 1] * F["nr"][kk, 0])
     mau[i[(tn < 0.3) & (dn > F["a"][kk] - 0.9) & (dn < F["pf"][kk] + 0.7)]] = True
-    # o pé de cada pano: uma faixa de 1,5 m à frente da face, à cota lisa da nuvem (escarpas.pe_nuvem)
+    # o pé de cada pano: da face (por baixo do talude) até 1,5 m à frente, à cota lisa da nuvem (escarpas.pe_nuvem)
     perto_outro = np.zeros(len(x), bool)
     perto_outro[i[(F["id"][kk] != F["id"][k[i]]) & (dd[i, j] < 1.2)]] = True
-    pe_liso = ok & F["liso"][k] & (d > pf - 0.3) & (d < pf + 1.5) & ~perto_outro & ~tr & (dc > 1.0)
+    pe_liso = ok & F["liso"][k] & (d > a + 0.03) & (d < pf + 1.5) & ~perto_outro & ~tr & (dc > 1.0)
     zf = Z0
     for f in edicoes:
         zf = f(x, y, zf)
@@ -195,7 +195,7 @@ def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
     sh = MDT.shape
     so = (pe_liso | fx).reshape(sh)
     M1 = np.float32(0.8 * TAN)
-    env = [_cone(np.where(so, zf.reshape(sh), s_ * np.inf).astype(np.float32), ~_h, ~_v, M1, M1, s_) for s_ in (1, -1) for _h, _v in [_cortes(segs, xs, ys)]]
+    env = [_cone(np.where(so, zf.reshape(sh), s_ * 1e6).astype(np.float32), ~_h, ~_v, M1, M1, s_) for s_ in (1, -1) for _h, _v in [_cortes(segs, xs, ys)]]
     zf = np.where(pe_liso, ((env[0] + env[1]) / 2).ravel(), zf)
     fx |= pe_liso
     print("  campo: células do pé dos panos:", int(pe_liso.sum()))

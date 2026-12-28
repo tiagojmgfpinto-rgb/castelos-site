@@ -15,7 +15,7 @@ from scipy.spatial import cKDTree
 from PIL import Image
 from scipy import ndimage as ndi
 
-from kit import fotos, solo
+from kit import fotos
 from kit.geometria import normais
 from kit.materiais import MATS, material
 from kit.texturas import imagem
@@ -165,17 +165,67 @@ def lajes(pecas):
         ob.parent, ob["elemento"] = K.GRUPOS["Terreno"], "caminhos"
 
 
+def _ler_foto(tid, n):
+    """(cor linear, relevo) de uma fotografia do kit ou da erva seca da Poly Haven guardada em dados/ (só serve Valença)."""
+    d = AQUI / "dados" if tid == "withered_grass" else fotos.PASTA
+    if tid == "withered_grass":
+        fotos.FONTES.update(json.loads((d / "withered_grass.json").read_text()))
+    fotos.USADAS.add(tid)
+    c = np.asarray(Image.open(d / f"{tid}_cor.jpg").convert("RGB").resize((n, n), Image.LANCZOS), float) / 255
+    r = np.asarray(Image.open(d / f"{tid}_relevo.png").convert("L").resize((n, n), Image.LANCZOS), float) / 255
+    return c ** 2.2, r
+
+
+# grão de perto do chão natural (L10): fotografias da Poly Haven repetidas de 2 em 2 ou de 4 em 4 m por cima da cor de solo.jpg
+GRAOS = {"chao_palha": ("withered_grass", 2.0, 2.2), "chao_terra": ("dry_ground_rocks", 4.0, 3.0)}
+AO_MEDIO = 0.60
+GANHO = 1.15           # o que a oclusão do grão tira à luz do céu, reposto na cor (M07 e M08 medidas na vitrina)
+
+
+def grao(nome, cor):
+    """Material do chão natural: a cor da classe é a de solo.jpg (uma imagem para toda a base); o grão entra pelo relevo e pela
+    oclusão da mesma fotografia, com escala própria (KHR_texture_transform), sem manchas largas para não se ver repetir."""
+    tid, metros, forca = GRAOS[nome]
+
+    def faz():
+        c, r = _ler_foto(tid, 512)
+        L = c @ pedra.LUM
+        L = L / ndi.gaussian_filter(L, 512 / 14, mode="wrap")
+        r = r - ndi.gaussian_filter(r, 512 / 14, mode="wrap")
+        L = np.clip(L, np.quantile(L, 0.01), np.quantile(L, 0.99))
+        return np.repeat(np.clip(L / L.mean() * AO_MEDIO, 0, 1)[..., None], 3, -1), np.clip(r, *np.quantile(r, [0.005, 0.995])) + 0.10 * L
+    t, a = guardar(["grao3", tid, metros], faz)
+    nm, ao = imagem(f"{nome}_n", normais(a, forca)), imagem(f"{nome}_ao", t)
+    mt = material(nome, (1, 1, 1), 0.97, cor, normal=nm)
+    nt = mt.node_tree
+    ao.colorspace_settings.name = "Non-Color"
+    uv, mp = nt.nodes.new("ShaderNodeUVMap"), nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (2 * MEIO / metros, 2 * MEIO / metros, 1)
+    nt.links.new(uv.outputs["UV"], mp.inputs["Vector"])
+    for no in [x for x in nt.nodes if x.type == "TEX_IMAGE" and x.image == nm]:
+        nt.links.new(mp.outputs["Vector"], no.inputs["Vector"])
+    g = bpy.data.node_groups.get("glTF Material Output")
+    if g is None:
+        g = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    gn, ti = nt.nodes.new("ShaderNodeGroup"), nt.nodes.new("ShaderNodeTexImage")
+    gn.node_tree, ti.image = g, ao
+    nt.links.new(mp.outputs["Vector"], ti.inputs["Vector"])
+    nt.links.new(ti.outputs["Color"], gn.inputs["Occlusion"])
+    return mt
+
+
 def _solo_img():
     n = 2688
 
     def faz():
         t = np.asarray(Image.open(AQUI / "dados" / "solo.jpg").convert("RGB").resize((n, n), Image.BICUBIC), np.float32) / 255
-        e = np.asarray(solo.textura_erva_fina(512, 8.0, 19)[0], np.float32)
-        g = e.mean(-1) / e.mean()
+        e = _ler_foto("withered_grass", 128)[0] @ pedra.LUM
+        g = np.tile(e / ndi.gaussian_filter(e, 9, mode="wrap"), (4, 4)).astype(np.float32)          # 2 m por fotografia, 8 m por quadro
         px = n / (2 * MEIO)
         i = (np.arange(n) / px / 8.0 * 512).astype(int) % 512
         return np.clip(t * (1 + (g[np.ix_(i, i)][..., None] - 1) * 0.28), 0, 1), np.zeros((8, 8))
-    return guardar(["solo3", n, (AQUI / "dados" / "solo.jpg").stat().st_mtime], faz)[0]
+    return guardar(["solo4", n, (AQUI / "dados" / "solo.jpg").stat().st_mtime], faz)[0]
 
 
 def coser_nos(P, F, tol=0.012, dz=0.12):
@@ -210,10 +260,11 @@ def coser_nos(P, F, tol=0.012, dz=0.12):
     return F, orig
 
 
-def solo_natural(pecas, cortes=()):
+def solo_natural(pecas, cortes=(), terras=()):
     """As classes naturais num só objeto: `chao_solo` (planta) e `chao_encosta` nas faces a mais de 40° do lado de fora das
     muralhas, com a UV ao longo da encosta."""
     V, F, n0 = [], [], 0
+    terra = np.concatenate([np.full(len(f), i in terras) for i, (_, f) in enumerate(pecas)])
     liso = []                    # os rasgos das canhoneiras e as faixas escondidas levam sempre o solo: sem riscas de outra cor
     for i, (v, f) in enumerate(pecas):
         liso.append(np.full(len(f), i in cortes))
@@ -232,13 +283,13 @@ def solo_natural(pecas, cortes=()):
     um = o[np.unique(g[o], return_index=True)[1]]
     P, F = P[um], g[F]
     bom = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
-    F, liso = F[bom], liso[bom]
+    F, liso, terra = F[bom], liso[bom], terra[bom]
     nf = len(F)
     F, orig = coser_nos(P, F)
-    liso = liso[orig]
+    liso, terra = liso[orig], terra[orig]
     um = np.sort(np.unique(np.sort(F, 1), axis=0, return_index=True)[1])          # triângulos repetidos ou desfeitos pela união
     um = um[(F[um, 0] != F[um, 1]) & (F[um, 1] != F[um, 2]) & (F[um, 0] != F[um, 2])]
-    F, liso = F[um], liso[um]
+    F, liso, terra = F[um], liso[um], terra[um]
     print(f"  chão natural: {len(F) - nf} juntas em T cosidas")
     me = bpy.data.meshes.new("chao_solo")
     me.vertices.add(len(P))
@@ -261,18 +312,20 @@ def solo_natural(pecas, cortes=()):
         a = np.linalg.norm(np.cross(q[k, 1] - q[k, 0], q[k, 2] - q[k, 0]), axis=1) / 2
         ing[k[np.bincount(g, a)[g] < 6.0]] = False
     t = _solo_img()
-    material("chao_solo", (1, 1, 1), 0.97, imagem("chao_solo", t[::-1]))
-    te = guardar(["encosta", 512], lambda: solo.textura_erva_fina(512, 8.0, 19))[0]
+    cor = imagem("chao_solo", np.clip((t[::-1].astype(float) ** 2.2) * GANHO, 0, 1) ** (1 / 2.2))
+    grao("chao_palha", cor), grao("chao_terra", cor)
+    te = guardar(["encosta4", 512], lambda: (np.clip(_ler_foto("withered_grass", 512)[0] ** (1 / 2.2), 0, 1), np.zeros((8, 8))))[0]
     k = np.array(hexa("#837858")) / te.reshape(-1, 3).mean(0)
     material("chao_encosta", (1, 1, 1), 0.98, imagem("chao_encosta", np.clip(te * k, 0, 1)))
-    me.materials.append(MATS["chao_solo"]), me.materials.append(MATS["chao_encosta"])
-    me.polygons.foreach_set("material_index", ing.astype(np.int32))
+    for x in ("chao_palha", "chao_encosta", "chao_terra"):
+        me.materials.append(MATS[x])
+    me.polygons.foreach_set("material_index", np.where(ing, 1, np.where(terra, 2, 0)).astype(np.int32))
     me.polygons.foreach_set("use_smooth", (~ing).tolist())
     p, n3 = q.reshape(-1, 3), np.repeat(nr, 3, 0)
     uv = (p[:, :2] + MEIO) / (2 * MEIO)
     h = np.maximum(np.hypot(n3[:, 0], n3[:, 1]), 1e-6)
     i = np.repeat(ing, 3)
-    uv[i] = np.column_stack([(p[:, 0] * -n3[:, 1] + p[:, 1] * n3[:, 0]) / h, p[:, 2] / h])[i] / 8.0
+    uv[i] = np.column_stack([(p[:, 0] * -n3[:, 1] + p[:, 1] * n3[:, 0]) / h, p[:, 2] / h])[i] / 2.0
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.astype(np.float32).ravel())
     ob = bpy.data.objects.new("Chao_solo", me)
     bpy.context.scene.collection.objects.link(ob)

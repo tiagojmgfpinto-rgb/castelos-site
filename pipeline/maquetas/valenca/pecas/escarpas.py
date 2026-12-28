@@ -234,8 +234,41 @@ def preparar():
 
 # ---------------------------------------------------------------- geometria de um pano
 
+def _bandas(P, uv, cor, sem):
+    """Parte uma face pelas juntas direitas da imagem da alvenaria (de pedra.BANDA em pedra.BANDA): cada banda de cada pano vai buscar
+    outro sítio da imagem, direita ou espelhada, e a emenda cai sempre numa junta. Devolve [(pontos, uv, cor)]."""
+    H = pedra.BANDA
+    v0 = np.random.default_rng(sem).uniform(0, H)
+    q = np.column_stack([np.asarray(P, float), np.asarray(uv, float), np.asarray(cor, float)])
+    q[:, 4] += v0
+    out = []
+    for k in range(int(np.floor(q[:, 4].min() / H + 1e-4)), int(np.ceil(q[:, 4].max() / H - 1e-4))):
+        r = q
+        for lim, sg in ((k * H, 1), ((k + 1) * H, -1)):
+            d = (r[:, 4] - lim) * sg
+            d[np.abs(d) < 2e-4] = 0
+            t = []
+            for i in range(len(r)):
+                j = (i + 1) % len(r)
+                if d[i] >= 0:
+                    t.append(r[i])
+                if d[i] * d[j] < 0:
+                    t.append(r[i] + (r[j] - r[i]) * d[i] / (d[i] - d[j]))
+            r = np.array(t)
+            if len(r) < 3:
+                break
+        if len(r) < 3:
+            continue
+        g = np.random.default_rng((sem, k + 1000))
+        of, lado, b_ = g.uniform(0, 9), g.choice([-1, 1]), int(g.integers(2))
+        out.append((r[:, :3], np.column_stack([lado * r[:, 3] + of, r[:, 4] - k * H + b_ * H]), r[:, 5:]))
+    return out
+
+
 def varrer(m, linha, perfil, mats, fechar=True, zc=None):
     """Varre um perfil [(afastamento para fora, cota)] ao longo do traçado (o exterior fica à direita), com UV corrido."""
+    sem = int(abs(float(linha[0][0]) * 977 + float(linha[0][1]) * 3571 + float(linha[-1][0]) * 131)) % 2 ** 31
+    cordao = {i + 3 for i, x in enumerate(mats) if x == COD and i >= 2}          # os nós de cima do cordão (a face ganha três)
     n = len(linha)
     cols = [np.column_stack([K.desvio(linha, -np.broadcast_to(np.asarray(o, float), (n,))), np.broadcast_to(np.asarray(z, float), (n,))]) for o, z in perfil]
     u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(linha, axis=0), axis=1))]) + float(linha[0][0]) * 0.37
@@ -256,7 +289,7 @@ def varrer(m, linha, perfil, mats, fechar=True, zc=None):
             off.insert(1 + q, o0 + (o1 - o0) * t)
         perfil = [(o, None) for o in off]
         mats = [mats[0]] * 3 + list(mats)
-        cc = [pedra.tons_pano(c, u, zc - c[:, 2], c[:, 2] - pe, "face" if i < 5 else "topo") for i, c in enumerate(cols)]
+        cc = [pedra.tons_pano(c, u, zc - c[:, 2], c[:, 2] - pe, "face" if i < 5 else "cordao" if i in cordao else "topo") for i, c in enumerate(cols)]
     for k in range(len(cols) - 1):
         A, B = cols[k], cols[k + 1]
         larg = np.linalg.norm(B - A, axis=1)
@@ -270,6 +303,14 @@ def varrer(m, linha, perfil, mats, fechar=True, zc=None):
             do = float(np.median(np.broadcast_to(np.asarray(perfil[k + 1][0], float) - np.asarray(perfil[k][0], float), (n,))))
             dz = float(np.median(B[:, 2] - A[:, 2]))
             q = np.array([t[1] * dz, -t[0] * dz, -do * np.hypot(*t)])
+            if zc is not None and mats[k] == ALV:
+                for P_, uv_, cor_ in _bandas([A[i], A[i + 1], B[i + 1], B[i]], [(u[i], va[i]), (u[i + 1], va[i + 1]), (u[i + 1], vb[i + 1]), (u[i], vb[i])],
+                                             [cc[k][i], cc[k][i + 1], cc[k + 1][i + 1], cc[k + 1][i]], sem):
+                    if np.linalg.norm(q) > 1e-9:
+                        m.fixas[len(m.f)] = tuple(q / np.linalg.norm(q))
+                    m.cor[len(m.f)] = cor_
+                    m.face(P_, ALV, uv=uv_)
+                continue
             if np.linalg.norm(q) > 1e-9:
                 m.fixas[len(m.f)] = tuple(q / np.linalg.norm(q))
             if zc is not None:
