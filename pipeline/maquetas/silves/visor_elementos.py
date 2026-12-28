@@ -30,6 +30,7 @@ BR = M["bracos_albarras"]
 ESC = M["escavacoes"]
 SE = M["se"]
 CHA = M["casa_cha"]
+TR = M["traicao"]
 EL = [
     dict(id="menagem", nome="Torre de menagem", grupo="Torre", estado="estado-atual", confianca="alta",
          descricao="A maior torre da alcáçova, no canto norte, saliente da muralha. Cunhais em silhares de grés vermelho e faces de pedra miúda com muita argamassa clara, com as escorrências escuras e a vegetação a pender da face nascente; terraço com merlões retangulares, seis nas faces curtas e nove nas compridas, alguns com seteira. Entra-se pelo adarve, por uma porta em arco na face sul.",
@@ -72,6 +73,10 @@ EL = [
          descricao="Nove panos de taipa forrada de grés vermelho, com adarve (guarda de ferro só por cima da escada e junto à casa da guarda) e merlões retangulares, entre onze torres (dez medidas no LiDAR e a casa da guarda). Sobe-se ao adarve norte por uma escada de pedra com patamar, encostada ao muro.",
          medidas=f"Perímetro de c. {M['alcacova']['perimetro_m']} m e área de c. {n(M['alcacova']['area_m2'] / 10000, 2)} ha; panos de 2,4 a 3,0 m de espessura; {M['merloes_alcacova']} merlões (LiDAR e fotografias).",
          fontes=["lidar", "commons", "wiki"], resumo="Caminho de ronda de c. 388 m", ancora=[-50.0, 62.0, 20.0]),
+    dict(id="traicao", nome="Porta da Traição", grupo="Muralhas", estado="estado-atual", confianca="média",
+         descricao="Postigo em arco de volta perfeita no pano norte da alcáçova, junto à torre do norte. Desce-se até ele por uma escada funda entre dois muros de pedra; a porta é de tábuas e, ao lado, um muro de tijolo segura o terreiro mais alto. Está feita pela fotografia do lado de dentro; por fora não há fotografia e a face da muralha ficou sem o vão.",
+         medidas=f"Vão de c. {n(TR['vao'][0])} m de largura e {n(TR['vao'][1] - TR['soleira'])} m ao fecho; soleira a {n(TR['soleira'], 2)} m, {n(TR['desnivel'])} m abaixo do chão junto à muralha (LiDAR); largura e altura do vão pela fotografia.",
+         fontes=["lidar", "fotos"], resumo="Postigo ao fundo de uma escada, a norte", ancora=A["traicao"]),
     dict(id="cerca", nome="Muralha da vila", grupo="Muralha_vila", estado="estado-atual", confianca="média",
          descricao="Os troços da cerca da vila que sobrevivem, de taipa forrada de grés, entre as casas e a encosta, com as torres que restam. A poente, a torre de canto junto à rua tem o pé rosado, uma faixa de grés em fiadas e, na metade de cima, taipa e reboco ocre; segue-se um pano de crista gasta, uma falha e uma torre de grés com merlões. A norte, um pilar esguio rebocado a ocre liga-se à cerca por um arco alto.",
          medidas="C. " + n(round(sum(v["comprimento_m"] for k, v in M["cerca"].items() if k not in ("leste_b", "leste_c", "leste_d", "leste_e")), -1), 0) + " m de muralha e dez torres, mais os muros de suporte ao longo das ruas a nascente; torre de canto a sudoeste a c. 37 m de altitude, c. 14 m acima da rua (LiDAR 2024).",
@@ -95,7 +100,7 @@ if "--textos" not in sys.argv:
     print(len(EL), "elementos (textos do JSON mantidos)")
     sys.exit()
 d["elementos"] = EL
-d["versao"], d["data"], d["detalheChao"] = "0.4", "2026-12-23", {"escalas": [1.8, 6.5], "forca": 1.2}
+d["versao"], d["data"], d["detalheChao"] = "0.5", "2026-12-28", {"escalas": [1.8, 6.5], "forca": 1.2}
 F = d["fontes"]
 F["orto"] = {"titulo": "DGT, Ortofotomapa 2025, 25 cm (CC BY 4.0). Solo natural da maqueta (limpo de sombras, telhados e árvores), ruas, caminhos da encosta, casa de chá, jardim e esplanadas do recinto.",
              "url": "https://cdd.dgterritorio.gov.pt"}
@@ -111,7 +116,7 @@ d["limitacoes"] = [
     "Os braços das duas albarrãs têm o arco por baixo, como nas fotografias, mas a largura do braço (3,0–3,2 m) e a altura do arco são estimadas.",
     "A cerca da vila vem da nuvem do LiDAR, troço a troço, conferida com fotografias só a poente e na encosta norte. As torres do norte, uma das do poente e a do sul não têm fotografia de perto: a forma é a da nuvem e o acabamento é por analogia. O troço junto à quinta torre do norte é incerto. Nada foi conferido no Street View.",
     "A Sé está modelada só por fora. A fachada sul das naves não tem fotografia de frente e ficou lisa, só com o volume do LiDAR; a fachada norte está em parte tapada por árvores nas fotografias.",
-    "Faltam a Cisterna dos Cães e a Porta da Traição. As árvores fora do recinto vêm do LiDAR, sem a espécie; as do jardim estão no sítio da ortofoto, com a forma aproximada. A vila está em volumes cinzentos tirados do LiDAR, sem telhados.",
+    "Falta a Cisterna dos Cães. A Porta da Traição só tem fotografia do lado de dentro: por fora o vão não está desenhado. As árvores fora do recinto vêm do LiDAR, sem a espécie; as do jardim estão no sítio da ortofoto, com a forma aproximada. A vila está em volumes cinzentos tirados do LiDAR, sem telhados.",
 ]
 d["epocas"] = [
     {"id": "almoada", "nome": "Alcáçova almóada", "ate": 1940, "periodo": "séculos XII–XIII",

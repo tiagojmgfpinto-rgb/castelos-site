@@ -156,3 +156,10 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Riscas na relva: o ruído em quadrícula (`pfbm`) e o grão de 1 px, que o WebP a 72 parte em blocos, leem-se como riscas. Usar ruído gaussiano sem direção, a várias escalas a partir de 1 px, e experimentar primeiro num recorte comprimido, sem reconstruir.
 - Folhas de vidro, letras e caixilhos precisam de 2 cm entre camadas; com milímetros o `tecnico.py` acusa z-fighting.
 - Correr de novo o `tracado.py` mexe em segmentos que ninguém pediu: comparar o `muralhas.json` com o publicado e ficar só com o que se queria mudar.
+
+### Silves 0.5 (28 dez. 2026, Porta da Traição)
+
+- Conferir a posição de um vão novo na lámina, em píxeis, logo no rascunho: a composição parecia certa e a porta estava meio metro ao lado.
+- Um muro que remata um salto do terreno precisa de vértices onde a cota do chão muda: com o topo interpolado só nas pontas, o chão passou-lhe por cima.
+- Uma fotografia nova de um corpo já modelado serve para o conferir: as duas janelas do anexo da Sé estavam na face errada.
+- Com a pasta do projeto cheia, a volta falha a meio (ENOSPC): correr com `REFS=/tmp/refs` e copiar para lá só o que é pequeno.

@@ -245,6 +245,12 @@ def tijolo(n, cor, junta, semente=61):
     return _silhares(n, m, linhas, cor, junta, 0.008, 0.10, semente, gasto=0.008, grao=0.5)
 
 
+def tijolo_grande(n, cor, junta, semente=62):
+    """Ladrilho de 28 × 14 cm do muro do terreiro norte (fotografia do Tiago, 004); a imagem cobre 2,24 m."""
+    linhas = [(0.14, [0.28] * 8 if k % 2 else [0.14] + [0.28] * 7 + [0.14]) for k in range(16)]
+    return _silhares(n, 2.24, linhas, cor, junta, 0.005, 0.09, semente, gasto=0.005, grao=0.4)
+
+
 def taipa(n, metros, cor, falha, semente=71):
     """Reboco ocre sobre taipa (020, fa136, fa151): manchas largas deitadas, umas mais claras e outras húmidas, os taipais mal se leem, e falhas
     irregulares em cachos onde o reboco caiu. Nada corre na vertical."""
