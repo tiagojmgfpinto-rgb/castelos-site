@@ -160,7 +160,8 @@ def materiais(material, px):
     cria("cv_reboco", t, METROS_REB, imagem("cv_reboco_n", normais(red(r, 2), METROS_REB)), 0.35)
     t, r = alvenaria(px(512), [(0.012, 0.9)], semente=361, altura=(0.11, 0.20), comp=(0.18, 0.44), tosco=0.22)[0]
     cria("cv_tosca", t, METROS, imagem("cv_tosca_n", normais(red(r, 2), METROS)), 0.42)
-    cria("cv_rosa", taipa(px(256), METROS_REB, COR["rosa"], COR["reboco"], semente=351)[0], METROS_REB, None, 0)
+    t, r = reboco_inteiro(px(512), COR["rosa"], semente=351, fissuras=1.6)          # pé rosado: escorrências, fendas e falhas com relevo
+    cria("cv_rosa", t, METROS_REB, imagem("cv_rosa_n", normais(red(r, 2), METROS_REB)), 0.6)
     t, r = muro_jardim(px(448), 4.0)
     cria("cv_jardim", t, 4.0, imagem("cv_jardim_n", normais(red(r, 2), 4.0)), 0.5)
     material("cv_capa", COR["capa"], 0.92)
