@@ -49,6 +49,8 @@ def classes():
     c["plantacao"] = PLANTACAO
     c["canas"] = Polygon([(51, 23), (36.5, 9), (41, 5), (45, 8), (52, 14), (60, 22), (66, 30), (78, 42), (90, 52), (120, 60), (120, 48), (90, 35), (76, 28), (66, 18), (56, 9), (47, 2), (42, 2), (41, 5.5)]).buffer(0)
     c["rocha"] = _rocha()
+    # a encosta de nordeste é toda mato e canas, da orla da rocha até aos muros (fotos do lado do mar)
+    c["canas"] = c["canas"].union(Polygon([(14, -26), (24, -10), (38, 4), (52, 21), (66, 31), (90, 52), (120, 60), (120, 30), (90, 30), (56, 5), (30, -16)])).difference(c["rocha"])
     c["terra"] = mmar.faixa_terra()
     c["canas"] = c["canas"].union(Polygon([(-53, -60), (-46, -61.5), (-45.8, -63.4), (-53, -64.2)]))      # canavial encostado ao muro transversal da bateria
     c["erva"] = c["erva"].union(DISCO)
@@ -78,9 +80,12 @@ def cor_mar(n=1024):
     baixio = np.clip(1.15 - d / (8 + 3 * a), 0, 1) ** 1.2
     c = hexa("#0c3350") * (1 + .07 * a + .05 * b)[..., None]
     c = c * (1 - baixio[..., None]) + hexa("#2c6460") * (1 + .10 * b + .06 * f)[..., None] * baixio[..., None]
-    # espuma: faixa fina e corrida junto à rocha e uma renda ténue logo a seguir
-    e = np.clip((.95 + .45 * b + .25 * f - d) / .55, 0, 1) * .85
-    renda = np.clip(1 - np.abs(f + .3 * b) / .28, 0, 1) * np.clip(1 - d / 5, 0, 1) * .5
+    # espuma (foto do lado do mar): faixa larga e rasgada junto à rocha, água leitosa turquesa e renda que se perde para o largo
+    larga = np.clip(2.6 + 1.5 * a + .9 * b, .7, 7.5)
+    leite = np.clip(1.25 - d / (larga * 2.4), 0, 1)[..., None] * .55
+    c = c * (1 - leite) + hexa("#4f9a9c") * leite
+    e = np.clip((larga * .62 + .75 * f + .35 * b - d) / 1.1, 0, 1) * np.clip(.80 + .16 * f, .45, .92)
+    renda = np.clip(1 - np.abs(f + .5 * b) / .34, 0, 1) * np.clip(1.15 - d / (larga * 2.6), 0, 1) * .62
     e = np.maximum(e, renda)[..., None]
     return np.clip(c * (1 - e) + hexa("#e9eeec") * e, 0, 1)
 

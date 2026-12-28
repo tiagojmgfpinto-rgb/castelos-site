@@ -96,7 +96,7 @@ def canas(m):
     ok = (D > 1.3) & (ne | oeste) & ~fora & (terreno.Z > 3.2)
     pat = mar.patamar_xy(.4)
     nada = Malha("nada", "Vegetacao")          # o que cai no patamar do mar sorteia-se na mesma, para o resto não mudar de sítio
-    r = np.random.default_rng(6)
+    r, r2 = np.random.default_rng(6), np.random.default_rng(66)
     k = 0
     for i in range(0, X.shape[0], 2):
         for j in range((i // 2) % 2, X.shape[1], 2):
@@ -104,7 +104,9 @@ def canas(m):
                 continue
             x, y = X[i, j] + r.uniform(-.4, .4), Y[i, j] + r.uniform(-.4, .4)
             h = min(max(D[i, j] * .8, 1.5), 4.2)
-            tufo(nada if ne[i, j] and pat.contains(Point(x, y)) else o, x, y, terreno.z(x, y), h, 1.0, 5, ("cana_ne", "palha", "cana_seca") if ne[i, j] else ("cana", "cana", "folha", "cana_seca"), r, .17, .3)
+            tufo(nada if ne[i, j] and pat.contains(Point(x, y)) else o, x, y, terreno.z(x, y), h, 1.0, 5, ("cana_ne", "palha", "cana_ne", "cana_seca") if ne[i, j] else ("cana", "cana", "folha", "cana_seca"), r, .17, .3)
+            if ne[i, j] and not pat.contains(Point(x, y)):          # pé fechado, mais verde e mais baixo (foto do lado do mar)
+                tufo(o, x + r2.uniform(-.5, .5), y + r2.uniform(-.5, .5), terreno.z(x, y), h * .62, 1.0, 6, ("cana_ne", "folha", "palha", "cana_ne"), r2, .20, .4)
             k += 1
     # canavial seco encostado ao muro transversal da bateria (V11)
     for _ in range(26):

@@ -51,7 +51,7 @@ def construir(m):
     X, Y, z = _superficie()
     rng = np.random.default_rng(8)
     zona = _rocha().difference(CONTORNO.buffer(2.6)).difference(FORA.buffer(2.2)).difference(ESTALEIRO.buffer(1))
-    sem = patamar_xy(1.3).union(faixa_terra().buffer(-.6))          # patamar e terra castanha ao pé da muralha do mar
+    sem = patamar_xy(1.3).union(faixa_terra().buffer(-1.5))          # patamar e terra castanha ao pé da muralha do mar
     nada = Malha("nada", "Terreno")
     ok = terreno.dentro(zona, X, Y) & (np.hypot(X - CENTRO[0], Y - CENTRO[1]) < RAIO - 2.6) & (z > MAR + .1)
     terra = ndi.distance_transform_edt(terreno.Z < MAR) * terreno.P       # ao largo a nuvem só tem ruído das ondas

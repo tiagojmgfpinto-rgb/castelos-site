@@ -496,11 +496,11 @@ def merloes(o, cap):
     zt = plano((*q(4.5, -3.0), 27.53), (*q(36.5, -3.0), 27.32), (*q(4.5, -.5), 27.03))
     canto = Polygon([(-3.75, -45.75), (-2.35, -47.9), (-3.1, -49.2), (-3.0, -50.35), (-4.4, -51.45), (-6.4, -49.05)])     # o último dobra o canto
     o.prisma(canto, 24.6, mais(zt, -.16), "reboco_merlao", topo=False)
-    cap.prisma(canto.buffer(.015, join_style="mitre"), mais(zt, -.16), zt, "topo_merlao", fundo=True)
+    cap.prisma(canto.buffer(.015, join_style="mitre"), mais(zt, -.16), zt, "reboco_merlao", mat_topo="topo_merlao", fundo=True)
     for i, (a, b) in enumerate(MERLOES[:-1]):
         fa, fb = (0 if i == 0 else .45), .45
         g = Polygon([q(a - fa * .4, dentro(a)), q(b + fb * .4, dentro(b)), q(b - fb, fora(b)), q(a + fa, fora(a))])
         o.prisma(g, 25.8, mais(zt, -.16), "reboco_merlao", topo=False)
-        cap.prisma(g.buffer(.015, join_style="mitre"), mais(zt, -.16), zt, "topo_merlao", fundo=True)
+        cap.prisma(g.buffer(.015, join_style="mitre"), mais(zt, -.16), zt, "reboco_merlao", mat_topo="topo_merlao", fundo=True)
     # remate com a muralha baixa: topo do primeiro bloco até ao parapeito das lajes
     cap.prisma(Polygon([q(-.1, -1.05), q(1.6, -1.05), q(1.6, -3.0), q(-.1, -1.2)]), 24.5, 26.35, "capeamento")

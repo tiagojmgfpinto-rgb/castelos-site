@@ -171,19 +171,25 @@ def painel_sul(cor, h=900, w=1024, larg=16.6, alto=14.6, sem=310):
     y = (h - np.arange(h)[:, None] - .5) / h * alto                    # metros a contar de baixo
     x = (np.arange(w)[None] + .5) / w * larg
     L = hexa(cor)[None, None] ** 2.2 * np.exp(.10 * zona + .10 * medio + .05 * fino + .04 * po)[..., None]
-    ri, rf = _riscas(h, w, larg, alto, .9, sem + 41, 6), _riscas(h, w, larg, alto, .22, sem + 43, 3)
-    alt_ = np.clip((y - (alto - 4.6)) / 4.0, 0, 1)
-    escuro = np.clip(.30 * ri + .22 * rf + .55 * alt_ - .05, 0, 1) * .42
-    L = L * (1 - escuro[..., None] * np.array([.88, .95, 1.0]))
-    # placas de tom rosado e filetes claros na borda delas
-    pl = pfr(h, w, 5, 5, sem + 51, 4) + .25 * medio
-    fil = np.clip(1 - np.abs(pl - .35) / (.055 + .05 * np.clip(fino, 0, 2)), 0, 1) * np.clip(.55 + .6 * medio, 0, 1)
-    L = np.where((pl > .35)[..., None], L * np.array([1.07, 1.02, .97]), L)
-    junta = np.zeros((h, w))
+    curta, fina = _riscas(h, w, larg, alto, .45, sem + 41, 1.3), _riscas(h, w, larg, alto, .13, sem + 43, 1.0)
+    comp = _riscas(h, w, larg, alto, .30, sem + 47, 6)
+    # cada betonagem tem 1,32 m de alto e o seu tom; as manchas quebram-se na junta
+    camada = np.floor((y - 1.25 + .02 * medio) / 1.32).astype(int) - (-1)
+    L = L * np.exp(np.random.default_rng(sem + 2).normal(0, .07, 14)[np.clip(camada, 0, 13)] + .06 * comp)[..., None]
+    alt_ = np.clip((y - (alto - 6.5)) / 5.5, 0, 1)
+    escuro = np.clip((.55 * medio + .35 * zona + .55 * curta + .35 * fina + .8 * alt_ - .45) / .8, 0, 1) * .80
+    L = L * (1 - escuro[..., None]) + hexa("#5c4a43") ** 2.2 * escuro[..., None]
+    # chapadas claras de bordo rasgado, onde a pele caiu, e a linha clara das juntas
+    m2 = ru(1.6, 51, 5)
+    chapa = np.clip((m2 + .45 * fino + .30 * curta - .95) / .20, 0, 1) * np.clip(.62 + .2 * fina, .2, .85)
+    junta, sujo = np.zeros((h, w)), np.zeros((h, w))
     for z0 in np.arange(1.25, alto, 1.32):
-        junta = np.maximum(junta, np.clip(1 - np.abs(y - z0 - .035 * medio) / .022, 0, 1) * np.clip(.35 + .7 * pfr(h, w, 6, 7, sem + 61, 3), 0, 1))
-    claro = np.clip(.62 * fil + .34 * junta, 0, .75)[..., None]
-    L = L * (1 - claro) + hexa("#b3a593") ** 2.2 * claro
+        d = y - z0 - .03 * medio - .02 * fino
+        junta = np.maximum(junta, np.clip(1 - np.abs(d) / .035, 0, 1) * np.clip(.25 + .6 * pfr(h, w, 6, 7, sem + 61, 3), 0, 1))
+        sujo = np.maximum(sujo, np.clip(1 - np.abs(d + .03) / .03, 0, 1) * np.clip(.35 - .6 * pfr(h, w, 6, 7, sem + 61, 3), 0, 1))
+    L = L * (1 - .45 * sujo)[..., None]
+    claro = np.clip(np.maximum(chapa, .55 * junta), 0, .8)[..., None]
+    L = L * (1 - claro) + hexa("#b9a895") ** 2.2 * np.exp(.07 * fino + .05 * po)[..., None] * claro
     # ferrugem e água por baixo dos furos
     r = np.random.default_rng(sem)
     from .mar import FUROS_AGUA, NERVURAS
@@ -209,6 +215,7 @@ def painel_meio(cor, h=900, w=1024, larg=17.7, alto=14.6, sem=350):
     k = np.clip(.85 * g(TUBO + .75, .75) * np.clip(.45 + .5 * (1 - y / alto) + .25 * fino, 0, 1) + .55 * g(15.7, .9) * np.clip((y - 4) / 6 + .2 * medio, 0, 1) + .35 * g(TUBO - .35, .25)
                 + .40 * np.clip(rf - 1.25, 0, 1), 0, .85)[..., None]
     L = L * (1 - k) + hexa("#a1977a") ** 2.2 * np.exp(.08 * fino + .06 * po)[..., None] * k
+    L = L * (1 - .30 * np.clip((TUBO - .5 - x) / .5, 0, 1))[..., None]                        # a norte do tubo o pano é mais escuro
     m = np.clip((zona + .6 * medio + .5 * ri - .9) / .8, 0, 1)[..., None] * .45                 # manchas quase pretas
     L = L * (1 - m)
     p = np.clip((fino + .8 * po + .3 * medio - 2.0) / .5, 0, 1)[..., None] * .5                  # pintas claras
@@ -223,7 +230,7 @@ def nervura(cor, h=900, w=212, larg=3.4, alto=14.6, sem=390):
     y = (h - np.arange(h)[:, None] - .5) / h * alto
     rf = _riscas(h, w, larg, alto, .25, sem + 43, 3)
     L = hexa(cor)[None, None] ** 2.2 * np.exp(.12 * medio + .15 * rf + .07 * fino + .05 * po)[..., None]
-    k = np.clip((.9 * zona + .7 * medio + .4 * fino + .5 * np.sin(y * .9 + 1.0) - .55) / .35, 0, 1)[..., None] * .8
+    k = np.clip((.9 * zona + .7 * medio + .4 * fino + .5 * np.sin(y * .9 + 1.0) - .05) / .35, 0, 1)[..., None] * .8
     L = L * (1 - k) + hexa("#cdc8bb") ** 2.2 * np.exp(.06 * fino + .06 * po)[..., None] * k
     return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), .1 * medio + .12 * fino + .4 * k[..., 0]
 
@@ -240,6 +247,32 @@ def betao_mar(cor, h=256, w=1024, larg=18.0, alto=4.0, sem=420):
     j = np.clip(1 - np.abs((x + .75) % 1.5 - .75) / .02, 0, 1)
     L = L * (1 - .25 * j)[..., None]
     return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), .1 * medio + .1 * fino - .3 * j
+
+
+@_guardar
+def vista(cor, n=1024, sem=71):
+    """Alvenaria miúda da muralha do mar: o pano comum, sem as manchas grandes de claro e escuro (nas fotos do lado do mar lê-se por igual)."""
+    c, a = pano("#8d8471", n=n, sem=sem, cal=0)
+    L = c ** 2.2
+    lum = L.mean(-1, keepdims=True)
+    px = 10.0 / n
+    for met, k in ((1.1, .8), (.35, .35)):
+        b = ndi.gaussian_filter(lum[..., 0], met / px, mode="wrap")[..., None]
+        L = L * (b.mean() / b) ** k
+    h, w = L.shape[:2]
+    L = L * np.exp(.06 * pfr(h, w, 2, 4, sem + 3, 2) + .07 * _riscas(h, w, 20.0, 10.0, .8, sem + 4))[..., None]
+    return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), a
+
+
+@_guardar
+def merlao(cor, h=512, w=1024, larg=16.0, alto=8.0, sem=470):
+    """Reboco dos merlões do mar: liso, com escorrências a pique castanhas e cinzentas e chapadas claras onde a pele caiu."""
+    ru, zona, medio, fino, po = _reboco_base(h, w, larg, alto, sem)
+    ri, rf = _riscas(h, w, larg, alto, .7, sem + 41, 3), _riscas(h, w, larg, alto, .16, sem + 43, 2)
+    L = hexa(cor)[None, None] ** 2.2 * np.exp(.10 * zona + .14 * medio + .19 * ri + .17 * rf + .08 * fino + .04 * po)[..., None]
+    k = np.clip((.8 * medio + .6 * ri + .35 * fino - 1.0) / .40, 0, 1)[..., None] * .6
+    L = L * (1 - k) + hexa("#b5a791") ** 2.2 * k
+    return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), .1 * medio + .12 * fino + .05 * po + .2 * k[..., 0]
 
 
 @_guardar

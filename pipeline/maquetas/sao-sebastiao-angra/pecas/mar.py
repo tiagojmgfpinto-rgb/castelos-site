@@ -5,7 +5,7 @@ Coordenadas do pano sul: s em metros desde M1 para sudoeste, t para fora (para o
 t = a + b s + c (24 - z), ajustado aos pontos da nuvem (desvio de 4 a 6 cm; tabela em medidas-mar.md)."""
 from . import terreno
 from .geo import *  # noqa: F403
-from .planta import V
+from .planta import CENTRO, CONTORNO, RAIO, V
 
 A = V["M1"]
 U = unit(V["M2"] - V["M1"])
@@ -112,14 +112,14 @@ def construir(m, POR, cordao, parapeito, cap):
     for a, b, f in NERVURAS:
         zt = zc(a) + .06
         face(ne, f, a, b, pe, zt - .12, "nervura", (a - 1.7 * (a > 10), pe))
-        lado(ne, b, f, SUL if a > 10 else MEIO, pe, zt - .12, "nervura", 1)
-        lado(ne, a, f, MEIO if a > 10 else (.28, 0, .157), pe, zt - .12, "nervura", -1)
+        lado(ne, b, f, SUL if a > 10 else MEIO, pe, zt - .12, "nervura_lado", 1)
+        lado(ne, a, f, MEIO if a > 10 else (.28, 0, .157), pe, zt - .12, "nervura_lado", -1)
         t = plano_t(f, a, zt) + .03
         cap.prisma([q(a - .03, t), q(b + .03, t), q(b + .03, -.6), q(a - .03, -.6)], zt - .12, zt + .005, "capeamento", fundo=True)
     # cordões: um troço por pano, que morre nas nervuras
-    cordao.tubo([pn.fora(L - .02, pn.cord[1]), pn.fora(L + a2 + .1, pn.cord[1])], .17, "cordao")
+    cordao.tubo([pn.fora(L - .02, pn.cord[1]), pn.fora(L + a2 + .1, pn.cord[1])], .17, "cordao_mar")
     for f, s0, s1 in ((MEIO, b2 - .1, a1 + .1), (SUL, b1 - .1, FIM)):
-        cordao.tubo([P(s, plano_t(f, s, zc(s)) - .02, zc(s) - .06) for s in (s0, (s0 + s1) / 2, s1)], .17, "cordao")
+        cordao.tubo([P(s, plano_t(f, s, zc(s)) - .02, zc(s) - .06) for s in (s0, (s0 + s1) / 2, s1)], .17, "cordao_mar")
     # berma por cima do cordão, até aos merlões
     berma = [(s, plano_t(MEIO if s < 20.5 else SUL, s, zc(s))) for s in (b2 - .1, 10, 20.5)] + [(s, plano_t(SUL, s, zc(s))) for s in (20.51, 28, FIM + .2)]
     zb = lambda x, y: zc(float((np.array((x, y)) - A) @ U)) + .025 - .10 * float((np.array((x, y)) - A) @ N)  # noqa: E731
@@ -225,6 +225,14 @@ def vegetacao(m, tufo):
     moita(-12.5, 5.7, 1.3, 1.5, verde, 420)
     for s, t, r, h in ((9.2, 2.2, .8, .9), (10.6, 2.6, .7, .8), (6.0, 2.2, .7, .7)):       # moita seca, de ramos, ao pé do pano escuro
         moita(s, t, r, h, seco, 260, folha=.42, fino=.09)
+    # orla da encosta de nordeste: arbustos verdes ao pé das canas, e mato onde o patamar acaba
+    for s, t, r, h, mats in ((-17.4, 3.4, 1.6, 1.7, verde), (-18.8, 1.9, 1.5, 2.0, claro), (-20.4, 3.6, 1.7, 1.6, seco), (-22.0, 2.0, 2.0, 2.7, verde), (-24.3, 3.6, 1.8, 1.9, claro),
+                             (-26.6, 2.2, 1.9, 2.4, seco), (-29.5, 3.0, 2.0, 2.2, verde), (-32.0, 4.6, 1.9, 1.9, claro), (-19.5, 5.4, 1.4, 1.1, claro), (-23.0, 5.6, 1.7, 1.7, verde),
+                             (-27.5, 6.0, 1.9, 2.2, verde), (-31.0, 7.4, 2.1, 2.4, verde), (-35.5, 7.0, 2.0, 2.1, claro), (-38.0, 9.4, 2.2, 2.6, verde), (-43.0, 11.0, 2.1, 2.3, verde),
+                             (-41.0, 6.0, 1.9, 2.2, verde), (-47.0, 9.0, 2.0, 2.0, claro), (-52.0, 12.0, 2.2, 2.4, verde), (-49.0, 14.0, 1.9, 1.8, claro)):
+        c = q(s, t)
+        if terreno.z(*c) > 3.5 and np.hypot(*(c - CENTRO)) < RAIO - 3 and not CONTORNO.buffer(.6 * r).contains(Point(c)):
+            moita(s, t, r, h, mats, int(330 * r), z=terreno.z(*c), folha=.42 if mats is not seco else .55, fino=.36 if mats is not seco else .08)
     for _ in range(46):
         s, t = rng.uniform(-12, 34), rng.uniform(4.2, 9.5)
         if t < bordo(s, 1) + .9:
