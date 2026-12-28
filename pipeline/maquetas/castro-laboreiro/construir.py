@@ -474,7 +474,7 @@ P_ = shapely.points(x, y)
 ao_muro, a_rocha = shapely.distance(FORA_E, P_), shapely.distance(shapely.boundary(classes["rocha"]), P_)
 g_ = fbm3(x, y, 0 * x, 6.0, 363, 2)
 prob = np.where(ao_muro < 7.5, np.where((y > 4) & (y < 56), 0.62, 0.30) * np.clip((g_ - 0.34) * 5, 0.15, 1), np.where(a_rocha < 1.3, 0.55 * np.clip((g_ - 0.40) * 6, 0, 1), 0.0))
-sel = de_fora & sitio(x, y, na_erva) & longe_das_portas(x, y, 3.0) & (r_.random(len(x)) < prob) & ~sitio(x, y, FOTOGRAFOS) & ~((x > 3) & (x < 13) & (y > -88) & (y < -56.5))
+sel = de_fora & (np.hypot(x, y) < RAIO - 3.2) & sitio(x, y, na_erva) & longe_das_portas(x, y, 3.0) & (r_.random(len(x)) < prob) & ~sitio(x, y, FOTOGRAFOS) & ~((x > 3) & (x < 13) & (y > -88) & (y < -56.5))
 encostado = [(a_, b_, float(h), float(l_)) for a_, b_, h, l_ in zip(x[sel], y[sel], r_.uniform(0.7, 1.6, sel.sum()), r_.uniform(1.0, 1.5, sel.sum()))]
 encostado = [(a_, b_, h, min(l_, max(0.5, (folga.distance(shapely.Point(a_, b_)) + 0.25) / (0.75 * h)))) for a_, b_, h, l_ in encostado]
 TRI["encostado"] = plantas.plantar("Vegetacao_Encostado", [q for q in encostado if shapely.MultiPoint([(8.5, -88.0), (14.54, -66.93)]).distance(shapely.Point(q[:2])) >= 20], PL["longe"], cota, GRUPOS["Vegetacao"], 711, 0.10)
