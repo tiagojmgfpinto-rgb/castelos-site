@@ -1007,7 +1007,7 @@
   ]
  },
  "terreno": {
-  "triangulos": 659423,
+  "triangulos": 659074,
   "area_ha": 60.8,
   "buracos": 13
  },
@@ -1017,16 +1017,16 @@
    "triangulos": 512
   },
   "lajeado": {
-   "area_m2": 823.1,
-   "triangulos": 1089
+   "area_m2": 813.7,
+   "triangulos": 1040
   },
   "calcada": {
-   "area_m2": 95194.9,
-   "triangulos": 57403
+   "area_m2": 95190.5,
+   "triangulos": 57315
   },
   "asfalto": {
    "area_m2": 37046.1,
-   "triangulos": 15231
+   "triangulos": 15098
   },
   "balastro": {
    "area_m2": 1296.3,
@@ -1034,31 +1034,31 @@
   },
   "saibro": {
    "area_m2": 11792.1,
-   "triangulos": 3250
+   "triangulos": 3204
   },
   "relva": {
-   "area_m2": 41000.7,
-   "triangulos": 40480
+   "area_m2": 40998.4,
+   "triangulos": 40291
   },
   "terra": {
    "area_m2": 11796.2,
-   "triangulos": 7737
+   "triangulos": 7757
   },
   "mato": {
    "area_m2": 97347.5,
-   "triangulos": 52538
+   "triangulos": 52528
   },
   "erva": {
-   "area_m2": 312334.9,
-   "triangulos": 406915
+   "area_m2": 312350.9,
+   "triangulos": 406946
   },
   "canhoneira1": {
    "area_m2": 381.2,
-   "triangulos": 5981
+   "triangulos": 5966
   },
   "canhoneira0": {
    "area_m2": 2355.6,
-   "triangulos": 20850
+   "triangulos": 20938
   },
   "plataforma": {
    "area_m2": 617.5,
@@ -1074,7 +1074,7 @@
   },
   "faixa": {
    "area_m2": 5903.4,
-   "triangulos": 42574
+   "triangulos": 42616
   }
  },
  "guarda_caminho_m": 1233,
@@ -2123,7 +2123,7 @@
   [
    -5.3,
    -324.9,
-   3.6
+   3.3
   ],
   [
    0.8,
@@ -2133,12 +2133,12 @@
   [
    -1.6,
    -324.2,
-   3.5
+   3.2
   ],
   [
    12.0,
    -356.9,
-   2.6
+   2.8
   ],
   [
    72.0,
@@ -2153,7 +2153,7 @@
   [
    75.8,
    -76.5,
-   2.9
+   2.8
   ],
   [
    67.4,
@@ -2163,7 +2163,7 @@
   [
    -12.3,
    -387.3,
-   1.0
+   1.3
   ],
   [
    -19.8,
@@ -2183,22 +2183,22 @@
   [
    156.5,
    80.0,
-   7.2
+   6.9
   ],
   [
    -33.9,
    293.6,
-   9.0
+   8.5
   ],
   [
    157.3,
    79.0,
-   4.2
+   3.9
   ],
   [
    -64.8,
    244.9,
-   4.5
+   4.1
   ],
   [
    -104.8,
@@ -2228,7 +2228,7 @@
   [
    156.4,
    80.5,
-   9.8
+   9.5
   ],
   [
    -63.7,
@@ -2238,7 +2238,7 @@
   [
    -77.7,
    296.5,
-   3.2
+   3.4
   ],
   [
    -19.8,
@@ -2278,7 +2278,7 @@
   [
    -33.7,
    293.6,
-   9.1
+   8.5
   ],
   [
    -143.4,
@@ -2388,7 +2388,7 @@
   [
    -179.4,
    -280.7,
-   4.6
+   4.7
   ],
   [
    -45.3,
@@ -2468,7 +2468,7 @@
   [
    -64.8,
    244.9,
-   4.5
+   4.1
   ],
   [
    54.0,
@@ -2498,12 +2498,12 @@
   [
    50.3,
    324.4,
-   0.8
+   0.9
   ],
   [
    1.5,
    333.5,
-   4.6
+   3.8
   ],
   [
    49.2,
@@ -2872,20 +2872,20 @@
   "retiradas": {
    "obra": 0,
    "muro": 28,
-   "baixa": 11,
+   "baixa": 10,
    "bordo": 0
   },
-  "folhosa": 622,
+  "folhosa": 623,
   "platano": 381,
   "pinheiro": 311,
   "oliveira": 3,
   "mata": 1465,
-  "arvores": 2782,
-  "triangulos": 542189
+  "arvores": 2783,
+  "triangulos": 542458
  },
  "forro": {
-  "faces": 297,
-  "area_m2": 171.2
+  "faces": 294,
+  "area_m2": 173.9
  },
  "escarpas_subidas": {
   "e004": {
@@ -3003,6 +3003,19 @@
    ],
    "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
   },
+  "dry_ground_rocks": {
+   "titulo": "Dry Ground Rocks",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dry_ground_rocks",
+   "metros": [
+    4.0,
+    4.0
+   ],
+   "uso": "terra seca com pedrinhas (chão de terra batida)"
+  },
   "rock_01": {
    "titulo": "Rock 01",
    "autores": [
@@ -3041,37 +3054,50 @@
     2.0
    ],
    "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
+  },
+  "withered_grass": {
+   "titulo": "Withered Grass",
+   "autores": [
+    "Charlotte Baglioni"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/withered_grass",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "erva seca de verão: grão da palha e da relva do chão natural de Valença"
   }
  },
  "triangulos_por_objeto": {
-  "arvores_folhosa": 161576,
-  "arvores_mata": 163593,
+  "arvores_folhosa": 161836,
+  "arvores_mata": 163592,
   "arvores_oliveira": 540,
-  "arvores_pinheiro": 74484,
-  "arvores_platano": 114176,
-  "arvores_troncos": 27820,
+  "arvores_pinheiro": 74483,
+  "arvores_platano": 114177,
+  "arvores_troncos": 27830,
   "Base": 4320,
   "Calcada_Coroada": 1600,
   "Calcada_Meio": 935,
   "Caminho_coberto": 5148,
-  "Canhoneiras": 19268,
+  "Canhoneiras": 19604,
   "Capela_Bom_Jesus": 7234,
   "Capela_Senhor_do_Encontro": 1099,
   "Casamatas_Sol": 2532,
   "Casario": 11387,
   "Chao_agua": 512,
-  "Chao_asfalto": 15231,
+  "Chao_asfalto": 15098,
   "Chao_balastro": 723,
-  "Chao_calcada": 57403,
-  "Chao_lajeado": 1089,
+  "Chao_calcada": 57315,
+  "Chao_lajeado": 1040,
   "Chao_passeio": 735,
   "Chao_plataforma": 2412,
-  "Chao_saibro": 3250,
-  "Chao_solo": 574756,
+  "Chao_saibro": 3204,
+  "Chao_solo": 574745,
   "Chao_terraco": 993,
-  "Cunhais": 25944,
+  "Cunhais": 25928,
   "Escarpas": 371668,
-  "Escarpas_forro": 297,
+  "Escarpas_forro": 294,
   "Escarpas_remates": 3120,
   "Estatua_Sao_Teotonio": 568,
   "Guaritas": 21624,

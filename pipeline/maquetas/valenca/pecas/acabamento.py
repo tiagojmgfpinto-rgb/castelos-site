@@ -26,6 +26,7 @@ from .base import K
 
 AQUI = Path(__file__).resolve().parents[1]
 CACHE = AQUI / "saida" / "cache"
+FOTOS_LOCAIS = json.loads((AQUI / "dados" / "withered_grass.json").read_text())       # fotos só desta maqueta, fora do kit (créditos)
 MEIO = 470.0                 # solo.jpg cobre x e y de -470 a 470
 hexa = lambda c: tuple(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))  # noqa: E731
 
@@ -36,7 +37,7 @@ def guardar(chave, faz):
     f = CACHE / f"{hashlib.md5(json.dumps(chave, sort_keys=True, default=str).encode()).hexdigest()[:16]}.npz"
     if f.exists():
         d = np.load(f)
-        fotos.USADAS.update(d["fotos"].tolist())
+        fotos.USADAS.update(set(d["fotos"].tolist()) - set(FOTOS_LOCAIS))
         return d["cor"].astype(np.float32) / 255, d["rel"].astype(np.float32) / 65535
     antes = set(fotos.USADAS)
     fotos.USADAS.clear()
@@ -167,10 +168,9 @@ def lajes(pecas):
 
 def _ler_foto(tid, n):
     """(cor linear, relevo) de uma fotografia do kit ou da erva seca da Poly Haven guardada em dados/ (só serve Valença)."""
-    d = AQUI / "dados" if tid == "withered_grass" else fotos.PASTA
-    if tid == "withered_grass":
-        fotos.FONTES.update(json.loads((d / "withered_grass.json").read_text()))
-    fotos.USADAS.add(tid)
+    d = AQUI / "dados" if tid in FOTOS_LOCAIS else fotos.PASTA
+    if tid not in FOTOS_LOCAIS:
+        fotos.USADAS.add(tid)
     c = np.asarray(Image.open(d / f"{tid}_cor.jpg").convert("RGB").resize((n, n), Image.LANCZOS), float) / 255
     r = np.asarray(Image.open(d / f"{tid}_relevo.png").convert("L").resize((n, n), Image.LANCZOS), float) / 255
     return c ** 2.2, r

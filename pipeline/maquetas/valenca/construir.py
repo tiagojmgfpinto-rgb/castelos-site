@@ -436,7 +436,7 @@ g_ = min(GUARITAS, key=lambda g: np.hypot(g[0][0] - 60, g[0][1] + 395))[0]
 A["guaritas"] = [round(float(g_[0]), 1), round(float(cota_t(*g_)) + 9, 1), round(-float(g_[1]), 1)]
 A["vila"] = ancora(55, 200, 16.0)
 MEDIDAS["escarpas_subidas"] = {k: v for k, v in escarpas.SUBIDAS.items() if v["m"] > 0}
-MEDIDAS["texturas_foto"] = fontes_fotos()  # créditos das fotos de pedra e telha
+MEDIDAS["texturas_foto"] = {**fontes_fotos(), **acabamento.FOTOS_LOCAIS}  # créditos das fotos do kit e da erva seca guardada em dados/
 MEDIDAS["triangulos_por_objeto"] = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH"}
 (AQUI / ("saida/medidas-rascunho.json" if RASCUNHO else "dados/medidas.json")).write_text(json.dumps(_arred(MEDIDAS), ensure_ascii=False, indent=1))
 print("  triângulos:", MEDIDAS["triangulos_por_objeto"])
