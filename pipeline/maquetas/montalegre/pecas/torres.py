@@ -4,12 +4,12 @@ from pecas.torre_comum import *  # noqa: F401,F403
 
 def ogiva(w, z0, z1, k=5):
     """Contorno (s, z) da coroa em arco apontado, da direita para a esquerda."""
-    return quebrado(0.0, w, z0, z0 + 0.12, z1, k)
+    return quebrado(0.0, w, z0, z0 + 0.18, z1, k)
 
 
 def merlao_ogiva(m, f, s, w, esp, z0, zp):
     """Fuste, ressalto moldurado e coroa em ogiva extrudida na espessura do parapeito."""
-    zr = z0 + 0.42
+    zr = z0 + 0.27
     q = lambda g: [f.xy(s - w / 2 - g, g), f.xy(s + w / 2 + g, g), f.xy(s + w / 2 + g, -esp - g), f.xy(s - w / 2 - g, -esp - g)]  # noqa: E731
     m.prisma(q(-0.05), z0, zr, "se_merloes", topo=False)
     m.prisma(q(0.035), zr, zr + 0.09, "se_ressalto", fundo=True)
@@ -19,7 +19,7 @@ def merlao_ogiva(m, f, s, w, esp, z0, zp):
 
 def merlao_canto(m, f, meia, w, z0, zp):
     """Merlão do cunhal: planta quadrada, a mesma ogiva nas duas direções."""
-    zr = z0 + 0.42
+    zr = z0 + 0.27
     c = f.xy(-meia + w / 2, -w / 2)
     q = lambda r: [c + f.t * a * r + f.n * b * r for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]  # noqa: E731
     m.prisma(q(w / 2 - 0.05), z0, zr, "se_merloes", topo=False)
@@ -57,7 +57,7 @@ def sueste():
         saliente(m, f, s, 1027.2, "se_salientes", gargula=True)
     pano_interior(m, T, esp, 1027.4, zs, "se_pedra")
     anel(m, T, 0.0, esp, zs, "se_adarve")
-    w, wc = 0.88, 1.05
+    w, wc = 0.84, 0.98
     for g, meia in fs.values():
         merlao_canto(m, g, meia, wc, zs, zp)
         a, b = -meia + wc, meia - wc
@@ -65,10 +65,10 @@ def sueste():
             merlao_ogiva(m, g, a + (b - a) * (j + 0.5 + (j - 2) * 0.09) / 5, w, esp, zs, zp)
     m.objeto("torre_se", "torre_se", GRUPOS["Torres"], uv=3.0)
     t = Malha([])
-    anel(t, T, esp, 1.15, 1027.5, "gravilha")
-    pano_interior(t, T, 1.05, 1027.45, 1027.68, "rufo_corten", fora=True)
-    anel(t, T, 1.05, 1.15, 1027.68, "rufo_corten")
-    telhado(t, T, 1.12, 1027.62, 1029.2, "telha_se")
+    anel(t, T, esp, 1.4, 1027.5, "gravilha")
+    pano_interior(t, T, 1.27, 1027.45, 1027.68, "rufo_corten", fora=True)
+    anel(t, T, 1.27, 1.37, 1027.68, "rufo_corten")
+    telhado(t, T, 1.33, 1027.62, 1029.4, "telha_se")
     p = Plano(T.W(1.9, 0.9), T.ev, T.eu)
     t.caixa_face(p, -0.35, 0.35, -0.45, 0.45, 1028.2, 1028.72, "zinco")
     t.objeto("telhado_se", "torre_se", GRUPOS["Torres"], uv=1.0)

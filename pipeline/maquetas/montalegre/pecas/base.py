@@ -387,7 +387,7 @@ def comprimentos(pts):
 def guarda_ferro(m, pts3, mat, alt=1.0):
     """Guarda-corpo de ferro de barras verticais: prumos a 1,5 m, corrimão, travessa em baixo e barras a 0,13 m."""
     from kit.arquitetura import guarda
-    guarda(m, pts3, mat, alt=alt, passo=1.6, r=0.026, travessas=(0.1,), ripas=0.14)
+    guarda(m, pts3, mat, alt=alt, passo=1.6, r=0.018, travessas=(0.1,), ripas=0.14)
 
 
 def srgb(*c):

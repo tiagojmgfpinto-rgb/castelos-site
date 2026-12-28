@@ -43,12 +43,12 @@
   "cobertura": 1016.25,
   "piso": 1012.25,
   "porta": [
-   -11.3,
-   -4.23
+   -11.35,
+   -4.25
   ]
  },
  "passadico": {
-  "comprimento": 26.9,
+  "comprimento": 26.8,
   "largura": 1.6
  },
  "cisterna": {
@@ -115,7 +115,7 @@
   ],
   "passadico": [
    -18.0,
-   1010.03,
+   1009.95,
    -28.0
   ],
   "cisterna": [

@@ -18,7 +18,7 @@ _H = {
     "telha_menagem": "dc8460", "telha_se": "dc8460", "telha_s": "d98260", "telha_so": "d67f5c", "telha_cumeeira": "cf8f73",
     # cerca
     "cerca_pedra": "8d8778", "cerca_topo_tosco": "97917f", "cerca_adarve": "a19a8d", "cerca_aduelas": "a8a194", "cerca_intradorso": "6d685e",
-    "ruina_pedra": "918b7c", "ruina_degraus": "9a9485", "ruina_escada": "a39c90", "ruina_guarda_pedra": "a09a8d", "ferro": "4a4641",
+    "ruina_pedra": "918b7c", "ruina_degraus": "9a9485", "ruina_escada": "a39c90", "ruina_guarda_pedra": "a09a8d", "ferro": "6e6056",
     # corredor de aço
     "corten": "a56645", "corten_montantes": "8f5539", "corten_escada": "a56645", "corten_escuro": "7a4630", "corredor_muro": "8f897b", "corredor_chao": "b7b0a4",
     # barbacã
@@ -41,7 +41,7 @@ def _chapa(nome, cor, metros=0.4, n=128):
     furo = np.zeros((n, n), bool)
     for dx, dy in ((0, 0), (0.5, 0.5)):
         a, b = (x + dx) % 1 - 0.5, (y + dy) % 1 - 0.5
-        furo |= np.hypot(a, b) < 0.25
+        furo |= np.hypot(a, b) < 0.23
     im = bpy.data.images.new(nome, n, n, alpha=True)
     px = np.ones((n, n, 4), np.float32)
     px[..., :3] = cor
@@ -65,6 +65,6 @@ def _chapa(nome, cor, metros=0.4, n=128):
 def criar():
     for n, h in _H.items():
         material(n, tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)), 0.92 if n not in ("zinco", "ferro") else 0.6)
-    _chapa("corten_chapa", (0.647, 0.40, 0.27))
+    _chapa("corten_chapa", (0.62, 0.34, 0.20))
     for n in ("bandeira_verde", "bandeira_vermelha", "bandeira_amarela"):
         MATS[n].use_backface_culling = False

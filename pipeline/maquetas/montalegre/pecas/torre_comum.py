@@ -78,7 +78,7 @@ def misula(m, f, s, zt, larg, sal, mat, n=3, alt=0.36):
 def saliente(m, f, s, z, mat, w=0.34, h=0.3, sal=0.5, gargula=False):
     """Pedra saliente angulosa; a gárgula é mais estreita e comprida, com a calha em cima."""
     if gargula:
-        w, h, sal = 0.24, 0.22, 0.45
+        w, h, sal = 0.22, 0.2, 0.4
     m.perfil(f, s - w / 2, s + w / 2, [(-0.05, z - h / 2), (sal * 0.75, z - h / 2 + 0.03), (sal, z - h * 0.1), (sal * 0.97, z + h / 2), (-0.05, z + h / 2 + 0.02)], mat)
     if gargula:
         m.caixa_face(f, s - 0.04, s + 0.04, 0.05, sal * 0.98, z + h / 2 - 0.02, z + h / 2 + 0.012, "vao_fundo")

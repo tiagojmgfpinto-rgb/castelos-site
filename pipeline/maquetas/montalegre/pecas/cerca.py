@@ -51,7 +51,7 @@ def pano():
     linha = PL.CERCA.exterior
     d = max(float(shapely.LineString([fs.xy(sp, 0.02), fs.xy(sp, 3)]).intersection(PL.CERCA).length), 0.3)
     fq = Plano(fs.xy(sp, d + 0.03), fs.t, fs.n)
-    corte2 = shapely.Polygon([fs.xy(sp - 1.1, 0), fs.xy(sp + 1.1, 0), fs.xy(sp + 1.1, 2), fs.xy(sp - 1.1, 2)])
+    corte2 = shapely.Polygon([fs.xy(sp - 1.1, -0.4), fs.xy(sp + 1.1, -0.4), fs.xy(sp + 1.1, 2), fs.xy(sp - 1.1, 2)])
     pedra = PL.CERCA.buffer(0).difference(tor).difference(corte).difference(corte2)
     tosco = pedra.intersection(PL.setor(27.0, AZ_TOSCO).buffer(0.01))
     liso = pedra.difference(PL.setor(27.0, AZ_TOSCO).buffer(0.01))
@@ -76,20 +76,28 @@ def pano():
     # topo tosco: fiadas de blocos desiguais, com degraus onde a cota sobe para a torre sueste
     t = Malha([])
     zona = PL.CERCA.buffer(0).difference(tor).difference(corte2).intersection(PL.setor(27.0, AZ_TOSCO).buffer(0.01))
-    cx, cy = C.CENTRO_PATIO
     r = np.random.default_rng(7)
-    a0 = 27.0
+    # fiadas atravessadas de blocos, de lado a lado do muro, em dentes: cada uma com a sua cota (foto 19)
+    a0, k = 27.0, 0
     while a0 < AZ_TOSCO:
-        passo = r.uniform(3.2, 5.2)
-        a1 = min(a0 + passo, AZ_TOSCO)
-        g = zona.intersection(PL.setor(a0, a1, 0.5))
+        a1 = min(a0 + math.degrees(r.uniform(0.55, 0.85) / 16.5), AZ_TOSCO)
         am = (a0 + a1) / 2
-        zt = ztopo(*PL.dentro(am, 1.2)) + r.uniform(-0.14, 0.08)   # patamar do degrau
-        for p in shapely.get_parts(g):
-            if p.geom_type != "Polygon" or p.area < 0.1:
-                continue
-            empedrado(t, p, lambda x, y: ztopo(x, y) - 0.75, zt, 0.62, "cerca_topo_tosco", jz=0.11, falta=0.05, r=r, junta=0.02, ang=math.radians(-am))
-        a0 = a1
+        p0, p1 = np.array(PL.dentro(am, 0.02)), np.array(PL.fora(am, -0.02))
+        d = unit(p1 - p0)
+        L = float(np.hypot(*(p1 - p0)))
+        prof_ = math.radians(a1 - a0) * 17.5
+        dz = (0.07 if k % 2 else -0.07) + r.normal(0, 0.05)
+        s = 0.0
+        while s < L - 0.15:
+            c = min(r.uniform(0.45, 1.0), L - s)
+            if L - s - c < 0.3:
+                c = L - s
+            q = p0 + d * (s + c / 2)
+            if zona.contains(shapely.Point(q)) and r.random() > 0.04:
+                z = ztopo(*q)
+                bloco(t, q, math.atan2(d[1], d[0]), c - 0.03, prof_ * r.uniform(0.78, 0.95), z - 0.75, z + dz + r.normal(0, 0.05), "cerca_topo_tosco", r=r, irr=0.07, topo=0.9)
+            s += c
+        a0, k = a1, k + 1
     t.objeto("cerca_topo", "cerca", GRUPOS["Muralhas"], uv=3.0)
 
 

@@ -43,7 +43,7 @@ def construir():
         n_cob = n if k < 2 else int(round(n * 0.5))     # a cobertura acaba a meio do troço da escada (foto 20)
         def zbf(p):
             """Pé do painel de fora: rente ao chão, ou em cima dos degraus da ruína."""
-            z = cota(*(p + np.array([df[1], -df[0]]) * -0.9)) + 0.32
+            z = cota(*(p + np.array([df[1], -df[0]]) * -0.9)) + 0.3
             if k == 2:
                 t = float(np.hypot(*(p - fo[0])) / np.hypot(*(fo[1] - fo[0])))
                 z = max(z, 1010.95 + t * 3.6)
@@ -86,16 +86,16 @@ def construir():
     n = np.array([d[1], -d[0]])
     if n @ (np.array(C.CENTRO_PATIO) - a) < 0:
         n = -n
-    f = Plano(c - d * 0.05, -d, n)
-    zi = min(cota(*f.xy(0.1, 0.6)), cota(*f.xy(1.7, 0.6))) - 0.15
+    f = Plano(c, -d, n)
     L = float(np.hypot(*(c - a)))
-    for s in (0.0, 1.75):
-        e.caixa_face(f, s, s + 0.22, -0.45, 0.06, zi, Z_COB - 0.05, "corten", fundo=True)
-    e.caixa_face(f, 0.0, 1.97, -0.45, 0.06, Z_COB - 0.42, Z_COB + 0.02, "corten", fundo=True)
-    e.caixa_face(f, 1.97, L + 0.02, -0.12, 0.04, Z_COB - 0.42, Z_COB, "corten", fundo=True)
+    for s0, s1 in ((-0.12, 0.10), (L - 1.0, L - 0.72), (L - 0.2, L + 0.02)):   # fim dos painéis; caixa de chapa junto à torre
+        zi = cota(*f.xy(s0, 0.5)) - 0.3
+        e.caixa_face(f, s0, s1, -0.30, 0.06, zi, Z_COB - 0.05, "corten", fundo=True)
+    e.caixa_face(f, -0.12, L + 0.02, -0.30, 0.06, Z_COB - 0.4, Z_COB + 0.02, "corten", fundo=True)
+    e.caixa_face(f, L - 0.8, L - 0.1, -0.16, -0.12, cota(*f.xy(L - 0.4, 0.5)) - 0.1, Z_COB - 0.4, "corten_escuro", fundo=True)
     # muro baixo de pedra e piso do corredor
-    base = shapely.Polygon([F_[0], F_[1], F_[2]] + [D_[2], D_[1], D_[0]]).buffer(0.14, join_style="mitre").difference(PL.TORRES["menagem"].buffer(0.1)).difference(ruina)
-    dentro = shapely.Polygon([F_[0], F_[1], F_[2]] + [D_[2], D_[1], D_[0]]).buffer(-0.12, join_style="mitre")
+    base = shapely.Polygon([F_[0], F_[1], F_[2]] + [D_[2], D_[1], D_[0]]).buffer(-0.03, join_style="mitre").difference(PL.TORRES["menagem"].buffer(0.1)).difference(ruina)
+    dentro = shapely.Polygon([F_[0], F_[1], F_[2]] + [D_[2], D_[1], D_[0]]).buffer(-0.3, join_style="mitre")
     lado = shapely.Polygon([F_[0], F_[1], D_[1], D_[0]]).buffer(0.3)
     muro = base.difference(dentro).difference(lado)
     # troço junto à menagem ao nível do chão (passa-se a pé do adro para o pátio)

@@ -3,14 +3,14 @@ corten. Alturas pelas condições (h = fração do chão, 1012,6, às pontas) e 
 from pecas.torre_comum import *  # noqa: F401,F403
 
 T = Torre("menagem")
-Z_ADARVE, Z_SILL, Z_OMBRO, Z_PONTA = 1037.53, 1038.42, 1039.05, 1039.72
+Z_ADARVE, Z_SILL, Z_OMBRO, Z_PONTA = 1037.53, 1038.38, 1038.95, 1039.72
 Z_CHAO = 1012.6
 Z_PLAT = 1018.75       # patamar: 1018,6 na V04 e 1018,9 na V09 (a 0.8 estimava 1017,60, um metro abaixo)
 D_PLAT = 1.25
 S_PLAT_E = 1.5         # fim do patamar a nascente, onde arranca a escada
 Z_RESS = 1014.9        # ressalto do embasamento (V09)
-Z_MIS, Z_PISO = 1031.95, 1033.1    # base das mísulas (h 0,71) e piso dos balcões
-Z_PAR, Z_BP = 1035.55, 1036.2      # parapeito e pontas dos balcões e das guaritas
+Z_MIS, Z_PISO = 1032.5, 1033.8     # base das mísulas (h 0,73) e piso dos balcões (foto 11, à escala dos merlões)
+Z_PAR, Z_BP = 1035.1, 1036.1      # parapeito e pontas dos balcões e das guaritas
 # centro e saliência dos balcões, medidos na nuvem (não há a poente)
 BALCOES = {"-v": (0.0, 1.2), "+u": (0.25, 0.92), "+v": (-0.2, 0.75)}
 
@@ -46,7 +46,7 @@ def merlao(m, base, z0):
 
 
 def coroamento(m):
-    esp, w = 0.62, 0.85
+    esp, w = 0.62, 0.82
     pano_interior(m, T, esp, Z_ADARVE, Z_SILL, "menagem_parapeito")
     anel(m, T, 0.0, esp, Z_SILL, "menagem_parapeito")
     for f, meia in T.faces().values():
@@ -67,11 +67,11 @@ def balcao(m, f, s, sal, w=2.4, esp=0.26):
     lp = w / 3
     pts = [(-w / 2, Z_PISO), (w / 2, Z_PISO)]
     for c in (lp, 0.0, -lp):   # da direita para a esquerda: ombro, ponta, ombro, baixo da ameia
-        pts += [(c + lp / 2 - (0.0 if c > 0 else 0.13), Z_PAR), (c + lp / 2 - (0.0 if c > 0 else 0.13), Z_PAR + 0.25), (c, Z_BP), (c - lp / 2 + (0.0 if c < 0 else 0.13), Z_PAR + 0.25),
+        pts += [(c + lp / 2 - (0.0 if c > 0 else 0.13), Z_PAR), (c + lp / 2 - (0.0 if c > 0 else 0.13), Z_PAR + 0.35), (c, Z_BP), (c - lp / 2 + (0.0 if c < 0 else 0.13), Z_PAR + 0.35),
                 (c - lp / 2 + (0.0 if c < 0 else 0.13), Z_PAR)]
     pol = shapely.Polygon(pts).buffer(0)
     c = [tuple(p) for p in np.array(pol.exterior.coords)[:-1]]
-    furo = retangulo(-0.06, 0.06, Z_PISO + 0.95, Z_PISO + 1.45)
+    furo = retangulo(-0.06, 0.06, Z_PISO + 0.45, Z_PISO + 0.95)
     m.painel(ff, c, [furo], B)
     m.bordo(ff, furo, -esp, 0, B, dentro=True)
     m.bordo(ff, c, -esp, 0, B)
@@ -87,7 +87,7 @@ def balcao(m, f, s, sal, w=2.4, esp=0.26):
            (0, 0, 1), "menagem_adarve")
 
 
-def guarita(m, iu, iv, R=1.02, esp=0.24):
+def guarita(m, iu, iv, R=0.95, esp=0.24):
     """Corpo semicircular em diagonal no cunhal, sobre três mísulas em degraus, com dois merlõezinhos pontiagudos."""
     cn = T.W(iu * T.mu, iv * T.mv)
     dg = unit(T.eu * iu + T.ev * iv)
@@ -107,8 +107,8 @@ def guarita(m, iu, iv, R=1.02, esp=0.24):
     for a in pontas:
         t = 0.30 / R
         q = [P(a - t, R, 0)[:2], P(a + t, R, 0)[:2], P(a + t, R - esp, 0)[:2], P(a - t, R - esp, 0)[:2]]
-        m.prisma(q, Z_PAR, Z_PAR + 0.2, G, topo=False)
-        m.piramide(q, Z_PAR + 0.2, Z_BP - 0.05, G)
+        m.prisma(q, Z_PAR, Z_PAR + 0.35, G, topo=False)
+        m.piramide(q, Z_PAR + 0.35, Z_BP - 0.05, G)
     for da in (-1.15, 0.0, 1.15):
         a = a0 + da
         d = np.array([math.cos(a), math.sin(a)])

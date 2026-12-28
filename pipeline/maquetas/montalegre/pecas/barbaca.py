@@ -3,7 +3,7 @@ ortofoto de 2025), o remate em ruína do braço poente e o muro tosco de baixo."
 from pecas.base import *  # noqa: F401,F403
 
 # cota do capeamento por vértice de PL.BARBACA (nuvem, percentil 80 a 0,2 e 0,65 m da aresta)
-ZT = [1012.0, 1013.0, 1013.38, 1013.85, 1014.2, 1014.53, 1014.63, 1014.75, 1014.79, 1014.65, 1014.19, 1013.68, 1013.08, 1012.92, 1012.61, 1012.26, 1011.85,
+ZT = [1012.2, 1013.0, 1013.38, 1013.85, 1014.2, 1014.53, 1014.63, 1014.75, 1014.79, 1014.65, 1014.19, 1013.68, 1013.08, 1012.92, 1012.61, 1012.26, 1011.85,
       1011.43, 1011.05, 1010.72, 1010.55, 1010.46, 1010.36, 1010.31, 1010.32, 1010.32, 1010.37, 1010.48, 1010.48, 1010.40, 1010.33, 1010.37, 1010.41, 1010.37, 1008.95]
 LARG, SAL, CAPA = 1.05, 0.05, 0.2
 
@@ -42,9 +42,9 @@ def construir():
     m.objeto("barbaca", "barbaca", GRUPOS["Muralhas"], uv=2.5)
     r = np.random.default_rng(5)
     q = Malha([])
-    g = shapely.LineString(PL.BARBACA_RUINA).buffer(0.45, cap_style="flat")
+    g = shapely.LineString(PL.BARBACA_RUINA).buffer(0.4, cap_style="flat")
     t = shapely.LineString(PL.BARBACA_RUINA)
-    empedrado(q, g, lambda x, y: cota(x, y) - 0.5, lambda x, y: cota(x, y) + 0.65 * (1 - t.project(shapely.Point(x, y), normalized=True)) + 0.1, 0.55, "barbaca_ruina", jz=0.1, r=r)
+    empedrado(q, g, lambda x, y: cota(x, y) - 0.5, lambda x, y: cota(x, y) + 1.0 - 0.5 * t.project(shapely.Point(x, y), normalized=True), 0.42, "barbaca_ruina", jz=0.1, r=r)
     q.objeto("barbaca_ruina", "barbaca", GRUPOS["Muralhas"], uv=2.0)
     # muro tosco de baixo: segura a encosta, do lado de cima quase à face da relva
     b = Malha([])
@@ -53,7 +53,7 @@ def construir():
         ls = shapely.LineString(linha_)
         def zt_(x, y, ls=ls, cima=cima):
             c = cima.interpolate(ls.project(shapely.Point(x, y), normalized=True), normalized=True)
-            return max(cota(c.x, c.y), cota(x, y)) + 0.28
+            return max(cota(c.x, c.y), cota(x, y)) + 0.06
         mu = mu.intersection(PL.DISCO.buffer(-0.5))
         a = math.atan2(linha_[-1][1] - linha_[0][1], linha_[-1][0] - linha_[0][0])
         empedrado(b, mu, lambda x, y: cota(x, y) - 1.6, zt_, 0.6, "muro_baixo", jz=0.09, r=r, junta=0.01, ang=a)
