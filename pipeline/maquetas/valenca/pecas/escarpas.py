@@ -432,9 +432,41 @@ def _meio(lin):
     return out
 
 
+def pe_nuvem(eid, lin, pf, pe0, topo):
+    """O pé do pano ao longo do traçado, lido na nuvem 0,9 a 2,1 m à frente da face e alisado (mediana de 5 m e média pesada de
+    2,2 m): a direito, sem os degraus dos vértices nem as ondas dos merlões vizinhos. Onde o chão à frente é uma encosta ou outra obra,
+    vale menos e não sobe mais de 0,6 m acima do pé da 0.7. Devolve (s, cota, declive para fora)."""
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    ss = np.unique(np.concatenate([np.arange(0, s[-1], 0.5), [s[-1]]]))
+    k = np.clip(np.searchsorted(s, ss, side="right") - 1, 0, len(s) - 2)
+    t = (lin[k + 1] - lin[k]) / np.maximum(np.linalg.norm(lin[k + 1] - lin[k], axis=1), 1e-9)[:, None]
+    n = np.column_stack([t[:, 1], -t[:, 0]])
+    q = np.column_stack([np.interp(ss, s, lin[:, i]) for i in (0, 1)])
+    f, p0, tp = (np.interp(ss, s, v) for v in (pf, pe0, topo))
+    Z = np.array([K.cota(*(q + n * (f + o)[:, None]).T) for o in (0.9, 1.3, 1.7, 2.1)])
+    z, g = np.median(Z, axis=0), (Z[3] - Z[0]) / 1.2
+    w = np.exp(-(g * 1.2) ** 2)
+    arv, ids = _ARV
+    for o in (0.9, 2.1):
+        dd, j = arv.query(q + n * (f + o)[:, None], k=8, distance_upper_bound=1.6)
+        w[((dd < 1.6) & (ids[np.minimum(j, len(ids) - 1)] != eid)).any(1)] = 0.01
+    fia = w > 0.35
+    z = np.clip(z, p0 - 3.0, np.minimum(np.where(fia, p0 + 3.6, p0 + 0.6), tp - 0.9))
+    P = np.abs(ss[:, None] - ss[None, :])
+    med = np.empty(len(ss))
+    for i in range(len(ss)):
+        v = np.nonzero(P[i] <= 2.5)[0]
+        v = v[np.argsort(z[v])]
+        c = np.cumsum(w[v] + 1e-3)
+        med[i] = z[v[np.searchsorted(c, c[-1] / 2)]]
+    G = np.exp(-0.5 * (P / 2.2) ** 2) * (w + 1e-3)
+    return ss, G @ med / G.sum(1), np.clip(G @ g / G.sum(1), -0.5, 0.3)
+
+
 def escarpa(e, m, mq):
     from . import canhoneiras
     lin = np.array(e["linha"], float)
+    s07, pe07 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))]), np.array(e["pe"], float)
     cord = np.array([np.nan if v is None else v for v in e.get("cordao", [None] * len(lin))], float)
     topo, pe, fim = (np.array(e[k], float) for k in ("topo", "pe", "fim"))
     a = np.clip(np.array(e["aresta"], float), -2.0, 1.0)
@@ -484,6 +516,12 @@ def escarpa(e, m, mq):
     fr = lin + nr * (pf + 1.4)[:, None]
     pn = np.clip(K.cota(fr[:, 0], fr[:, 1]), pe - 3.0, pe + 0.6)
     pn = np.where(np.isfinite(sole), sole, pn)
+    # e nos panos traçados à máquina, alisado ao longo do pano (sem ondas nem covas)
+    liso = e["id"] not in MANUAIS and not e["id"].startswith("e015")
+    sn = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    if liso:
+        pp = pe_nuvem(e["id"], lin, pf, np.interp(sn, s07, pe07), topo)
+        pn = np.where(np.isfinite(sole), sole, np.interp(sn, pp[0], pp[1]))
     # o fundo da face vai abaixo do ponto mais baixo do chão até 2,4 m à frente (no Socorro o fosso cai 8 m mesmo ao pé)
     baixo = np.min([K.cota(*(lin + nr * (pf + t)[:, None]).T) for t in (0.6, 1.4, 2.4)], axis=0)
     zf = np.maximum(np.minimum(np.minimum(pe, pn), np.clip(baixo, pe - 9.0, None)) - 1.0, zbot)
@@ -538,7 +576,7 @@ def escarpa(e, m, mq):
     n_ /= np.maximum(np.linalg.norm(n_, axis=1), 1e-9)[:, None]
     fimd = np.zeros(len(ss), bool)
     fimd[[0, -1]] = True
-    FAIXAS.append(dict(id=e["id"], xy=np.column_stack([f(lin[:, 0]), f(lin[:, 1])]), nr=n_, a=f(a), pf=f(a + bt * (zc - pn)), topo=f(topo_), pe=f(pn), zc=f(zc),
+    FAIXAS.append(dict(id=e["id"], xy=np.column_stack([f(lin[:, 0]), f(lin[:, 1])]), nr=n_, a=f(a), pf=f(a + bt * (zc - pn)), topo=f(topo_), pe=np.interp(ss, pp[0], pp[1]) if liso else f(pn), gp=np.interp(ss, pp[0], pp[2]) if liso else ss * 0, liso=np.full(len(ss), liso) & np.isnan(np.interp(ss, sn, sole)), zc=f(zc),
                        oc=f(oc), fim=fimd, alto=alto, s=ss, cordao=com))
     # cunhais: silhares alternados assentes na face, 4 cm salientes
     ang = angulos(lin)
@@ -588,7 +626,7 @@ def construir():
         f[[0, -1]] = True
         k = np.ones(len(q))
         FAIXAS.append(dict(id=eid, xy=q, nr=np.column_stack([t[:, 1], -t[:, 0]]) * lado, a=k * 0, pf=k * 0.3, topo=k * topo, pe=z, zc=k * topo, oc=k * 0,
-                           fim=f, alto=False, s=s, cordao=False, muro=True))
+                           fim=f, alto=False, s=s, cordao=False, muro=True, gp=k * 0, liso=k < 0))
     al = np.concatenate([d["topo"] - d["pe"] for d in FAIXAS])
     comp = float(sum(np.linalg.norm(np.diff(np.array(e["linha"]), axis=0), axis=1).sum() for e in ESC))
     K.MEDIDAS["escarpas_afinadas"] = AFINS

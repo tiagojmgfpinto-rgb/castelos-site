@@ -30,9 +30,17 @@ F = {}
 def _juntar():
     from .escarpas import FAIXAS
     c = lambda k: np.concatenate([d[k] for d in FAIXAS])  # noqa: E731
-    F.update({k: c(k) for k in ("xy", "nr", "a", "pf", "topo", "pe", "oc", "fim")})
+    F.update({k: c(k) for k in ("xy", "nr", "a", "pf", "topo", "pe", "oc", "fim", "gp", "liso")})
     F["muro"] = np.concatenate([np.full(len(d["xy"]), bool(d.get("muro"))) for d in FAIXAS])
     F["arv"] = cKDTree(F["xy"])
+    # numa ponta solta com muito desnível (mais de 5 m) o pé alisado acaba antes dela: aí a terra dá a volta em talude
+    n0 = np.cumsum([0] + [len(d["xy"]) for d in FAIXAS])
+    for i, d in enumerate(FAIXAS):
+        outros = cKDTree(np.delete(F["xy"], np.s_[n0[i]:n0[i + 1]], 0))
+        for j in (0, -1):
+            solta = float(outros.query(d["xy"][j])[0]) > 1.9
+            R = float(np.clip(d["topo"][j] - d["pe"][j] - 5.0, 0, 6)) if solta else 0.0
+            F["liso"][n0[i]:n0[i + 1]] &= np.abs(d["s"] - d["s"][j]) >= R
     F["id"] = np.concatenate([np.full(len(d["xy"]), i) for i, d in enumerate(FAIXAS)])
 
 
