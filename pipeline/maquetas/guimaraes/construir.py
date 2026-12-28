@@ -34,6 +34,8 @@ from kit.silhares import textura_silhares  # noqa: E402
 from kit.materiais import material as material_kit  # noqa: E402  (com mapa de normais)
 from kit.arquitetura import barra, piramide, guarda  # noqa: E402
 from kit import chao, chao_blender  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pecas import parque_chao  # noqa: E402  (1.0: chão do parque)
 from kit import solo  # noqa: E402  (14 dez. 2026: relva, erva, mato, terra, saibro e asfalto finos do kit)
 
 # Chão por classes (kit/chao.py, dados/chao.json): cor média de cada classe tirada das fotografias e do Street View
@@ -404,7 +406,7 @@ def estrada_marcas_lancis(classes, xs, Z):
     (3 m de traço, 5 m de intervalo), e para a 4 m dos cruzamentos."""
     import shapely
     meta = json.loads((AQUI / "dados" / "chao.json").read_text())["meta"]
-    zc = lambda x, y: float(chao._bilinear(xs, Z, np.array([x]), np.array([y]))[0])  # noqa: E731
+    zc = lambda x, y: SOLO_Z(x, y) if SOLO_Z(x, y) is not None else float(chao._bilinear(xs, Z, np.array([x]), np.array([y]))[0])  # noqa: E731
     # nada de lancis nem marcas dentro das casas (as classes do chão continuam por baixo delas, onde não se veem)
     pl_ = [shapely.Polygon(geom(f)) for f in F["edificios"] if f["geometria"]["type"] == "Polygon"]
     pl_ += [shapely.Polygon(c_["planta"]) for c_ in json.loads((AQUI / "dados" / "casas.json").read_text())]
@@ -618,24 +620,21 @@ def construir_terreno():
     classes["rocha"] = classes["rocha"].union(roc) if "rocha" in classes else roc
     # 14 dez. 2026: bordos das classes sem os dentes da grelha de 0,5 m (kit.solo.alisar, ≤ 0,5 m)
     classes = solo.alisar(classes, shapely.union_all(list(classes.values())))
-    # ruas, calçadas e lajes não ondulam com o ruído do MDT (carros, muretes): alisa-se o Z debaixo delas
-    Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("asfalto", "calcada", "lajeado", "saibro")], sigma=1.2)
-    pecas = chao.malhas(classes, xs, Z, raio=RAIO)
-    obs = chao_blender.objetos(pecas, pai=GRUPOS["Terreno"], paleta=PALETA_CHAO)
-    # 0.15 (15 dez. 2026, Tiago: "faz isso nas restantes", depois de Penela 0.13): o chão natural (relva, erva, mato,
-    # terra) à maneira do castillos.site, a ortofoto de 2025 a 25 cm (ortofoto.py) limpa por base, com as copas como na
-    # ortofoto; a relva leva a cor da paleta (as fotografias mostram o monte verde), com o desenho da ortofoto. Ruas,
-    # calçadas, lajes, saibro dos carreiros e rocha continuam peças nítidas, com as marcas e passadeiras de antes
-    MEDIDAS["solo_orto"] = solo.solo_orto(obs, AQUI, RAIO, nomes=("relva", "erva", "mato", "terra"), copas_ficam=True,
-                                          tingir={"relva": PALETA_CHAO["relva"]["cor"]})
-    for n in ("asfalto", "calcada", "lajeado", "saibro", "escadas"):
+    # 1.0 (28 dez. 2026, G27): parque refeito em classes nítidas, relva verde sem ortofoto (pecas/parque_chao.py)
+    global SOLO_Z, RELEVO
+    classes = parque_chao.classes_parque(classes, roc)
+    pecas, obs, RELEVO = parque_chao.construir(classes, MDT, LXS, VEG & (MDS - MDT > 1.5), RAIO, GRUPOS["Terreno"], PALETA_CHAO)
+    SOLO_Z = parque_chao.solo_bvh(pecas)
+    xs, Z = RELEVO.xs, RELEVO.Z
+    for n in ("asfalto", "calcada", "lajeado", "saibro", "praca"):
         if n in obs:
             obs[n]["elemento"] = "caminhos"
     estrada_marcas_lancis(classes, xs, Z)
     chao_ao_longo_das_ruas(obs)
     MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(chao.disco(RAIO)).area), 1),
                            "triangulos": int(len(f))} for n, (_v, f) in pecas.items()}
-    anel_d = chao.borda_disco(xs, Z, RAIO)
+    MEDIDAS.pop("solo_orto", None)
+    anel_d = parque_chao.anel_da_borda(pecas, RAIO)
     bxy, bz = anel_d[:, :2], anel_d[:, 2]
 
     # base de maqueta de museu: saia e fundo
@@ -1585,30 +1584,6 @@ def _degraus_estatua():
         g = max(polis, key=lambda q: q.area)
         out.append((np.array(g.exterior.coords)[:-1], TERREIRO_Z - (i + 1) * (TERREIRO_Z - PRACA_Z) / N_DEGRAUS))
     return out
-
-
-def aplanar_terreiro():
-    """Corrige o MDT no terreiro (plano), na escadaria (à cota da praça, os degraus vão por cima) e atrás do muro
-    (à cota do parque, sem talude). Corre antes do terreno e da estátua, que leem o MDT."""
-    import shapely
-    X, Y = np.meshgrid(LXS, LXS)
-    perto = np.hypot(X - ESTATUA[0], Y - ESTATUA[1]) < 16
-    xs, ys = X[perto], Y[perto]
-    t_ = shapely.Polygon(TERREIRO)
-    muro = shapely.LineString(MURO_ESTATUA)
-    # o lado do parque fica à esquerda do traçado. Debaixo do muro (1,5 m de espessura, mais 0,2 m) o chão fica à
-    # cota do terreiro e só depois sobe ao parque: com a grelha de 1 m do terreno, nenhum triângulo vai do parque
-    # ao terreiro por fora do muro (antes faziam dentes de terra à frente dele)
-    sob = muro.buffer(ESP_MURO_E + 0.2, single_sided=True).difference(t_)
-    tras = muro.buffer(ESP_MURO_E + 1.8, single_sided=True).difference(sob).difference(t_)
-    esc = t_.buffer(PISO * N_DEGRAUS + 0.3).difference(t_).intersection(
-        shapely.box(ESTATUA[0] - 20, ESTATUA[1] - 20, ESTATUA[0] + 3.3, ESTATUA[1] + 4.4))
-    z = MDT[perto]
-    z = np.where(shapely.contains_xy(t_.buffer(0.3), xs, ys), TERREIRO_Z, z)
-    z = np.where(shapely.contains_xy(esc, xs, ys) & ~shapely.contains_xy(t_.buffer(0.3), xs, ys), np.minimum(z, PRACA_Z), z)
-    z = np.where(shapely.contains_xy(sob, xs, ys), TERREIRO_Z - 0.05, z)
-    z = np.where(shapely.contains_xy(tras, xs, ys), np.maximum(z, PARQUE_Z), z)
-    MDT[perto] = z
 
 
 def faces_retangulo(b):
@@ -2793,7 +2768,7 @@ def aplanar_traicao():
 
 print("terreno…")
 materiais_chao_guimaraes()
-aplanar_terreiro()
+parque_chao.aplanar_recinto(MDT, LXS)
 aplanar_traicao()
 construir_terreno()
 for ob in bpy.data.objects:
@@ -3745,7 +3720,8 @@ print("GLB:", glb, round(glb.stat().st_size / 1e6, 2), "MB")
 import subprocess  # noqa: E402
 
 final = SAIDA / "guimaraes.glb"
-subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(final)], check=True)
+subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(final), "--quantize-position", "16",
+                "--quantization-volume", "scene", "--quantize-texcoord", "14"], check=True)  # grelha comum: as classes do chão não abrem frestas
 # texturas JPEG -> WebP (pipeline/kit/webp.py), sem tocar na geometria Draco
 subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final)], check=True)
 print("GLB Draco:", final, round(final.stat().st_size / 1e3), "kB")

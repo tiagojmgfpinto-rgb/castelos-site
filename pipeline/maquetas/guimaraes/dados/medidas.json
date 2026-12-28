@@ -1,7 +1,6 @@
 {
- "solo_orto": "chao_solo",
  "ruas": {
-  "lancis_m": 818,
+  "lancis_m": 859,
   "tracos_eixo": 37,
   "passadeiras": 1,
   "eixos": [
@@ -48,33 +47,33 @@
   "asfalto_rodados": true
  },
  "chao": {
-  "asfalto": {
-   "area_m2": 18705.7,
-   "triangulos": 44591
-  },
-  "calcada": {
-   "area_m2": 2976.4,
-   "triangulos": 7527
-  },
-  "lajeado": {
-   "area_m2": 2129.9,
-   "triangulos": 7947
-  },
-  "saibro": {
-   "area_m2": 7763.0,
-   "triangulos": 25574
+  "praca": {
+   "area_m2": 996.2,
+   "triangulos": 1697
   },
   "rocha": {
-   "area_m2": 475.8,
-   "triangulos": 2259
+   "area_m2": 388.2,
+   "triangulos": 4223
+  },
+  "lajeado": {
+   "area_m2": 3047.7,
+   "triangulos": 8185
+  },
+  "calcada": {
+   "area_m2": 1628.5,
+   "triangulos": 3553
+  },
+  "saibro": {
+   "area_m2": 7431.8,
+   "triangulos": 20718
+  },
+  "asfalto": {
+   "area_m2": 18986.6,
+   "triangulos": 33323
   },
   "relva": {
-   "area_m2": 46878.4,
-   "triangulos": 108933
-  },
-  "erva": {
-   "area_m2": 6593.2,
-   "triangulos": 17504
+   "area_m2": 53043.3,
+   "triangulos": 191751
   }
  },
  "muralha_nascente": {
@@ -482,10 +481,10 @@
   "chao": 231.8
  },
  "estatua": {
-  "chao": 220.2,
+  "chao": 219.2,
   "topo": 226.2,
-  "altura_total": 6.0,
-  "pedestal": 3.2
+  "altura_total": 7.0,
+  "pedestal": 3.8
  },
  "estatua_terreiro": {
   "terreiro": 220.2,
