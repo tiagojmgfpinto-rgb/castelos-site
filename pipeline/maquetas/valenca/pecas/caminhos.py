@@ -32,7 +32,7 @@ MEIO = dict(
     E=corrida([(75.9, -76.9), (75.2, -79.6), (74.8, -83.0), (74.1, -86.0), (72.9, -89.2), (70.5, -95.0), (68.2, -101.2), (67.6, -103.2)]), soleira=71.8, guarda=0.8, esp=0.5)
 _n, _t = np.array([-0.661, -0.751]), np.array([0.751, -0.661])
 _o = np.array([-12.109, -391.508])      # eixo da porta em t = 0 (medidas.md, 3); as guardas abrem da porta para fora (nuvem)
-REVELIM = dict(O=[tuple(_o + _t * s + _n * d) for s, d in ((-1.93, -2.6), (-1.95, -1.2), (-2.17, 1.5), (-2.22, 8.0))],
+REVELIM = dict(O=[tuple(_o + _t * s + _n * d) for s, d in ((-1.93, -2.6), (-1.95, -1.2), (-2.17, 1.5), (-2.48, 8.0))],
                E=[tuple(_o + _t * s + _n * d) for s, d in ((1.93, -2.6), (1.95, -1.2), (1.98, 2.0), (2.15, 5.5), (2.3, 9.2))], soleira=69.95, guarda=0.97, esp=0.46)
 OBRAS = {"coroada": COROADA, "meio": MEIO, "revelim": REVELIM}
 FUNDO = {"coroada": 69.4, "meio": 68.0, "revelim": 67.4}
@@ -142,7 +142,7 @@ def patio_revelim():
     muros = [(0.6, -355.6), (2.2, -358.5), (2.1, -362.2), (-7.35, -373.5), (5.15, -384.15), (7.0, -381.35), (6.0, -375.2)]
     b.CHAO.append(("erva", Pg([(0.3, -355.4), (-7.7, -373.4), (5.0, -384.6), (8.9, -388.8), (13.3, -377.9), (20.9, -361.7), (11.2, -356.4)])))
     nasc = [(10.5, -357.0), (10.3, -361.4), (9.7, -364.2), (9.0, -366.6), (8.0, -368.4), (6.4, -372.5), (5.8, -374.7)]
-    b.CHAO.append(("lajeado", Pg([(0.8, -355.0), (10.4, -355.4)] + nasc + muros[::-1])))
+    b.CHAO.append(("passeio", Pg([(0.8, -355.0), (10.4, -355.4)] + nasc + muros[::-1])))
     b.CHAO.append(("saibro", Pg([(10.25, -361.6), (11.5, -362.0), (15.4, -367.4), (14.7, -369.8), (13.0, -371.7), (8.1, -373.4), (6.2, -373.6), (6.4, -372.5), (8.0, -368.4), (9.0, -366.6), (9.7, -364.2)])))
     bordo = [(7.6, -354.8), (8.0, -356.5), (8.2, -359.2), (8.3, -361.8), (8.0, -364.7), (7.3, -367.6), (6.6, -370.3), (5.2, -372.5), (3.7, -375.1)]
     eixo = [(5.7, -354.8), (5.75, -356.2), (6.0, -358.9), (6.1, -362.3), (5.6, -365.1), (4.9, -367.5), (3.8, -369.5), (2.4, -373.3), (1.6, -374.7)]
@@ -168,8 +168,14 @@ def z_vila(s, t):
 def meio_vila():
     """Chão da face da vila da Porta do Meio (V14; medidas.md, 2): rua com faixa central de lajes e o sítio do passeio lajeado, que a
     encosta tapava."""
-    g = VILA.poly([(-3.0, 0.0), (8.95, 0.0), (9.0, -0.4), (10.5, -0.4), (10.5, 3.2), (6.6, 5.0), (-3.0, 5.0)])
+    g = VILA.poly([(-3.0, 0.07), (9.05, 0.07), (9.15, -0.4), (10.5, -0.4), (10.5, 3.2), (6.6, 5.0), (-3.0, 5.0)])
     b.nivelar(g, lambda x, y: z_vila(*VILA.st(x, y)), 1.4)
+
+    def rente(x, y, z):
+        """Na grossura do pano, logo atrás da face a prumo, o chão é o da rua: sem bicos de terra ao pé dele."""
+        s, t = VILA.st(x, y)
+        return np.where((s > -2.9) & (s < 8.85) & (t > -0.28) & (t < 0.10), z_vila(s, t), z)
+    b.EDICOES.append(rente)
     b.PONTOS += [tuple(p) for p in shapely.get_coordinates(shapely.segmentize(g, 0.8))] + [tuple(VILA.p(s, t)) for s in np.arange(-2.5, 9.6, 1.0) for t in (0.6, 1.6, 2.8, 4.0)]
     b.CHAO.append(("calcada", g))
     fx = [(0.22, 0.0), (0.24, 0.3), (0.75, 1.7), (1.35, 3.1), (2.2, 5.0), (3.1, 7.0)]

@@ -72,8 +72,8 @@ ACABADOS = {
     "cantaria": ("lisa", "#a08a66", 0.92), "aduela": ("lisa", "#a38c67", 0.92), "relevo": ("lisa", "#aa9a7c", 0.93), "relevo_fundo": ("lisa", "#7c6a50", 0.95),
     "cordao": ("lavrada", "#8f887c", 0.93), "capa": ("lavrada", "#8b857a", 0.93), "cunhal": ("lavrada", "#857d72", 0.93), "guarita": ("lisa", "#c0bcb3", 0.92),
     # peças novas da 0.9, de granito cinzento (medidas.md, 7); as portas aprovadas ficam com a cantaria ocre
-    "silharia": ("lavrada", "#837f79", 0.95), "erva_junta": ("lisa", "#7f7850", 0.97), "cantaria_cinza": ("lisa", "#9a9384", 0.93), "relevo_cinza": ("lisa", "#a59f92", 0.93),
-    "junta_escura": ("lisa", "#4b463e", 0.95), "aduela_escura": ("lisa", "#756d61", 0.95), "tijolo": ("lisa", "#6b594a", 0.95),
+    "silharia": ("lavrada", "#726f6b", 0.95), "erva_junta": ("lisa", "#a0936a", 0.97), "cantaria_cinza": ("lisa", "#9a9384", 0.93), "relevo_cinza": ("lisa", "#a59f92", 0.93),
+    "junta_escura": ("lisa", "#4b463e", 0.95), "aduela_escura": ("lisa", "#62594d", 0.95), "tijolo": ("lisa", "#6b594a", 0.95), "relevo_sombra": ("lisa", "#7b7366", 0.95),
     "tunel": ("lavrada", "#6d6353", 0.95), "laje": ("lavrada", "#9b958c", 0.93),
 }
 MEDIAS, FEITOS = {}, {}
@@ -95,7 +95,8 @@ def materiais():
     material("sombra", (0.07, 0.065, 0.06), 1.0)
     material("ferro", (0.16, 0.17, 0.18), 0.5)
     material("madeira_verde", (0.16, 0.33, 0.26), 0.7)
-    material("folha_verde", (0.055, 0.13, 0.125), 0.75)
+    material("folha_verde", (0.10, 0.175, 0.17), 0.75)
+    material("hera", (0.13, 0.19, 0.07), 0.9)
     material("madeira_azul", hexa("#4f7f88"), 0.7)
     material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
     material("base", (0.33, 0.26, 0.20), 0.95)

@@ -13,7 +13,7 @@ import shapely
 
 from . import armas
 from . import base as b
-from .base import K, SOL, ADU, ALV, ARF, CAN, CAP, COD, FER, GUA, MAZ, MV, REL, SOM, TUN, CLC, LAJ, SIL, ERJ, CCZ, RCZ, JUN, ADE, FOL, TIJ
+from .base import K, SOL, ADU, ALV, ARF, CAN, CAP, COD, FER, GUA, MAZ, MV, REL, SOM, TUN, CLC, LAJ, SIL, ERJ, CCZ, RCZ, JUN, ADE, FOL, TIJ, RSB, HER
 
 caixa = shapely.box
 Pg = shapely.Polygon
@@ -110,7 +110,8 @@ def adros():
         o, n, _ = FRONT[ch]
         loc = b.Loc(o, n)
         s0, s1 = sorted((s0 * lado, s1 * lado)) if ch[0] == "sol" else (s0, s1)
-        g = loc.poly([(s0, -0.06), (s1, -0.06), (s1, t1), (s0, t1)])
+        t0 = 0.06 if ch[0] == "meio" else -0.06                 # aí o pano é a prumo
+        g = loc.poly([(s0, t0), (s1, t0), (s1, t1), (s0, t1)])
         b.nivelar(g, b.interp_t(loc, [0.0, 20.0], [VAOS[ch]["p"][2] - 0.03, VAOS[ch]["p"][2] - 0.03 + 20 * dz]), 1.2)
         b.CHAO.append(("calcada", g))
         b.PONTOS.extend(tuple(p) for p in shapely.get_coordinates(g.segmentize(1.5)))
@@ -148,13 +149,13 @@ def tunel(m, caminho, r, omb, k=14, registar=True):
     b.varrer_perfil(m, [(-r, 0.0), (r, 0.0)], q, CLC, dentro=1.0)
 
 
-def boca(m, f, r, omb, z, d1, sai=0.35):
+def boca(m, f, r, omb, z, d1, sai=0.35, mat=TUN):
     """Intradorso do vão, da face (em talude ou a prumo) até ao plano vertical d1 onde começa o túnel; e a soleira."""
     base = b.Face(m, f.o, f.n)
     c = shapely.get_coordinates(b.arco(0, z, r, omb, k=14))[1:]            # da base direita, por cima, à base esquerda
     for p, q in zip(c, c[1:]):
         m.fixas[len(m.f)] = tuple(b.un(np.array(base.p(0, z + omb, 0)) - (np.array(base.p(*p, 0)) + np.array(base.p(*q, 0))) / 2))
-        m.face([f.p(*p, 0.0), base.p(*p, d1), base.p(*q, d1), f.p(*q, 0.0)], TUN)
+        m.face([f.p(*p, 0.0), base.p(*p, d1), base.p(*q, d1), f.p(*q, 0.0)], mat)
     m.fixas[len(m.f)] = (0, 0, 1)
     m.face([base.p(-r, z, sai), base.p(r, z, sai), base.p(r, z, d1), base.p(-r, z, d1)], CLC)       # a soleira continua o pavimento do túnel
 
@@ -239,14 +240,15 @@ def coroada(m, f, v):
         f.extrudir(Pg([(sg * s, zt + h) for s, h in c] + [(sg * 1.85, zt), (sg * 4.28, zt)]), -0.5, 0.14, CAN, tras=True)
         for rr, d1 in ((0.36, 0.56), (0.25, 0.63), (0.12, 0.70)):
             f.extrudir(shapely.Point(sg * 1.80, zt + 1.30).buffer(rr, quad_segs=6), -0.45, d1, CAN, tras=True)
-        # plinto atrás da cornija, com a bola no sítio e à cota da nuvem: topo a 81,72, raio 0,33 (medidas.md, 4)
+        # plinto atrás da cornija, com a bola no sítio e raio da nuvem (medidas.md, 4). O topo medido é 81,72;
+        # fica a 81,88 porque o frontispício aprovado está c. 0,5 m alto (cornija a 80,17 e 79,7 na nuvem) e a tapava na V08
         c, d = b.Loc(f.o, f.n).st(*((-0.4, -324.0) if sg * f.u[0] > 0 else (-6.3, -325.1)))
-        f.bloco(c - 0.25, c + 0.25, zt, 80.65, d - 0.25, d + 0.25, CAN)
-        f.bloco(c - 0.31, c + 0.31, 80.65, 80.75, d - 0.31, d + 0.31, CAN)
+        f.bloco(c - 0.25, c + 0.25, zt, 80.80, d - 0.25, d + 0.25, CAN)
+        f.bloco(c - 0.31, c + 0.31, 80.80, 80.90, d - 0.31, d + 0.31, CAN)
         x, y, _ = f.p(c, 0, d)
-        b.cilindro(m, (x, y), 0.17, 80.75, 80.88, CAN, k=12, r1=0.10)
-        b.cilindro(m, (x, y), 0.10, 80.88, 81.14, CAN, k=12)
-        m.esfera((x, y, 81.72 - 0.33), 0.33, REL, k=18)
+        b.cilindro(m, (x, y), 0.17, 80.90, 81.03, CAN, k=12, r1=0.10)
+        b.cilindro(m, (x, y), 0.10, 81.03, 81.30, CAN, k=12)
+        m.esfera((x, y, 81.88 - 0.33), 0.33, REL, k=24)
 
 
 def meio(m, f, v):
@@ -365,11 +367,11 @@ def armas_revelim(f, z, d):
     e os castelos, dois enrolamentos de caracol grande em baixo e pequeno em cima, dois caracóis ao pé do escudo e a coroa meia
     redonda, que abre para fora. z = cimo do plinto."""
     from .armas import Relevo, curva, espiral, fita
-    r = Relevo(f, 0.0, z, d, RCZ, JUN, dentro=0.34)
+    r = Relevo(f, 0.0, z, d, RCZ, RSB, dentro=0.34)
     esc = lambda g, sg: g if sg > 0 else shapely.affinity.scale(g, -1, 1, origin=(0, 0))  # noqa: E731
     # laje de trás, com o recorte do conjunto
     meia = [(0.0, 0.0), (0.72, 0.0), (0.72, 0.40), (0.60, 0.56), (0.48, 0.78), (0.42, 1.00), (0.42, 1.36), (0.0, 1.36)]
-    r.por(shapely.union_all([esc(Pg(meia), sg) for sg in (-1, 1)]), 0.02, chanfro=0)
+    r.por(shapely.union_all([esc(Pg(meia), sg) for sg in (-1, 1)]), 0.02, chanfro=0, mat=RSB)
     c, R = (0.765, 0.285), 0.245
     for sg in (-1, 1):
         # enrolamento: fita larga que desce do caracol de cima, faz a cintura e enrola em baixo
@@ -378,15 +380,15 @@ def armas_revelim(f, z, d):
         linha = np.vstack([haste, esp[1:]])
         corpo = shapely.union_all([shapely.Point(c).buffer(R, quad_segs=8), fita(haste, 0.13, 0.12), shapely.Point(0.53, 1.18).buffer(0.095, quad_segs=6),
                                    Pg([(0.40, 0.0), (0.62, 0.0), (0.62, 0.45), (0.45, 0.75), (0.40, 0.75)])])
-        r.por(esc(corpo, sg), 0.10, chanfro=0.02)
-        r.por(esc(fita(linha, 0.115, 0.06), sg), 0.215, ate=0.0, chanfro=0.018)
-        r.por(esc(fita(espiral((0.53, 1.18), 0.075, 0.014, 2.6, -1.35, 20), 0.05, 0.03), sg), 0.215, ate=0.0, chanfro=0.008)
+        r.por(esc(corpo, sg), 0.09, chanfro=0.02, mat=RSB)
+        r.por(esc(fita(linha, 0.105, 0.05), sg), 0.25, ate=0.0, chanfro=0.018)
+        r.por(esc(fita(espiral((0.53, 1.18), 0.075, 0.014, 2.6, -1.35, 20), 0.045, 0.028), sg), 0.25, ate=0.0, chanfro=0.008)
         x = sg * c[0]
-        r.bola(x, c[1], 0.17, 0.052)
+        r.bola(x, c[1], 0.21, 0.05)
         # filete de dentro da haste e caracol ao pé do escudo
         r.por(esc(fita(curva([(0.40, 1.08), (0.405, 0.80), (0.42, 0.50), (0.44, 0.14)], 6), 0.035, 0.05), sg), 0.13, ate=0.0, chanfro=0.008)
-        r.por(esc(shapely.Point(0.155, 0.135).buffer(0.13, quad_segs=6), sg), 0.09, chanfro=0.015)
-        r.por(esc(fita(espiral((0.155, 0.135), 0.105, 0.018, 2.2, -1.5, 22), 0.05, 0.03), sg), 0.16, ate=0.0, chanfro=0.01)
+        r.por(esc(shapely.Point(0.155, 0.135).buffer(0.13, quad_segs=6), sg), 0.07, chanfro=0.015, mat=RSB)
+        r.por(esc(fita(espiral((0.155, 0.135), 0.105, 0.018, 2.2, -1.5, 22), 0.046, 0.028), sg), 0.19, ate=0.0, chanfro=0.01)
         r.por(esc(fita(curva([(0.24, 0.05), (0.33, 0.12), (0.37, 0.30)], 5), 0.06, 0.03), sg), 0.12, ate=0.0, chanfro=0.012)
     r.escudo(0.255, 0.70, 0.88, alt=0.12)
     # coroa meia redonda: aro, copa que abre e o cimo; por baixo dela fica a sombra, como na fotografia
@@ -394,16 +396,18 @@ def armas_revelim(f, z, d):
     N = [(76.60 + q, 0.375, 0.27), (76.70 + q, 0.385, 0.28), (76.71 + q, 0.35, 0.245), (76.80 + q, 0.355, 0.25), (76.92 + q, 0.40, 0.29), (77.02 + q, 0.46, 0.33), (77.09 + q, 0.51, 0.36), (77.15 + q, 0.52, 0.365), (77.165 + q, 0.46, 0.31)]
     dc = d + 0.02
     f.extrudir(Pg([(-0.37, 76.6 + q), (0.37, 76.6 + q), (0.40, 76.92 + q), (0.50, 77.15 + q), (-0.50, 77.15 + q), (-0.40, 76.92 + q)]), d - 0.30, dc, RCZ, tras=True)
-    loft(f, N, dc, RCZ, fundo=True)
+    loft(f, N[:3], dc, RCZ, fundo=True)
+    loft(f, N[2:7], dc, RSB)
+    loft(f, N[6:], dc, RCZ)
     M = [(76.70 + q, 0.355, 0.25)] + N[3:]
     aro = [shapely.box(-0.33 + 0.11 * k + 0.012, 76.625 + q, -0.33 + 0.11 * (k + 1) - 0.012, 76.675 + q) for k in range(6)]
     colado(f, shapely.union_all(aro), N, dc, -0.02, 0.018, RCZ)
     for x, y, sg in ((-0.315, 76.985, -1), (-0.105, 77.0, 1), (0.105, 77.0, -1), (0.315, 76.985, 1)):
         cc = (x, y + q)
-        colado(f, fita(espiral(cc, 0.062, 0.012, -math.pi / 2, 1.35 * sg, 20), 0.036, 0.022), M, dc, -0.03, 0.05, RCZ)
-        colado(f, fita(curva([(x - sg * 0.11, 76.76 + q), (x - sg * 0.085, 76.86 + q), (x - 0.0 * sg, 76.925 + q)], 6), 0.05, 0.036), M, dc, -0.03, 0.045, RCZ)
+        colado(f, fita(espiral(cc, 0.062, 0.012, -math.pi / 2, 1.35 * sg, 20), 0.034, 0.02), M, dc, -0.03, 0.065, RCZ)
+        colado(f, fita(curva([(x - sg * 0.11, 76.76 + q), (x - sg * 0.085, 76.86 + q), (x - 0.0 * sg, 76.925 + q)], 6), 0.045, 0.034), M, dc, -0.03, 0.06, RCZ)
     for x in (-0.21, 0.0, 0.21):                          # florões entre as volutas
-        colado(f, Pg([(x - 0.018, 76.72 + q), (x + 0.018, 76.72 + q), (x + 0.036, 77.02 + q), (x, 77.12 + q), (x - 0.036, 77.02 + q)]), M, dc, -0.03, 0.055, RCZ)
+        colado(f, Pg([(x - 0.018, 76.72 + q), (x + 0.018, 76.72 + q), (x + 0.036, 77.02 + q), (x, 77.12 + q), (x - 0.036, 77.02 + q)]), M, dc, -0.03, 0.07, RCZ)
     f.bloco(-0.045, 0.045, 77.10 + q, 77.27 + q, dc + 0.20, dc + 0.37, RCZ)
 
 
@@ -412,8 +416,8 @@ def fecho_revelim(f, d):
     dois pés em voluta."""
     from .armas import Relevo, curva, espiral, fita
     z = 73.50
-    r = Relevo(f, 0.03, z, d, RCZ, JUN, dentro=0.10)
-    r.por(Pg([(-0.27, 0.76), (0.27, 0.76), (0.25, 0.52), (0.13, 0.30), (-0.13, 0.30), (-0.25, 0.52)]), 0.27, chanfro=0.03)
+    r = Relevo(f, 0.03, z, d, RCZ, RSB, dentro=0.10)
+    r.por(Pg([(-0.27, 0.76), (0.27, 0.76), (0.25, 0.52), (0.13, 0.30), (-0.13, 0.30), (-0.25, 0.52)]), 0.27, chanfro=0.03, mat=RSB)
     alvo = Pg([(-0.17, 0.72), (0.17, 0.72), (0.155, 0.52), (0.07, 0.35), (-0.07, 0.35), (-0.155, 0.52)])
     for k in (-0.11, 0.0, 0.11):
         r.por(shapely.LineString([(-0.22 + k, 0.86), (0.18 + k, 0.24)]).buffer(0.024, cap_style="flat").intersection(alvo), 0.315, ate=0.2, chanfro=0.008)
@@ -423,11 +427,11 @@ def fecho_revelim(f, d):
         r.por(shapely.Point(sg * 0.215, 0.735).buffer(0.075, quad_segs=5), 0.32, chanfro=0.015)
         r.por(fita(lado(espiral((0.215, 0.735), 0.056, 0.012, 0.2, 1.3, 16)), 0.032, 0.02), 0.36, ate=0.2, chanfro=0.006)
         r.por(fita(lado(curva([(0.055, 0.31), (0.08, 0.18), (0.125, 0.06)], 6)), 0.10, 0.105), 0.30, ate=0.0, chanfro=0.02)
-    N = [(z + 0.80, 0.20, 0.20), (z + 0.90, 0.24, 0.25), (z + 0.93, 0.27, 0.28), (z + 1.03, 0.29, 0.30), (z + 1.04, 0.22, 0.22)]
+    N = [(z + 0.80, 0.17, 0.18), (z + 0.90, 0.20, 0.23), (z + 0.93, 0.235, 0.265), (z + 1.03, 0.25, 0.28), (z + 1.04, 0.19, 0.21)]
     g = b.Face(f.m, f.p(0.03, 0, 0)[:2], f.n)
     loft(g, N, d + 0.05, RCZ, k=12, fundo=True)
     for t in np.linspace(0.12, math.pi - 0.12, 7):
-        f.m.esfera(g.p(0.265 * math.cos(t), z + 1.075, d + 0.05 + 0.27 * math.sin(t)), 0.052, RCZ, k=10)
+        f.m.esfera(g.p(0.225 * math.cos(t), z + 1.075, d + 0.05 + 0.25 * math.sin(t)), 0.05, RCZ, k=10)
 
 
 def revelim_fora(m, f, v):
@@ -459,11 +463,17 @@ def revelim_fora(m, f, v):
         for z0, z1, sal in ((73.70, 73.75, 0.05), (73.75, 73.86, 0.02), (73.86, 73.91, 0.07), (73.91, 74.03, 0.12)):
             f.extrudir(caixa(s0 - sal, z0, s1 + sal, z1), tras, 0.09 + sal, CCZ, tras=True)
     # arquitrave em duas faixas, friso e cornija
-    for z0, z1, w, d1 in ((74.01, 74.14, 1.94, 0.09), (74.14, 74.29, 1.95, 0.115), (74.29, 74.33, 1.98, 0.15), (74.33, 74.60, 1.95, 0.09)):
+    f.extrudir(caixa(-1.90, 74.01, 1.90, 74.60), tras, 0.05, JUN)
+    for z0, z1, w, d1 in ((74.01, 74.13, 1.94, 0.09), (74.142, 74.285, 1.95, 0.115), (74.295, 74.33, 1.98, 0.155), (74.342, 74.60, 1.95, 0.09)):
         f.extrudir(caixa(-w, z0, w, z1), tras, d1, CCZ, tras=True)
-    niveis = ((74.60, 74.65, 2.00, 0.12), (74.65, 74.72, 2.08, 0.155), (74.72, 74.80, 2.17, 0.19), (74.80, 74.94, 2.23, 0.215), (74.94, 74.97, 2.27, 0.225), (74.97, 75.03, 2.31, 0.24), (75.03, 75.09, 2.37, 0.26), (75.09, 75.14, 2.40, 0.27))
-    for z0, z1, w, d1 in niveis:
-        f.extrudir(caixa(-w, z0, w, z1), tras, d1, CCZ, tras=True)
+    niveis = ((74.60, 74.64, 1.99, 1.99, 0.125, 0.125), (74.64, 74.80, 2.00, 2.20, 0.13, 0.20), (74.80, 74.94, 2.23, 2.23, 0.215, 0.215), (74.945, 74.975, 2.26, 2.26, 0.225, 0.225),
+              (74.975, 75.02, 2.27, 2.30, 0.225, 0.235), (75.02, 75.09, 2.30, 2.38, 0.235, 0.265), (75.09, 75.14, 2.40, 2.40, 0.27, 0.27))
+    for z0, z1, w0, w1, d0, d1 in niveis:                      # molduras inclinadas, com o canto em meia-esquadria
+        P0, P1 = ([f.p(-w, zz, tras), f.p(-w, zz, d), f.p(w, zz, d), f.p(w, zz, tras)] for zz, w, d in ((z0, w0, d0), (z1, w1, d1)))
+        for i in range(3):
+            m.face([P0[i], P0[i + 1], P1[i + 1], P1[i]], CCZ)
+        m.face(P1, CCZ)
+        m.face(P0[::-1], CCZ)
     # plinto e armas
     f.bloco(-0.86, 0.86, 75.14, 75.36, -0.75, -0.24, CCZ)
     f.bloco(-0.80, 0.80, 75.36, 75.47, -0.72, -0.28, CCZ)
@@ -479,12 +489,12 @@ def revelim_fora(m, f, v):
             for i in range(4):
                 m.face([A[i], A[(i + 1) % 4], B[(i + 1) % 4], B[i]], CCZ)
         m.face(an[0][::-1], CCZ)
-        m.esfera(f.p(s, 76.62, d), 0.24, RCZ, k=20)
+        m.esfera(f.p(s, 76.62, d), 0.24, RCZ, k=30)
         x, y, _ = f.p(sg * 1.20, z, 0.27)                      # frades ao pé do arco
         for z0, z1, r0, r1 in ((z - 0.4, z + 0.33, 0.16, 0.17), (z + 0.33, z + 0.40, 0.195, 0.195), (z + 0.40, z + 0.47, 0.17, 0.13)):
             b.cilindro(m, (x, y), r0, z0, z1, CCZ, k=14, r1=r1)
     # faixa de tijolo e lajes finas entre o cordão e as pedras do cimo, dos dois lados do frontispício
-    g = b.Face(m, f.p(0, 0, -1.43)[:2], f.n)                  # face do parapeito: t -2,83
+    g = b.Face(m, f.p(0, 0, -1.385)[:2], f.n)                 # face do parapeito: t -2,80
     rg = np.random.default_rng(15)
     for s0, s1, alt in ((-7.0, -1.9, 0.62), (1.9, 7.4, 0.62)):
         for k in range(int(alt / 0.072)):
@@ -507,13 +517,14 @@ def sol_fora(m, f, v):
     n = 17
     comp = [0.62, 0.95, 1.30, 1.05, 1.40, 1.15, 1.45, 1.20, 1.0]
     comp = comp + comp[-2::-1]
-    den = [(r + 0.012, 0.0)]
     for k in range(n):
         t0, t1, R = math.pi * k / n, math.pi * (k + 1) / n, r + comp[k]
         arc = lambda q, x, y, j: [(q * math.cos(t), zn + q * math.sin(t)) for t in np.linspace(x + j / q, y - j / q, 4)]  # noqa: E731
-        f.extrudir(Pg(arc(R + 0.012, t0, t1, -0.004) + arc(r + 0.012, t0, t1, -0.004)[::-1]), -0.06, 0.004, JUN)
-        f.extrudir(Pg(arc(R, t0, t1, 0.007) + arc(r, t0, t1, 0.007)[::-1]), -0.06, 0.014, SIL)
-    del den
+        f.extrudir(Pg(arc(R + 0.008, t0, t1, -0.004) + arc(r + 0.012, t0, t1, -0.004)[::-1]), -0.06, 0.005, JUN)
+        f.extrudir(Pg(arc(R, t0, t1, 0.005) + arc(r, t0, t1, 0.005)[::-1]), -0.06, 0.009, SIL)
+    for sg in (-1, 1):
+        f.extrudir(caixa(min(sg * r, sg * (r + 0.06)), z - 0.3, max(sg * r, sg * (r + 0.06)), 60.8), -0.06, 0.005, SIL)
+        f.extrudir(caixa(min(sg * r, sg * (r + 0.06)), 60.8, max(sg * r, sg * (r + 0.06)), zn + 0.02), -0.06, 0.005, SIL)
     # mísula
     f.extrudir(Pg([(-0.10, 62.78), (0.10, 62.78), (0.125, 63.02), (0.12, 63.22), (-0.12, 63.22), (-0.125, 63.02)]), -0.05, 0.13, CCZ, tras=True)
     f.extrudir(Pg([(-0.075, 63.20), (0.075, 63.20), (0.05, 63.36), (-0.05, 63.36)]), -0.05, 0.08, CCZ, tras=True)
@@ -547,11 +558,12 @@ def sol_fora(m, f, v):
         cx(-1.42, 1.36, t0, t0 + 0.03, z - 0.02, z + 0.028, FER)
     # erva seca na banqueta, em tufos (V13)
     rg = np.random.default_rng(13)
-    for s in rg.uniform(-9.5, 9.5, 260):
+    for s in rg.uniform(-9.5, 9.5, 420):
         zb = float(np.interp(s, [-14, 0, 10], [65.05, 64.65, 64.1]))
         c, al, az = np.array(g0.p(s, zb, -0.78 - rg.uniform(0.02, 0.5))), rg.uniform(0.12, 0.42), rg.uniform(0, math.pi)
         for k in range(3):
-            q = np.array([math.cos(az + k), math.sin(az + k), 0]) * rg.uniform(0.02, 0.05)
+            q = np.array([math.cos(az + k), math.sin(az + k), 0]) * rg.uniform(0.03, 0.09)
+            m.fixas[len(m.f)] = (*f.n * 0.7, 0.7)
             m.face([c - q, c + q, c + np.array([rg.uniform(-0.12, 0.12), rg.uniform(-0.12, 0.12), al])], ERJ)
 
 
@@ -593,7 +605,8 @@ def meio_vila(m, f, v):
     for _ in range(90):                                       # hera
         c = np.array(g.p(2.86 + rg.normal(0, 0.13), 75.55 + rg.normal(0, 0.12), rg.uniform(0.05, 0.14)))
         q = rg.normal(0, 0.05, (3, 3))
-        m.face([c + q[0], c + q[1], c + q[2]], MV)
+        m.fixas[len(m.f)] = (*g.n, 0)
+        m.face([c + q[0], c + q[1], c + q[2]], HER)
 
 
 def arco_liso(m, f, v, larg=0.42):
@@ -656,7 +669,7 @@ def construir():
             if ch in CAMARA:
                 fc, rc, oc = CAMARA[ch]
                 d1 = -0.62
-                boca(m, f, v["r"], v["omb"], z, d1)
+                boca(m, f, v["r"], v["omb"], z, d1, mat=SIL)
                 p = lambda d: (*(np.array(o) + np.array(n) * d), z)  # noqa: E731,B023
                 tunel(m, [p(d1), p(fc)], rc, oc, registar=False)
                 anel(m, b.Face(m, o, n), d1, z, (v["r"], v["omb"]), (rc, oc))
@@ -688,7 +701,7 @@ def construir():
 
 def anel(m, f, d, z, A, B):
     """Cinta no plano d entre dois contornos de vão (r, altura das ombreiras), com os mesmos pontos."""
-    A, B = (shapely.get_coordinates(b.arco(0, z, r, h, k=14))[1:-1] for r, h in (A, B))
+    A, B = (shapely.get_coordinates(b.arco(0, z, r, h, k=14))[1:] for r, h in (A, B))
     for i in range(len(A) - 1):
         q = [f.p(*A[i], d), f.p(*A[i + 1], d), f.p(*B[i + 1], d), f.p(*B[i], d)]
         if shapely.Polygon([A[i], A[i + 1], B[i + 1], B[i]]).area < 1e-5:
