@@ -234,33 +234,26 @@ def ranhura(m, p, rng):
     """Ranhura estreita forrada a pedra (fotografia T13): vala funda no parapeito com as duas faces de blocos grandes e
     toscos, cujo topo aflora na relva dos merlões, e a frente de alvenaria virada à plataforma."""
     for sg in (-1, 1):
-        u, bl = -0.4, []
-        while u < 5.4:
-            u1 = u + rng.uniform(0.65, 1.05)
-            bl.append((u, u1))
-            u = u1
-        for fi in range(3):
-            for u0, u1 in bl:
-                if fi % 2:                       # juntas desencontradas
-                    u0, u1 = u0 + 0.35, u1 + 0.35
-                um = (u0 + u1) / 2
-                h0, h1 = _abre("pedra", max(u0, 0)), _abre("pedra", u1)
-                topo = [float(p.crista(max(q, 0.1), sg * (h + 0.5))) for q, h in ((u0, h0), (u1, h1))]
-                fd = float(p.fundo(um))
-                if min(topo) - fd < 0.22:
-                    continue
-                alt = [(z - fd) / 3 for z in topo]
-                z0 = [fd - 0.5] * 2 if fi == 0 else [fd + a * fi for a in alt]
-                z1 = [fd + a * (fi + 1) for a in alt]
-                if fi == 2:
-                    af = rng.uniform(-0.05, 0.04)       # umas pedras afloram mais do que outras
-                    z1 = [z + af for z in z1]
-                e = rng.uniform(-0.05, 0.03)
-                q = [p.p(u0 + 0.008, sg * (h0 + e)), p.p(u1 - 0.008, sg * (h1 + e)), p.p(u1 - 0.008, sg * (h1 + 0.36)), p.p(u0 + 0.008, sg * (h0 + 0.36))]
-                a, t_ = [z0[0], z0[1], z0[1], z0[0]], [z1[0], z1[1], z1[1] - 0.09, z1[0] - 0.09]      # a relva cobre o bordo de fora
-                if sg < 0:
-                    q, a, t_ = q[::-1], a[::-1], t_[::-1]
-                m.prisma(q, a, t_, TOS, mat_topo=CAP)
+        # um bloco por troço, a toda a altura (as fiadas vêm da textura): três fiadas soltas davam lascas e frestas nas
+        # pontas baixas (revisão da 0.10); o topo é contínuo de bloco para bloco
+        us = [-0.4]
+        while us[-1] < 5.4:
+            us.append(us[-1] + rng.uniform(0.65, 1.05))
+        hs = [_abre("pedra", max(u, 0)) for u in us]
+        tp = [float(p.crista(max(u, 0.1), sg * (h + 0.5))) + rng.uniform(-0.05, 0.03) for u, h in zip(us, hs)]
+        tp[0] -= 0.06                            # a boca não fica acima da terra
+        for i, (u0, u1) in enumerate(zip(us, us[1:])):
+            fd = float(p.fundo((u0 + u1) / 2))
+            if i < 2:                            # a boca fica sempre fechada pela pedra
+                tp[i], tp[i + 1] = max(tp[i], fd + 0.3), max(tp[i + 1], fd + 0.3)
+            elif min(tp[i:i + 2]) - fd < 0.22:
+                continue
+            e = rng.uniform(-0.05, 0.03)
+            q = [p.p(u0 + 0.004, sg * (hs[i] + e)), p.p(u1 - 0.004, sg * (hs[i + 1] + e)), p.p(u1 - 0.004, sg * (hs[i + 1] + 0.36)), p.p(u0 + 0.004, sg * (hs[i] + 0.36))]
+            a, t_ = [fd - 0.5] * 4, [tp[i], tp[i + 1], tp[i + 1] - 0.05, tp[i] - 0.05]      # a relva cobre o bordo de fora
+            if sg < 0:
+                q, t_ = q[::-1], t_[::-1]
+            m.prisma(q, a, t_, TOS, mat_topo=CAP)
     f = b.Face(m, p.p(-0.42, 0), -p.d)
     h = _abre("pedra", 0)
     f.bloco(-h, h, p.zp - 0.5, float(p.fundo(-0.35)) - 0.03, -0.45, 0.02, TOS)
@@ -268,15 +261,13 @@ def ranhura(m, p, rng):
         w0 = h
         while w0 < 1.75:
             w1 = w0 + rng.uniform(0.4, 0.65)
-            topo = float(p.crista(0.0, -sg * (w0 + w1) / 2)) + rng.uniform(-0.04, 0.05)      # s da face corre ao contrário de w
+            topo = float(p.crista(0.0, -sg * (w0 + w1) / 2)) + rng.uniform(-0.04, 0.03) - 0.06 - 0.15 * max((w0 + w1) / 2 - 0.9, 0)      # desce para os lados, com a terra; s da face corre ao contrário de w
             meio = shapely.Point(p.p(-0.5, -sg * (w0 + w1) / 2))
             qs = [(q_, -sg * w_) for q_ in (-0.55, -0.2, 0.0) for w_ in (w0, (w0 + w1) / 2, w1)]      # sem pedras enterradas
             chao = max([float(K.cota_t(*p.p(*q_))) for q_ in qs] + [float(p.terra(*q_)) for q_ in qs if abs(q_[1]) > 1.4])
             if topo - max(p.zp + 0.15, chao) > 0.05 and not any(o is not p and o.plataforma().buffer(0.25).contains(meio) for o in PECAS):
-                zm = p.zp + (topo - p.zp) * rng.uniform(0.45, 0.6)
-                for z0, z1 in ((p.zp - 0.5, zm - 0.006), (zm + 0.006, topo)):
-                    d1, s1 = rng.uniform(-0.03, 0.05), w1 - 0.012
-                    b.solido(m, shapely.Polygon([f.p(sg * s_, 0, d_)[:2] for s_, d_ in ((w0, -0.42), (s1, -0.42), (s1, d1), (w0, d1))]), z0, z1, TOS, topo=CAP)
+                d1, s1 = rng.uniform(-0.03, 0.05), w1 - 0.006
+                b.solido(m, shapely.Polygon([f.p(sg * s_, 0, d_)[:2] for s_, d_ in ((w0, -0.42), (s1, -0.42), (s1, d1), (w0, d1))]), p.zp - 0.5, topo, TOS, topo=CAP)
             w0 = w1
 
 

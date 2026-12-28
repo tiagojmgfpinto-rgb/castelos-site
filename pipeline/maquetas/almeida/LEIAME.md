@@ -184,7 +184,7 @@ As peças novas estão em `pecas/`, uma por ficheiro, com três passos que o `co
 Cinco pontos pedidos pelo Tiago, com duas fotografias dele (T12, a ponte de Santo António pelo norte; T13, do baluarte de São Pedro).
 
 - **Passagens nas pontes:** `base.ponte(..., passagem=...)` abre um vão no maciço; `base.vazar()` põe o chão por baixo, por cima de todos os buracos e cotas exatas. O arco de Santo António mede 3,0 m de vão e 2,6 m de altura, com a câmara de T12 ajustada a oito pontos da maqueta (erro de uns 0,3 m). A porta de São Francisco está onde a ortofoto mostra o passadiço a chegar à ponte.
-- **Canhoneiras forradas a pedra (31, dez delas em São Pedro):** o MDT de 50 cm alisa a ranhura, e a alvenaria ficava acima da terra, como pedras soltas na relva. O perfil do parapeito mede-se agora de lado (`medir_crista`), a terra dos merlões sobe até ao cimo da pedra e a vala corta-se dentro da grossura do forro.
-- **Pinheiros mansos:** 12 mil raminhos de agulhas recortados sobre um miolo escuro (`_raminhos`), em vez dos tufos de icosaedros.
+- **Canhoneiras forradas a pedra (31, dez delas em São Pedro):** o MDT de 50 cm alisa a ranhura, e a alvenaria ficava acima da terra, como pedras soltas na relva. O perfil do parapeito mede-se agora de lado (`medir_crista`), a terra dos merlões sobe até ao cimo da pedra e a vala corta-se dentro da grossura do forro. Cada troço do forro é um só bloco, com as fiadas na textura: três fiadas soltas davam lascas e pilares nas bocas (revisão).
+- **Pinheiros mansos:** cerca de 22 mil raminhos de agulhas recortados sobre um miolo escuro (`_raminhos`), em vez dos tufos de icosaedros.
 - **Solo:** grão do visor mais forte e com folhas maiores (`detalheChao` no JSON: força 2,6, escalas 2,2 e 0,9 m).
 - **«Casa» do revelim norte:** o polígono 7033100c do OSM é o contorno do próprio revelim, não um edifício; saiu do casario.
