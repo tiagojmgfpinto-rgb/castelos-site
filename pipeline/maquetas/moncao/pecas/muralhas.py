@@ -18,7 +18,8 @@ ALV, CAN, REL, COR = "alvenaria", "capa_parapeito", "terrapleno", "cordao"
 RC = 0.16          # raio do cordão
 CORTINA = 1.2      # do cordão ao topo do parapeito
 FUNDO = 1.2        # alicerce abaixo do pé
-ESPESSURA_LIVRE = 2.8   # muro solto da Porta de Salvaterra (3,2 a 3,5 m na nuvem, com o frontispício)
+ESPESSURA_LIVRE = 2.13  # muro solto da Porta de Salvaterra: a face de dentro na nuvem fica 1,95 m para dentro do ponto da porta
+ADARVE_LIVRE = (37.80, -0.05, 9.3)   # caminho de ronda por dentro (nuvem): cota no eixo da porta, declive por metro, estação do eixo
 SOCALCO = ("socalco", "ponta")
 
 SEGS = []          # tudo o que o construtor, o terreno e o verificador precisam, por segmento
@@ -164,7 +165,8 @@ def baixar_capas(Z, xs, ys):
 
 
 def _arco(g, portas):
-    """Estações e cota do intradorso onde uma porta atravessa o segmento."""
+    """Onde uma porta atravessa o segmento: estação do eixo, limites do vão (para um lado e outro do eixo), cota do teto em
+    função do afastamento ao eixo e, no muro solto, o vão da face de dentro (de, até, cota da verga)."""
     out = []
     for d in portas.values():
         v = d.get("vao")
@@ -178,11 +180,14 @@ def _arco(g, portas):
         q = g["a"] + g["u"] * s0
         if not (1.0 < s0 < g["L"] - 1.0) or np.hypot(*(q - p0)) > 4.5:
             continue
-        out.append((s0, v["r"], v["omb"], d["soleira"]))
+        if "verga" in v:
+            out.append((s0, v["de"], v["ate"], lambda x, z=v["verga"]: z, v.get("dentro")))
+        else:
+            out.append((s0, -v["r"], v["r"], lambda x, z=d["soleira"] + v["omb"], q=v["r"]: z + math.sqrt(max(q * q - x * x, 0.0)), None))
     return out
 
 
-def _perfil(g, s, zbot):
+def _perfil(g, s, zbot, zdentro=-1e9):
     """Listas (kind, afastamento, cota) na estação s: a de baixo (até ao cordão) e a de cima (parapeito)."""
     topo, zc, pe = (float(np.interp(s, g["s"], g[k])) for k in ("topo", "zc", "pe"))
     t, w = g["tipo"], g["w"]
@@ -204,9 +209,9 @@ def _perfil(g, s, zbot):
         baixo, mb = [("t", 0, zf), ("t", 0, zc + RC)], [ALV]
     z1 = zc + RC
     if t == "livre":
-        z2 = topo - 0.78
+        z2 = ADARVE_LIVRE[0] + ADARVE_LIVRE[1] * (s - ADARVE_LIVRE[2])
         cima = [("c", -0.05, z1), ("c", -0.05, topo - 0.14), ("c", 0.03, topo - 0.14), ("c", 0.03, topo), ("c", -0.95, topo), ("c", -0.95, topo - 0.14),
-                ("c", -0.88, topo - 0.14), ("c", -0.88, z2), ("c", -ESPESSURA_LIVRE, z2), ("c", -ESPESSURA_LIVRE, zf)]
+                ("c", -0.88, topo - 0.14), ("c", -0.88, z2), ("c", -ESPESSURA_LIVRE, z2), ("c", -ESPESSURA_LIVRE, max(pe - FUNDO, zdentro))]
         return baixo, cima, mb, [ALV, CAN, CAN, CAN, CAN, CAN, ALV, CAN, ALV]
     if t == "grosso":
         cima = [("c", -0.05, z1), ("c", -0.05, topo - 0.14), ("c", 0.03, topo - 0.14), ("c", 0.03, topo), ("c", -0.65, topo), ("c", -0.7, topo + 0.03),
@@ -249,13 +254,13 @@ def _pontos(g, s, perfil, ponta):
     return out
 
 
-def _varre(m, g, ss, qual, zb, tampa0, tampa1):
+def _varre(m, g, ss, qual, zb, tampa0, tampa1, zd=lambda s: -1e9):
     """Faces de um perfil corrido ao longo do segmento, com a UV em metros: u segue o pano (contada desde o princípio da
     linha), v sobe pelo perfil."""
     aneis, perfis, mats = [], [], None
     for s in ss:
         pa = "a" if s < 1e-6 else "b" if s > g["L"] - 1e-6 else None
-        prf = _perfil(g, s, zb(s))
+        prf = _perfil(g, s, zb(s), zd(s))
         mats, pts = prf[2 + qual], prf[qual]
         if qual == 0 and mats[0] == ALV:          # fiada a 1,3 m do chão, para o pé escurecer
             z = float(np.interp(s, g["s"], g["pe"])) + 1.3
@@ -301,13 +306,20 @@ def construir(portas):
         arcos = _arco(g, portas) if g["tipo"] not in SOCALCO else []
 
         def zb(s):
-            for s0, r, omb, sole in arcos:
-                if abs(s - s0) <= r + 1e-3:
-                    return sole + omb + math.sqrt(max(r * r - (s - s0) ** 2, 0.0))
+            for s0, a, b, teto, _d in arcos:
+                if a - 1e-3 <= s - s0 <= b + 1e-3:
+                    return teto(s - s0)
+            return -1e9
+
+        def zd(s):
+            for s0, *_, d in arcos:
+                if d and d[0] - 1e-3 <= s - s0 <= d[1] + 1e-3:
+                    return d[2]
             return -1e9
         ss = set(np.round(g["s"], 3)) | {0.0, g["L"]}
-        for s0, r, _o, _s in arcos:
-            ss |= {round(s0 + x, 3) for x in np.concatenate([np.linspace(-r, r, 25), [-r - 0.012, r + 0.012]])}
+        for s0, a, b, _t, d in arcos:
+            for p, q in ((a, b), d[:2]) if d else ((a, b),):
+                ss |= {round(s0 + x, 3) for x in np.concatenate([np.linspace(p, q, 25), [p - 0.012, q + 0.012]])}
         if (g["linha"], g["i"]) in PONTAS:
             ss |= {round(float(v), 3) for v in np.arange(*PONTAS[g["linha"], g["i"]], 0.3)}
         ss = sorted(ss)
@@ -334,7 +346,7 @@ def construir(portas):
                 alvo.face([f[0][0], f[1][0], f[1][1], f[0][1]], CAN)
                 fundo = [(x, y, z - 1.2) for x, y, z in (f[0][1], f[1][1])]              # a face de dentro por baixo da soleira
                 alvo.face([f[0][1], f[1][1], fundo[1], fundo[0]], _mat(g, ALV))
-            _varre(alvo, g, tr, 1, zb, ta if k == 0 else True, tb if k + 2 >= len(lims) else True)
+            _varre(alvo, g, tr, 1, zb, ta if k == 0 else True, tb if k + 2 >= len(lims) else True, zd)
         if ta or tb:  # tampa do muro de baixo nas pontas
             for t, s in ((ta, 0.0), (tb, g["L"])):
                 if t:

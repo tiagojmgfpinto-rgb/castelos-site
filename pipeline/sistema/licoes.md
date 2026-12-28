@@ -150,6 +150,13 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Quando a nuvem e as fotografias não concordam (o corrimão estava a 1,15 m na nuvem e a 0,6 m em duas fotografias), medir a altura por duas câmaras e ficar com o que as fotografias mostram.
 - Penedos em bloco: três cotas de topo quase em linha fazem o plano disparar e nasce um pico. Dar pontos bem afastados nas duas direções.
 
+### Monção 1.1 (28 dez. 2026, Porta de Salvaterra por dentro, nota 10,0)
+
+- Um `material()` com um nome já usado noutro módulo troca a cor dos dois sítios: o vidro novo da Porta do Rosal escureceu a rosácea da Matriz. Procurar o nome em todas as peças antes de o criar e ver as diferenças em todas as vistas, não só nas mexidas.
+- Riscas na relva: o ruído em quadrícula (`pfbm`) e o grão de 1 px, que o WebP a 72 parte em blocos, leem-se como riscas. Usar ruído gaussiano sem direção, a várias escalas a partir de 1 px, e experimentar primeiro num recorte comprimido, sem reconstruir.
+- Folhas de vidro, letras e caixilhos precisam de 2 cm entre camadas; com milímetros o `tecnico.py` acusa z-fighting.
+- Correr de novo o `tracado.py` mexe em segmentos que ninguém pediu: comparar o `muralhas.json` com o publicado e ficar só com o que se queria mudar.
+
 ### Silves 0.5 (28 dez. 2026, Porta da Traição)
 
 - Conferir a posição de um vão novo na lámina, em píxeis, logo no rascunho: a composição parecia certa e a porta estava meio metro ao lado.
