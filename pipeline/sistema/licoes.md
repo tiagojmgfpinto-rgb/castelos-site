@@ -143,3 +143,10 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - A nota só mede o que está nas condições: uma zona nova pode ter 10,0 e trazer defeitos (chapa no ar, prumos a atravessá-la). Pedir ao revisor a lista de defeitos dessa zona, além da nota.
 - Quando a nuvem e as fotografias não concordam (o corrimão estava a 1,15 m na nuvem e a 0,6 m em duas fotografias), medir a altura por duas câmaras e ficar com o que as fotografias mostram.
 - Penedos em bloco: três cotas de topo quase em linha fazem o plano disparar e nasce um pico. Dar pontos bem afastados nas duas direções.
+
+### Silves 0.5 (28 dez. 2026, Porta da Traição)
+
+- Conferir a posição de um vão novo na lámina, em píxeis, logo no rascunho: a composição parecia certa e a porta estava meio metro ao lado.
+- Um muro que remata um salto do terreno precisa de vértices onde a cota do chão muda: com o topo interpolado só nas pontas, o chão passou-lhe por cima.
+- Uma fotografia nova de um corpo já modelado serve para o conferir: as duas janelas do anexo da Sé estavam na face errada.
+- Com a pasta do projeto cheia, a volta falha a meio (ENOSPC): correr com `REFS=/tmp/refs` e copiar para lá só o que é pequeno.

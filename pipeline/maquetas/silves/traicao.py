@@ -212,7 +212,7 @@ def construir(Malha, pai, F, cota, vcor):
     m.objeto("porta_traicao", "traicao", pai, uv=2.0, vcor=vcor, recalc=False)
     m = Malha(["tijolo_traicao", "chao_terreiro"])
     _tijolo(m)
-    g = _TRAS.union(_LT.buffer(FAIXA + 0.35, join_style="mitre")).intersection(_LADO_ALTO)      # 0,35 m por cima do chão da grelha.difference(_LT.buffer(ESP_TIJOLO - 0.03))
+    g = _TRAS.union(_LT.buffer(FAIXA + 0.35, join_style="mitre")).intersection(_LADO_ALTO)      # entra 0,35 m por cima do chão da grelha; por baixo do muro não se vê
     g = shapely.segmentize(g, 0.4)
     for t in shapely.get_parts(shapely.constrained_delaunay_triangles(g)):
         q = np.array(t.exterior.coords)[:3]
