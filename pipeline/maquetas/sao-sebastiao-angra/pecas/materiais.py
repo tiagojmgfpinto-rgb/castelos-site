@@ -43,7 +43,7 @@ _cape = lambda: tx.foto("lichen_rock", "#7e7666", n=1024, metros=5.0, metros_fot
 IMAGENS = {
     "alvenaria": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#8d846e"),
     "alvenaria_parapeito": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#786e59"),      # mais húmido e escuro por cima do cordão (fotos 43 e 44)
-    "alvenaria_zonas": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#aca28c"),      # panos e parapeitos da frente de terra: a cor por vértice escurece-a por zonas (muralhas.zona)
+    "alvenaria_zonas": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#ada289"),      # panos e parapeitos da frente de terra: a cor por vértice escurece-a por zonas (muralhas.zona)
     "alvenaria_int": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#857c6c"),
     "alvenaria_mar": (_vista, MP, .95, .9, "#6f6657"),
     # muralha do mar (foto do lado do mar): cada pano rebocado tem a sua imagem, do tamanho dele, que não se repete
@@ -69,7 +69,7 @@ IMAGENS = {
     "abobada_sombra": (lambda: tx.foto("worn_plaster_wall", "#5c4632", n=256, metros=4.0, contraste=.25, saturacao=.1), 4.0, .95, .25, None),
     "escorrido": (lambda: tx.escorrido(), (8.0, 2.6), 1.0, 0, None),
     "bateria": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#80745e"),
-    "bloco_negro": (lambda: tx.foto("rock_face", "#524b3f", metros=2.4, contraste=1.2, liquen=.22, liquen_cor=(.62, .59, .52)), 2.4, .95, .8, None),
+    "bloco_negro": (lambda: tx.foto("rock_face", "#403a30", metros=2.4, contraste=1.2, liquen=.14, liquen_cor=(.62, .59, .52)), 2.4, .95, .8, None),
     "cunhal": (_cunhal, 4.0, .92, .7, "#8f8069"),
     "cunhal_escuro": (_cunhal, 4.0, .92, .7, "#7e735f"),
     "cunhal_torrado": (_cunhal, 4.0, .92, .7, "#857459"),

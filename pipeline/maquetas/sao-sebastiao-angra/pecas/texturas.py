@@ -127,16 +127,17 @@ def pano(cor, n=2048, alto=10.0, sem=5, reboco=0.0, limpo=0.0, cal=0.0):
     arg = (hexa("#7a705f") ** 2.2 * (1 - cheia[..., None]) + hexa("#968c76") ** 2.2 * cheia[..., None]) * (gp * (1 + .07 * medio + .06 * fino + .05 * po))[..., None]
     L = L * (1 - m[..., None]) + arg * m[..., None]
     # crosta escura (musgo seco) nas zonas húmidas
-    neg = np.clip(.16 * medio - .25 * zona + .35 * fio + .30 * fino - .30 - limpo, 0, 1)
+    neg = ndi.gaussian_filter(np.clip(.16 * medio - .25 * zona + .35 * fio + .30 * fino - .30 - limpo, 0, 1), .03 / px, mode="wrap")
     L = L * (1 - neg[..., None] * np.array([.42, .44, .55]))
     # cal e líquen branco (foto 43): crosta quase branca sobre a argamassa, de bordo rasgado; o meio das pedras fica à vista
     if cal:
         k = .15 * zona + .22 * medio + .60 * fino + .55 * pinta + .35 * po + .40 * fio2 + 2.4 * (m - .75)
-        k = np.clip((k - np.quantile(k, 1 - cal)) / .35, 0, 1)[..., None] * .85
+        k = np.clip((k - np.quantile(k, 1 - cal * 1.25)) / .95, 0, 1)
+        k = (.35 * k + .65 * ndi.gaussian_filter(k, .035 / px, mode="wrap"))[..., None] * .95          # bordo esbatido em 5 a 10 cm
         L = L * (1 - k) + (hexa("#e4ded0") ** 2.2 * (gp ** .6 * (1 + .05 * po))[..., None]) * k
     # líquen: pintas com bordo quebrado, mais juntas onde há argamassa
     li = pinta + .55 * po + .45 * medio + .35 * fino + .25 * zona + .5 * m
-    a = np.clip((li - 1.7) / .7, 0, 1) * .45
+    a = ndi.gaussian_filter(np.clip((li - 1.7) / .7, 0, 1), .02 / px, mode="wrap") * .45
     a = np.maximum(a, np.clip((po + .9 * pinta + .5 * fino + .25 * medio - 1.05) / .6, 0, 1) * .34)     # salpicado fino por todo o pano
     cl = hexa("#bdb5a2") ** 2.2 * (1 + .08 * po + .05 * fino)[..., None]
     L = L * (1 - a[..., None]) + cl * a[..., None]

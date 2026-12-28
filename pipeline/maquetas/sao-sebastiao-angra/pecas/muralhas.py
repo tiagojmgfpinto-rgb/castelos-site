@@ -91,9 +91,11 @@ def zona(p, s, z):
     f = (z - pe) / max(p.zc(s) - pe, 1.0)
     S = p.s0 + s
     k = .98 - .92 * min(1, abs(f - .62) / .62) ** 1.7 if h < 0 else .20 + .10 * min(h, 1.5)
+    if p.nome == "face_no_o" and h < 0:       # a cal segura-se à volta das pedras negras, do lado da cortina (foto 43)
+        k += .22 / (1 + math.exp((s - 12.0) / 2.0))
     if p.nome == "cortina_n":
         k *= .72                            # à sombra e mais suja (foto 47)
-    k = min(max(k + .42 * onda(S, z, 5), 0), 1)
+    k = min(max(k + .55 * onda(S, z, 5), 0), 1)
     c = ESCURO + (CLARO - ESCURO) * k
     if p.nome == "cortina_n":           # pé quase preto junto ao portão
         g = min(max((30.3 + .5 * onda(S, z, 8) - z) / 1.6, 0), 1) * min(max((9.5 - abs(s - PORTAO_S)) / 3, 0), 1)
@@ -356,7 +358,7 @@ def blocos_negros(m, zpe):
     """Baluartes NO e NE: pedras negras angulosas, pouco salientes (fotos 43, 44 e 46). O empreiteiro largou-as a olho: cada uma sai da sua
     fiada e do seu lugar e faltam muitas. Na face poente do NO juntam-se do lado da cortina, em baixo; no NE são raras (foto 10)."""
     r = np.random.default_rng(21)
-    for nome, dens in (("face_no_o", .78), ("face_no_n", .32), ("flanco_no_n", .40), ("flanco_ne", .28), ("face_ne", .24)):
+    for nome, dens in (("face_no_o", .95), ("face_no_n", .30), ("flanco_no_n", .36), ("flanco_ne", .28), ("face_ne", .24)):
         p = POR[nome]
         o = m(f"Muralha_blocos_{nome}", "Muralhas", p.el, True)
         f1, f2 = r.uniform(0, 6.3, 2)
@@ -368,11 +370,11 @@ def blocos_negros(m, zpe):
                 q = p.fora(s, zz)
                 d = dens + .20 * (math.sin(s * .62 + f1) + math.sin(z * .9 + s * .35 + f2)) * dens / .74
                 if nome == "face_no_o":
-                    d *= .16 + .84 / (1 + math.exp((s - 8.5 - 2.5 * (p.zc(s) - zz) / alto) / 1.8))
+                    d *= .16 + .84 / (1 + math.exp((s - 11.0 - 2.5 * (p.zc(s) - zz) / alto) / 1.8))
                 if r.random() > d or zz < terreno.z(*(q[:2] + p.n * .1)) + .25 or zz > p.zc(s) - .5 or s < 1.2 or s > p.L - 1.2:
                     continue
-                w = r.uniform(.12, .22) * (1 if r.random() < .8 else .75)
-                h = w * r.uniform(.55, .90)
+                w = r.uniform(.15, .27) * (1 if r.random() < .75 else .7)
+                h = w * r.uniform(.50, .82)
                 if any(math.hypot(s - a, zz - b) < 1.05 * (w + c) for a, b, c in postas):
                     continue
                 postas.append((s, zz, w))
