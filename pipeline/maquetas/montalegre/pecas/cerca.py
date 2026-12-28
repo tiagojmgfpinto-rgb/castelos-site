@@ -21,7 +21,7 @@ def _poterna():
     p, q = np.array(PL.dentro(AZ_POT)), np.array(PL.fora(AZ_POT))
     n = unit(p - q)
     f = Plano(p + n * 0.03, np.array([-n[1], n[0]]), n)
-    prof = float(np.hypot(*(q - p))) - 0.1
+    prof = float(np.hypot(*(q - p))) + 0.07
     z = min(cota(*f.xy(0, 0.8)), cota(*f.xy(0, -prof - 0.8))) + 0.04
     return f, prof, z
 
@@ -86,7 +86,7 @@ def pano():
         d = unit(p1 - p0)
         L = float(np.hypot(*(p1 - p0)))
         prof_ = math.radians(a1 - a0) * 17.5
-        dz = (0.07 if k % 2 else -0.07) + r.normal(0, 0.05)
+        dz = (0.05 if k % 2 else -0.05) + r.normal(0, 0.035)
         s = 0.0
         while s < L - 0.15:
             c = min(r.uniform(0.45, 1.0), L - s)
@@ -175,6 +175,7 @@ def ruina():
     zf = Z_CHAO_S
     for i in range(14):
         lanco(ti[i], ti[i + 1], 0.14, 1.0, Z_PATAMAR + (zf - Z_PATAMAR) * (i + 1) / 14)
+    lanco(T_DESC, 1.0, 0.14, 1.0, zf)
     m.objeto("ruina_poente", "cerca", GRUPOS["Muralhas"], uv=3.0)
     g = Malha([])
     pts = [(*pt(t, 0.93), Z_ESC0 + (Z_PATAMAR - Z_ESC0) * float(np.clip((t - T_ESC0) / (T_ESC1 - T_ESC0), 0, 1))) for t in np.linspace(0.06, 0.56, 9)]

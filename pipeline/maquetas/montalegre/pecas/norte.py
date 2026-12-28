@@ -25,7 +25,7 @@ def construir():
         prisma_z(m, miolo.buffer(0.05).intersection(fora), lambda x, y: Z_MIOLO[k] - 0.5, lambda x, y: Z_MIOLO[k], "rodas_pavimento")
     # murete da roda nascente à menagem, em blocos rasteiros
     l = shapely.LineString(PL.MURETE_E)
-    empedrado(m, l.buffer(0.42, cap_style="flat"), lambda x, y: cota(x, y) - 0.5, lambda x, y: cota(x, y) + 0.34, 0.55, "murete_pedra", jz=0.09, falta=0.06, r=r)
+    empedrado(m, l.buffer(0.42, cap_style="flat"), lambda x, y: cota(x, y) - 0.5, lambda x, y: cota(x, y) + 0.48, 0.45, "murete_pedra", jz=0.06, falta=0.06, r=r)
     m.objeto("ruinas", "ruinas", GRUPOS["Muralhas"], uv=2.0)
     q = Malha([])
     ram = shapely.Polygon(PL.RAMPA)

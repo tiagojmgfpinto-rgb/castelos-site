@@ -13,6 +13,10 @@ def _retoques():
         Z[d] = np.minimum(Z[d], norte.Z_MIOLO[k] - 0.12)
     d = shapely.contains_xy(shapely.Polygon(PL.RAMPA).buffer(-0.1), X, Y)
     Z[d] -= 0.3
+    # sob a barbacã o degrau do relevo fica na metade de dentro do muro, para o chão não furar o capeamento
+    d = shapely.contains_xy(PL.BARBACA_POL.difference(shapely.LineString(PL.BARBACA).buffer(-0.02)), X, Y) & (shapely.distance(shapely.LineString(PL.BARBACA), shapely.points(X, Y)) < 0.8)
+    baixo = ndi.minimum_filter(Z, size=5)
+    Z[d] = baixo[d]
     f, prof, z = cerca.POT["f"], cerca.POT["prof"], cerca.POT["z"]
     dx, dy = X - f.o[0], Y - f.o[1]
     s, q = dx * f.t[0] + dy * f.t[1], dx * f.n[0] + dy * f.n[1]
