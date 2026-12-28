@@ -144,3 +144,15 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - O MDT de 50 cm alisa as valas com menos de 1 m: a alvenaria que as forra fica acima da terra e lê-se como pedra solta. Medir o perfil ao lado da vala, repor a terra e cortar a vala dentro da grossura da pedra.
 - «Sem fotografia, fica maciço» acertou na ponte mas não no arco. A fotografia do Tiago resolveu em minutos o que a pesquisa não encontrou: dizer-lhe cedo e com precisão que fotografia falta.
 - Uma fotografia pedida para uma coisa mostra outras: a das canhoneiras tinha a porta do passadiço na ponte de São Francisco.
+
+### São Sebastião de Angra 1.1 (muralha do mar, 28 dez. 2026, nota 10,0)
+
+- Uma face sem fotografia saiu errada mesmo com nota 10: a muralha do mar era um pano único e tinha nervuras, panos rebocados e uma base de betão. As condições não a cobriam. Pedir logo ao Tiago as fotografias das faces em falta e dizer na entrega quais são.
+- A nuvem já tinha a resposta: perfis horizontais do pano, a várias cotas e metro a metro, mostram ressaltos de 0,5 m que o traçado em planta esconde. Fazer isto em todas as faces sem fotografia.
+- O que só a nuvem mostra, sem fotografia que o confirme (sete recuos a meia altura), fica anotado no código e fora da maqueta.
+
+### Castro Laboreiro 1.1 (28 dez. 2026, Porta da Traição)
+
+- A nota só mede o que está nas condições: uma zona nova pode ter 10,0 e trazer defeitos (chapa no ar, prumos a atravessá-la). Pedir ao revisor a lista de defeitos dessa zona, além da nota.
+- Quando a nuvem e as fotografias não concordam (o corrimão estava a 1,15 m na nuvem e a 0,6 m em duas fotografias), medir a altura por duas câmaras e ficar com o que as fotografias mostram.
+- Penedos em bloco: três cotas de topo quase em linha fazem o plano disparar e nasce um pico. Dar pontos bem afastados nas duas direções.

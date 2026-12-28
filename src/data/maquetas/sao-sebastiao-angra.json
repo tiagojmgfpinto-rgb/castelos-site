@@ -2,8 +2,8 @@
  "monumento": "sao-sebastiao-angra",
  "titulo": "Forte de São Sebastião",
  "variante": "estado-atual",
- "versao": "1.0",
- "data": "2026-12-23",
+ "versao": "1.1",
+ "data": "2026-12-28",
  "origem": {
   "lat": 38.651886,
   "lon": -27.211995,
@@ -26,6 +26,9 @@
    "titulo": "Pousada de Angra do Heroísmo (Pestana), fotografias aéreas e do recinto: planta das coberturas, caminhos, piscina, merlões e fachadas. Só consultadas, não reproduzidas.",
    "url": "https://www.pousadas.pt/pt/hotel/pousada-angra"
   },
+  "mar": {
+   "titulo": "Duas fotografias do lado do mar enviadas ao projeto: muralha do mar, sopé e fachada da Casa do Governador. Só consultadas, não reproduzidas."
+  },
   "wiki": {
    "titulo": "Wikipédia — Forte de São Sebastião (Angra do Heroísmo): história, relatório de 1767, Bateria da Heroicidade (1828), Pousada",
    "url": "https://pt.wikipedia.org/wiki/Forte_de_S%C3%A3o_Sebasti%C3%A3o_(Angra_do_Hero%C3%ADsmo)"
@@ -38,8 +41,8 @@
  "limitacoes": [
   "Não foi usada planta cotada. O traçado e as cotas vêm do LiDAR de 2024 e de uma aérea quase zenital ortorretificada; precisão típica de 0,1 a 0,3 m em cota e de 0,3 a 0,5 m em planta.",
   "As muralhas, os pisos e as casas são planos e arestas construídos sobre as medidas, sem as irregularidades reais da pedra. O talude (11 a 18 %) é medido em perfis e igual em cada pano.",
-  "A fachada da Casa do Governador virada ao mar só se vê de longe nas fotografias: o número e o lugar dos vãos têm uma margem de um.",
-  "A face da muralha virada ao mar, vista da água, não aparece nas fotografias encontradas; a altura do talude até à rocha vem do LiDAR.",
+  "Os vãos da fachada da Casa do Governador virada ao mar (seis janelas e três portas) foram contados numa fotografia aérea; as medidas de cada um são aproximadas.",
+  "Na muralha do mar, as nervuras, os panos rebocados e a base de betão têm as medidas do LiDAR e o aspeto de duas fotografias. Nove dos dezassete furos de drenagem repetem o passo dos que se veem. No pano de alvenaria, o LiDAR sugere sete recuos a meia altura que nenhuma fotografia mostra; não estão modelados.",
   "O interior das casas e da Pousada não está modelado. A passagem abobadada do Portão de Armas está aberta de um lado ao outro.",
   "A envolvente (muros, pavilhão da marina, estradas) é simples e serve só para situar o forte. Não estão modelados os barcos nem os carros; as mesas e as espreguiçadeiras são volumes discretos, no lugar aproximado da aérea.",
   "As manchas de líquen, as pedras negras salientes dos baluartes e as ervas dos muros são desenhadas ao jeito das fotografias, não uma a uma. Os blocos da costa estão nas saliências que a nuvem mostra, com forma gerada."
@@ -153,12 +156,13 @@
    "grupo": "Edifícios",
    "estado": "estado-atual",
    "confianca": "média",
-   "descricao": "Casa ocre de dois pisos, com cunhais brancos e soco negro, formada por dois corpos paralelos com telhados de quatro águas e uma calha comum entre eles. As janelas do andar viradas ao recinto têm aventais brancos recortados; do lado do mar há contrafortes em talude.",
+   "descricao": "Casa ocre de dois pisos, com cunhais brancos e soco negro, formada por dois corpos paralelos com telhados de quatro águas e uma calha comum entre eles. As janelas do andar viradas ao recinto têm aventais brancos recortados; do lado do mar há seis janelas no andar, três portas em baixo e dois contrafortes em talude.",
    "medidas": "Fachada sudoeste de 11,4 m; beirado a 32,0 m e cume a 33,5 m, c. 7 m acima do recinto (LiDAR 2024).",
    "fontes": [
     "lidar",
     "commons",
-    "pestana"
+    "pestana",
+    "mar"
    ],
    "resumo": "Casa ocre com telhados de quatro águas",
    "ancora": [
@@ -213,14 +217,15 @@
    "grupo": "Muralhas",
    "estado": "estado-atual",
    "confianca": "alta",
-   "descricao": "A sul e a sueste a muralha sobe da rocha negra da costa. Junto à Casa do Governador o parapeito é baixo e corrido, com fendas estreitas; para sul passa a sete merlões largos, de planta em trapézio, com seis canhoneiras que abrem em funil para o mar.",
-   "medidas": "Parapeito a 28,2–27,5 m e merlões a c. 27,4 m, soleiras a 26,1 m, sobre rocha a 6–14 m (LiDAR 2024).",
+   "descricao": "A sul e a sueste a muralha ergue-se sobre a costa de rocha negra. Junto à Casa do Governador é de alvenaria à vista, com o parapeito baixo e corrido e fendas estreitas. Para sul passa a dois panos rebocados e lisos, separados por nervuras salientes, com furos de drenagem e sete merlões largos por cima, com seis canhoneiras que abrem em funil para o mar. Ao pé corre um patamar com erva e, junto ao saliente sul, uma base de betão.",
+   "medidas": "Parapeito a 28,2–27,5 m e merlões a c. 27,4 m, soleiras a 26,1 m; nervuras de 1,1 m de largo, 0,5 a 0,9 m salientes; patamar a 11,9–13,7 m e base de betão a 12,0 m (LiDAR 2024).",
    "fontes": [
     "lidar",
     "commons",
-    "pestana"
+    "pestana",
+    "mar"
    ],
-   "resumo": "Merlões e canhoneiras sobre o mar",
+   "resumo": "Panos com nervuras e canhoneiras sobre o mar",
    "ancora": [
     9.5,
     28.2,
