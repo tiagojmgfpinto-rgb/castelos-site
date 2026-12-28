@@ -214,7 +214,7 @@ class Castelo:
             grupo, el = "Portas", tid.rsplit("_", 1)[0]
         if menagem:
             nome, grupo = "Torre_Menagem", "Torre_Menagem"
-        self.objeto(m, nome, el, MATS_TORRE, grupo)
+        self.objeto(m, nome, el, MATS_TORRE + ["madeira_porta_canto"] * any(t_ == tid for t_, *_ in T.PORTAS_ADARVE), grupo)
         if d.get("cume") or menagem:  # telhado de quatro águas, em objeto próprio (UV pela pendente)
             mt = self.Malha()
             b = np.array(shapely.geometry.polygon.orient(poly.buffer(-0.62, join_style="mitre"), 1.0).exterior.coords)[:-1]
@@ -537,7 +537,6 @@ class Castelo:
             alcm = nome == "alcacova"
             self.objeto(m, nome, nome, (MATS_ALC + ["madeira", "ferro_grade"]) if alcm else MATS_PANO, "Muralhas")
         self.gates = dict(principal=(g0, g1, sp), traicao=(q0, q1, ta, tb))
-        ad = lambda *p: self.adarve(p[0], -p[1])
         self.MED["muralha_nascente"] = {"adarve_mediano": 248.3, "merloes": 14}
         self.MED["muralha_nascente_norte"] = {"adarve_mediano": 248.1, "merloes": 7}
         self.MED["muralha_noroeste"] = {"adarve": [248.15, 250.2], "merloes": [4, 1]}
@@ -719,7 +718,6 @@ class Castelo:
 
     def madeira(self):
         """Passadiço e escadas do pátio, de madeira (061, 080, 082)."""
-        from kit.arquitetura import barra
         m = self.Malha()
         # --- passadiço, à cota 48,2, das mísulas da torre ao topo do pano
         p0, p1, u = self.passa

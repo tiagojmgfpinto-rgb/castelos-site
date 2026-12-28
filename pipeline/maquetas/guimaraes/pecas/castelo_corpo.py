@@ -10,6 +10,8 @@ import math
 
 import numpy as np
 import shapely
+import shapely.ops
+import shapely.prepared
 from shapely import affinity  # noqa: F401  (usado pelas peças)
 from shapely.geometry import LineString, Point, Polygon
 
