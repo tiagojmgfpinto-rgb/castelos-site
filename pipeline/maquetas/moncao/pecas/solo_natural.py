@@ -104,6 +104,18 @@ def solo_limpo(naturais, tapar, relvado, n):
     base = base * (0.60 + 0.40 * np.clip(ndi.gaussian_filter(e, (0.9, 0.9, 0))[np.ix_(i, i)], 0.35, 2.0))
     g1 = ndi.gaussian_filter(np.random.default_rng(77).normal(0, 1, (n, n)).astype(np.float32), (0.7, 0.45), mode="wrap")
     base = base * np.clip(1 + 0.13 * g1 / g1.std(), 0.6, 1.5)[..., None]
+    # relvados: mancha larga e tufos sem direção; o ruído em quadrícula e o grão fino,
+    # que o WebP parte em blocos, liam-se como riscas na diagonal nos terraplenos (o grão de perto vem do relevo)
+    def redondo(px, semente):
+        m_ = n // 4 if px > 12 else n
+        r_ = ndi.gaussian_filter(np.random.default_rng(semente).normal(0, 1, (m_, m_)).astype(np.float32), px * m_ / n, mode="wrap")
+        return np.clip(big(r_ / r_.std()), -2.5, 2.5)
+    rv = np.clip(big(ndi.gaussian_filter(raster(relvado, m, x0, y0, L).astype(np.float32), 1.2)), 0, 1)[..., None]
+    liso = lin(hexa(RELVA)) * (1.0 + 0.09 * redondo(40, 31) + 0.09 * redondo(11, 32) + 0.08 * redondo(4.5, 33) + 0.05 * redondo(2, 34))[..., None]
+    seca = np.clip(0.30 + 0.22 * redondo(24, 35) + 0.20 * redondo(6, 36), 0, 1)[..., None] * 0.35                # erva seca em nódoas
+    liso = liso * (1 - seca) + lin(hexa("#a89868")) * seca
+    liso = liso * (0.90 + 0.20 * big(ndi.gaussian_filter(t, 12)))[..., None]
+    base = base * (1 - 0.92 * rv) + liso * 0.92 * rv
     return np.clip(base, 0, 1) ** (1 / 2.2), np.zeros((8, 8), np.float32)
 
 

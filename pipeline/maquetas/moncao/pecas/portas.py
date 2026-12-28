@@ -105,6 +105,9 @@ def terreno(X, Y, Z):
     Z[m] = np.where(d > -2.3, 32.93, rampa)[m]            # por baixo do lajeado da passagem, que é uma peça e acaba numa soleira direita
     m = (s > -9.5) & (s <= sm) & (d > -9.6) & (d < -1.2)
     Z[m] = np.maximum(M, np.interp(-d, dm, [a[2] for a in MURETE]) - 0.10 + 0.10 * np.clip(-s - 3.4, 0, 7) * (d > -6))[m]
+    # o MDT sobe em tenda encostado ao pano; na nuvem a relva e a calçada seguem num plano até ao talude (s = -10,5)
+    m = (s <= sm) & (d < -0.6) & (((s > -10.4) & (d > -4.7)) | ((s > -9.0) & (d > -9.0)))
+    Z[m] = np.minimum(Z, 33.93 + 0.11 * np.maximum(-s - 4.0, 0))[m]
     m = (s >= 2.4) & (s < 4.6) & (d >= -2.5) & (d < 0.3)
     Z[m] = rampa[m]
     m = (s >= 2.4) & (s < 4.6) & (d < -2.5) & (d > -5.6)
@@ -161,7 +164,7 @@ def nos_passagem(xs, ys):
     """Nós do chão a manter todos na malha: a passagem de Salvaterra, para a calçada não furar o lajeado."""
     X, Y = np.meshgrid(xs, ys)
     s, d = _local(SALVA, X, Y)
-    m = ((np.abs(s) < 2.7) & (d > -5.0) & (d < 3.2)) | ((s > -9.8) & (s < 2.7) & (d > -10.4) & (d < -1.0))
+    m = ((np.abs(s) < 2.7) & (d > -5.0) & (d < 3.2)) | ((s > -11.6) & (s < 2.7) & (d > -10.4) & (d < -0.1))
     return np.column_stack([X[m], Y[m]])
 
 
@@ -235,7 +238,7 @@ def materiais():
     arq.material("porta_verde", (0.10, 0.33, 0.32), 0.6)         # portas de dentro do Rosal, à sombra (foto 23: #032324)
     arq.material("vidro_loja", (0.10, 0.14, 0.18), 0.08)
     arq.material("vidro_reflexo", (0.74, 0.77, 0.76), 0.10)
-    arq.material("vidro_claro", (0.22, 0.33, 0.42), 0.08)
+    arq.material("vidro_dentro", (0.22, 0.33, 0.42), 0.08)
     arq.material("disco_salmao", (0.80, 0.42, 0.40), 0.6)
     arq.material("corten", (0.36, 0.23, 0.17), 0.85)
     arq.material("pilarete", (0.33, 0.34, 0.35), 0.5)
@@ -326,7 +329,7 @@ def rosal_dentro(p):
     vd = ret(x0, x1, y0, y1)
     ceu = Polygon([(x0, y1), (x1 - 0.32, y1), (x1 - 0.42, y1 - 0.50), (x0 + 0.26, y1 - 0.62), (x0, y1 - 0.12)]).intersection(vd)
     p.extr(P.face, ceu, -0.335, -0.30, "vidro_reflexo")
-    p.extr(P.face, Polygon([(x0, y1 - 0.20), (x0 + 0.40, y1 - 0.70), (x0 + 0.40, y0), (x0, y0)]).intersection(vd).difference(ceu), -0.335, -0.30, "vidro_claro")
+    p.extr(P.face, Polygon([(x0, y1 - 0.20), (x0 + 0.40, y1 - 0.70), (x0 + 0.40, y0), (x0, y0)]).intersection(vd).difference(ceu), -0.335, -0.30, "vidro_dentro")
     c = Point(s - 0.22, z0 + 1.50).buffer(0.15)
     p.extr(P.face, c, -0.355, -0.28, "disco_salmao")
     for zt, a, b, h in ((1.49, 0.03, 0.42, 0.07), (1.38, -0.05, 0.40, 0.07)):       # duas linhas de letras
