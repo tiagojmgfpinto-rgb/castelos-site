@@ -48,9 +48,101 @@ def _uv_caixa(ob, metros):
     me.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
 
 
+def _textura_agulhas(n=512):
+    """Raminho de pinheiro manso (RGBA): feixes de agulhas a abrir em leque de vários nós, com o fundo recortado."""
+    rng = np.random.default_rng(77)
+    im = Image.new("RGBA", (n * 2, n * 2), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    base = np.array(CORES["mansos"])
+    nos = []
+    for _ in range(17):
+        a_, r_ = rng.uniform(0, 2 * math.pi), n * 0.66 * math.sqrt(rng.random())
+        nos.append((n + r_ * math.cos(a_), n + r_ * math.sin(a_)))
+        d.line([(n, n), nos[-1]], fill=(74, 58, 42, 255), width=7)
+    for k in range(3):                              # agulhas de trás escuras, da frente claras
+        for x, y in nos:
+            for _ in range(26):
+                a_, c_ = rng.uniform(0, 2 * math.pi), n * rng.uniform(0.18, 0.36)
+                cor = np.clip(base * (0.55 + 0.38 * k) * rng.uniform(0.8, 1.25), 0, 1)
+                s = np.where(cor <= 0.0031308, cor * 12.92, 1.055 * cor ** (1 / 2.4) - 0.055)
+                d.line([(x, y), (x + c_ * math.cos(a_), y + c_ * math.sin(a_))], fill=(*(int(v * 255) for v in s), 255), width=6)
+    im = im.resize((n, n), Image.LANCZOS)
+    arr = np.asarray(im, np.float32) / 255
+    cheio = arr[..., 3] > 0.5                       # por baixo do recorte fica a cor média, para não haver orlas escuras
+    arr = arr.copy()
+    arr[~cheio, :3] = arr[cheio, :3].mean(0)
+    return arr
+
+
+def _raminhos(ob, lista):
+    """Pinheiros mansos: a copa do kit fica de miolo escuro e encolhido; por cima, milhares de raminhos de agulhas
+    recortados, virados para fora e em camadas. Os tufos de antes pareciam bolas ao perto."""
+    import bpy
+    me = ob.data
+    co, nr = np.empty(len(me.vertices) * 3), np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co), me.vertex_normals.foreach_get("vector", nr)
+    co, nr = co.reshape(-1, 3), nr.reshape(-1, 3)
+    me.calc_loop_triangles()
+    tri = np.array([t_.vertices[:] for t_ in me.loop_triangles])
+    rng = np.random.default_rng(615)
+    A, B, C = co[tri[:, 0]], co[tri[:, 1]], co[tri[:, 2]]
+    area = np.linalg.norm(np.cross(B - A, C - A), axis=1) / 2
+    n = int(area.sum() * 9)
+    k = rng.choice(len(tri), n, p=area / area.sum())
+    r1, r2 = np.sqrt(rng.random(n)), rng.random(n)
+    P = A[k] * (1 - r1)[:, None] + B[k] * (r1 * (1 - r2))[:, None] + C[k] * (r1 * r2)[:, None]
+    N = nr[tri[k]].mean(1)
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-6)[:, None]
+    N[:, 2] += 0.25
+    fundo = rng.uniform(0, 1, n)                    # 0 à flor da copa, 1 metido para dentro
+    P = P + N * (0.12 - 0.45 * fundo)[:, None]
+    F = N + rng.normal(0, 0.55, (n, 3))             # cada raminho com a sua inclinação, sempre virado para fora
+    F /= np.linalg.norm(F, axis=1)[:, None]
+    F = np.where((np.sum(F * N, 1) < 0.15)[:, None], N / np.linalg.norm(N, axis=1)[:, None], F)
+    U = np.cross(F, rng.normal(0, 1, (n, 3)))
+    U /= np.linalg.norm(U, axis=1)[:, None]
+    V = np.cross(F, U)
+    m_ = rng.uniform(0.30, 0.52, n)[:, None]
+    Q = np.stack([P - U * m_ - V * m_, P + U * m_ - V * m_, P + U * m_ + V * m_, P - U * m_ + V * m_], 1).reshape(-1, 3)
+    zb, zt = co[:, 2].min(), co[:, 2].max()
+    tom = (0.40 + 0.36 * np.clip((P[:, 2] - zb) / (zt - zb), 0, 1)) * (1 - 0.45 * fundo) * rng.uniform(0.85, 1.15, n)
+    m2 = bpy.data.meshes.new("arvores_mansos_raminhos")
+    m2.from_pydata(Q.tolist(), [], np.arange(4 * n).reshape(-1, 4).tolist())
+    uv = m2.uv_layers.new(name=me.uv_layers[0].name)
+    uv.data.foreach_set("uv", np.tile(np.array([0, 0, 1, 0, 1, 1, 0, 1], np.float32), n))
+    at = m2.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    cor = np.repeat(np.column_stack([tom, tom, tom, np.ones(n)]), 4, 0)
+    at.data.foreach_set("color", np.clip(cor, 0, 1).astype(np.float32).ravel())
+    m2.normals_split_custom_set_from_vertices(np.repeat(N / np.linalg.norm(N, axis=1)[:, None], 4, 0).tolist())
+    textura, ka.textura_folhagem = ka.textura_folhagem, lambda tipo, n=512, cor=None: _textura_agulhas(n)
+    try:
+        mt = ka.material_folhagem("conifera", nome="arvore_raminho_mansos")
+    finally:
+        ka.textura_folhagem = textura
+    mt.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.1      # sem brilho branco nas agulhas
+    m2.materials.append(mt)
+    o2 = bpy.data.objects.new("arvores_mansos_raminhos", m2)
+    for c in ob.users_collection:
+        c.objects.link(o2)
+    o2.parent = ob.parent
+    for q in ob.keys():
+        o2[q] = ob[q]
+    # miolo
+    cores = np.empty(len(me.vertices) * 4, np.float32)
+    ca = me.color_attributes["Col"]
+    ca.data.foreach_get("color", cores)
+    cores.reshape(-1, 4)[:, :3] *= 0.45
+    ca.data.foreach_set("color", cores)
+    me.vertices.foreach_set("co", (co - nr * 0.32).astype(np.float32).ravel())
+    print(f"  mansos: {n} raminhos de agulhas")
+
+
 def _tufinhos(ob, nome, lista):
-    """Pinheiros mansos e cedro: centenas de tufos pequenos à flor da copa, para o contorno sair recortado (G-015, F28)."""
-    if nome not in ("mansos", "cedro"):
+    """Cedro: centenas de tufos pequenos à flor da copa, para o contorno sair recortado (G-015, F28)."""
+    if nome == "mansos":
+        return _raminhos(ob, lista)
+    if nome != "cedro":
         return
     import bpy
     me = ob.data
@@ -58,25 +150,19 @@ def _tufinhos(ob, nome, lista):
     me.vertices.foreach_get("co", co), me.vertex_normals.foreach_get("vector", nr)
     co, nr = co.reshape(-1, 3), nr.reshape(-1, 3)
     rng = np.random.default_rng(615)
-    if nome == "mansos":      # pontos também a meio das arestas, para os tufos não ficarem só nos vértices
-        ar = np.empty(len(me.edges) * 2, int)
-        me.edges.foreach_get("vertices", ar)
-        ar = ar.reshape(-1, 2)
-        co, nr = np.vstack([co, co[ar].mean(1)]), np.vstack([nr, nr[ar].mean(1)])
     ac = ka._Acum()
-    esp = 0.40 if nome == "mansos" else 0.42
+    esp = 0.42
     # a copa do kit fica de miolo, mais escura; no cedro sobe um quarto da altura e encolhe, com os ramos em bandejas
     cores = np.empty(len(me.vertices) * 4, np.float32)
     ca = me.color_attributes["Col"]
     ca.data.foreach_get("color", cores)
     cores.reshape(-1, 4)[:, :3] *= 0.55
     ca.data.foreach_set("color", cores)
-    if nome == "cedro":
-        a = lista[0]
-        zb, zt = co[:, 2].min(), co[:, 2].max()
-        co[:, 2] = zb + 0.24 * (zt - zb) + (co[:, 2] - zb) * 0.76
-        co[:, :2] = np.array([a["x"], a["y"]]) + (co[:, :2] - np.array([a["x"], a["y"]])) * 0.80
-        me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    a = lista[0]
+    zb, zt = co[:, 2].min(), co[:, 2].max()
+    co[:, 2] = zb + 0.24 * (zt - zb) + (co[:, 2] - zb) * 0.76
+    co[:, :2] = np.array([a["x"], a["y"]]) + (co[:, :2] - np.array([a["x"], a["y"]])) * 0.80
+    me.vertices.foreach_set("co", co.astype(np.float32).ravel())
     for a in lista:
         d = np.hypot(co[:, 0] - a["x"], co[:, 1] - a["y"]) < a["raio"] * 1.6
         q, w = co[d], nr[d]
@@ -93,9 +179,9 @@ def _tufinhos(ob, nome, lista):
             feitos.append(c)
             r = esp * rng.uniform(0.75, 1.25)
             t = 0.95 + 0.35 * (c[2] - base) / max(topo - base, 0.1) + rng.normal(0, 0.07)
-            rs = (r, r, r * 1.3) if nome == "mansos" else (r * 2.1, r * 2.1, r * 0.55)
+            rs = (r * 2.1, r * 2.1, r * 0.55)
             v0, f0 = ka._ico(1)      # tufo de agulhas: pontas desiguais, não uma bola
-            pico = rng.uniform(0.55, 1.40, len(v0)) if nome == "mansos" else rng.uniform(0.65, 1.25, len(v0))
+            pico = rng.uniform(0.65, 1.25, len(v0))
             v = c - np.array([0, 0, 0.1]) + w[i] * 0.12 + v0 * np.array(rs) * pico[:, None]
             cor = np.ones((len(v), 3)) * (t * (0.42 + 0.30 * (v0[:, 2] + 1) / 2 + 0.38 * np.clip(pico - 0.55, 0, 1)))[:, None]
             ac.junta(v, f0.copy(), cor, None, 0)

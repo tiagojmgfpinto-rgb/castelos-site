@@ -1,6 +1,6 @@
 # Maqueta 3D da Praça-forte de Almeida (estado atual)
 
-Versão 0.9, **provisória** (23 de dezembro de 2026): refeita sobre a 0.8 com condições congeladas e revisão independente (ver «0.9»). As secções «Correções da 0.2», «Realismo» e «Chão (0.8)» são história. A maqueta é gerada por código, à escala 1:1 e georreferenciada.
+Versão 0.10, **provisória** (28 de dezembro de 2026): a 0.9, refeita sobre a 0.8 com condições congeladas e revisão independente, com cinco correções pedidas pelo Tiago (ver «0.9» e «0.10»). As secções «Correções da 0.2», «Realismo» e «Chão (0.8)» são história. A maqueta é gerada por código, à escala 1:1 e georreferenciada.
 
 - **Origem:** centróide do anel da contraescarpa do fosso principal no OSM (retaining_wall fc68b085, 33,1 ha).
   - WGS84: 40,725642, −6,906288.
@@ -84,7 +84,7 @@ As vistas `p_<porta>`, `m_<monumento>` e `c_<foto>` são as de conferência; as 
 
 **Pontes**
 - Comprimento, largura, tabuleiro e guardas medidos na classe 26: São Francisco 37,4 m; Santo António 44,7 m e 18,6 m.
-- Maciças, sem arcos (fotografias aéreas G-009 e G-015).
+- Maciças (fotografias aéreas G-009 e G-015). A maior de Santo António tem um arco de passagem junto ao revelim (T12) e a de São Francisco a porta do passadiço de madeira (T13 e ortofoto).
 
 **Guaritas:** nove nos ângulos salientes, as que a nuvem prova, mais as que estão por cima das portas.
 
@@ -168,7 +168,7 @@ As peças novas estão em `pecas/`, uma por ficheiro, com três passos que o `co
 | `quartel.py`, `casamatas.py`, `castelo.py` | os três monumentos |
 | `canhoneiras.py` | cortes, merlões de terra e plataformas (`dados/canhoneiras.json`) |
 | `guaritas.py` | as nove dos ângulos |
-| `arvoredo.py` | árvores por espécie, com a UV refeita e tufos pequenos nos pinheiros mansos e no cedro |
+| `arvoredo.py` | árvores por espécie, com raminhos de agulhas nos pinheiros mansos e tufos pequenos no cedro |
 | `natural.py` | o solo natural, a partir de `dados/orto2025.jpg` (DGT, 25 cm) |
 | `acabamento.py` | material, cor média e UV de cada elemento |
 
@@ -178,3 +178,13 @@ As peças novas estão em `pecas/`, uma por ficheiro, com três passos que o `co
 - **Canhoneiras:** fundo 0,3 m acima da plataforma, lados a 54°, crista arredondada 1,1 a 1,4 m acima do fundo; o corte sobe até à faixa de relva da escarpa, que corre lisa por fora (G-207).
 - **Lavrados:** contorno em `natural.LAVRADOS`, lido na ortofoto; o bordo fino segue a cor dela.
 - **WebP** a 72 de qualidade, para o GLB ficar abaixo de 15 MB.
+
+## 0.10 (28 de dezembro de 2026)
+
+Cinco pontos pedidos pelo Tiago, com duas fotografias dele (T12, a ponte de Santo António pelo norte; T13, do baluarte de São Pedro).
+
+- **Passagens nas pontes:** `base.ponte(..., passagem=...)` abre um vão no maciço; `base.vazar()` põe o chão por baixo, por cima de todos os buracos e cotas exatas. O arco de Santo António mede 3,0 m de vão e 2,6 m de altura, com a câmara de T12 ajustada a oito pontos da maqueta (erro de uns 0,3 m). A porta de São Francisco está onde a ortofoto mostra o passadiço a chegar à ponte.
+- **Canhoneiras forradas a pedra (31, dez delas em São Pedro):** o MDT de 50 cm alisa a ranhura, e a alvenaria ficava acima da terra, como pedras soltas na relva. O perfil do parapeito mede-se agora de lado (`medir_crista`), a terra dos merlões sobe até ao cimo da pedra e a vala corta-se dentro da grossura do forro.
+- **Pinheiros mansos:** 12 mil raminhos de agulhas recortados sobre um miolo escuro (`_raminhos`), em vez dos tufos de icosaedros.
+- **Solo:** grão do visor mais forte e com folhas maiores (`detalheChao` no JSON: força 2,6, escalas 2,2 e 0,9 m).
+- **«Casa» do revelim norte:** o polígono 7033100c do OSM é o contorno do próprio revelim, não um edifício; saiu do casario.

@@ -1081,7 +1081,7 @@ def construir_terreno():
     # dados/chao.json (chao.py) é um objeto com o seu material nítido, numa só malha adaptativa (Delaunay com as
     # fronteiras das classes e os buracos das portas como arestas, mais densa onde o relevo muda).
     furos = [shapely.Polygon(b_).buffer(0) for b_ in BURACOS] + pb.BURACOS
-    dominio = CONTORNO.difference(shapely.union_all(furos)) if furos else CONTORNO
+    dominio = CONTORNO.difference(shapely.union_all(furos).difference(shapely.union_all([g_ for g_, _ in pb.VAZADOS]))) if furos else CONTORNO
     classes = chao.ler(AQUI / "dados" / "chao.json")
     # o que a classificação automática deu como saibro e rocha é, na ortofoto, terra dos caminhos e laje rasa: vai para o
     # solo natural, com a cor de lá; saibro só o que as peças pedem
@@ -1132,7 +1132,7 @@ def construir_terreno():
     # 68 ha: com 15 cm de erro passava de 550 mil triângulos; 25 cm e blocos até 16 m chegam à escala da maqueta
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio, tol=0.25, nivel_max=5, pontos_extra=np.vstack(densos))
     # cota exata das peças de chão com aresta viva (canhoneiras, terraços): a grelha de 0,5 m arredondava-as
-    for g_, fz_ in pb.EXATOS:
+    for g_, fz_ in pb.EXATOS + [(g_.buffer(0.02), lambda x, y, z, zv_=zv_: np.full(np.shape(x), zv_)) for g_, zv_ in pb.VAZADOS]:
         shapely.prepare(g_)
         for V_, _ in pecas.values():
             m_ = shapely.intersects_xy(g_, V_[:, 0], V_[:, 1])
@@ -2494,6 +2494,7 @@ construir_terreno()
 
 PROPRIOS = set()  # plantas do OSM que são modeladas à parte (igrejas, capelas)
 PROPRIOS |= PROPRIOS_PORTAS
+PROPRIOS |= {"7033100c"}  # «Revelim Doble Interior»: é o contorno do revelim, não uma casa (relva na ortofoto e no MDS)
 PROPRIOS |= {"1fe3360b", "6293e779", "a12c03fe"}  # Matriz, Torre do Relógio, Quartel das Esquadras
 EVITAR = []       # plantas onde não vão casas nem árvores
 if "portas" in globals():

@@ -2,9 +2,19 @@
   "monumento": "almeida",
   "titulo": "Praça-forte de Almeida",
   "variante": "estado-atual",
-  "detalheChao": true,
-  "versao": "0.9 provisória",
-  "data": "2026-12-23",
+  "detalheChao": {
+    "forca": 2.6,
+    "escalas": [
+      2.2,
+      0.9
+    ],
+    "fade": [
+      50,
+      220
+    ]
+  },
+  "versao": "0.10 provisória",
+  "data": "2026-12-28",
   "sol": [
     -100,
     220,
@@ -51,7 +61,8 @@
     "Não foi usada planta cotada. As escarpas (os panos de muralha em talude) foram traçadas automaticamente no MDT de 50 cm e encostadas à aresta medida (erro esperado de 0,5 a 1 m em planta). Troços muito baixos ou tapados por árvores podem faltar ou estar partidos.",
     "Topo e pé de cada pano medidos no LiDAR e filtrados ao longo dele (erro de 0,3 a 0,5 m na vertical). O perfil é esquemático: talude de 1/10 a 1/4, cordão de meia-cana nos panos altos, parapeito de alvenaria e terrapleno por trás.",
     "As guaritas dos ângulos são as nove que a nuvem de pontos mostra; a forma segue as fotografias e é igual em todas.",
-    "As canhoneiras estão nas posições da ortofoto (102, contra as 105 que o SIPA conta); a profundidade dos cortes e a altura dos merlões de terra (1,1 a 1,4 m) são estimadas pelas fotografias.",
+    "As canhoneiras estão nas posições da ortofoto (102, contra as 105 que o SIPA conta); a profundidade dos cortes e a altura dos merlões de terra (1,1 a 1,4 m) são estimadas pelas fotografias. O forro de pedra das ranhuras estreitas segue uma fotografia do baluarte de São Pedro e é igual nas dos outros baluartes.",
+    "O arco da ponte de Santo António foi medido numa fotografia do lado norte (vão de 3 m, erro de uns 0,3 m); o lado sul é igual por hipótese. A porta baixa da ponte de São Francisco vê-se de longe numa só fotografia: posição e largura aproximadas.",
     "As passagens das portas foram ligadas de um lado ao outro com o traçado que as duas bocas pedem; o interior (paredes, abóbada, luz) é esquemático. Na de dentro de São Francisco um fundo escuro, que só se vê do lado do fosso, imita a falta de luz das fotografias.",
     "O casario fica em volumes simples cinzentos, com a altura do MDS; o Picadeiro, o Paiol, a Casa dos Governadores e os edifícios do baluarte do Trem estão nesse casario.",
     "Das casamatas vê-se a cobertura e o pátio; os compartimentos por baixo não estão modelados.",
@@ -180,7 +191,7 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Três pontes maciças de alvenaria sobre os fossos, sem arcos, com muros a prumo, guardas de granito de topo arredondado e uma faixa central de lajes na calçada (fotografias aéreas e da ponte). A de São Francisco tem um contraforte a dois terços do comprimento.",
+      "descricao": "Três pontes maciças de alvenaria sobre os fossos, com muros a prumo, guardas de granito de topo arredondado e uma faixa central de lajes na calçada (fotografias aéreas e da ponte). A de São Francisco tem um contraforte a dois terços do comprimento e, para lá dele, a porta baixa por onde passa o passadiço de madeira do fosso. A maior das de Santo António tem um só arco, junto ao revelim, por onde o fosso a atravessa.",
       "medidas": "São Francisco: 37,4 m; Santo António: 44,7 m; revelim de Santo António: 18,6 m (LiDAR, classe 26).",
       "fontes": [
         "lidar",
@@ -324,7 +335,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "Casario dentro das muralhas em volumes simples num cinzento neutro, para a fortificação sobressair; pegadas do OSM e do LiDAR, alturas do MDS.",
-      "medidas": "262 edifícios.",
+      "medidas": "261 edifícios.",
       "fontes": [
         "osm",
         "lidar"

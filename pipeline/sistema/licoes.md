@@ -137,3 +137,10 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Ao mexer no coroamento, ver logo de perto os sítios onde o muro muda de largura e os panos que não se queria mudar (a primeira tentativa entortou pedras no muro entre recintos).
 - As plantas por instâncias (`EXT_mesh_gpu_instancing`) abrem bem no visor do site e poupam peso; ficam no elemento «vegetacao», que não conta para tapar as placas.
 - O mato junto à orla precisa do mesmo limite de raio que o resto: 15 pés saíam da peana e o `tecnico.py` reprovou.
+
+### Almeida 0.10 (28 dez. 2026)
+
+- Um polígono do OSM com nome e etiqueta de edifício pode ser o contorno de uma obra: a «casa» que atravessava o parapeito do revelim norte era o próprio revelim. Comparar cada edifício isolado com o MDS (altura acima do MDT) antes de o extrudir.
+- O MDT de 50 cm alisa as valas com menos de 1 m: a alvenaria que as forra fica acima da terra e lê-se como pedra solta. Medir o perfil ao lado da vala, repor a terra e cortar a vala dentro da grossura da pedra.
+- «Sem fotografia, fica maciço» acertou na ponte mas não no arco. A fotografia do Tiago resolveu em minutos o que a pesquisa não encontrou: dizer-lhe cedo e com precisão que fotografia falta.
+- Uma fotografia pedida para uma coisa mostra outras: a das canhoneiras tinha a porta do passadiço na ponte de São Francisco.
