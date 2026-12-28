@@ -15,8 +15,8 @@ def cena(p):
 # cantos: (x, z); faces[i] vai do canto i ao canto i+1: None = gola aberta, ou lista de (s, ponta) dos merlões que não são
 # de cunhal; cunhais: pontas nos cantos (None: não há). corpo: altura do corpo do merlão; larg: largura.
 TORRES = {
-    "torre_menagem": dict(cantos=[(43.2, -98.5), (50.4, -88.7), (40.0, -81.2), (33.0, -91.1)], terraco=66.3, parapeito=67.0,
-                          larg=0.90, corpo=0.95, cunhais=[68.7, 68.7, 68.7, 69.2],
+    "torre_menagem": dict(cantos=[(43.2, -98.5), (50.4, -88.7), (40.0, -81.2), (33.0, -91.1)], terraco=66.3, parapeito=66.7,
+                          larg=0.90, corpo=1.15, cunhais=[68.7, 68.7, 68.7, 69.2],
                           faces=[[(2.9, 68.7), (5.05, 68.6), (6.6, 68.7), (8.25, 68.5), (9.8, 68.5)],  # NE: 7, irregulares
                                  [(1.9, 68.6), (3.45, 68.7), (5.45, 68.6), (7.25, 68.6), (9.0, 68.7), (10.65, 68.6)],  # SE: 8
                                  [(2.3, 68.5), (4.05, 68.5), (5.6, 68.5), (7.0, 68.5), (8.55, 68.5), (9.95, 68.5)],  # SO: 8
@@ -61,7 +61,7 @@ PANOS = {
                              parapeito=[(0, 49.5), (2.2, 49.45), (3.6, 49.22), (5.2, 49.12), (7.5, 49.03), (9.5, 48.97), (22.6, 49.0)],
                              merloes=[(1.35, 50.9), (2.9, 50.8), (4.4, 50.75), (5.9, 50.65), (7.4, 50.6), (8.85, 50.65), (10.45, 50.6), (11.95, 50.5),
                                       (13.45, 50.5), (15.0, 50.6), (16.5, 50.55), (18.0, 50.6), (19.5, 50.6), (20.95, 50.7)]),
-    "muralha_nascente_norte": dict(linha=[(55.8, -100.4), (51.0, -108.95)], larg=1.0, corpo=0.7, parapeito=[(0, 49.3), (10, 49.3)],
+    "muralha_nascente_norte": dict(linha=[(55.8, -100.4), (51.0, -108.95)], larg=1.0, corpo=0.85, parapeito=[(0, 49.15), (10, 49.15)],
                                    merloes=[(0.55, 50.7), (1.95, 50.7), (3.35, 50.65), (4.85, 50.7), (6.35, 50.7), (7.85, 50.6), (9.2, 50.6)]),
     "muralha_noroeste": dict(linha=[(22.2, -101.85), (17.5, -98.9), (19.2, -95.7)], larg=0.87, corpo=0.89, parapeito=[(0, 49.5), (10, 49.5)],
                              merloes=[(1.4, 51.1), (2.7, 51.0), (3.95, 51.0), (5.2, 51.2), (7.55, 51.1)]),
@@ -117,6 +117,7 @@ MISULAS = [("torre_sudoeste", 1, (33.9, -66.6), 47.1, 47.7), ("torre_sudoeste", 
 GARGULAS = [("torre_nordeste", 1, (50.6, -114.7), 53.75, 54.0, 0.28, 0.6), ("torre_sul", 2, (58.8, -61.1), 54.0, 54.5, 0.45, 0.85),
             ("torre_menagem", 0, (46.6, -93.8), 65.8, 66.05, 0.28, 0.7)]
 # merlões com vãozinho em arco: (peça, face ou None, s)
-MERLOES_VAO = {("torre_noroeste", 0, 2.6), ("torre_noroeste", 0, 4.35), ("muralha_nascente_norte", None, 0.55), ("muralha_nascente", None, 1.35)}
+# (o segundo da torre NO fica ao pé do merlão do cunhal N: castelo_obra.torre)
+MERLOES_VAO = {("torre_noroeste", 1, 2.4), ("muralha_nascente_norte", None, 0.55), ("muralha_nascente", None, 1.35)}
 # portas do adarve, em arco, 1,2 m de vão: torre, face, (x, z), soleira, fecho
 PORTAS_ADARVE = [("torre_nordeste", 2, (49.0, -108.3), 48.25, 50.9), ("torre_sul", 3, (55.6, -65.4), 48.45, 50.5)]

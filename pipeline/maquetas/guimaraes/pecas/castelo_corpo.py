@@ -170,22 +170,24 @@ def tiras_arco(corpo, a, b, d0, d1, sc, larg, nasc, sole, fecho=None, k=10, mat=
         return nasc + fe * (h(us[i]) * (1 - f) + h(us[i + 1]) * f)
     for u0, u1 in zip(us[:-1], us[1:]):
         def interv(baixo):
-            topo = baixo[-1][1]
-            return ([(None, sole)] if sole is not None else []) + [(ceu, topo)]
+            # só o intervalo de baixo se abre: uma fresta por cima do arco (torre S) continua lá
+            return ([(None, sole)] if sole is not None else []) + [(ceu, baixo[0][1]), *baixo[1:]]
         corpo.zona(faixa(a, b, d0, d1, sc + u0, sc + u1), interv, mat=mat)
     return ceu
 
 
 def vao_reto(corpo, a, b, d0, d1, s0, s1, z0, z1, mat=None):
     """Vão retangular (z1 pode ser função) que furta pedra às zonas de baixo, em qualquer intervalo que atravesse."""
+    q = faixa(a, b, d0, d1, s0, s1)
+    c = (q.centroid.x, q.centroid.y)
+
     def interv(baixo):
         out = []
         for lo, hi in baixo:
-            lo_n = -1e9 if (lo is None or callable(lo)) else lo
-            hi_n = 1e9 if callable(hi) else hi
+            lo_n, hi_n = -1e9 if lo is None else _val(lo, c), _val(hi, c)
             if lo_n < z0 < hi_n:
                 out += [(lo, z0), (z1, hi)]
             else:
                 out.append((lo, hi))
         return out
-    corpo.zona(faixa(a, b, d0, d1, s0, s1), interv, mat=mat)
+    corpo.zona(q, interv, mat=mat)

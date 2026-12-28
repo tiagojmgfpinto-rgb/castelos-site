@@ -13,10 +13,10 @@ import shapely
 from mathutils import Vector, noise
 from shapely.geometry import LineString, Polygon
 
-# planta; planos do topo (3 pontos (x, z, y) cada um, afastados nas duas direções); encosto dos lados (m por m); pé
+# planta; planos do topo (3 pontos (x, z, y) cada um, afastados nas duas direções); encosto dos lados (m por m, ou um por lado)
 BLOCOS = {
-    "alto_arco": dict(planta=[(51.0, -62.6), (56.9, -62.2), (57.9, -58.6), (55.1, -56.6), (51.0, -61.2)], encosto=0.05, el="torre_sul",
-                      topo=[[(52.0, -62.0, 43.45), (55.0, -61.5, 43.4), (54.0, -59.5, 43.35)], [(55.0, -61.5, 43.25), (55.0, -58.5, 42.45), (57.4, -59.5, 41.2)]]),
+    "alto_arco": dict(planta=[(50.9, -62.6), (55.7, -62.2), (57.2, -59.4), (56.9, -58.2), (55.1, -56.6), (50.9, -61.2)], encosto=[0.0, -0.10, 0.02, 0.08, 0.16, 0.12], el="torre_sul",
+                      topo=[[(52.0, -62.0, 43.45), (55.0, -61.5, 43.4), (54.0, -59.5, 43.35)], [(55.0, -61.5, 43.25), (55.0, -58.4, 42.5), (57.2, -59.6, 41.9)]]),
     "pano_s_atras": dict(planta=[(44.2, -65.4), (44.9, -62.7), (45.9, -62.1), (47.8, -62.5), (48.8, -63.4), (48.8, -65.0)], encosto=0.08, el="muralha_sul",
                          topo=[[(45.2, -63.6, 43.7), (48.0, -63.8, 43.5), (46.5, -62.2, 43.0)]]),
     "pano_s_frente": dict(planta=[(44.7, -62.9), (44.9, -61.6), (46.0, -60.8), (48.0, -60.9), (48.2, -62.8)], encosto=0.18, el="muralha_sul",
@@ -94,16 +94,19 @@ def _ico(n):
 def bloco(g, d, sem, sub=None):
     """Vértices e faces de um bloco: r(direção) = mínimo arredondado das distâncias aos planos."""
     rr = np.random.default_rng(sem)
-    pl = shapely.geometry.polygon.orient(Polygon([_p(q) for q in d["planta"]]), 1.0)
+    pl = Polygon([_p(q) for q in d["planta"]])
     cs = np.array(pl.exterior.coords)[:-1]
+    enc = d["encosto"] if isinstance(d["encosto"], list) else [d["encosto"] * rr.uniform(0.5, 1.6) for _ in cs]
+    if not pl.exterior.is_ccw:  # os lados seguem a ordem da planta: o lado i vai do canto i ao i + 1
+        cs, enc = cs[::-1], enc[::-1][1:] + enc[-1:]
     chao = min(float(g["cota"](*q)) for q in cs)
     topo = max(q[2] for t in d["topo"] for q in t)
     pe = chao - 0.7
     cen = np.array([*np.array(pl.representative_point().coords[0]) * 0.4 + cs.mean(0) * 0.6, (pe + topo) / 2])
     planos = []
-    for a, b in zip(cs, np.roll(cs, -1, 0)):
+    for a, b, ec in zip(cs, np.roll(cs, -1, 0), enc):
         t = (b - a) / np.hypot(*(b - a))
-        n = np.array([t[1], -t[0], d["encosto"] * rr.uniform(0.5, 1.6)])
+        n = np.array([t[1], -t[0], ec])
         planos.append((n / np.linalg.norm(n), np.array([*a, (chao + topo) / 2])))
     for t in d["topo"]:
         q = np.array([[*_p(x), x[2]] for x in t])
@@ -148,17 +151,17 @@ def laje(g, d, sem, passo=0.3):
         pt = shapely.Point(x, y)
         e = pl.exterior.distance(pt) * (1 if pl.contains(pt) else -1)
         k = float(np.clip(e / 0.7, -1, 1))
-        zs = [float(g["cota"](x + a, y + b)) for a in (-0.4, 0, 0.4) for b in (-0.4, 0, 0.4)]
+        zs = [float(g["cota"](x + a, y + b)) for a in (-0.25, 0, 0.25) for b in (-0.25, 0, 0.25)]
         z = max(zs) if k > 0 else max(zs) * (1 + k) - min(zs) * k  # o bordo mergulha na terra
         f = _fbm((x, y, 0), 2.4, sem, 3)
-        z += -0.18 + 0.44 * math.sin(k * math.pi / 2) + 0.16 * f * max(k, 0) + 0.02 * _fbm((x, y, 0), 0.9, sem + 3, 2) * max(k, 0)
+        z += -0.16 + 0.32 * math.sin(k * math.pi / 2) + 0.16 * f * max(k, 0) + 0.02 * _fbm((x, y, 0), 0.9, sem + 3, 2) * max(k, 0)
         for ln in fen:
             z -= 0.22 * max(0.0, 1 - ln.distance(pt) / 0.32) * max(k, 0)
         idx[(j, i)] = len(V)
         V.append((x, y, z))
     for j, i in idx:
         q = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
-        if all(c in idx for c in q):
+        if all(c in idx for c in q) and any(V[idx[c]][2] > float(g["cota"](*V[idx[c]][:2])) - 0.02 for c in q):
             a, b, c_, e_ = [idx[c] for c in q]
             F += [[a, b, c_], [a, c_, e_]] if (i + j) % 2 else [[a, b, e_], [b, c_, e_]]
     return np.array(V), F
@@ -223,7 +226,7 @@ def construir_penedos(g):
     n += len(PF)
     for k, (nome, d) in enumerate(LAJES.items()):
         V, F = laje(g, d, 61 + k)
-        _objeto(g, "Laje_" + nome.title(), d["el"], V, F)
+        _objeto(g, "Afloramento_" + nome.title(), d["el"], V, F)
         med["laje_" + nome] = {"topo": round(float(V[:, 2].max()) + 200, 2)}
         n += len(F)
     g["MEDIDAS"]["penedos"] = {"blocos": len(BLOCOS), "lajes": len(LAJES), "triangulos": n, "topos": med}

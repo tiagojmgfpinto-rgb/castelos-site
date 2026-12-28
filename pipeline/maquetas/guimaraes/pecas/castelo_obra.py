@@ -94,7 +94,7 @@ def fresta(m, corpo, a, b, s, z0, z1, larg, prof=0.5):
     vao_reto(corpo, a, b, -0.01, prof, s - larg / 2, s + larg / 2, z0, z1)
     a, b = np.asarray(a, float), np.asarray(b, float)
     t = unit(b - a)
-    q = a + t * s + esq(t) * (prof - 0.01)
+    q = a + t * s + esq(t) * (prof - 0.04)
     m.face([(*(q - t * larg / 2), z0), (*(q + t * larg / 2), z0), (*(q + t * larg / 2), z1), (*(q - t * larg / 2), z1)], 1, fixa=True)
 
 
@@ -161,7 +161,7 @@ class Castelo:
             for i, s in T.SETEIRAS_MENAGEM:
                 a, b, t, nin = faces[i]
                 s_ = float((a + t * s - lado(i)[0]) @ unit(lado(i)[1] - lado(i)[0]))
-                vao_reto(co, *lado(i), -0.01, 0.62, s_ - 0.07, s_ + 0.07, 66.42, 66.88)
+                vao_reto(co, *lado(i), -0.01, 0.62, s_ - 0.07, s_ + 0.07, 66.2, 66.62)
         for t_, i, p, y0, y1 in T.PORTAS_ADARVE:
             if t_ == tid:
                 self.porta_adarve(m, co, *lado(i), s_em(i, p), y0, y1)
@@ -193,7 +193,12 @@ class Castelo:
             # vértice deslocado 0,41 m para dentro das duas faces
             A = np.array([np_, nn])
             v = cs[i] + np.linalg.solve(A, np.array([0.41, 0.41]))
-            merlao(m, v, tn, 0.8, d["parapeito"], d["cunhais"][i], d["corpo"], prof=0.8)
+            longo = 0.25 if (tid, i) == ("torre_noroeste", 1) else 0.0  # o do cunhal N da torre NO cobre um vãozinho em arco (066)
+            merlao(m, v + tn * longo / 2, tn, 0.8 + longo, d["parapeito"], d["cunhais"][i], d["corpo"], prof=0.8)
+            if longo:
+                a, b = lado(1)
+                s_ = float((cs[1] + tn * 0.80 - a) @ unit(b - a))
+                tiras_arco(co, a, b, -0.01, 0.62, s_, 0.23, d["parapeito"] - 0.2, d["parapeito"] - 0.52, fecho=d["parapeito"] - 0.04, k=6)
         self.conta[tid] = n_mer
         if tid == "torre_sudoeste":  # o merlão do pedaço de parede entre a escada e o terraço (058; não é da gola)
             merlao(m, *self._merlao_so, 0.85, 56.1, 57.7, 0.95, prof=0.48)
@@ -232,10 +237,10 @@ class Castelo:
             if d["faces"][i] is None or d["faces"][i - 1] is None:
                 continue
             (_, _, tp, np_), (a, _, tn, nn) = faces[i - 1], faces[i]
-            z, k = self.chao_min(*a, r=0.3) - 0.3, 0
+            z, k = self.chao_min(*a, r=0.3) - 0.3, 0  # o primeiro silhar sai sempre da terra
             topo = d["parapeito"]
             while z < topo - 0.1:
-                z1 = min(z + 0.45, topo)
+                z1 = min(z + (0.45 if k else 1.0), topo)
                 l1, l2 = (0.7, 0.4) if k % 2 == 0 else (0.4, 0.7)
                 m.caixa(a + tn * (l1 / 2 - 0.02) + nn * 0.03, tn, l1, 0.1, z, z1, 5)
                 m.caixa(a - tp * (l2 / 2 - 0.02) + np_ * 0.03, tp, l2, 0.1, z, z1, 5)
@@ -413,7 +418,7 @@ class Castelo:
             if tipo == "conopial":
                 k = 8
                 us = np.linspace(-w / 2, w / 2, k + 1)
-                f = lambda u, y1=y1, w=w: y1 - 0.22 * (abs(u) / (w / 2)) ** 0.6 * (0.55 + 0.45 * abs(u) / (w / 2))
+                f = lambda u, y1=y1, w=w: y1 - 0.12 * (abs(u) / (w / 2)) ** 0.6 * (0.55 + 0.45 * abs(u) / (w / 2))
                 for u0, u1 in zip(us[:-1], us[1:]):
                     ceu = lambda x, y, u0=u0, u1=u1, f=f, sc=sc: float(np.interp((np.array([x, y]) - A) @ uA - sc, [u0, u1], [f(u0), f(u1)]))
                     vao_reto(co, A, B, -0.05, 0.32, sc + u0, sc + u1, y0, ceu)
@@ -466,7 +471,7 @@ class Castelo:
         # --- rasgos no parapeito do pano NE, entre merlões (012), e o encaixe do passadiço no topo do pano SO
         ln = self.linhas["muralha_nascente_norte"]
         for s in (2.65, 5.6):
-            vao_reto(co, ln.p[0], ln.p[-1], -0.02, 0.62, s - 0.06, s + 0.06, 48.75, 49.15)
+            vao_reto(co, ln.p[0], ln.p[-1], -0.02, 0.62, s - 0.06, s + 0.06, 48.6, 48.95)
         for (nome, face, s) in T.MERLOES_VAO:
             if face is None:
                 ln = self.linhas[nome]
@@ -688,8 +693,10 @@ class Castelo:
                 t = unit(p1 - p0)
                 n = esq(t) if esq(t) @ (np.mean(fecho, 0) - p0) > 0 else -esq(t)
                 av, dz = rng.uniform(-0.12, 0.1), rng.uniform(-0.07, 0.03)
-                bloco(m, (p0 + p1) / 2 + n * (0.42 - av) , t, float(np.hypot(*(p1 - p0))) - 0.015, 0.84, 38.0, z + dz, 0)
                 s += c_
+                if z + dz < float(self.cota(*((p0 + p1) / 2 + n * 0.2))) + 0.1:
+                    continue  # aqui o socalco já morreu no terreno
+                bloco(m, (p0 + p1) / 2 + n * (0.42 - av), t, float(np.hypot(*(p1 - p0))) - 0.015, 0.84, 38.0, z + dz, 0)
         # lanço estreito: 5 degraus de c. 1 m, da relva (39,3) ao segundo ressalto (40,5)
         a, b = cena([(61.0, -98.0), (63.45, -98.95)])
         u = unit(b - a)
@@ -763,15 +770,15 @@ class Castelo:
             for i in range(nd):
                 z = z0 + (z1 - z0) * (i + 1) / nd
                 bloco(m, a + t * L * (i + 0.5) / nd + t * 0.01, t, L / nd + 0.03, larg, z - 0.06, z, 1)
-            # muro de pedra por baixo, em degraus largos, que sai 0,45 m para fora da guarda (082)
-            ns, fora = (13, 0.45) if nome == "norte" else (11, 0.2)
+            # muro de pedra por baixo, em degraus largos, que sai 0,3 m para fora da guarda (082)
+            ns, fora = (13, 0.3) if nome == "norte" else (11, 0.2)
             for i in range(ns):
                 z = z0 + (z1 - z0) * (i + 0.35) / ns
                 p = a + t * L * (i + 0.5) / ns
                 m0 = self.chao_min(*p, r=0.5) - 0.6
                 bloco(mp, p + patio * (fora - 0.1) / 2, t, L / ns, larg + 0.1 + fora, m0, z - 0.18, 0)
             # guarda de ripas do lado do pátio, alta na escada norte (duas alturas alternadas), baixa na sul
-            alt = 1.2 if nome == "norte" else 1.0
+            alt = 1.08 if nome == "norte" else 1.0
             for k, s in enumerate(np.arange(0.06, L, 0.165)):
                 z = z0 + (z1 - z0) * s / L
                 bloco(m, a + t * s + patio * (larg / 2 + 0.03 + 0.03 * (k % 2)), t, 0.13, 0.04, z - 0.05, z + alt - (0.14 if k % 2 else 0), 0)
