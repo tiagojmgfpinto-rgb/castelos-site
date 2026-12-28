@@ -1007,7 +1007,7 @@
   ]
  },
  "terreno": {
-  "triangulos": 660428,
+  "triangulos": 657804,
   "area_ha": 60.8,
   "buracos": 13
  },
@@ -1022,11 +1022,11 @@
   },
   "calcada": {
    "area_m2": 95190.5,
-   "triangulos": 57438
+   "triangulos": 57434
   },
   "asfalto": {
    "area_m2": 37046.2,
-   "triangulos": 15161
+   "triangulos": 14980
   },
   "balastro": {
    "area_m2": 1296.3,
@@ -1034,31 +1034,31 @@
   },
   "saibro": {
    "area_m2": 11792.1,
-   "triangulos": 3275
+   "triangulos": 3265
   },
   "relva": {
    "area_m2": 40993.1,
-   "triangulos": 40803
+   "triangulos": 40678
   },
   "terra": {
    "area_m2": 11794.2,
-   "triangulos": 7769
+   "triangulos": 7770
   },
   "mato": {
    "area_m2": 97347.3,
-   "triangulos": 52510
+   "triangulos": 52512
   },
   "erva": {
    "area_m2": 312215.5,
-   "triangulos": 406925
+   "triangulos": 404569
   },
   "canhoneira1": {
    "area_m2": 379.9,
-   "triangulos": 6007
+   "triangulos": 6049
   },
   "canhoneira0": {
    "area_m2": 2499.2,
-   "triangulos": 21604
+   "triangulos": 21524
   },
   "plataforma": {
    "area_m2": 617.5,
@@ -1074,7 +1074,7 @@
   },
   "faixa": {
    "area_m2": 5904.1,
-   "triangulos": 42555
+   "triangulos": 42642
   }
  },
  "guarda_caminho_m": 1233,
@@ -2173,7 +2173,7 @@
   [
    -9.3,
    -389.9,
-   2.0
+   2.1
   ],
   [
    -15.7,
@@ -2268,12 +2268,12 @@
   [
    -45.3,
    -332.6,
-   1.8
+   2.1
   ],
   [
    39.0,
    -315.6,
-   1.7
+   1.9
   ],
   [
    -33.7,
@@ -2383,7 +2383,7 @@
   [
    39.0,
    -315.6,
-   1.7
+   1.9
   ],
   [
    -179.4,
@@ -2393,7 +2393,7 @@
   [
    -45.3,
    -332.4,
-   1.8
+   2.1
   ],
   [
    -104.8,
@@ -2884,8 +2884,8 @@
   "triangulos": 542458
  },
  "forro": {
-  "faces": 296,
-  "area_m2": 164.7
+  "faces": 308,
+  "area_m2": 181.1
  },
  "escarpas_subidas": {
   "e004": {
@@ -3086,18 +3086,18 @@
   "Casamatas_Sol": 2532,
   "Casario": 11387,
   "Chao_agua": 512,
-  "Chao_asfalto": 15161,
+  "Chao_asfalto": 14980,
   "Chao_balastro": 723,
-  "Chao_calcada": 57438,
+  "Chao_calcada": 57434,
   "Chao_lajeado": 1040,
   "Chao_passeio": 735,
   "Chao_plataforma": 2378,
-  "Chao_saibro": 3275,
-  "Chao_solo": 575893,
+  "Chao_saibro": 3265,
+  "Chao_solo": 573453,
   "Chao_terraco": 993,
-  "Cunhais": 25560,
+  "Cunhais": 25576,
   "Escarpas": 371663,
-  "Escarpas_forro": 296,
+  "Escarpas_forro": 308,
   "Escarpas_remates": 3120,
   "Estatua_Sao_Teotonio": 568,
   "Guaritas": 21624,

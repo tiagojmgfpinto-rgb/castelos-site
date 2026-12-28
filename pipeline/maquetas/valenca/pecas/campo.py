@@ -173,7 +173,7 @@ def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
     # o pé de cada pano: da face (por baixo do talude) até 1,5 m à frente, à cota lisa da nuvem (escarpas.pe_nuvem)
     perto_outro = np.zeros(len(x), bool)
     perto_outro[i[(F["id"][kk] != F["id"][k[i]]) & (dd[i, j] < 1.2)]] = True
-    pe_liso = ok & F["liso"][k] & (d > a + 0.03) & (d < pf + 1.5) & ~perto_outro & ~tr & (dc > 1.0)
+    pe_liso = ok & F["liso"][k] & (d > a + 0.03) & (d < pf + 1.5) & ~perto_outro & (dc > 1.0)        # também por baixo da boca dos rasgos, que passa a face
     zf = Z0
     for f in edicoes:
         zf = f(x, y, zf)
