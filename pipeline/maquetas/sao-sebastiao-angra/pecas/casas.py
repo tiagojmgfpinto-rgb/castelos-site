@@ -167,6 +167,24 @@ def casa_governador(m):
             o.face([(*(a + n * k0), z0), (*(b + n * k0), z0), (*(b + n * k1), z1), (*(a + n * k1), z1)], "ocre", (*n, .4))
             for c, d in ((a, -u), (b, u)):
                 o.face([(*c, z0), (*(c + n * k0), z0), (*(c + n * k1), z1), (*c, z1)], "ocre", (*d, 0))
+    # murete rebocado do canto e anexo gradeado das máquinas, entre o primeiro contraforte e a porta (fotos 20 e 40; medidas da nuvem)
+    p = lambda s, t: S + u * s + n * t  # noqa: E731
+    g = Polygon([p(.1, 0), p(1.4, 0), p(1.4, 1.25), p(.1, 1.25)])
+    o.prisma(g, 26.95, 27.6, "ocre")
+    o.prisma(g.buffer(-.02, join_style="mitre"), zp, 26.95, "soco", topo=False)
+    a = m("Casa_anexo_gradeado", "Casas", el)
+    s0, s1, t1, z0, z1 = 6.0, 8.15, 1.55, 26.45, 28.25
+    P = lambda s, t, z: (*p(s, t), z)  # noqa: E731
+    for q0 in ((s0, .05), (s0, t1), ((s0 + s1) / 2, t1), (s1, t1), (s1, .05)):
+        a.tubo([P(*q0, z0), P(*q0, z1)], .035, "anexo_ferro", 4)
+    for z in (z0 + .12, (z0 + z1) / 2, z1):
+        for q0, q1 in (((s0, .05), (s0, t1)), ((s0, t1), (s1, t1)), ((s1, t1), (s1, .05))):
+            a.tubo([P(*q0, z), P(*q1, z)], .025, "anexo_ferro", 4)
+    r = m("Casa_anexo_rede", "Casas", el)
+    for q0, q1, nn in (((s0, .05), (s0, t1), -u), ((s0, t1), (s1, t1), n), ((s1, t1), (s1, .05), u)):
+        r.face([P(*q0, z0), P(*q1, z0), P(*q1, z1), P(*q0, z1)], "anexo_rede", (*nn, 0))
+    for c, l in ((6.6, .8), (7.55, .8)):
+        a.prisma(Polygon([p(c - l / 2, .25), p(c + l / 2, .25), p(c + l / 2, 1.05), p(c - l / 2, 1.05)]), z0, 27.75, "anexo_maquina")
     # pátio a NE
     parede(o, N2, NT, zp, zb, "ocre")
     parede(o, NT, N1, zp, zb, "ocre")

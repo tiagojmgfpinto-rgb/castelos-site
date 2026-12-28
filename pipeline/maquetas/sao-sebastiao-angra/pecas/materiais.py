@@ -19,10 +19,11 @@ LISOS = {
     "folha": ("#4f6e2a", 1.0), "folha_escura": ("#2f4d22", 1.0), "araucaria": ("#35502a", 1.0), "araucaria_clara": ("#4c6b38", 1.0),
     "cana": ("#8f9a54", 1.0), "cana_seca": ("#b79f63", 1.0), "plantas": ("#557328", 1.0), "aloe": ("#7f9560", 1.0),
     "cana_ne": ("#5f623a", 1.0), "palha": ("#6e5d3f", 1.0), "pinheiro": ("#28381c", 1.0), "amarelada": ("#8a8a3e", 1.0), "tubo_mar": ("#7d7558", .7),
+    "anexo_ferro": ("#6f675a", .6), "anexo_rede": ("#8b8474", .7), "anexo_maquina": ("#b9b6ac", .7),
 }
 
 # opacidade dos materiais transparentes sem imagem
-OPACO = {"vidro_guarda": .38}
+OPACO = {"vidro_guarda": .38, "anexo_rede": .5}
 # nome: (função que dá (cor, altura), metros que a imagem cobre (lado, ou largura e altura), rugosidade, força da normal, cor ou None)
 # Com cor, a imagem é partilhada (primeiro elemento de PARTILHA) e o material multiplica-a para chegar a esse tom.
 PANO, REBOCO, CUNHAL, MP = "#aca491", "#b9b6ab", "#94866f", (20.0, 10.0)
@@ -112,6 +113,7 @@ IMAGENS = {
     "erva": (lambda: tx.chao("erva_fina", "#535c14", metros=8.0, contraste=.8), 8.0, 1.0, .5, None),
     "plantacao": (lambda: tx.chao("relva_fina", "#46580c", metros=8.0, semente=12), 8.0, 1.0, .4, None),
     "canas": (lambda: tx.chao("mato_fino", "#474b22", metros=8.0), 8.0, 1.0, .6, None),
+    "cascalho": (lambda: tx.chao("terra_fina", "#7c8083", n=512, metros=4.0, semente=15), 4.0, 1.0, .7, None),
     "terra": (lambda: tx.chao("terra_fina", "#33291f", n=512, metros=6.0), 6.0, 1.0, .6, None),
     "rocha": (lambda: tx.foto("rock_face", "#25292b", metros=7.0, mosaico=2.0, contraste=1.2, saturacao=.2), 7.0, .95, 1.0, None),
     "rochedo": (_rochedo, 4.7, .9, .9, "#212628"),

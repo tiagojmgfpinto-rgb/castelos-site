@@ -37,7 +37,8 @@ def tufo(o, x, y, z, alt, raio, n, mats, rng, larg=.12, erecto=.4):
 
 
 def araucaria(m):
-    """Araucária-de-norfolk única (5,7; 8,2): tronco à vista, 19 andares curtos e fechados, de ramos que sobem na ponta (fotos 08, 17 e 37)."""
+    """Araucária-de-norfolk única (5,7; 8,2): tronco à vista, 19 andares de ramos que sobem na ponta e, entre eles,
+    raminhos curtos que tapam o tronco (fotos 08, 17 e 37)."""
     tr = m("Arvores_araucaria_tronco", "Vegetacao", None, True)
     co = m("Arvores_araucaria_copa", "Vegetacao", None)
     rng = np.random.default_rng(3)
@@ -45,11 +46,14 @@ def araucaria(m):
     H = zt - z0
     tr.revolucao(c, [(.30, z0), (.22, z0 + 1.2), (.15, z0 + H * .5), (.09, z0 + H * .85), (.02, zt)], "tronco", 10)
     N = 19
-    for k in range(N):
+    r_ = rng
+    for k in np.arange(0, N - .6, .5):
         t = k / (N - 1)
+        entre = k % 1 > 0                   # andar de enchimento, curto, junto ao tronco
+        rng = np.random.default_rng(300 + int(k)) if entre else r_
         z = z0 + 1.0 + (H - 2.2) * (1 - (1 - t) ** 1.12)
-        R = 2.75 * (1 - t) ** .95 * (.8 if k == 0 else 1) + .34
-        nr = 8 if k < 12 else 6
+        R = (2.75 * (1 - t) ** .95 * (.8 if k == 0 else 1) + .34) * (.55 if entre else 1)
+        nr = 7 if entre else 8 if k < 12 else 6
         a0 = rng.uniform(0, 6.3)
         for i in range(nr):
             a = a0 + 2 * math.pi * i / nr + rng.uniform(-.13, .13)
@@ -144,7 +148,7 @@ def canteiros(m):
     """Canteiros do largo norte: palmeiras baixas, aloés e arbustos (aérea a 5 cm)."""
     o = m("Vegetacao_canteiros", "Vegetacao", None)
     r = np.random.default_rng(12)
-    for x, y, h, ra, n, mats in ((0, 74, 1.7, 1.5, 22, ("folha", "folha_escura")), (4, 67, 1.6, 1.4, 22, ("folha", "folha_escura")), (17, 64, .9, 1.0, 18, ("aloe",)),
+    for x, y, h, ra, n, mats in ((0, 74, 1.7, 1.5, 22, ("folha", "folha_escura")), (4, 67, 1.6, 1.4, 22, ("folha", "folha_escura")), (17.4, 64.1, .9, 1.0, 18, ("aloe",)), (10.0, 63.1, .8, .8, 20, ("amarelada", "folha")),
                                  (35, 53, 1.1, 1.1, 20, ("aloe", "folha")), (46, 58, 1.0, 1.1, 20, ("aloe",)), (55, 57, 1.5, 1.3, 20, ("folha", "folha_escura")),
                                  (36, 84.5, 2.4, 1.4, 20, ("folha",)), (-9.5, 85, 2.2, 1.3, 20, ("folha",))):
         if DISCO.buffer(-2).contains(Point(x, y)) and (ILHA_N.contains(Point(x, y)) or RELVA_NE.contains(Point(x, y)) or n == 20):
