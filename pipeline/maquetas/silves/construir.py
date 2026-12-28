@@ -391,9 +391,9 @@ material("piso_sombra", (0.36, 0.33, 0.29), 1.0)
 _f = arvores.textura_folhagem("folhosa", n=256, cor=(0.27, 0.36, 0.17), densidade=0.0)[..., :3]
 material("sebe", (1, 1, 1), 0.95, imagem("sebe", _f), escala=2.0 / 1.4)
 _f = arvores.textura_folhagem("folhosa", n=256, cor=(0.33, 0.47, 0.17), densidade=0.0)[..., :3]
-_f = arvores.textura_folhagem("folhosa", n=256, cor=(0.20, 0.30, 0.12), densidade=0.0)[..., :3]
+_f = arvores.textura_folhagem("folhosa", n=256, cor=(0.25, 0.36, 0.14), densidade=0.0)[..., :3]
 material("zimbro", (1, 1, 1), 0.95, imagem("zimbro", _f), escala=2.0 / 0.7)
-material("zimbro_ramo", (0.40, 0.50, 0.21), 0.9)          # pontas claras dos ramos (se16)
+material("zimbro_ramo", (0.33, 0.44, 0.18), 0.9)          # pontas claras dos ramos (se16)
 material("hera", (1, 1, 1), 0.9, imagem("hera", _f))      # tufos nas faces das torres (c072)
 material("seixo", (0.76, 0.66, 0.55), 0.95)           # caleiras de seixo miúdo no tijolo do jardim (038, 064)
 material("agua_fonte", (0.30, 0.40, 0.40), 0.2)
@@ -649,6 +649,8 @@ def pano(m, nome):
     (c, n, ext, sol, topo, ad), s = _inserir([c, n, ext, sol, topo, ad], s, [x for sc in frestas for x in (sc - LF, sc + LF)])
     fica = np.array([not any(sc - LF + 1e-6 < x < sc + LF - 1e-6 for sc in frestas) for x in s])
     c, n, ext, sol, topo, ad, s = (v[fica] for v in (c, n, ext, sol, topo, ad, s))
+    if nome == "norte_diagonal":
+        ad = np.full(len(ad), TRA.Z_ADARVE[0])      # nuvem: plano até aos degraus junto à torre
     porta = None                   # Porta da Traição: a face de dentro abre-se num troço só, direito, de 2,8 m
     if nome == "norte_diagonal":
         sp = float(shapely.LineString(ext).project(shapely.Point(*TRA.PORTA)))
@@ -732,14 +734,15 @@ def muralhas():
         INFO[nome] = pano(m, nome)
         if nome == "norte_diagonal":
             v = INFO[nome]
-            MEDIDAS["degraus_adarve_norte"] = TRA.degraus_adarve(m, v["dent"], v["dent"] + (v["ext"] - v["dent"]) * (1 - ESP_PAR / ESP[nome]), v["ad"])
+            MEDIDAS["degraus_adarve_norte"] = TRA.degraus_adarve(m, v["dent"], v["dent"] + (v["ext"] - v["dent"]) * (1 - ESP_PAR / ESP[nome]), TORRE_PL["norte"])
     m.objeto("alcacova_panos", "muralhas", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro, recalc=False)
     g = Malha(["ferro", "aco"])
     canto = shapely.LineString(INFO["norte_oeste"]["dent"])
     for nome in GUARDAS:
         v = INFO[nome]
         d, ad = v["dent"], v["ad"]
-        pts = [(*(d[i] + unit(v["ext"][i] - d[i]) * 0.12), ad[i]) for i in range(len(d)) if not perto_torre(d[i], 0.6)
+        pts = [(*(d[i] + unit(v["ext"][i] - d[i]) * 0.12), ad[i] if nome != "norte_diagonal" else TRA.z_adarve(d[i]))
+               for i in range(len(d)) if not perto_torre(d[i], 0.6 if nome != "norte_diagonal" else 0.2)
                and (nome != "norte_diagonal" or canto.distance(shapely.Point(*d[i])) > 1.5)]      # não passa por cima do outro pano
         trecho = []
         for p in pts + [None]:

@@ -10,23 +10,25 @@ import math
 import numpy as np
 import shapely
 
-from formas import Face, aduelas_arco, arco_redondo, face_n, linha_redonda, tunel
+from formas import Face, aduelas_arco, arco_redondo, caixa, face_n, linha_redonda, tunel
 
 Z_BAIXO, Z_ALTO, Z_TIJOLO, Z_SOLEIRA = 53.86, 55.12, 55.36, 51.46
-LARG_VAO, Z_ARRANQUE, RECUO = 1.40, 53.66, 0.75
+LARG_VAO, Z_ARRANQUE, RECUO = 1.65, 53.58, 0.75
 N_DEG, MEIA_L, ESP_MURO = 12, 0.80, 0.48
 N_PANO = np.array([-0.8321, 0.5547])            # normal do pano para fora
-PORTA = np.array([-29.72, 51.50])               # centro do vão, na face de dentro
+PORTA = np.array([-30.03, 51.04])               # centro do vão, na face de dentro (fotografia do Tiago)
+_REF, _T = np.array([-29.72, 51.50]), np.array([0.5547, 0.8321])      # abcissas ao longo do pano, para a torre norte
+Z_ADARVE, S_DEG, N_ADARVE = (57.50, 58.30), (2.45, 3.45), 4
 _P0, _U = np.array([-26.91, 46.74]), np.array([-0.4472, 0.8944])
 # muro de tijolo: face virada ao chão de baixo, da muralha para sul; o troço entre y 41,5 e 38 está debaixo da copa e é a ligação direta
-TIJOLO = np.array([(-28.64, 54.32), (-22.05, 42.55), (-22.25, 41.60), (-23.30, 41.30), (-24.15, 40.60), (-24.15, 37.60), (-21.75, 37.55), (-21.70, 31.70)])
+TIJOLO = np.array([(-28.64, 54.32), (-22.05, 42.55), (-22.25, 41.60), (-23.30, 41.30), (-24.15, 40.60), (-24.15, 37.60), (-21.75, 37.55), (-21.72, 34.0), (-21.715, 33.2), (-21.71, 32.8), (-21.70, 31.70)])
 ESP_TIJOLO, FAIXA = 0.30, 1.45
 
 
 def _eixo(n=40):
     """Eixo da escada: direito e, no fim, a virar para a porta."""
-    canto = _P0 + _U * 4.84
-    a, b = canto - _U * 1.1, PORTA + N_PANO * -0.02
+    canto = _P0 + _U * 4.84 + (PORTA - _REF) * 0.9
+    a, b = canto - (canto - _P0) / np.linalg.norm(canto - _P0) * 1.1, PORTA + N_PANO * -0.02
     t = np.linspace(0, 1, n)[:, None]
     return np.vstack([_P0, (1 - t) ** 2 * a + 2 * t * (1 - t) * canto + t ** 2 * b])
 
@@ -55,8 +57,9 @@ def _para_dentro(P):
 
 
 VALA = shapely.Polygon(np.vstack([_para_dentro(_ESQ), _para_dentro(_DIR)[::-1]])).buffer(0)
-_e = np.array([_U[1], -_U[0]])
-_ATRAS = shapely.Polygon([_P0 + _e * 3 + _U * 0.02, _P0 - _e * 3 + _U * 0.02, _P0 - _e * 3 - _U * 2, _P0 + _e * 3 - _U * 2])
+_V = (EIXO[1] - _P0) / np.linalg.norm(EIXO[1] - _P0)
+_e = np.array([_V[1], -_V[0]])
+_ATRAS = shapely.Polygon([_P0 + _e * 3 + _V * 0.02, _P0 - _e * 3 + _V * 0.02, _P0 - _e * 3 - _V * 2, _P0 + _e * 3 - _V * 2])
 MUROS = VALA.buffer(ESP_MURO, join_style="mitre", cap_style="flat").difference(VALA)
 _LT = shapely.LineString(TIJOLO)
 # a faixa de trás do muro de tijolo (a nascente) leva o salto do terreno, que na grelha de 0,5 m saía em rampa pela face
@@ -82,7 +85,7 @@ def terreno(X, Y, Z):
     alto = shapely.contains(_LADO_ALTO, p[i]) & (d > FAIXA / 2)
     z = Z.ravel().copy()
     y = Y.ravel()[i]
-    cima = np.interp(y, [31.0, 32.0, 33.4, 34.5, 42.0], [53.86, 54.3, 54.85, 54.95, Z_ALTO])
+    cima = np.interp(y, [31.7, 32.4, 33.4, 34.5, 42.0], [53.86, 54.3, 54.85, 54.95, Z_ALTO])
     w = np.clip((5.0 - d) / 2.0, 0, 1)                        # a mais de 5 m do muro fica o medido
     baixo = ~alto & (y > 31.6)
     z[i] = np.where(alto, z[i] * (1 - w) + cima * w, np.where(baixo, Z_BAIXO, z[i]))
@@ -103,7 +106,7 @@ def _muro_escada(m, P, sinal, capa):
     e = np.stack([-t[:, 1], t[:, 0]], 1) * sinal
     Q = P + e * ESP_MURO
     r = np.random.default_rng(5 if sinal > 0 else 6)
-    P = P + e * r.uniform(-0.02, 0.05, n)[:, None] * (np.arange(n) < n - 4)[:, None]       # bordo gasto
+    P = P + e * r.uniform(-0.01, 0.01, n)[:, None] * (np.arange(n) < n - 4)[:, None]       # bordo gasto
     z = Z_BAIXO + 0.05 + r.uniform(-0.03, 0.03, n)
     for a in range(n - 1):
         b = a + 1
@@ -124,6 +127,8 @@ def _escada(m):
         meio = (np.array(_bordos((s[k] + fim[k]) / 2)))
         z = float(zs[k])
         t = np.append((c + d) / 2 - (a + b) / 2, 0)
+        lado = (a - b) / np.linalg.norm(a - b) * 0.06      # entram nos muros: sem frestas dos lados
+        a, b, c, d, meio = a + lado, b - lado, c + lado, d - lado, meio + np.array([lado, -lado])
         t2 = t[:2] / np.linalg.norm(t[:2]) * (0.035 if 0 < k < N_DEG - 1 else 0.0)
         c, d = c + t2, d + t2                            # focinho sobre o degrau de baixo
         face_n(m, [(*a, z), (*meio[0], z), (*c, z), (*d, z), (*meio[1], z), (*b, z)], (0, 0, 1), "degrau_gasto")
@@ -207,44 +212,52 @@ def construir(Malha, pai, F, cota, vcor):
     m.objeto("porta_traicao", "traicao", pai, uv=2.0, vcor=vcor, recalc=False)
     m = Malha(["tijolo_traicao", "chao_terreiro"])
     _tijolo(m)
-    g = _TRAS.intersection(_LADO_ALTO).difference(_LT.buffer(ESP_TIJOLO - 0.03))
-    g = shapely.segmentize(g, 0.8)
+    g = _TRAS.union(_LT.buffer(FAIXA + 0.35, join_style="mitre")).intersection(_LADO_ALTO)      # 0,35 m por cima do chão da grelha.difference(_LT.buffer(ESP_TIJOLO - 0.03))
+    g = shapely.segmentize(g, 0.4)
     for t in shapely.get_parts(shapely.constrained_delaunay_triangles(g)):
         q = np.array(t.exterior.coords)[:3]
         q = q if (q[1] - q[0])[0] * (q[2] - q[0])[1] > (q[1] - q[0])[1] * (q[2] - q[0])[0] else q[::-1]
-        m.face([(x, y, cota(x, y) if shapely.distance(_LT, shapely.Point(x, y)) > FAIXA - 0.1 else _cima(y)) for x, y in q], "chao_terreiro", [(2 * x / 9.0, 2 * y / 9.0) for x, y in q])
+        m.face([(x, y, 0.015 + _cima(y)) for x, y in q], "chao_terreiro", [(2 * x / 9.0, 2 * y / 9.0) for x, y in q])
+    for an in (g.exterior,) if g.geom_type == "Polygon" else [p.exterior for p in g.geoms]:      # saia: fecha a junta com o chão da grelha
+        c = np.array(an.coords)
+        for a, b in zip(c[:-1], c[1:]):
+            z = [_cima(p[1]) for p in (a, b)]
+            if np.linalg.norm(b - a) < 1e-6 or shapely.distance(_LT, shapely.Point(*(a + b) / 2)) < FAIXA:
+                continue
+            n = np.array([(b - a)[1], -(b - a)[0]]) / np.linalg.norm(b - a) * (0.4 if an.is_ccw else -0.4)
+            q = [(*a, z[0] + 0.015), (*b, z[1] + 0.015), (*(b + n), z[1] - 0.12), (*(a + n), z[0] - 0.12)]      # deitada, para não fazer sombra
+            q = q if (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) > (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]) else q[::-1]
+            m.face(q, "chao_terreiro", [(2 * x / 9.0, 2 * y / 9.0) for x, y, _z in q])
     m.objeto("muro_tijolo_norte", "traicao", pai, uv=2.0, recalc=False)
     return {"soleira": Z_SOLEIRA, "vao": [LARG_VAO, round(Z_ARRANQUE + LARG_VAO / 2, 2)], "degraus": N_DEG, "chao_de_baixo": Z_BAIXO, "terreiro": Z_ALTO,
             "muro_tijolo": Z_TIJOLO, "desnivel": round(Z_BAIXO - Z_SOLEIRA, 2)}
 
 
 def _cima(y):
-    return float(np.interp(y, [31.0, 32.0, 33.4, 34.5, 42.0], [53.86, 54.3, 54.85, 54.95, Z_ALTO]))
+    return float(np.interp(y, [31.7, 32.4, 33.4, 34.5, 42.0], [53.86, 54.3, 54.85, 54.95, Z_ALTO]))
 
 
 def face_do_pano(p0, p1):
     return Face(p0, p1, -N_PANO)
 
 
-def degraus_adarve(m, dent, par, ad):
-    """Degraus no adarve, junto à torre norte, no lugar da rampa entre os dois patamares (fotografia do Tiago)."""
-    dz = np.diff(ad)
-    k = int(np.argmax(np.abs(dz)))
-    a = b = k
-    while a > 0 and abs(dz[a - 1]) > 0.04:
-        a -= 1
-    while b < len(dz) - 1 and abs(dz[b + 1]) > 0.04:
-        b += 1
-    b += 1
-    if ad[b] < ad[a]:
-        a, b = b, a
-    n = max(3, int(round((ad[b] - ad[a]) / 0.2)))
-    lin = lambda V, f: V[a] + (V[b] - V[a]) * f      # noqa: E731
-    for i in range(n):
-        f0, f1 = i / n, (i + 1) / n
-        z0, z1 = ad[a] + (ad[b] - ad[a]) * f0, ad[a] + (ad[b] - ad[a]) * f1
-        q = [lin(dent, f0), lin(par, f0), lin(par, f1), lin(dent, f1)]
-        face_n(m, [(*p, z1) for p in q], (0, 0, 1), "muro_topo")
-        face_n(m, [(*q[0], z0 - 0.02), (*q[1], z0 - 0.02), (*q[1], z1), (*q[0], z1)], np.append(lin(dent, 0) - lin(dent, 1), 0), "muro")
-        face_n(m, [(*q[0], z0 - 0.02), (*q[3], z1 - 0.02), (*q[3], z1), (*q[0], z1)], np.append(-N_PANO, 0), "muro")
-    return {"degraus": n, "de": round(float(ad[a]), 2), "a": round(float(ad[b]), 2)}
+def z_adarve(p):
+    """Cota do adarve do pano norte-diagonal: plano a 57,50 m e, junto à torre, quatro degraus até ao patamar de 58,30 m (LiDAR)."""
+    s = float((np.asarray(p, float) - _REF) @ _T)
+    k = math.ceil((s - S_DEG[0]) / (S_DEG[1] - S_DEG[0]) * N_ADARVE - 1e-6)
+    return Z_ADARVE[0] + (Z_ADARVE[1] - Z_ADARVE[0]) * min(max(k, 0), N_ADARVE) / N_ADARVE
+
+
+def degraus_adarve(m, dent, par, torre):
+    """Quatro degraus e o patamar encostado à torre norte (fotografia do Tiago; nuvem: 57,55 m antes e 58,30 m depois)."""
+    s = (dent - _REF) @ _T
+    o = np.argsort(s)
+    em = lambda V, x: np.array([np.interp(x, s[o], V[o, k]) for k in (0, 1)])      # noqa: E731
+    lim = [*np.linspace(*S_DEG, N_ADARVE + 1)[:-1], float(min(s.max(), 6.5))]
+    for a, b in zip(lim[:-1], lim[1:]):
+        q = shapely.Polygon([em(dent, a), em(par, a), em(par, b), em(dent, b)]).buffer(0).difference(torre)
+        z = z_adarve(em(dent, (a + min(b, a + 0.2)) / 2))
+        for g in shapely.get_parts(q):
+            if g.geom_type == "Polygon" and g.area > 0.02:
+                caixa(m, np.array(g.exterior.coords)[:-1], Z_ADARVE[0] - 0.05, z, "muro", "muro_topo")
+    return {"degraus": N_ADARVE, "de": Z_ADARVE[0], "a": Z_ADARVE[1]}

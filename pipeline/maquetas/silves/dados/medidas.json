@@ -13,9 +13,9 @@
   "desvio_ao_lidar": 0.072
  },
  "degraus_adarve_norte": {
-  "degraus": 3,
-  "de": 57.15,
-  "a": 57.48
+  "degraus": 4,
+  "de": 57.5,
+  "a": 58.3
  },
  "panos": {
   "norte_oeste": {
@@ -25,7 +25,7 @@
    "merloes": 4
   },
   "norte_diagonal": {
-   "adarve_mediana": 57.48,
+   "adarve_mediana": 57.5,
    "merloes_mediana": 59.4,
    "espessura": 2.3,
    "merloes": 5
@@ -607,7 +607,7 @@
   }
  },
  "se": {
-  "triangulos": 73437,
+  "triangulos": 73747,
   "comprimento": 45.7,
   "transepto": 27.1,
   "naves": 20.2,
@@ -630,13 +630,13 @@
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 184401,
+ "terreno_triangulos": 184426,
  "cerca_faces_enterradas_tiradas": 8920,
  "traicao": {
   "soleira": 51.46,
   "vao": [
-   1.4,
-   54.36
+   1.65,
+   54.41
   ],
   "degraus": 12,
   "chao_de_baixo": 53.86,
@@ -667,7 +667,7 @@
   },
   "praca": {
    "plantadas": 34,
-   "triangulos": 19890
+   "triangulos": 34816
   }
  },
  "cerca_vegetacao": {

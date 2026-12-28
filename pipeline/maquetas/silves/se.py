@@ -145,11 +145,11 @@ def zimbros(Malha, pai, chao):
     """Zimbros rasteiros da praça: um corpo irregular escuro e ramos em pena, de pontas claras, a abrir para fora e para cima."""
     rng = np.random.default_rng(163)
     m = Malha(["zimbro", "zimbro_ramo"])
-    na, nz = 11, 4
+    na, nz = 14, 5
     for x, y, h, raio in arbustos():
-        z0, h = chao(x, y), h * 0.42
+        z0, h = chao(x, y), h * 0.32
         A = np.linspace(0, 2 * math.pi, na, endpoint=False) + rng.uniform(0, 1)
-        an = [[(x + raio * math.cos(a) * c * k, y + raio * math.sin(a) * c * k, z0 - 0.12 + h * s * k2)
+        an = [[(x + 0.8 * raio * math.cos(a) * c * k, y + 0.8 * raio * math.sin(a) * c * k, z0 - 0.12 + h * s * k2)
                for a, k, k2 in zip(A, rng.uniform(0.82, 1.2, na), rng.uniform(0.85, 1.15, na))]
               for c, s in ((math.cos(t), math.sin(t)) for t in np.linspace(0.0, 1.25, nz))]
         for i in range(nz - 1):
@@ -158,12 +158,12 @@ def zimbros(Malha, pai, chao):
                 m.face([q[0], q[1], q[2]], "zimbro")
                 m.face([q[0], q[2], q[3]], "zimbro")
         m.face(an[-1], "zimbro")
-        for _ in range(170):
+        for _ in range(300):
             a, t = rng.uniform(0, 2 * math.pi), rng.uniform(0.05, 1.2)
             d = np.array([math.cos(a), math.sin(a), 0.0])
             lado = np.array([-d[1], d[0], 0.0])
-            b = np.array([x, y, z0]) + d * raio * 0.86 * math.cos(t) + np.array([0, 0, h * 0.9 * math.sin(t)])
-            L, w, sobe = rng.uniform(0.3, 0.75), rng.uniform(0.018, 0.038), rng.uniform(0.25, 0.8)
+            b = np.array([x, y, z0]) + d * raio * 0.72 * math.cos(t) * math.sqrt(rng.uniform(0.35, 1.0)) + np.array([0, 0, h * 0.9 * math.sin(t)])
+            L, w, sobe = rng.uniform(0.18, 0.38), rng.uniform(0.014, 0.028), rng.uniform(0.25, 0.9)
             v = d * math.cos(sobe) + np.array([0, 0, math.sin(sobe)]) + lado * rng.uniform(-0.5, 0.5)
             meio, ponta = b + v * L * 0.55, b + v * L + np.array([0, 0, -0.06])
             mat = "zimbro_ramo" if rng.random() < 0.6 else "zimbro"
@@ -1188,7 +1188,9 @@ def patina(ch):
         cf = (shapely.distance(ab, shapely.points(u - 0.03 * nl[:, 0], v - 0.03 * nl[:, 1])) > 0.02) & (D.min(1) < 1.9) & (co[:, 2] < 53.4)
         ilharga = cf & ~frente & (np.abs(nrm[:, 2]) < 0.5)
         f = f * np.where(ilharga, 0.60, np.where(cf, 0.84, 1.0))
-        return np.clip(f[:, None] * np.array([1.0, 1.0, 1.0]) - ((1 - f) * 0.05)[:, None] * np.array([1.0, 0.0, 0.0]), 0, 1)
+        soco = np.clip((1.75 - h) / 0.12, 0, 1) * (np.abs(nrm[:, 2]) < 0.5)      # embasamento de grés mais vermelho (fotografia noturna do Tiago)
+        f = f * (1 + 0.12 * soco)
+        return np.clip(f[:, None] * (1 - soco[:, None] * np.array([0.0, 0.17, 0.20])) - ((1 - f) * 0.05)[:, None] * np.array([1.0, 0.0, 0.0]), 0, 1)
     return cor
 
 
@@ -1568,7 +1570,7 @@ def construir(Malha, grupo, chao, elemento="se"):
         m.m = [usados.index(i) for i in m.m]
         cab = nome in ("se_cabeceira", "se_transepto")
         if cab:
-            fatiar(m, "se_gres_cab", (37.0, 37.8, 38.6, 39.4, 40.2, 41.0, 41.8, 42.6, 43.4))
+            fatiar(m, "se_gres_cab", (36.6, 37.0, 37.8, 38.6, 39.4, 40.2, 41.0, 41.8, 42.6, 43.4))
         ob = m.objeto(nome, elemento, grupo, uv=2.0, recalc=False, vcor=patina(chao) if cab else None)
         uv_pendente(ob, materiais=("se_telha",), escala=METROS_TELHA)
         n += sum(len(f) - 2 for f in m.f)
