@@ -15,7 +15,7 @@ import bpy
 import numpy as np
 import shapely
 import shapely.affinity
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
 
 from kit import solo
 
@@ -29,8 +29,10 @@ ROSAL = dict(ponto=(-351.45, 81.28), normal=(-0.66, -0.75), soleira=30.85, r=1.0
 # face de dentro: aresta do LiDAR de (−350,8; 104,9) a (−333,0; 93,8)
 DENTRO = dict(ponto=(-342.09, 99.95), normal=(0.53, 0.848), soleira=31.30, r=1.05, omb=2.35, topo=41.62)
 # Salvaterra: o pano fica em ponto + 0,6 n (aresta de cima); o frontispício avança até ponto + 2,0 n
-SALVA = dict(ponto=(-232.6, 202.5), normal=(-0.99, -0.12), soleira=33.0, r=1.075, omb=2.34, frente=2.0, fundo=-2.65, topo=39.0,
-             rp=1.70, ombp=2.90)  # por trás do arco a passagem alarga e sobe (na foto 31 não se vê abóbada nenhuma)
+SALVA = dict(ponto=(-232.6, 202.5), normal=(-0.99, -0.12), soleira=33.0, r=1.075, omb=2.34, frente=2.0, fundo=-1.95, topo=39.0,
+             # por trás do arco a passagem alarga para dentro e tem teto direito (fotografia 35, câmara resolvida com a nuvem):
+             # meia largura de cada lado (à direita e à esquerda de quem sai) em tras e na face de dentro, e cota da verga
+             tras=1.05, dir0=1.10, dir1=1.50, esq0=1.15, esq1=2.15, verga=37.35)
 
 quadro = lambda D: Plano(D["ponto"], D["normal"])
 
@@ -44,7 +46,8 @@ def portas():
         "porta_rosal": dict(ponto=ROSAL["ponto"], normal=ROSAL["normal"], elemento="porta_rosal", fixo=True, soleira=ROSAL["soleira"],
                             vao=dict(r=ROSAL["r"], omb=ROSAL["omb"])),
         "porta_salvaterra": dict(ponto=SALVA["ponto"], normal=SALVA["normal"], elemento="porta_salvaterra", fixo=True, soleira=SALVA["soleira"],
-                                 vao=dict(r=SALVA["rp"] + 0.03, omb=SALVA["ombp"])),
+                                 vao=dict(de=-1.55, ate=2.0, verga=SALVA["verga"] + 0.05,
+                                          dentro=(-SALVA["dir1"], SALVA["esq1"], SALVA["verga"]))),
     }
 
 
@@ -87,7 +90,7 @@ def terreno(X, Y, Z):
     Z[m] = np.clip(Z, DENTRO["topo"] - 0.22, DENTRO["topo"] - 0.12 + 0.16 * np.maximum(-d - 0.9, 0))[m]
     # Salvaterra: praça, passagem e rua de dentro em planos seguidos
     s, d = _local(SALVA, X, Y)
-    rampa = 32.99 - 0.045 * np.maximum(d - 2.0, 0) + 0.02 * np.maximum(-d - 1.0, 0)
+    rampa = 32.99 - 0.045 * np.maximum(d - 2.0, 0) + 0.033 * np.maximum(-d - 1.0, 0)
     m = (s > -5.6) & (s < 6.6) & (d > 1.75) & (d < 24)
     Z[m] = np.clip(M, rampa - 0.02 - 0.05 * np.maximum(d - 12, 0), rampa + 0.02)[m]
     sm = np.interp(d, [a[1] for a in natural.MURO_CURVO], [a[0] for a in natural.MURO_CURVO])   # talude de erva por trás do muro curvo
@@ -95,11 +98,13 @@ def terreno(X, Y, Z):
     Z[m] = np.minimum(Z, rampa + 0.02)[m]
     m = (s < sm - 0.05) & (s > sm - 1.6) & (d > 3.4) & (d < 30)
     Z[m] = np.maximum(Z, rampa + 0.70 * np.clip((33 - d) / 6, 0.4, 1))[m]
-    m = (np.abs(s) < 2.1) | ((s > 0) & (s < 2.4))
-    m = m & (d > -18) & (d <= 1.75)
-    Z[m] = np.where(d > -3.3, 32.93, rampa)[m]            # por baixo do lajeado da passagem, que é uma peça e acaba numa soleira direita
-    m = (s > -3.3) & (s <= -2.1) & (d > -18) & (d < -2.6)
-    Z[m] = np.minimum(M, rampa + 0.1)[m]
+    dm = [-a[1] for a in MURETE]
+    sm = np.interp(-d, dm, [a[0] for a in MURETE])                 # murete da relva por dentro (foto 35)
+    sm = np.where(d < -9.6, -2.1, sm - 0.46)                       # o degrau do chão fica por trás do murete
+    m = (s > sm) & (s < 2.4) & (d > -18) & (d <= 1.75)
+    Z[m] = np.where(d > -2.3, 32.93, rampa)[m]            # por baixo do lajeado da passagem, que é uma peça e acaba numa soleira direita
+    m = (s > -9.5) & (s <= sm) & (d > -9.6) & (d < -1.2)
+    Z[m] = np.maximum(M, np.interp(-d, dm, [a[2] for a in MURETE]) - 0.10 + 0.10 * np.clip(-s - 3.4, 0, 7) * (d > -6))[m]
     m = (s >= 2.4) & (s < 4.6) & (d >= -2.5) & (d < 0.3)
     Z[m] = rampa[m]
     m = (s >= 2.4) & (s < 4.6) & (d < -2.5) & (d > -5.6)
@@ -135,6 +140,15 @@ def aparar(Z, xs, ys):
     Z[k] = np.minimum(Z[k], np.interp(shapely.line_locate_point(cv, P), t, alt) - 0.08 + 0.62 * longe)
     from .muralhas import NOS_CAPA
     NOS_CAPA.extend(np.column_stack([X[k], Y[k]])[longe < 0.6].tolist())
+    # rampa entre os dois muros abaixo do baluarte nascente (nuvem e ortofoto): enche a vala que ficava entre as capas
+    k = shapely.contains_xy(natural.RAMPA_NE, X, Y)
+    Z[k] = np.interp(X[k], *zip(*natural.RAMPA_COTA)) - 0.06
+    # junto ao muro da estrada o chão fica por baixo da capa e sobe daí para dentro
+    muro = shapely.LineString([(259.5, 79.6), (249.7, 76.4), (240.0, 73.2)])
+    Pm = shapely.points(X[k], Y[k])
+    capa = np.interp(shapely.line_locate_point(muro, Pm), [0.0, 10.262, 20.523], [14.3, 16.25, 17.975])
+    Z[k] = np.minimum(Z[k], capa - 0.08 + 0.4 * np.maximum(shapely.distance(muro, Pm) - 0.75, 0.0))
+    NOS_CAPA.extend(np.column_stack([X[k], Y[k]]).tolist())
     a, b = np.array([-159.99, 204.54]), np.array([-132.42, 195.74])
     u = (b - a) / np.hypot(*(b - a))
     fora = (X - a[0]) * -u[1] + (Y - a[1]) * u[0]
@@ -147,7 +161,7 @@ def nos_passagem(xs, ys):
     """Nós do chão a manter todos na malha: a passagem de Salvaterra, para a calçada não furar o lajeado."""
     X, Y = np.meshgrid(xs, ys)
     s, d = _local(SALVA, X, Y)
-    m = (np.abs(s) < 2.7) & (d > -5.0) & (d < 3.2)
+    m = ((np.abs(s) < 2.7) & (d > -5.0) & (d < 3.2)) | ((s > -9.8) & (s < 2.7) & (d > -10.4) & (d < -1.0))
     return np.column_stack([X[m], Y[m]])
 
 
@@ -212,8 +226,17 @@ def materiais():
     arq.material("salva_silhar", (0.88, 0.81, 0.70), 0.93, bpy.data.images["aparelho_guarita"], bpy.data.images["aparelho_guarita_normal"], 4.0, 0.6)
     arq.material("salva_bloco", (0.88, 0.81, 0.70), 0.93, bpy.data.images["grao_granito"], bpy.data.images["grao_granito_normal"], 2.0, 0.7)
     arq.material("salva_cornija", (0.86, 0.775, 0.65), 0.93, bpy.data.images["grao_granito"], bpy.data.images["grao_granito_normal"], 2.0, 0.7)
+    # por dentro de Salvaterra a cantaria está suja e húmida (foto 35)
+    gr, grn = bpy.data.images["grao_granito"], bpy.data.images["grao_granito_normal"]
+    arq.material("salva_passagem", (0.66, 0.60, 0.50), 0.95, gr, grn, 2.0, 0.7)
+    arq.material("salva_teto", (0.40, 0.37, 0.32), 0.97, gr, grn, 2.0, 0.7)
+    arq.material("piso_passagem", (0.60, 0.58, 0.55), 0.93, gr, grn, 2.0, 0.6)
+    arq.material("placa_azul", (0.20, 0.36, 0.50), 0.5)
     arq.material("porta_verde", (0.10, 0.33, 0.32), 0.6)         # portas de dentro do Rosal, à sombra (foto 23: #032324)
-    arq.material("vidro_loja", (0.30, 0.37, 0.43), 0.15)
+    arq.material("vidro_loja", (0.10, 0.14, 0.18), 0.08)
+    arq.material("vidro_reflexo", (0.74, 0.77, 0.76), 0.10)
+    arq.material("vidro_claro", (0.22, 0.33, 0.42), 0.08)
+    arq.material("disco_salmao", (0.80, 0.42, 0.40), 0.6)
     arq.material("corten", (0.36, 0.23, 0.17), 0.85)
     arq.material("pilarete", (0.33, 0.34, 0.35), 0.5)
 
@@ -294,11 +317,28 @@ def rosal_dentro(p):
             p.fiadas(P, q[0], q[1], z0 - 0.1, z1, -0.4, 0.035, "porta_cunhal", 0.48, junta=0.014)
         p.caixa(P, s - w, s + w, z0 - 0.3, z0, -0.5, 0.10, "lajeado_porta")
     s, w, z0, z1 = portas[0]
-    p.caixa(P, s - w, s + w, z0, z1, -0.30, -0.25, "vidro_loja")
+    p.caixa(P, s - w, s + w, z0, z1, -0.38, -0.32, "vidro_loja")           # camadas a 2 cm umas das outras, para não tremerem
     v = ret(s - w, s + w, z0, z1)
-    p.extr(P.face, v.difference(ret(s - w + 0.13, s + w - 0.13, z0 + 0.17, z1 - 0.13)), -0.25, -0.17, "porta_verde")
-    p.caixa(P, s - 0.02, s + 0.02, z0 + 0.17, z1 - 0.13, -0.25, -0.20, "porta_verde")   # duas folhas de vidro
-    p.caixa(P, s + 0.08, s + w - 0.18, z1 - 1.18, z1 - 0.98, -0.25, -0.245, "caixilho")    # letreiro da loja no vidro
+    p.extr(P.face, v.difference(ret(s - w + 0.13, s + w - 0.13, z0 + 0.17, z1 - 0.13)), -0.32, -0.17, "porta_verde")
+    # uma só folha de vidro (foto 23): o reflexo do céu e do largo em cima e à direita, o dístico claro com o círculo
+    # salmão e a película de riscas finas em baixo
+    x0, x1, y0, y1 = s - w + 0.13, s + w - 0.13, z0 + 0.17, z1 - 0.13
+    vd = ret(x0, x1, y0, y1)
+    ceu = Polygon([(x0, y1), (x1 - 0.32, y1), (x1 - 0.42, y1 - 0.50), (x0 + 0.26, y1 - 0.62), (x0, y1 - 0.12)]).intersection(vd)
+    p.extr(P.face, ceu, -0.335, -0.30, "vidro_reflexo")
+    p.extr(P.face, Polygon([(x0, y1 - 0.20), (x0 + 0.40, y1 - 0.70), (x0 + 0.40, y0), (x0, y0)]).intersection(vd).difference(ceu), -0.335, -0.30, "vidro_claro")
+    c = Point(s - 0.22, z0 + 1.50).buffer(0.15)
+    p.extr(P.face, c, -0.355, -0.28, "disco_salmao")
+    for zt, a, b, h in ((1.49, 0.03, 0.42, 0.07), (1.38, -0.05, 0.40, 0.07)):       # duas linhas de letras
+        x = s + b
+        for lt in (0.05, 0.03, 0.055, 0.05, 0.045, 0.055, 0.04, 0.05, 0.05):
+            if x - lt < s + a:
+                break
+            p.caixa(P, x - lt, x, z0 + zt, z0 + zt + h, -0.355, -0.28, "caixilho")
+            x -= lt + 0.016
+    p.caixa(P, s - 0.08, s + 0.24, z0 + 1.28, z0 + 1.31, -0.355, -0.28, "disco_salmao")
+    for i in range(14):
+        p.caixa(P, s + 0.10, s + 0.34, z0 + 0.36 + i * 0.055, z0 + 0.375 + i * 0.055, -0.355, -0.28, "caixilho")
     s, w, z0, z1 = portas[1]
     p.caixa(P, s - w, s + w, z0, z1, -0.30, -0.20, "porta_verde")
     for i in range(1, 7):
@@ -393,6 +433,17 @@ def _armas(p, P, s, z, w, d):
         p.bola(P.p(s + x, z0 + 0.14, d + 0.17), 0.036, "porta_armas", 8)
 
 
+def _cimalha(p, P, cv, sg, partes, tras, sal=0.46, pe=0.30, alt=0.37):
+    """Pedras de cimalha ao longo da curva cv (em s, z; da esquerda para a direita, com o corpo por baixo): lábio de 6 cm e
+    daí uma face inclinada contínua até pe, sem ressaltos."""
+    prf = [(0.0, tras), (0.0, sal), (-0.06, sal), (-0.085, sal - 0.018), (-0.20, (sal + pe) / 2 + 0.012), (-alt + 0.03, pe), (-alt, pe), (-alt, tras)]
+    for f0, f1 in partes:
+        q = [cv.interpolate(f, normalized=True).coords[0] for f in np.linspace(f0, f1, 7)]
+        if sg < 0:
+            q = [(-s, z) for s, z in q[::-1]]
+        p.varrer(P.face, q, prf, "salva_cornija")
+
+
 def salvaterra(p, Pw, bt):
     """Frontispício de cantaria à frente do pano (fotos 30, 31, 33 e 34). Pw = quadro no ponto da porta, com d = 0 no eixo
     do pano. Remate em três peças soltas: dois meios frontões curvos e o bloco das armas, com um rasgo de cada lado
@@ -409,7 +460,7 @@ def salvaterra(p, Pw, bt):
     p.extr(P.face, ret(-wb, wb, sole - 0.7, zr).difference(arco(0, sole - 1, zn, r + 0.01, 24)), tras, 0.0, sil)
     p.aduelas(P, 0, zn, r, re, -0.6, 0.045, 13, blo, junta=0.016)
     # maciço que liga o frontispício ao pano; é o fundo dos rasgos
-    p.extr(P.face, ret(-wb + 0.03, wb - 0.03, sole - 0.7, 38.88).difference(arco(0, sole - 1, sole + SALVA["ombp"], SALVA["rp"], 24)), -2.3, -0.93, "porta_alvenaria_norte")
+    p.extr(P.face, ret(-wb + 0.03, wb - 0.03, sole - 0.7, 38.88).difference(ret(-2.0, 1.45, sole - 1, SALVA["verga"])), -2.3, -0.93, "porta_alvenaria_norte")
     for sg in (-1, 1):
         x = lambda a, b: sorted((sg * a, sg * b))
         # ombreira do arco e imposta
@@ -460,11 +511,8 @@ def salvaterra(p, Pw, bt):
         todo = Polygon(pts + [(ri, 37.56)])
         esp = lambda g: g if sg > 0 else shapely.affinity.scale(g, -1, 1, origin=(0, 0))
         p.extr(P.face, esp(todo.buffer(-0.02).intersection(ret(ri, 2.62, 37.0, 39.0))), tras + 0.02, 0.27, blo)
-        fenda = Polygon([(1.86, 38.2), (1.90, 38.2), (2.02, 38.6), (1.98, 38.6)])
-        for t, d in ((0.15, 0.46), (0.27, 0.44), (0.38, 0.415)):   # ressaltos rasos: na foto 31 a cimalha é uma face quase lisa
-            fx = cv.buffer(t, cap_style=2, join_style=1, quad_segs=2).intersection(todo).difference(fenda)
-            fx = fx.intersection(ret(ri, 3, 37.565, 39))
-            p.extr(P.face, esp(fx), tras + 0.02 + t * 0.1, d, cor)
+        # cimalha: na foto 31 é uma só face inclinada, com um lábio em cima; em três pedras com juntas ao raio
+        _cimalha(p, P, cv, sg, ((0.0, 0.40), (0.415, 0.575), (0.59, 0.985)), tras + 0.03)
     # bloco central: friso, cornija e a tarja das armas com a cimalha curva
     p.caixa(P, -cc, cc, zr, zf + 0.02, tras, 0.10, blo)
     pk = [(-0.06, zf - 0.02), (0.03, zf - 0.02), (0.05, zf + 0.03), (0.16, zf + 0.09), (0.30, zf + 0.15), (0.42, zf + 0.20), (0.44, zf + 0.22), (0.44, zl), (-0.06, zl)]
@@ -474,9 +522,7 @@ def salvaterra(p, Pw, bt):
     ss = np.linspace(-cc, cc, 13)
     p.extr(P.face, [(-cc, zl - 0.01), (cc, zl - 0.01)] + [(s, top(s) - 0.05) for s in ss[::-1]], tras + 0.02, 0.12, blo)
     for a, b, sob in ((-cc, -0.36, 0.0), (-0.35, 0.35, 0.05), (0.36, cc, 0.0)):  # três pedras; a do meio mais saliente
-        x = np.linspace(a, b, 7)
-        for z0, z1, d in ((0.0, 0.15, 0.36), (0.14, 0.26, 0.34), (0.25, 0.36, 0.315)):
-            p.extr(P.face, [(s, top(s) - z1 + sob) for s in x] + [(s, top(s) - z0 + sob) for s in x[::-1]], tras + 0.02, d + sob, cor)
+        _cimalha(p, P, LineString([(s, top(s) + sob) for s in np.linspace(a, b, 9)]), 1, ((0.0, 1.0),), tras + 0.02, 0.36 + sob, 0.24 + sob)
     _armas(p, P, 0, 37.96, 0.33, 0.12)
     for sg in (-1, 1):
         for a, b, z, h, d in ((ri, wo, zf, 0.32, 0.262), (wi, wo, zr - 0.02, 0.0, 0), (wi + 0.05, wo - 0.05, 36.22, 1.5, 0.297)):
@@ -489,17 +535,99 @@ def salvaterra(p, Pw, bt):
     p.escorridos(P, 0.36, cc - 0.02, 38.45, 0.85, 0.142, 0.9)
     # placa metálica na pilastra direita
     p.caixa(P, -(wi + 0.52), -(wi + 0.12), 34.18, 34.44, 0.27, 0.29, "placa_metal")
-    # passagem até à face de dentro, que não tem fotografia: arco simples, rente ao pano
-    A, B = P.p(0, 0, -0.94), Pw.p(0, 0, SALVA["fundo"] - 0.12)
-    R, O = SALVA["rp"], SALVA["ombp"]
-    _passagem(p, A, B, R, O, sole, sole + 0.02, P.t, P.t, boca=0.5)
-    p.extr(P.planta, ret(-r, r, -0.96, 0.6), sole - 0.5, sole + 0.004, "lajeado_porta")
-    d0 = SALVA["fundo"] - 0.12 - SALVA["frente"]
-    p.extr(P.planta, ret(-R - 0.05, R + 0.05, d0 - 0.85, d0 + 0.01), sole - 0.5, sole + 0.045, "lajeado_porta")   # soleira de dentro
-    I = Plano(B, -Pw.n)
-    p.aduelas(I, 0, sole + O + 0.02, R, R + 0.42, -0.35, 0.05, 15, blo, junta=0.014)
-    p.fiadas(I, R, R + 0.45, sole - 0.3, sole + O, -0.35, 0.05, blo, 0.5, dentes=(0, 0.14), junta=0.014)   # a outra ombreira fica dentro do muro da rua
+    _salvaterra_dentro(p, Pw)
     return P
+
+
+def _face_dentro(s):
+    """Afastamento (d) da face de dentro do pano no quadro da porta: o pano faz 5,6° com o frontispício (nuvem)."""
+    return SALVA["fundo"] - 0.0965 * s
+
+
+def _salvaterra_dentro(p, P):
+    """Passagem e boca de dentro (fotografia 35): ombreiras de cantaria a abrir para a vila, teto direito de lajes à cota
+    da verga, imposta na ombreira norte e os dois rasgos do remate abertos para a passagem por cima do arco. A ombreira
+    sul não se vê na fotografia: é igual à outra, sem imposta."""
+    sole, zv, d0 = SALVA["soleira"], SALVA["verga"], SALVA["tras"]
+    for sg, a, b in ((1, SALVA["dir0"], SALVA["dir1"]), (-1, SALVA["esq0"], SALVA["esq1"])):
+        A, B = np.array([sg * a, d0]), np.array([sg * b, _face_dentro(sg * b)])
+        e = unit(B - A)
+        n = np.array([e[1], -e[0]]) * (-sg if e[1] < 0 else sg)
+        n = n if n[0] * sg < 0 else -n                          # para dentro da passagem
+        L = float(np.hypot(*(B - A)))
+        Q = Plano(P.p(*[A[0]], 0, A[1])[:2], P.t * n[0] + P.n * n[1])
+        fim = 1 if (np.array(P.p(B[0], 0, B[1])[:2]) - Q.o) @ Q.t > 0 else -1
+        # muro de cantaria em fiadas de 0,42 m com as juntas desencontradas
+        nf = 10
+        h = (zv - sole + 0.3) / nf
+        r = np.random.default_rng(35 + sg)
+        lim = sorted((0.0, fim * L))
+        p.extr(Q.face, ret(lim[0], lim[1], sole - 0.4, zv + 0.05), -0.42, -0.02, "junta")
+        for i in range(nf):
+            z0 = sole - 0.3 + i * h
+            cs = [0.0]
+            while cs[-1] < L - 0.35:
+                cs.append(cs[-1] + r.uniform(0.55, 1.0))
+            cs = np.array(cs) / cs[-1] * L
+            for u, v in zip(cs[:-1], cs[1:]):
+                x = sorted((fim * (L - u), fim * (L - v)))
+                p.extr(Q.face, ret(x[0] + 0.006, x[1] - 0.006, z0 + 0.006, z0 + h - 0.006), -0.40, r.uniform(-0.008, 0.006), "salva_passagem")
+        # cunhal: silhares a virar para a face da vila, uns compridos e outros curtos
+        I = Plano(P.p(B[0], 0, B[1])[:2], (0.99971, 0.02415))
+        s_ = 1 if (np.array(P.p(B[0] + sg, 0, B[1])[:2]) - I.o) @ I.t > 0 else -1
+        for i in range(nf):
+            z0 = sole - 0.3 + i * h
+            x = sorted((0.0, s_ * (0.52 if i % 2 else 0.30)))
+            p.extr(I.face, ret(x[0], x[1], z0 + 0.006, z0 + h - 0.006), -0.3, 0.012, "salva_passagem")
+        if sg > 0:
+            x = sorted((fim * (L + 0.05), fim * (L - 0.95)))
+            p.caixa(Q, x[0], x[1], 36.34, 36.42, -0.1, 0.06, "salva_passagem")
+            p.caixa(Q, x[0], x[1], 36.42, 36.50, -0.1, 0.10, "salva_passagem")
+            x = sorted((fim * (L - 0.06), fim * (L - 0.40)))
+            p.caixa(Q, x[0], x[1], 34.12, 34.44, 0.0, 0.022, "placa_azul")
+    # teto: lajes atravessadas, da face de dentro ao maciço do frontispício
+    larg = lambda f, lado: SALVA[lado + "0"] + (SALVA[lado + "1"] - SALVA[lado + "0"]) * f
+    nl = 5
+    for i in range(nl):
+        q = []
+        for f in (i / nl, (i + 1) / nl):
+            q += [(f, larg(f, "dir") + 0.2), (f, -larg(f, "esq") - 0.2)]
+        pl = [(s, d0 + (_face_dentro(s) - d0) * f) for f, s in (q[0], q[1], q[3], q[2])]
+        g = 0.006 if i else 0.0
+        pl = [(s, d - g if k < 2 else d + (0.006 if i < nl - 1 else 0.0)) for k, (s, d) in enumerate(pl)]
+        p.extr(P.planta, pl, zv, zv + 0.40, "salva_teto")
+    p.extr(P.planta, [(1.3, d0 - 0.05), (-1.4, d0 - 0.05), (-2.2, SALVA["fundo"] + 0.4), (1.6, SALVA["fundo"] + 0.1)], zv + 0.02, zv + 0.38, "junta")
+    # chão: lajeado até uma soleira na face de dentro
+    c = [(SALVA["dir0"] + 0.1, d0 + 0.1), (-SALVA["esq0"] - 0.1, d0 + 0.1), (-SALVA["esq1"] - 0.1, _face_dentro(-SALVA["esq1"])), (SALVA["dir1"] + 0.1, _face_dentro(SALVA["dir1"]))]
+    p.extr(P.planta, c, sole - 0.5, sole + 0.02, "piso_passagem")
+    p.extr(P.planta, ret(-SALVA["r"], SALVA["r"], d0 - 0.05, SALVA["frente"] + 0.6), sole - 0.5, sole + 0.004, "lajeado_porta")
+    f = lambda s, d: (s, _face_dentro(s) + d)
+    p.extr(P.planta, [f(SALVA["dir1"], 0.30), f(-SALVA["esq1"], 0.30), f(-SALVA["esq1"], -0.02), f(SALVA["dir1"], -0.02)], sole - 0.5, sole + 0.045, "piso_passagem")
+
+
+# murete do canteiro de relva por dentro, à esquerda de quem sai (fotografia 35 e nuvem): (s, d, cota de cima)
+MURETE = [(-2.15, -1.80, 33.84), (-3.55, -3.7, 33.88), (-4.8, -5.5, 33.92), (-6.2, -7.5, 33.94), (-7.6, -9.4, 33.72)]
+
+
+def salvaterra_rua(p, P):
+    """Rua por dentro da porta: muro do terrapleno e passeio de lajes de um lado, murete da relva do outro (fotografia 35)."""
+    p.extr(P.planta, [(1.88, _face_dentro(1.88) + 0.1), (2.95, _face_dentro(2.95) + 0.1), (2.95, -5.3), (1.88, -5.3)], 32.4, 36.92, "porta_alvenaria_norte")
+    rua = lambda d: 33.0 + 0.033 * max(-d - 1.0, 0)
+    for (s0, d0, z0), (s1, d1, z1) in zip(MURETE[:-1], MURETE[1:]):
+        e = unit(np.array([s1 - s0, d1 - d0]))
+        n = np.array([-e[1], e[0]])
+        n = n if n[0] < 0 else -n                               # para o lado da relva
+        f = lambda s, d, w: (s + n[0] * w, d + n[1] * w)
+        base = lambda a, b: [f(s0, d0, a), f(s1, d1, a), f(s1, d1, b), f(s0, d0, b)]
+        zb = rua((d0 + d1) / 2)
+        p.extr(P.planta, base(-0.28, 0.05), zb - 0.5, zb + 0.24, "porta_alvenaria_norte")      # sapata em degrau
+        p.extr(P.planta, base(0.0, 0.46), zb - 0.5, min(z0, z1) - 0.10, "porta_alvenaria_norte")
+        p.extr(P.planta, base(-0.03, 0.50), min(z0, z1) - 0.10, min(z0, z1), "socalco_capa")
+    # passeio de lajes ao longo do muro e da casa, em troços porque a rua sobe
+    fora = [(1.45, _face_dentro(1.45)), (1.17, -2.7), (-0.27, -5.23), (-1.58, -7.26), (-2.75, -9.1)]
+    casa = [(1.90, _face_dentro(1.9)), (1.90, -2.7), (1.90, -5.23), (0.0, -7.26), (-1.3, -9.1)]
+    for i in range(4):
+        p.extr(P.planta, [fora[i], casa[i], casa[i + 1], fora[i + 1]], 32.5, rua((fora[i][1] + fora[i + 1][1]) / 2) + 0.13, "piso_passagem")
 
 
 def salvaterra_praca(p, P):
@@ -553,8 +681,6 @@ def salvaterra_praca(p, P):
         a, b = q[i] + g[i], q[i] - g[i]
         m.face([P.p(a[0], z[i] - 0.9, a[1]), P.p(b[0], z[i] - 0.9, b[1]), P.p(b[0], alt[i], b[1]), P.p(a[0], alt[i], a[1])], "porta_alvenaria_norte")
     m.objeto("Muro_curvo_Salvaterra", "porta_salvaterra", "Portas")
-    # por dentro, à esquerda de quem entra: o muro que segura o terrapleno, ao longo da rua
-    p.extr(P.corte, [(-f - 2.35, 36.95), (-f - 5.3, 36.80), (-f - 5.3, 32.4), (-f - 2.35, 32.4)], 1.62, 2.95, "porta_alvenaria_norte")
 
 
 # ================================================================ entrada
@@ -593,6 +719,7 @@ def construir(pai, pai_guaritas, quadro_porta=None):
     p.objeto("Porta_Salvaterra", "porta_salvaterra", pai)
     p = Peca()
     salvaterra_praca(p, S.sub(0, SALVA["frente"]))
+    salvaterra_rua(p, S)
     p.objeto("Praca_Salvaterra", "porta_salvaterra", pai)
     z = lambda Q, s0, s1, d0, d1: np.array([Q.p(s, 0, d)[:2] for s, d in ((s0, d0), (s1, d0), (s1, d1), (s0, d1))])
     return {"porta_rosal": [z(Plano(F0, n), -5, 5, 0.3, 14), z(I, -10.7, 10.7, -4, 14)],
@@ -609,7 +736,7 @@ def prova(pai, chao, piso):
     m.extr(P.face, ret(-14, 14, 30, 40.3).difference(arco(0, 29, ROSAL["soleira"] + ROSAL["omb"], ROSAL["r"], 20)), -3.0, 0.0, "porta_alvenaria")
     m.extr(P.corte, circ(0, 39.2, 0.17, 10), -14, 14, "guarita_moldura")
     S = Plano(quadro(SALVA).p(0, 0, 0.6 + 0.16 * 5), SALVA["normal"], 0.16, SALVA["soleira"])
-    m.extr(S.face, ret(-8.6, 8.5, 32, 39).difference(arco(0, 31, SALVA["soleira"] + SALVA["ombp"], SALVA["rp"], 20)), -3.0, 0.0, "porta_alvenaria_norte")
+    m.extr(S.face, ret(-8.6, 8.5, 32, 39).difference(ret(-2.0, 1.45, 31, SALVA["verga"])), -3.0, 0.0, "porta_alvenaria_norte")
     m.extr(S.corte, circ(0, 37.9, 0.17, 10), -8.6, 8.5, "guarita_moldura")
     m.objeto("Panos_prova", "escarpas", pai)
     cx, cy = ROSAL["ponto"]

@@ -9,6 +9,7 @@ import math
 import numpy as np
 import shapely
 
+from . import avenida
 from .base import K, un
 
 # ---- Praça Deu-la-Deu
@@ -114,6 +115,8 @@ def construir():
         _lancil(m, p, 0.10, 0.18, CAN)
     for p in CANT_TERRA:
         _lancil(m, p, 0.35, 0.30, CAN)
+    for p in avenida.GOTAS:      # rotunda da EN202 e as duas gotas do largo do baluarte
+        _lancil(m, p, 0.14, 0.22, CAN)
     m.objeto("Canteiros", "vila", mats, gr, uv=1.0)
     # chafariz redondo do miradouro (fotografia 51: tanque de cantaria com bordo grosso)
     m = K.Malha()

@@ -3,7 +3,7 @@ import numpy as np
 import shapely
 
 from .base import DADOS, K, ler, un
-from . import pracas
+from . import avenida, pracas
 
 M = ler("muralhas.json")
 
@@ -88,6 +88,11 @@ MARGEM_N = [(-215, 475), (-190, 455), (-165, 437), (-150, 425), (-140, 417), (-1
 RIO_N = shapely.Polygon(MARGEM_S + [(-62, 250), (450, 250)] + MARGEM_N[::-1] + [(-520, 475)]).buffer(0)
 OBRA_S = shapely.Polygon([(-352, -46), (-290, -65), (-264, -46), (-243, -66), (-250, -90), (-300, -95), (-350, -80)])  # terraplenagem de 2025
 ILHA_ROSAL = shapely.Polygon([(-359, 56), (-357, 60), (-352, 60), (-348, 57), (-348.5, 51), (-342, 47), (-333, 43), (-338, 41.3), (-348, 42), (-356, 47)]).buffer(-1).buffer(1)
+# canteiro de relva por dentro da Porta de Salvaterra, atrás do murete (fotografia 35 e nuvem)
+CANTEIRO_SAL = shapely.Polygon([(-230.53, 200.38), (-228.48, 199.22), (-226.54, 198.2), (-224.38, 197.05), (-222.33, 195.89), (-222.14, 194.3), (-230.45, 193.09)])
+# rampa que desce do largo para nascente, entre o muro da estrada (S051) e o de cima (S051b): (x, cota) na nuvem
+RAMPA_NE = shapely.Polygon([(236.2, 71.6), (238.5, 71.6), (255.0, 73.3), (260.0, 73.8), (263.5, 74.2), (262.5, 80.4), (259.6, 79.4), (240.1, 73.0)])
+RAMPA_COTA = ((238.0, 17.92), (240.0, 17.80), (244.0, 17.20), (248.0, 16.70), (252.0, 16.15), (256.0, 15.40), (260.0, 14.70), (264.0, 14.35))
 EN202 = shapely.Polygon([(-72, -152), (-58.4, -152), (-56.9, -140), (-55.5, -131), (-55, -112), (-66, -112), (-66, -123.5), (-63.2, -125), (-63.4, -132), (-66, -140)])
 ENCOSTA = shapely.Polygon([(-515, 280), (-330, 215), (-150, 206), (-108, 190), (-45, 164), (60, 152), (125, 135), (400, 150), (400, 185), (170, 225), (60, 250), (-330, 330), (-515, 300)])
 
@@ -240,7 +245,11 @@ def correcoes(chao):
         ("saibro", carreiros(chao), "carreiro da encosta norte e caminho do rio (OSM, visto na ortofoto)"),
         ("asfalto", EN202, "EN202 no corte da muralha, debaixo da ponte"),
         ("saibro", SAIBRO, "terreiro redondo do baluarte sul"),
+        ("saibro", RAMPA_NE, "rampa entre os dois muros abaixo do baluarte nascente"),
         ("terra", obra, "terraplenagem a sul do baluarte poente (obra de 2025): terra lisa"),
+        ("calcada", avenida.passeios().difference(obra).difference(TERRAPLENOS), "passeios da EN202 a poente (ortofoto 2025)"),
+        ("asfalto", avenida.FAIXA, "EN202 a poente: rotunda oval, braços e avenida (ortofoto 2025)"),
+        ("relva", avenida.verdes(), "canteiros relvados da rotunda e da avenida (ortofoto 2025)"),
         ("calcada", P.DEULADEU, "Praça Deu-la-Deu: as ruas à volta"),
         ("mosaico", P.MIOLO, "Praça Deu-la-Deu: calçada portuguesa em leque claro-escuro (drone)"),
         ("relva", shapely.union_all(P.RELVADOS), "relvados da Praça Deu-la-Deu"),
@@ -252,6 +261,7 @@ def correcoes(chao):
         ("lajeado", shapely.Polygon(P.RECINTO).buffer(-0.5), "recinto do paiol"),
         ("calcada", LARGO_DENTRO, "largo por dentro da Porta do Rosal (foto 23)"),
         ("relva", TALUDE_SAL, "talude de erva por trás do muro curvo de Salvaterra (foto 30)"),
+        ("relva", CANTEIRO_SAL, "canteiro de relva por dentro da Porta de Salvaterra (foto 35)"),
         ("lajeado", LAJES, "lajes à frente das portas do Rosal e de Salvaterra e caleira por dentro do Rosal"),
         ("adro", ADRO, "adro da Matriz em lajes grandes de granito"),
     ]

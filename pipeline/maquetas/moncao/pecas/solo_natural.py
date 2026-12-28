@@ -110,9 +110,14 @@ def solo_limpo(naturais, tapar, relvado, n):
 def terrapleno():
     """Relva dos topos (capas de terra, canteiro da rotunda), UV em metros."""
     from . import arq
-    t, h = solo.textura_erva_fina(512, 3.0, 19)
-    t = np.clip(t * np.array(hexa(RELVA)) * 1.0, 0, 1)
-    arq.material("terrapleno", (1, 1, 1), 0.97, K.imagem("relva_topo", t), K.imagem("relva_topo_n", normais(np.asarray(h, float), 2.0)), 3.0, 0.5)
+    n = 1024
+    t, h = solo.textura_erva_fina(n, 6.0, 19)
+    # sem manchas largas: repetidas de 3 em 3 metros liam-se como riscas na diagonal ao longo dos terraplenos
+    med = np.stack([ndi.gaussian_filter(t[..., k], n / 6.0 * 0.22, mode="wrap") for k in range(3)], -1)
+    t = t / np.maximum(med, 1e-3)
+    t = 1 + (t / t.reshape(-1, 3).mean(0) - 1) * 0.8
+    t = np.clip(t * np.array(hexa(RELVA)), 0, 1)
+    arq.material("terrapleno", (1, 1, 1), 0.97, K.imagem("relva_topo", t), K.imagem("relva_topo_n", normais(np.asarray(h, float), 2.0)), 6.0, 0.5)
 
 
 def mosaico(n=1024, sub=2):
