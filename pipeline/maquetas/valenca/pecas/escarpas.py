@@ -501,7 +501,18 @@ def pe_nuvem(eid, lin, pf, pe0, topo):
         c = np.cumsum(w[v] + 1e-3)
         med[i] = z[v[np.searchsorted(c, c[-1] / 2)]]
     G = np.exp(-0.5 * (P / 2.2) ** 2) * (w + 1e-3)
-    return ss, G @ med / G.sum(1), np.clip(G @ g / G.sum(1), -0.5, 0.3)
+    z = G @ med / G.sum(1)
+    # onde a linha larga (reta local de 6 m de desvio) fica a menos de meio metro da leitura, vale ela: na falsa-braga da Coroada
+    # (e032, n011) sobravam ondas de 0,4 m a cada 8 m, que são ruído de uma faixa de 3 m entre dois muros
+    W = np.exp(-0.5 * (P / 6.0) ** 2) * (w + 1e-3)
+    dx = ss[None, :] - ss[:, None]
+    s0, s1, s2 = W.sum(1), (W * dx).sum(1), (W * dx ** 2).sum(1)
+    t0, t1 = W @ med, (W * dx) @ med
+    zl = (s2 * t0 - s1 * t1) / np.maximum(s0 * s2 - s1 ** 2, 1e-9)
+    k = np.clip((np.abs(zl - z) - 0.45) / 0.45, 0, 1)
+    k = np.array([k[P[i] < 5].max() for i in range(len(ss))])                  # a passagem de uma à outra faz-se em 5 m
+    k = (G @ k) / G.sum(1)
+    return ss, zl + (z - zl) * k, np.clip(G @ g / G.sum(1), -0.5, 0.3)
 
 
 def escarpa(e, m, mq):

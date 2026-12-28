@@ -52,7 +52,8 @@ class Peca:
         return self.o + self.d * u + self.w * w
 
     def h(self, u):
-        return self.h0 + self.ab * np.maximum(u, 0)
+        # o muro é uma só reta em planta, da ponta de trás (u = -0,62) à aresta: a dobra na garganta lia-se como topo em curva
+        return self.h0 + self.ab * np.maximum(np.asarray(u) + 0.62, 0) * self.um / (self.um + 0.62)
 
     def alcance(self, esc):
         """O corte acaba na aresta da escarpa que encontra pela frente (até 11 m)."""

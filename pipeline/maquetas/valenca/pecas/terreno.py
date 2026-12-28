@@ -215,13 +215,16 @@ def guarda_caminho():
     print("  remate do caminho coberto:", round(tot), "m")
 
 
-def limar(V, F, m=1.05, n=120):
-    """Última lima, nó a nó: nas arestas do chão à vista (sem as escondidas na grossura dos muros) o declive não passa de 46°;
+def limar(V, F, n=160):
+    """Última lima, nó a nó: nas arestas do chão à vista (sem as escondidas na grossura dos muros) o declive não passa de 43° a menos de 12 m
+    das obras e de 46° nas encostas naturais;
     o que sobra reparte-se pelos dois nós. As cotas impostas (soleiras, adros, plataformas) não mexem."""
     E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0)
     L = np.linalg.norm(V[E[:, 0], :2] - V[E[:, 1], :2], axis=1)
     fixo = np.zeros(len(V), bool)
     fixo[np.unique(shapely.STRtree(b.FIXOS).query(shapely.points(V[:, :2]), predicate="intersects")[0])] = True
+    longe = ~np.isfinite(campo.C["arv"].query(V[:, :2], distance_upper_bound=12.0)[0])
+    m = np.where(longe[E].any(1), 1.05, 0.93)
     z, z0 = V[:, 2].copy(), V[:, 2]
     pa, pb = np.where(fixo[E[:, 0]], 0.0, 1.0), np.where(fixo[E[:, 1]], 0.0, 1.0)
     soma = np.maximum(pa + pb, 1e-9)
@@ -233,6 +236,7 @@ def limar(V, F, m=1.05, n=120):
     Lc = np.maximum(La[i, j], 1e-9)
     t = np.clip(((V[q, :2] - V[a, :2]) * (V[c_, :2] - V[a, :2])).sum(1) / Lc ** 2, 0, 1)
     dp = np.linalg.norm(V[q, :2] - V[a, :2] - (V[c_, :2] - V[a, :2]) * t[:, None], axis=1)
+    mf = np.where(longe[F].any(1), 1.2, 1.0)
     pq, pp = np.where(fixo[q], 0.0, 1.0), np.where(fixo[a] | fixo[c_], 0.0, 1.0)
     for _ in range(n):
         d = z[E[:, 0]] - z[E[:, 1]]
@@ -244,7 +248,7 @@ def limar(V, F, m=1.05, n=120):
         np.add.at(s, E[k, 0], -ex[k] * pa[k] / soma[k]), np.add.at(s, E[k, 1], ex[k] * pb[k] / soma[k])
         np.add.at(c, E[k, 0], 1), np.add.at(c, E[k, 1], 1)
         d = z[q] - z[a] * (1 - t) - z[c_] * t
-        ex = np.sign(d) * np.maximum(np.abs(d) - 1.2 * dp - 0.02, 0) * (pq + pp > 0)
+        ex = np.sign(d) * np.maximum(np.abs(d) - mf * dp - 0.02, 0) * (pq + pp > 0)
         k2 = np.nonzero(ex)[0]
         w = ex[k2] / np.maximum(pq[k2] + pp[k2], 1e-9)
         for no, val in ((q, -w * pq[k2]), (a, w * pp[k2]), (c_, w * pp[k2])):

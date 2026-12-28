@@ -460,8 +460,8 @@ else:
     final = SAIDA / "valenca.glb"
     # 16 bits numa grelha comum a toda a cena, para as classes de chão não abrirem frestas entre si (Almeida 0.9)
     subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", "--quantize-position", "16", "--quantization-volume", "scene",
-                    "--quantize-texcoord", "16", "--quantize-normal", "8", str(glb), str(final)], check=True)
-    subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final), "--qualidade", "69"], check=True)
+                    "--quantize-texcoord", "15", "--quantize-normal", "8", str(glb), str(final)], check=True)
+    subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "kit" / "webp.py"), str(final), "--qualidade", "65"], check=True)
     print("GLB Draco:", final, round(final.stat().st_size / 1e6, 2), "MB")
 passo("fim")
 sys.stdout.flush()

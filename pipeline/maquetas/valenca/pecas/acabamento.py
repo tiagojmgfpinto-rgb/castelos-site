@@ -186,15 +186,16 @@ def grao(nome, cor):
     """Material do chão natural: a cor da classe é a de solo.jpg (uma imagem para toda a base); o grão entra pelo relevo e pela
     oclusão da mesma fotografia, com escala própria (KHR_texture_transform), sem manchas largas para não se ver repetir."""
     tid, metros, forca = GRAOS[nome]
+    n = 256 if nome == "chao_terra" else 512           # a terra é pouca
 
     def faz():
-        c, r = _ler_foto(tid, 512)
+        c, r = _ler_foto(tid, n)
         L = c @ pedra.LUM
-        L = L / ndi.gaussian_filter(L, 512 / 14, mode="wrap")
-        r = r - ndi.gaussian_filter(r, 512 / 14, mode="wrap")
+        L = L / ndi.gaussian_filter(L, n / 14, mode="wrap")
+        r = r - ndi.gaussian_filter(r, n / 14, mode="wrap")
         L = np.clip(L, np.quantile(L, 0.01), np.quantile(L, 0.99))
         return np.repeat(np.clip(L / L.mean() * AO_MEDIO, 0, 1)[..., None], 3, -1), np.clip(r, *np.quantile(r, [0.005, 0.995])) + 0.10 * L
-    t, a = guardar(["grao3", tid, metros], faz)
+    t, a = guardar(["grao3", tid, metros] + [n] * (n != 512), faz)
     nm, ao = imagem(f"{nome}_n", normais(a, forca)), imagem(f"{nome}_ao", t)
     mt = material(nome, (1, 1, 1), 0.97, cor, normal=nm)
     nt = mt.node_tree
