@@ -84,7 +84,11 @@ class Topo:
             if a0 <= az < a1:
                 i = np.searchsorted(c[:, 0], az, side="right") - 1
                 return float(c[max(i, 0), 1])
-        return float(np.interp(az, self.az, self.c[:, col], period=360))
+        z = float(np.interp(az, self.az, self.c[:, col], period=360))
+        for a0, _, c in self.degraus:                 # antes do primeiro degrau o LiDAR já vem a subir: sem lomba
+            if a0 - 6 <= az < a0:
+                z = min(z, float(c[0, 1]))
+        return z
 
 
 class Cerca:
@@ -99,6 +103,10 @@ class Cerca:
         self.vs = [self._v(k) for k in ("N", "NE", "SO")]
         self.zs_d = self._fiadas_dentro()
         self.zs_f = fiadas(Z_FUNDO, 197.4, 0.33, 0.44, 82)
+
+    def planta(self):
+        """O corpo do muro em planta, sem a passagem S."""
+        return shapely.Polygon([*self.d.q.p, *self.f.q.p]).buffer(0)
 
     # ------------------------------------------------------------ escadas em V
     def _v(self, nome):

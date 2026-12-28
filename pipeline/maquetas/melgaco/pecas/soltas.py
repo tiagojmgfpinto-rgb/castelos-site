@@ -17,6 +17,11 @@ def laje(m, r, c, eixo, a, b, h, cor, quadrada=0.6, baixo=0.10, n=None, mat=None
     pw = 2 + 4.5 * quadrada
     raio = (np.abs(np.cos(ang)) ** pw + np.abs(np.sin(ang)) ** pw) ** (-1 / pw) * r.uniform(0.80, 1.06, n)
     u, v = a * raio * np.cos(ang), b * raio * np.sin(ang)
+    if quadrada >= 1:                                   # retangular, de cantos partidos
+        n = 8
+        k = min(a, b) * 0.28
+        u = np.array([a, a, a - k, k - a, -a, -a, k - a, a - k]) * r.uniform(0.94, 1.0, 8)
+        v = np.array([k - b, b - k, b, b, b - k, k - b, -b, -b]) * r.uniform(0.92, 1.0, 8)
     inc = r.normal(0, 0.05, 2)
     mat = mat or ("granito_velho", "granito_liquen", "granito")[r.choice(3, p=[0.30, 0.15, 0.55])]
     aneis = []
