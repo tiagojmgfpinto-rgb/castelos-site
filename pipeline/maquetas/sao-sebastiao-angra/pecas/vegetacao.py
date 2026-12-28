@@ -9,6 +9,7 @@ from . import terreno
 from .chao import ESTALEIRO, GARAGEM, ILHA_N, PLANTACAO, RAMPA_G, RELVA_NE, classes
 from .bateria import FORA
 from .geo import *  # noqa: F403
+from . import mar
 from .planta import CENTRO, CONTORNO, DISCO, RAIO
 
 LIVRE = shapely.union_all([CONTORNO.buffer(2.4), FORA.buffer(1.2), ESTALEIRO.buffer(1.6), GARAGEM.buffer(1.2), RAMPA_G.buffer(1.0)])
@@ -93,6 +94,8 @@ def canas(m):
     ruas = shapely.union_all([c[k] for k in ("asfalto", "passeio", "calcada", "relva", "tinta", "rocha") if k in c]).buffer(.8)
     fora = terreno.dentro(LIVRE) | terreno.dentro(ruas) | (np.hypot(X - CENTRO[0], Y - CENTRO[1]) > RAIO - 2) | (np.hypot(X + 57.4, Y - 6) < 5) | (np.hypot(X + 61.3, Y + 3.4) < 4)
     ok = (D > 1.3) & (ne | oeste) & ~fora & (terreno.Z > 3.2)
+    pat = mar.patamar_xy(.4)
+    nada = Malha("nada", "Vegetacao")          # o que cai no patamar do mar sorteia-se na mesma, para o resto não mudar de sítio
     r = np.random.default_rng(6)
     k = 0
     for i in range(0, X.shape[0], 2):
@@ -101,7 +104,7 @@ def canas(m):
                 continue
             x, y = X[i, j] + r.uniform(-.4, .4), Y[i, j] + r.uniform(-.4, .4)
             h = min(max(D[i, j] * .8, 1.5), 4.2)
-            tufo(o, x, y, terreno.z(x, y), h, 1.0, 5, ("cana", "cana", "cana_seca") if ne[i, j] else ("cana", "cana", "folha", "cana_seca"), r, .17, .3)
+            tufo(nada if ne[i, j] and pat.contains(Point(x, y)) else o, x, y, terreno.z(x, y), h, 1.0, 5, ("cana_ne", "palha", "cana_seca") if ne[i, j] else ("cana", "cana", "folha", "cana_seca"), r, .17, .3)
             k += 1
     # canavial seco encostado ao muro transversal da bateria (V11)
     for _ in range(26):
@@ -200,3 +203,4 @@ def construir(m):
     encosta(m)
     canteiros(m)
     ervas(m)
+    mar.vegetacao(m, tufo)

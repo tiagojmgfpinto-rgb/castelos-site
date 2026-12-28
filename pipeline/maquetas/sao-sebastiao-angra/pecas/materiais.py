@@ -18,6 +18,7 @@ LISOS = {
     "mobiliario": ("#66788a", 0.7), "mobiliario_claro": ("#e6e6e2", 0.7), "bronze": ("#7a6a44", 0.45), "letra": ("#ffffff", 0.7),
     "folha": ("#4f6e2a", 1.0), "folha_escura": ("#2f4d22", 1.0), "araucaria": ("#35502a", 1.0), "araucaria_clara": ("#4c6b38", 1.0),
     "cana": ("#8f9a54", 1.0), "cana_seca": ("#b79f63", 1.0), "plantas": ("#557328", 1.0), "aloe": ("#7f9560", 1.0),
+    "cana_ne": ("#77794a", 1.0), "palha": ("#7a6847", 1.0), "pinheiro": ("#28381c", 1.0), "amarelada": ("#8a8a3e", 1.0), "tubo_mar": ("#7d7558", .7),
 }
 
 # opacidade dos materiais transparentes sem imagem
@@ -26,12 +27,16 @@ OPACO = {"vidro_guarda": .38}
 # Com cor, a imagem é partilhada (primeiro elemento de PARTILHA) e o material multiplica-a para chegar a esse tom.
 PANO, REBOCO, CUNHAL, MP = "#aca491", "#b9b6ab", "#94866f", (20.0, 10.0)
 PARTILHA = {k: ("pano", PANO) for k in ("alvenaria", "alvenaria_parapeito", "alvenaria_int", "alvenaria_mar", "bateria", "alvenaria_zonas")}
+PARTILHA.update({k: ("reboco", REBOCO) for k in ("reboco_merlao", "berma", "topo_merlao")})
+PARTILHA.update({k: ("alvenaria_vista", "#8d8471") for k in ("alvenaria_vista", "nicho_fundo", "muro_suporte")})
+PARTILHA["relva_mar"] = ("relva", "#374f06")
 PARTILHA.update({k: ("rochedo", "#4a5052") for k in ("rochedo", "rochedo_medio", "rochedo_claro")})
 PARTILHA.update({k: ("reboco", REBOCO) for k in ("reboco_gola", "alvenaria_sineira", "alvenaria_rampa", "bateria_int")})
 PARTILHA.update({k: ("cunhal", CUNHAL) for k in ("cunhal", "cunhal_escuro", "cunhal_torrado")})
 PARTILHA.update({k: ("capeamento", "#7e7666") for k in ("capeamento", "capeamento_rampa")})
 _cunhal = lambda: tx.foto("lichen_rock", CUNHAL, metros=4.0, contraste=.8, saturacao=.4)  # noqa: E731
 _reboco = lambda: tx.pano(REBOCO, n=1024, sem=45, reboco=3.4, limpo=.4)  # noqa: E731
+_vista = lambda: tx.pano("#8d8471", n=1024, sem=71, cal=.05)  # noqa: E731
 _rochedo = lambda: tx.foto("rock_face", "#4a5052", metros=4.7, contraste=1.0, saturacao=.2, variacao=.2)  # noqa: E731
 _cape = lambda: tx.foto("lichen_rock", "#7e7666", n=1024, metros=5.0, metros_foto=1.7, contraste=.42, saturacao=.12, mosaico=1.4, semente=9, liquen=.16, liquen_cor=(.66, .62, .48))  # noqa: E731
 IMAGENS = {
@@ -40,6 +45,18 @@ IMAGENS = {
     "alvenaria_zonas": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#aca28c"),      # panos e parapeitos da frente de terra: a cor por vértice escurece-a por zonas (muralhas.zona)
     "alvenaria_int": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#857c6c"),
     "alvenaria_mar": (lambda: tx.pano(PANO, cal=.20), MP, .95, .8, "#80776a"),
+    # muralha do mar (foto do lado do mar): cada pano rebocado tem a sua imagem, do tamanho dele, que não se repete
+    "reboco_sul": (lambda: tx.painel_sul("#8f8170"), (16.6, 14.6), .93, .35, None),
+    "reboco_meio": (lambda: tx.painel_meio("#5e5548"), (17.7, 14.6), .93, .4, None),
+    "nervura": (lambda: tx.nervura("#7d786a"), (3.4, 14.6), .93, .35, None),
+    "reboco_merlao": (_reboco, MP, .95, .45, "#7d6f5f"),
+    "topo_merlao": (_reboco, MP, .95, .45, "#6b645a"),
+    "berma": (_reboco, MP, .97, .5, "#5e5647"),
+    "alvenaria_vista": (_vista, MP, .95, .9, "#7c725d"),
+    "nicho_fundo": (_vista, MP, .95, .9, "#4a4337"),
+    "muro_suporte": (_vista, MP, .95, .8, "#878173"),
+    "betao_mar": (lambda: tx.betao_mar("#b3aca0"), (18.0, 4.0), .92, .3, None),
+    "relva_mar": (lambda: tx.chao("relva_fina", "#374f06", metros=8.0), 8.0, 1.0, .35, "#465a1c"),
     "alvenaria_sineira": (_reboco, MP, .95, .45, "#60574a"),
     "alvenaria_rampa": (_reboco, MP, .95, .45, "#5a5245"),
     "reboco_gola": (_reboco, MP, .95, .4, REBOCO),
@@ -92,7 +109,7 @@ IMAGENS = {
     "erva": (lambda: tx.chao("erva_fina", "#535c14", metros=8.0, contraste=.8), 8.0, 1.0, .5, None),
     "plantacao": (lambda: tx.chao("relva_fina", "#46580c", metros=8.0, semente=12), 8.0, 1.0, .4, None),
     "canas": (lambda: tx.chao("mato_fino", "#5c6426", metros=8.0), 8.0, 1.0, .6, None),
-    "terra": (lambda: tx.chao("terra_fina", "#7d6a50", n=512, metros=6.0), 6.0, 1.0, .6, None),
+    "terra": (lambda: tx.chao("terra_fina", "#574535", n=512, metros=6.0), 6.0, 1.0, .6, None),
     "rocha": (lambda: tx.foto("rock_face", "#25292b", metros=7.0, mosaico=2.0, contraste=1.2, saturacao=.2), 7.0, .95, 1.0, None),
     "rochedo": (_rochedo, 4.7, .9, .9, "#212628"),
     "rochedo_medio": (_rochedo, 4.7, .9, .9, "#2e3436"),

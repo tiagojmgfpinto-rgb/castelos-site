@@ -153,6 +153,95 @@ def pano(cor, n=2048, alto=10.0, sem=5, reboco=0.0, limpo=0.0, cal=0.0):
     return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), ndi.gaussian_filter(alt, .8, mode="wrap")
 
 
+def _riscas(h, w, larg, alto, passo, sem, comp=5):
+    """Riscas a pique de `passo` metros de largura, quebradas ao longo da altura (média 0, desvio 1)."""
+    return pfr(h, w, max(1, round(alto / comp)), round(larg / passo), sem, 2)
+
+
+def _reboco_base(h, w, larg, alto, sem):
+    ru = lambda met, s, oit=3: pfr(h, w, max(1, round(alto / met)), max(1, round(larg / met)), sem + s, oit)  # noqa: E731
+    return ru, ru(4.5, 1), ru(1.2, 11, 4), ru(.25, 21), ru(.06, 31, 2)
+
+
+@_guardar
+def painel_sul(cor, h=900, w=1024, larg=16.6, alto=14.6, sem=310):
+    """Pano sul da muralha do mar (z de 10,6 para cima): reboco liso castanho-rosado, com filetes claros tortos onde a pele estalou, juntas
+    fracas da cofragem, sujidade que escorre do cordão e ferrugem por baixo de alguns furos."""
+    ru, zona, medio, fino, po = _reboco_base(h, w, larg, alto, sem)
+    y = (h - np.arange(h)[:, None] - .5) / h * alto                    # metros a contar de baixo
+    x = (np.arange(w)[None] + .5) / w * larg
+    L = hexa(cor)[None, None] ** 2.2 * np.exp(.10 * zona + .10 * medio + .05 * fino + .04 * po)[..., None]
+    ri, rf = _riscas(h, w, larg, alto, .9, sem + 41, 6), _riscas(h, w, larg, alto, .22, sem + 43, 3)
+    alt_ = np.clip((y - (alto - 4.6)) / 4.0, 0, 1)
+    escuro = np.clip(.30 * ri + .22 * rf + .55 * alt_ - .05, 0, 1) * .42
+    L = L * (1 - escuro[..., None] * np.array([.88, .95, 1.0]))
+    # placas de tom rosado e filetes claros na borda delas
+    pl = pfr(h, w, 5, 5, sem + 51, 4) + .25 * medio
+    fil = np.clip(1 - np.abs(pl - .35) / (.055 + .05 * np.clip(fino, 0, 2)), 0, 1) * np.clip(.55 + .6 * medio, 0, 1)
+    L = np.where((pl > .35)[..., None], L * np.array([1.07, 1.02, .97]), L)
+    junta = np.zeros((h, w))
+    for z0 in np.arange(1.25, alto, 1.32):
+        junta = np.maximum(junta, np.clip(1 - np.abs(y - z0 - .035 * medio) / .022, 0, 1) * np.clip(.35 + .7 * pfr(h, w, 6, 7, sem + 61, 3), 0, 1))
+    claro = np.clip(.62 * fil + .34 * junta, 0, .75)[..., None]
+    L = L * (1 - claro) + hexa("#b3a593") ** 2.2 * claro
+    # ferrugem e água por baixo dos furos
+    r = np.random.default_rng(sem)
+    from .mar import FUROS_AGUA, NERVURAS
+    for s, z in FUROS_AGUA:
+        a, b, c = r.uniform(.05, .10), r.uniform(1.2, 4.0), r.uniform(.25, .60)
+        dy = (z - 10.6) - y
+        k = np.exp(-((x - (s - NERVURAS[1][1]) - .04 * medio) / (a * (1 + .25 * np.clip(dy, 0, 9)))) ** 2) * (dy > 0) * np.clip(1 - dy / b, 0, 1) * c
+        L = L * (1 - k[..., None] * np.array([.55, .75, .85]))
+    L = L * (1 - np.clip(1 - y / 1.9 + .25 * medio, 0, 1)[..., None] * .22)          # pé húmido
+    return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), .10 * medio + .10 * fino + .05 * po + .6 * claro[..., 0]
+
+
+@_guardar
+def painel_meio(cor, h=900, w=1024, larg=17.7, alto=14.6, sem=350):
+    """Pano do meio: reboco escurecido pelo musgo seco, com riscas a pique, uma faixa clara de líquen ao longo do tubo e outra a sul."""
+    from .mar import NERVURAS, TUBO
+    ru, zona, medio, fino, po = _reboco_base(h, w, larg, alto, sem)
+    y = (h - np.arange(h)[:, None] - .5) / h * alto
+    x = (np.arange(w)[None] + .5) / w * larg + NERVURAS[0][1]
+    ri, rf = _riscas(h, w, larg, alto, 1.1, sem + 41, 7), _riscas(h, w, larg, alto, .20, sem + 43, 3)
+    L = hexa(cor)[None, None] ** 2.2 * np.exp(.13 * zona + .13 * medio + .20 * ri + .13 * rf + .06 * fino + .05 * po)[..., None]
+    g = lambda c, l: np.exp(-((x - c - .12 * medio - .1 * ri) / l) ** 2)  # noqa: E731
+    k = np.clip(.85 * g(TUBO + .75, .75) * np.clip(.45 + .5 * (1 - y / alto) + .25 * fino, 0, 1) + .55 * g(15.7, .9) * np.clip((y - 4) / 6 + .2 * medio, 0, 1) + .35 * g(TUBO - .35, .25)
+                + .40 * np.clip(rf - 1.25, 0, 1), 0, .85)[..., None]
+    L = L * (1 - k) + hexa("#a1977a") ** 2.2 * np.exp(.08 * fino + .06 * po)[..., None] * k
+    m = np.clip((zona + .6 * medio + .5 * ri - .9) / .8, 0, 1)[..., None] * .45                 # manchas quase pretas
+    L = L * (1 - m)
+    p = np.clip((fino + .8 * po + .3 * medio - 2.0) / .5, 0, 1)[..., None] * .5                  # pintas claras
+    L = L * (1 - p) + hexa("#aca48f") ** 2.2 * p
+    return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), .12 * medio + .14 * fino + .06 * po
+
+
+@_guardar
+def nervura(cor, h=900, w=212, larg=3.4, alto=14.6, sem=390):
+    """Nervuras: reboco cinzento com chapadas quase brancas, mais juntas a meia altura e em baixo."""
+    ru, zona, medio, fino, po = _reboco_base(h, w, larg, alto, sem)
+    y = (h - np.arange(h)[:, None] - .5) / h * alto
+    rf = _riscas(h, w, larg, alto, .25, sem + 43, 3)
+    L = hexa(cor)[None, None] ** 2.2 * np.exp(.12 * medio + .15 * rf + .07 * fino + .05 * po)[..., None]
+    k = np.clip((.9 * zona + .7 * medio + .4 * fino + .5 * np.sin(y * .9 + 1.0) - .55) / .35, 0, 1)[..., None] * .8
+    L = L * (1 - k) + hexa("#cdc8bb") ** 2.2 * np.exp(.06 * fino + .06 * po)[..., None] * k
+    return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), .1 * medio + .12 * fino + .4 * k[..., 0]
+
+
+@_guardar
+def betao_mar(cor, h=256, w=1024, larg=18.0, alto=4.0, sem=420):
+    """Base de betão claro: juntas de cofragem a prumo e escorrências escuras que descem da laje."""
+    ru, zona, medio, fino, po = _reboco_base(h, w, larg, alto, sem)
+    y = (h - np.arange(h)[:, None] - .5) / h * alto
+    x = (np.arange(w)[None] + .5) / w * larg
+    L = hexa(cor)[None, None] ** 2.2 * np.exp(.07 * medio + .05 * fino + .04 * po)[..., None]
+    ri = _riscas(h, w, larg, alto, 1.3, sem + 41, 8)
+    L = L * (1 - np.clip(.45 * ri - .25, 0, .55) * np.clip(.4 + y / alto, 0, 1))[..., None]
+    j = np.clip(1 - np.abs((x + .75) % 1.5 - .75) / .02, 0, 1)
+    L = L * (1 - .25 * j)[..., None]
+    return media(np.clip(L, 0, 1) ** (1 / 2.2), hexa(cor)), .1 * medio + .1 * fino - .3 * j
+
+
 @_guardar
 def escorrido(n=1024, larg=8.0, alto=2.6, sem=17):
     """Sujidade que escorre do cordão e do capeamento: transparente, com riscas a pique que começam no alto e se perdem para baixo."""

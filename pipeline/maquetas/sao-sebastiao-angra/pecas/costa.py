@@ -6,6 +6,7 @@ from . import terreno
 from .bateria import FORA
 from .chao import ESTALEIRO, _rocha
 from .geo import *  # noqa: F403
+from .mar import faixa_terra, patamar_xy
 from .planta import CENTRO, CONTORNO, MAR, RAIO
 
 _S = np.load(terreno.AQUI / "dados" / "superficie.npz")
@@ -50,6 +51,8 @@ def construir(m):
     X, Y, z = _superficie()
     rng = np.random.default_rng(8)
     zona = _rocha().difference(CONTORNO.buffer(2.6)).difference(FORA.buffer(2.2)).difference(ESTALEIRO.buffer(1))
+    sem = patamar_xy(1.3).union(faixa_terra().buffer(-.6))          # patamar e terra castanha ao pé da muralha do mar
+    nada = Malha("nada", "Terreno")
     ok = terreno.dentro(zona, X, Y) & (np.hypot(X - CENTRO[0], Y - CENTRO[1]) < RAIO - 2.6) & (z > MAR + .1)
     terra = ndi.distance_transform_edt(terreno.Z < MAR) * terreno.P       # ao largo a nuvem só tem ruído das ondas
     ok &= terreno.bil(terra, X, Y) < 2.2
@@ -69,7 +72,7 @@ def construir(m):
             topo = min(z[i, j], terreno.z(X[i, j], Y[i, j]) + 1.15 * e[2])       # nenhum bloco fica no ar ao pé do muro
             c = (X[i, j], Y[i, j], topo - e[2] * rng.uniform(.55, .75))
             tom = str(rng.choice(tons, p=(.45, .35, .20)))
-            bloco(soma[tom], c, e, rng, tom)
+            bloco(nada if sem.contains(Point(c[:2])) else soma[tom], c, e, rng, tom)
             q = int(r * .8 / Q)
             livre[max(0, i - q):i + q + 1, max(0, j - q):j + q + 1] = False
             n += 1

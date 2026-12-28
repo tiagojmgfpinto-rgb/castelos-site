@@ -2,6 +2,7 @@
 numa malha única com as fronteiras exatas; mar, saia e fundo da base."""
 from kit import chao as kchao
 
+from . import mar as mmar
 from . import terreno
 from .bateria import FORA
 from .geo import *  # noqa: F403
@@ -48,9 +49,10 @@ def classes():
     c["plantacao"] = PLANTACAO
     c["canas"] = Polygon([(51, 23), (36.5, 9), (41, 5), (45, 8), (52, 14), (60, 22), (66, 30), (78, 42), (90, 52), (120, 60), (120, 48), (90, 35), (76, 28), (66, 18), (56, 9), (47, 2), (42, 2), (41, 5.5)]).buffer(0)
     c["rocha"] = _rocha()
+    c["terra"] = mmar.faixa_terra()
     c["canas"] = c["canas"].union(Polygon([(-53, -60), (-46, -61.5), (-45.8, -63.4), (-53, -64.2)]))      # canavial encostado ao muro transversal da bateria
     c["erva"] = c["erva"].union(DISCO)
-    return kchao.resolver(c, ordem=["tinta", "passeio", "calcada", "asfalto", "relva", "plantacao", "canas", "rocha", "erva"], dentro=DISCO)
+    return kchao.resolver(c, ordem=["tinta", "passeio", "calcada", "asfalto", "relva", "plantacao", "canas", "terra", "rocha", "erva"], dentro=DISCO)
 
 
 def _rocha():
@@ -88,7 +90,7 @@ def preparar():
     # do lado do mar o talude é quase a prumo e há uma berma ao pé: só se apaga a faixa do muro (a berma vem da nuvem)
     mar = LineString([V[k] for k in ("T0", "T1", "V10", "M1", "M2", "V11", "V12", "V13")]).buffer(.6, cap_style="flat")
     pe = CONTORNO.buffer(1.3).difference(mar).union(CONTORNO.buffer(.1))
-    return shapely.union_all([pe, FORA.buffer(1.5), ESTALEIRO.buffer(1.5), GARAGEM.buffer(.6), RAMPA_G.buffer(.4), PONTE.buffer(.6)])
+    return shapely.union_all([pe, mmar.patamar_xy(.5), FORA.buffer(1.5), ESTALEIRO.buffer(1.5), GARAGEM.buffer(.6), RAMPA_G.buffer(.4), PONTE.buffer(.6)])
 
 
 def construir(m):

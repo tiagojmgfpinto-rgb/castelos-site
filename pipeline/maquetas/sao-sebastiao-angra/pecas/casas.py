@@ -151,21 +151,22 @@ def casa_governador(m):
     v = [vao(o, N1, O, L - b, L - a, 30.35, 31.6, contorno=avental(L - b, L - a, 30.35, 31.6), grelha=(4, 4)) for a, b in ((2.1, 3.1), (5.05, 6.05), (7.95, 8.95))]
     v += [vao(o, N1, O, L - b, L - a, 26.6, 28.9, tipo="porta", mold=.18, grelha=(2, 4)) for a, b in ((2.05, 3.15), (7.95, 9.05))]
     parede(o, N1, O, zp, zb, "ocre", v, soco=27.2)
-    # SE (mar): cinco janelas e uma pequena no andar, duas portas, contrafortes em talude
+    # SE (mar), pelas fotografias do lado do mar e do baluarte: seis janelas no andar (a do canto com avental, a quarta mais estreita), três
+    # vãos em baixo e dois contrafortes que nascem junto ao beirado
     Lm = float(np.linalg.norm(E - S))
-    v = [vao(o, S, E, a, a + 1.0, 30.35, 31.6, mold=.16, grelha=(4, 4)) for a in (1.6, 5.6, 9.4, 17.0, 21.2)]
-    v += [vao(o, S, E, 13.0, 13.55, 30.75, 31.35, mold=.14)]
-    v += [vao(o, S, E, a, a + 1.0, 26.6, 28.8, tipo="porta", mold=.16, grelha=(2, 4)) for a in (9.4, 19.4)]
+    v = [vao(o, S, E, 2.7, 3.65, 30.35, 31.6, contorno=avental(2.7, 3.65, 30.35, 31.6), grelha=(4, 4))]
+    v += [vao(o, S, E, a, a + b, 30.35, 31.6, mold=.18, grelha=(4, 4)) for a, b in ((6.7, 1.0), (9.95, 1.0), (14.15, .72), (16.75, 1.0), (21.3, 1.0))]
+    v += [vao(o, S, E, 2.6, 3.6, 26.85, 28.5, mold=.18, grelha=(2, 4))]
+    v += [vao(o, S, E, a, a + 1.0, 26.6, 28.8, tipo="porta", mold=.18, grelha=(2, 4)) for a in (9.3, 18.55)]
     parede(o, S, E, zp, zb, "ocre", v, soco=27.2)
     u, n = unit(E - S), dir_(unit(E - S))
-    for s in (5.0, 15.3):
-        b = [S + u * a + n * k for a, k in ((s - .45, 1.35), (s + .45, 1.35), (s + .45, 0), (s - .45, 0))]
-        tp = [S + u * a + n * k for a, k in ((s - .45, .25), (s + .45, .25))]
-        zt = 30.6
-        o.face([(*b[0], zp), (*b[1], zp), (*tp[1], zt), (*tp[0], zt)], "ocre", (*n, .2))
-        o.face([(*b[0], zp), (*tp[0], zt), (*b[3], zt + .3), (*b[3], zp)], "ocre", (*-u, 0))
-        o.face([(*b[1], zp), (*tp[1], zt), (*b[2], zt + .3), (*b[2], zp)], "ocre", (*u, 0))
-        o.face([(*tp[0], zt), (*tp[1], zt), (*b[2], zt + .3), (*b[3], zt + .3)], "ocre", (*n, 1))
+    for s in (5.45, 15.62):
+        perfil = [(zp, 1.45), (30.95, .42), (31.62, 0)]            # (cota, saída): talude comprido e remate mais deitado
+        for (z0, k0), (z1, k1) in zip(perfil[:-1], perfil[1:]):
+            a, b = S + u * (s - .5), S + u * (s + .5)
+            o.face([(*(a + n * k0), z0), (*(b + n * k0), z0), (*(b + n * k1), z1), (*(a + n * k1), z1)], "ocre", (*n, .4))
+            for c, d in ((a, -u), (b, u)):
+                o.face([(*c, z0), (*(c + n * k0), z0), (*(c + n * k1), z1), (*c, z1)], "ocre", (*d, 0))
     # pátio a NE
     parede(o, N2, NT, zp, zb, "ocre")
     parede(o, NT, N1, zp, zb, "ocre")
