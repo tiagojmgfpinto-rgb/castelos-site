@@ -289,18 +289,21 @@ def _triangular(c):
 
 
 def pano(m, q, r, tons, zs, s0, s1, cmin, cmax, vaos=None, base=None, topo=None, vivo=(False, False), malha=None, saliencia=None,
-         tampo=0.0, junta=0.007, aresta=0.008, saltar=None, hmin_topo=0.14, d=0.0, grampos=None):
+         tampo=0.0, junta=0.007, aresta=0.008, saltar=None, hmin_topo=0.14, d=0.0, grampos=None, mem=None, calcos=0.0, pontas=()):
     """Pano de fiadas. vaos: geometria shapely (s, z) a deixar livre. base(s) e topo(s): cotas do chão e do coroamento
     (as pedras de cima acabam ao nível delas, por isso o topo sai em degraus de fiada). Devolve as pedras postas."""
-    prev, postas = [], []
+    prev, postas = (mem or {}).get("juntas", []), []
     zs = np.asarray(zs)
     for i in range(len(zs) - 1):
         z0, z1 = zs[i], zs[i + 1]
         J = partir(s0, s1, cmin, cmax, r, prev)
         if grampos is not None:
-            J = np.array(sorted({*J, *[g for g in grampos if s0 < g < s1]}))
-            J = np.concatenate([[J[0]], J[1:][(np.diff(J) > 0.18) | np.isin(J[1:], list(grampos)) | (J[1:] == s1)]])
+            g = np.array([x for x in grampos if s0 < x < s1])
+            livres = [x for x in J[1:-1] if not len(g) or np.abs(g - x).min() > 0.2]
+            J = np.array(sorted({J[0], J[-1], *livres, *g}))
         prev = J[1:-1]
+        if mem is not None:
+            mem["juntas"] = prev
         for a, b in zip(J[:-1], J[1:]):
             c = (a + b) / 2
             zt = z1
@@ -316,7 +319,7 @@ def pano(m, q, r, tons, zs, s0, s1, cmin, cmax, vaos=None, base=None, topo=None,
             if saltar is not None and saltar(c, (z0 + zt) / 2):
                 continue
             sal = d + (saliencia(r) if saliencia else r.normal(0, 0.005))
-            vv = (vivo[0] and a <= s0 + 1e-6, vivo[1] and b >= s1 - 1e-6)
+            vv = (vivo[0] and a <= s0 + 1e-6 or a in pontas, vivo[1] and b >= s1 - 1e-6 or b in pontas)
             if vv[0] or vv[1]:
                 sal = d
             if vaos is not None and vaos.intersects(shapely.box(a, z0, b, zt)):
@@ -324,6 +327,11 @@ def pano(m, q, r, tons, zs, s0, s1, cmin, cmax, vaos=None, base=None, topo=None,
                 recorte(m, q, r, tons, p.buffer(-junta / 2, join_style=2), sal)
                 continue
             mm = malha(c, (z0 + zt) / 2) if callable(malha) else malha
+            if calcos and r.random() < calcos and zt - z0 > 0.27 and not any(vv):     # duas pedras baixas numa fiada
+                zm = z0 + (zt - z0) * r.uniform(0.38, 0.62)
+                silhar(m, q, r, tons, a, b, z0, zm, sal, junta, vv, 0.0, mm, aresta)
+                silhar(m, q, r, tons, a, b, zm, zt, sal + r.normal(0, 0.006), junta, vv, 0.0, mm, aresta)
+                continue
             silhar(m, q, r, tons, a, b, z0, zt, sal, junta, vv, tampo if cima else 0.0, mm, aresta)
             postas.append((a, b, z0, zt, sal, cima))
     return postas
@@ -336,9 +344,14 @@ def fundo_juntas(m, q, s0, s1, z0, z1, vaos=None, passo=1.0, cor=(0.34, 0.32, 0.
     b = np.array([base(s) if base else z0 for s in S], float)
     t = np.array([topo(s) if topo else z1 for s in S], float)
     if vaos is not None and not vaos.is_empty:
-        pol = shapely.Polygon([*zip(S, b), *zip(S[::-1], t[::-1])]).buffer(0).difference(vaos)
-        for g in getattr(pol, "geoms", [pol]):
-            _pol_plano(m, q, g, d, cor, "junta", passo)
+        # por tiras: com triângulos compridos o fundo cortava a curva do muro e saía à frente das pedras
+        shapely.prepare(vaos)
+        for i in range(n):
+            t0 = shapely.Polygon([(S[i], b[i]), (S[i + 1], b[i + 1]), (S[i + 1], t[i + 1]), (S[i], t[i])])
+            g = t0.difference(vaos) if vaos.intersects(t0) else t0
+            for x in getattr(g, "geoms", [g]):
+                if x.geom_type == "Polygon":
+                    _pol_plano(m, q, x, d, cor, "junta", 1.2)
         return
     P = np.vstack([q.pos(S, b, np.full(n + 1, d)), q.pos(S, t, np.full(n + 1, d))])
     N = np.vstack([q.nor(S), q.nor(S)])

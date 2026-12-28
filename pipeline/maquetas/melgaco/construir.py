@@ -55,7 +55,7 @@ from kit import solo, telhas, arvores  # noqa: E402  (0.7: chão fino, telha de 
 from kit.cena import Obra  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pecas import pedra as pedra_castelo, torre as torre_menagem  # noqa: E402
+from pecas import cerca as pecas_cerca, pedra as pedra_castelo, torre as torre_menagem  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
@@ -527,211 +527,6 @@ def adarve_az(az):
     return float(np.interp(az % 360, np.append(AZ_C, 360), np.append(ADARVE_C, ADARVE_C[0])))
 
 
-# cortes na cerca: a entrada a sul (passagem aberta, LiDAR) e as duas portas da traição ao pé das escadas em V
-# volta 2 (item 1, G09): com a cerca reta, a entrada abre-se entre x -2,4 e -4,8 m (m05: blocos da cerca de um e
-# outro lado do carreiro, de 2,4 m), à frente do pátio da barbacã
-ENTRADA = (184.0, 189.5)
-# Porta da traição norte: 4-5 m a nascente da cisterna, ao nível do pátio, e não atrás dela (Commons "Castle of
-# Melgaco 09": a escada desce da esquerda para a direita até à cisterna e a porta fica à direita, separada;
-# revisão do perito, 13 nov. 2026). Antes estava a 346,5°, tapada pela cisterna.
-POSTIGOS = {"ne": (53.5, 50.8, 56.2), "n": (3.6, 1.4, 5.8)}
-# vão (largura, altura ao fecho), aduelas da face de dentro e folha de madeira: recuo a partir da face de dentro e
-# abertura em graus (a norte aberta para fora, encostada à parede da passagem; a nordeste fechada)
-# 1.0 (volta 1, condição G07): as duas abertas, com a folha encostada à parede da passagem
-POSTIGO_VAO = {"ne": (1.20, 2.30, 13, 0.4, 90), "n": (1.20, 2.10, 12, 0.3, 90)}
-
-
-def cerca():
-    m = Malha(["muro", "muro_topo", "intradorso", "calcada", "sombra"])
-    cortes = [ENTRADA] + [(a, b) for _, a, b in POSTIGOS.values()]
-
-    def cortado(a):
-        return any(c0 < a < c1 for c0, c1 in cortes)
-
-    passo = 1.0
-    segs = []
-    a = 0.0
-    while a < 360 - 1e-6:
-        b = a + passo
-        # quebra nos limites dos cortes
-        for c0, c1 in cortes:
-            for c in (c0, c1):
-                if a < c < b:
-                    b = c
-        segs.append((a, b))
-        a = b
-    for a, b in segs:
-        am = (a + b) / 2
-        if cortado(am):
-            continue
-        z_top = adarve_az(am)       # topo plano em cada segmento: as escadas do adarve ficam em degraus
-        ri0, ri1 = rin_az(a), rin_az(b)
-        ro0, ro1 = rout_az(a), rout_az(b)
-        pi0, pi1 = pt_cerca(a, ri0), pt_cerca(b, ri1)
-        po0, po1 = pt_cerca(a, ro0), pt_cerca(b, ro1)
-        zi = min(cota(*pt_cerca(am, (ri0 + ri1) / 2 - 1.0)), cota(*pt_cerca(am, (ri0 + ri1) / 2 - 0.3))) - 0.4
-        zo = min(cota(*pt_cerca(am, (ro0 + ro1) / 2 + 1.0)), cota(*pt_cerca(am, (ro0 + ro1) / 2 + 0.3))) - 0.4
-        ap = float(np.interp(am, np.append(AZ_C, 360), np.append(PARAP_C, PARAP_C[0])))
-        # face de dentro e de fora
-        m.face([(*pi1, zi), (*pi0, zi), (*pi0, z_top), (*pi1, z_top)], "muro")
-        z_po = z_top + ap
-        m.face([(*po0, zo), (*po1, zo), (*po1, z_po), (*po0, z_po)], "muro")
-        if ap > 0:
-            # parapeito de 0,6 m de espessura do lado de fora
-            pp0, pp1 = pt_cerca(a, ro0 - 0.6), pt_cerca(b, ro1 - 0.6)
-            m.face([(*pi0, z_top), (*pi1, z_top), (*pp1, z_top), (*pp0, z_top)], "muro_topo")
-            m.face([(*pp0, z_top), (*pp1, z_top), (*pp1, z_po), (*pp0, z_po)], "muro")
-            m.face([(*pp0, z_po), (*pp1, z_po), (*po1, z_po), (*po0, z_po)], "muro_topo")
-        else:
-            m.face([(*pi0, z_top), (*pi1, z_top), (*po1, z_top), (*po0, z_top)], "muro_topo")
-        # espelhos dos degraus (e as faces dos cortes): fecham o segmento nas duas pontas
-        for az_, pi_, po_, ri_ in ((a, pi0, po0, ri0), (b, pi1, po1, ri1)):
-            viz = am - passo if az_ == a else am + passo
-            z_viz = -1e9 if cortado(viz % 360) else adarve_az(viz)
-            if z_viz < z_top + ap - 0.02:
-                zb_ = max(z_viz, min(zi, zo)) if z_viz > -1e8 else min(zi, zo)
-                m.face([(*pi_, zb_), (*po_, zb_), (*po_, z_top + (ap if ap > 0 else 0)), (*pi_, z_top)], "muro")
-    buracos_andaime(m)
-    m.objeto("cerca", "cerca", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
-
-
-# volta 2 (item 8 da revisão, L05): buracos de andaime de c. 0,2 × 0,2 m no pano de dentro (fotos 30, 32 e 36: uma
-# fiada a meia altura e, em troços, outra c. 1,2 m acima, a c. 4 m uns dos outros), também entre as escadas em V
-# (fotos 30 e 32). Fora dos degraus, dos postigos, da entrada e da barbacã. Cada buraco é uma caixa
-# escura de 2 cm encostada ao pano (o pano não se fura).
-BURACOS_AZ = [a_ for a_ in np.arange(0.5, 360.0, 9.0) if not 172.0 < a_ < 206.0]
-
-
-def _degrau_em(az, z, folga=0.45):
-    """Se a altura z, no azimute az, cai em cima de um lanço das escadas em V (pé, topo e cotas como em escadas())."""
-    for _, pe, a_esq, a_dir in ESCADAS_V:
-        for topo_az in (a_esq, a_dir):
-            a_ini = pe + np.sign(topo_az - pe) * 2.6
-            lo, hi = sorted((a_ini, topo_az))
-            if lo - 0.8 <= az <= hi + 0.8:
-                z0, z1 = cota(*pt_cerca(pe, rin_az(pe) - 1.5)), adarve_az(topo_az)
-                zs = z0 + (z1 - z0) * float(np.clip((az - a_ini) / (topo_az - a_ini), 0, 1))
-                if zs - 0.6 - folga < z < zs + folga + 0.35:
-                    return True
-    return False
-
-
-def buracos_andaime(m):
-    n = 0
-    for k, az in enumerate(BURACOS_AZ):
-        a, b = math.floor(az), math.floor(az) + 1
-        pa, pb = pt_cerca(a, rin_az(a)), pt_cerca(b, rin_az(b))
-        t = unit(pb - pa)
-        nrm = np.array([-t[1], t[0]])
-        if np.dot(nrm, CENTRO - pa) < 0:
-            nrm = -nrm                                   # para dentro do recinto
-        c = (pa + pb) / 2
-        chao = cota(*(c + nrm * 1.0))
-        zt = adarve_az(az)
-        if any(c0 - 0.5 < az < c1 + 0.5 for _, c0, c1 in POSTIGOS.values()):
-            continue
-        alturas = [(chao + zt) / 2] + ([(chao + zt) / 2 + 1.2] if k % 3 == 1 and zt - chao > 3.6 else [])
-        for zc in alturas:
-            if _degrau_em(az, zc):
-                continue
-            q = [c - t * 0.1, c + t * 0.1, c + t * 0.1 + nrm * 0.02, c - t * 0.1 + nrm * 0.02]
-            m.prisma(q, zc - 0.1, zc + 0.1, "sombra", fundo=True)
-            n += 1
-    MEDIDAS["buracos_andaime"] = n
-
-
-def postigos():
-    """Portas da traição ao pé das escadas em V: arco de volta perfeita de c. 1,2 × 2,3 m, de lado a lado do muro
-    (fotografias do recinto e de cima; a de norte é provável, não certa)."""
-    m = Malha(["muro", "muro_topo", "intradorso", "calcada", "cantaria_lisa", "madeira_postigo"])
-    for nome, (az, a0, a1) in POSTIGOS.items():
-        # plano da face de fora, centrado no azimute do postigo
-        po = pt_cerca(az, rout_az(az))
-        pi = pt_cerca(az, rin_az(az))
-        nrm = unit(po - pi)
-        t = np.array([nrm[1], -nrm[0]])
-        f = Plano(po, t, nrm)
-        prof = float(np.linalg.norm(po - pi))
-        # largura do bloco: a corda do corte, à face de fora
-        wb = float(np.linalg.norm(pt_cerca(a1, rout_az(a1)) - pt_cerca(a0, rout_az(a0)))) / 2
-        wbi = float(np.linalg.norm(pt_cerca(a1, rin_az(a1)) - pt_cerca(a0, rin_az(a0)))) / 2
-        z_top = adarve_az(az)
-        chao_d = cota(*pt_cerca(az, rin_az(az) - 0.8))
-        chao_f = cota(*pt_cerca(az, rout_az(az) + 0.8))
-        zb = min(chao_d, chao_f) - 0.4
-        ap = float(np.interp(az, np.append(AZ_C, 360), np.append(PARAP_C, PARAP_C[0])))
-        w_v, h_v, n_ad, recuo, abre = POSTIGO_VAO[nome]
-        # o bloco da passagem começa no chão de fora; por baixo, um alicerce único de lado a lado (que sobe 5 cm
-        # acima do chão de fora, como soleira): o pedaço solto de pano por baixo da soleira ficava todo enterrado
-        zp = min(chao_d, chao_f) - 0.005
-        passagem(m, f, -max(wb, wbi), max(wb, wbi), prof, zp, z_top, w_v, h_v, chao_f, chao_d)
-        m.caixa_face(f, -max(wb, wbi), max(wb, wbi), -prof, 0.0, zb, zp + 0.05, "muro", topo=False)
-        if ap > 0:
-            m.caixa_face(f, -wb, wb, -0.6, 0.0, z_top, z_top + ap, "muro")
-        # aduelas compridas da face de dentro, da mesma pedra do pano, com ligeira moldura (fotografias)
-        fi = Plano(pi, -t, -nrm)
-        aduelas(m, fi, 0.0, w_v, chao_d, chao_d + h_v, 0.45, 0.04, n=n_ad, mat="muro")
-        # folha de madeira de tábuas, com o contorno do vão, recuada da face de dentro
-        d_f = -prof + recuo
-        chao_ = chao_f + (chao_d - chao_f) * (-d_f) / prof
-        cont = contorno_vao(0.0, w_v - 0.04, chao_ + 0.02, chao_ + h_v - 0.02, True, 14)
-        th = math.radians(abre)
-        dob = w_v / 2 - 0.02  # dobradiça na ombreira de s > 0
-        def pf(s_, z_, e_):
-            # roda em torno da dobradiça: a 90° a folha encosta à parede da passagem, virada para fora
-            x_ = dob - s_
-            return f.p(dob - x_ * math.cos(th) - e_ * math.sin(th), d_f + x_ * math.sin(th) + e_ * math.cos(th), z_)
-        mf = [pf(s_, z_, 0.03) for s_, z_ in cont]
-        mb = [pf(s_, z_, -0.03) for s_, z_ in cont]
-        m.face(mf, "madeira_postigo")
-        m.face(mb[::-1], "madeira_postigo")
-        for k_ in range(len(cont)):
-            j_ = (k_ + 1) % len(cont)
-            m.face([mf[k_], mf[j_], mb[j_], mb[k_]], "madeira_postigo")
-        MEDIDAS[f"postigo_{nome}"] = {"az": az, "chao_dentro": round(chao_d, 2), "chao_fora": round(chao_f, 2),
-                                      "vao": [w_v, h_v], "aduelas": n_ad}
-    m.objeto("postigos", "escadas", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
-
-
-# escadas em V encostadas à face de dentro: pé no meio, dois lanços a subir para os lados até ao adarve (LiDAR)
-ESCADAS_V = [
-    ("ne", 53.5, 39.0, 71.0),
-    # 1.0 (volta 1): a norte também em V, com dois lanços (fotos 35, 36, 38 e 46; o LiDAR já dava degraus de az
-    # 336,5 a 343,5 e de 349,5 a 357,5); a 0.5 tinha só o lanço de poente
-    ("n", 346.5, 337.0, 357.0),
-]
-
-
-def escadas():
-    m = Malha(["muro", "muro_topo"])
-    larg = 1.0
-    for nome, pe, a_esq, a_dir in ESCADAS_V:
-        for topo_az in (a_esq, a_dir):
-            if topo_az is None:
-                continue
-            sg = np.sign(topo_az - pe)
-            com_postigo = any(abs((az_p - pe + 180) % 360 - 180) < 3 for az_p, _, _ in POSTIGOS.values())
-            a_ini = pe + sg * (2.6 if com_postigo else 0.5)  # o primeiro degrau começa ao lado do postigo
-            z0 = cota(*pt_cerca(pe, rin_az(pe) - 1.5))
-            z1 = adarve_az(topo_az)
-            n = max(6, int(round((z1 - z0) / 0.28)))
-            for i in range(n):
-                aa = a_ini + (topo_az - a_ini) * i / n
-                ab = a_ini + (topo_az - a_ini) * (i + 1) / n
-                if sg < 0:
-                    aa, ab = ab, aa
-                z = z0 + (z1 - z0) * (i + 1) / n
-                q = [pt_cerca(aa, rin_az(aa) + 0.05), pt_cerca(ab, rin_az(ab) + 0.05),
-                     pt_cerca(ab, rin_az(ab) - larg), pt_cerca(aa, rin_az(aa) - larg)]
-                # 1.0 (volta 1, item 3 do ponto de controlo): na V06 (foto 30) os degraus são pedras encastradas no
-                # pano, em consola, cada uma com a sua sombra por baixo; não há maciço triangular até ao chão. Cada
-                # degrau é um bloco de 0,32 m de alto metido 0,05 m no pano (os primeiros, perto do chão, vão até ele).
-                zb = max(min(cota(*q[2]), cota(*q[3])) - 0.3, z - 0.32)
-                m.prisma(q, zb, z, "muro", mat_topo="muro_topo", fundo=True)
-            MEDIDAS[f"escada_{nome}_{int(topo_az)}"] = {"pe": round(z0, 2), "topo": round(z1, 2), "degraus": n}
-    m.objeto("escadas", "escadas", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
-
-
 # torre pentagonal a sudeste (LiDAR: topo a 196,3 m, parapeitos a 197,3 m nos lados de fora) e plataforma do
 # cunhal noroeste (topo a 195,5 m, parapeito a 196,6 m a poente)
 TORRE_SE = [(25.0, -17.7), (29.5, -18.5), (31.7, -15.8), (31.6, -10.6), (23.8, -10.6), (21.8, -16.2)]  # anti-horário
@@ -981,28 +776,6 @@ def barbaca():
                           "entrada": round(float(cota(-3.6, -27.0)), 2), "camaras": camaras,
                           "braco_nascente_esp": 1.3}
     m.objeto("barbaca", "porta_castelo", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
-
-
-# matacão do pano E da cerca (condição G08): cinco mísulas de duas fiadas no alto da face de fora, como as da Porta
-# de Baixo (fotos 60, 64, 65 e drone 03); azimute 86° (reprojetado na drone 03 com a câmara da V01: x 555-612 px)
-MATACAO_E = 86.0
-
-
-def matacao_cerca():
-    m = Malha(["muro", "muro_topo"])
-    az = MATACAO_E
-    po = pt_cerca(az, rout_az(az))
-    nrm = unit(po - pt_cerca(az, rin_az(az)))
-    f = Plano(po, np.array([nrm[1], -nrm[0]]), nrm)
-    zt = adarve_az(az)
-    for k in range(5):
-        sc = -1.0 + 0.5 * k
-        # na drone 03 as mísulas ficam logo abaixo do topo do pano (de cima vê-se o adarve por trás); de baixo (fotos
-        # 60, 64) parecem subir acima dele porque saem c. 0,8 m para fora
-        for z0, z1, sal in ((zt - 0.95, zt - 0.45, 0.40), (zt - 0.45, zt - 0.05, 0.80)):
-            m.caixa_face(f, sc - 0.15, sc + 0.15, -0.3, sal, z0, z1, "muro", fundo=True)
-    MEDIDAS["matacao_cerca"] = {"az": az, "topo": round(zt - 0.05, 2), "misulas": 5}
-    m.objeto("matacao_cerca", "cerca", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
 
 
 # ---------------------------------------------------------------- muralha da vila
@@ -1596,7 +1369,7 @@ def fazer(nome, *funcoes):
 pedra_castelo.fazer_materiais()
 fazer("terreno", construir_terreno)
 fazer("torre", lambda: torre_menagem.torre(MATS, GRUPOS["Torre"]), escada_metalica)
-fazer("cerca", cerca, postigos, escadas, alicerces, matacao_cerca)
+fazer("cerca", lambda: MEDIDAS.update(cerca_pecas=pecas_cerca.Cerca(cota, rin_az, rout_az, MATS, GRUPOS["Muralhas"]).fazer()), alicerces)
 fazer("torres_cerca", torres_cerca)
 fazer("cisterna", cisterna)
 fazer("barbaca", barbaca)
