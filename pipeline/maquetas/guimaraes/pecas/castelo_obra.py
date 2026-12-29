@@ -174,6 +174,12 @@ class Castelo:
         for t_, i, p, y0, y1 in T.PORTAS_ADARVE:
             if t_ == tid:
                 self.porta_adarve(m, co, *lado(i), s_em(i, p), y0, y1)
+        if menagem:  # porta alta da face SO, ao cimo do passadiço (061): vão direito de 1,1 m, padieira e folha verde recuada
+            a, b = lado(2)
+            s, t = s_em(2, (36.5, -86.1)), unit(b - a)
+            vao_reto(co, a, b, -0.01, 0.5, s - 0.55, s + 0.55, 48.2, 50.3)
+            self.folhas(m, a + t * s + esq(t) * 0.4, t, -esq(t), [(-0.57, 48.2), (0.57, 48.2), (0.57, 50.3), (-0.57, 50.3)], 0.06, mat=9)
+            bloco(m, a + t * s + esq(t) * 0.12, t, 1.55, 0.3, 50.3, 50.68, 2)
         if tid == "torre_sul":
             self.arco_sul(m, co, *lado(2))
         if tid == "torre_sudoeste":
@@ -230,7 +236,7 @@ class Castelo:
             grupo, el = "Portas", tid.rsplit("_", 1)[0]
         if menagem:
             nome, grupo = "Torre_Menagem", "Torre_Menagem"
-        self.objeto(m, nome, el, MATS_TORRE + ["madeira_porta_canto"] * any(t_ == tid for t_, *_ in T.PORTAS_ADARVE), grupo, topo=d["parapeito"])
+        self.objeto(m, nome, el, MATS_TORRE + ["madeira_porta_canto"] * (menagem or any(t_ == tid for t_, *_ in T.PORTAS_ADARVE)), grupo, topo=d["parapeito"])
         if d.get("cume") or menagem:  # telhado de quatro águas, em objeto próprio (UV pela pendente)
             mt = self.Malha()
             b = np.array(shapely.geometry.polygon.orient(poly.buffer(-0.62, join_style="mitre"), 1.0).exterior.coords)[:-1]

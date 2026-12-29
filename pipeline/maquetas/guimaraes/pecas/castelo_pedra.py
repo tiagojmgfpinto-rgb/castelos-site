@@ -245,17 +245,41 @@ def acabar(ob, mats, topo, cota, linha=None, metros=3.0):
     s0 = np.zeros(nf)
     # desvio por orientação da parede e por período de altura: a mesma pedra não volta a aparecer por cima
     ang = np.round(np.arctan2(t[:, 1], t[:, 0]) / 0.35)
+    # uma só direção por parede: um desvio de milésimos na normal, a 60 m da origem, saltava decímetros e partia as pedras
+    area = np.empty(nf)
+    me.polygons.foreach_get("area", area)
+    cen = P[:, :2].mean(0)
+    for k in np.unique(ang[~hz]):
+        q = np.nonzero((~hz) & (np.abs(ang - k) <= 1))[0]
+        r = t[q[ang[q] == k]]
+        tm = (r * area[q[ang[q] == k], None]).sum(0)
+        tm /= max(np.hypot(*tm), 1e-9)
+        q = q[ang[q] == k]
+        t[q[r @ tm > 0.998]] = tm
+    org[:] = cen
+    seg = np.full(nf, -1)
     if linha is not None:
         for i in np.nonzero(~hz)[0]:
             j = linha._i(linha.s_de(*ce[i, :2]))
             tl = linha.seg[j] / linha.L[j]
             k = float(t[i] @ tl)
             if abs(k) > 0.8:
-                t[i], org[i], s0[i] = tl * np.sign(k), linha.p[j], linha.ac[j] * np.sign(k)
+                t[i], org[i], seg[i] = tl, linha.p[j], j
+                s0[i] = np.sign(k)
                 ang[i] = np.sign(k) * 50
     des = PERIODO * _hash(ang, np.floor(ce[:, 2] / PERIODO), 0 * ang, 8)
     p2 = P[:, :2] - org[pol]
-    u = np.where(hz[pol], P[:, 0], np.sum(p2 * t[pol], 1) + s0[pol] + des[pol])
+    u = np.sum(p2 * t[pol], 1)
+    if linha is not None:  # ao longo da linha, entre bissetrizes: as pedras dão a volta às curvas sem saltos, por fora e por dentro
+        tg = linha.seg / linha.L[:, None]
+        vira = np.arctan2(tg[:-1, 0] * tg[1:, 1] - tg[:-1, 1] * tg[1:, 0], np.sum(tg[:-1] * tg[1:], 1))
+        meia = np.tan(np.concatenate([[0], vira, [0]]) / 2)
+        j = seg[pol]
+        d = p2[:, 1] * t[pol][:, 0] - p2[:, 0] * t[pol][:, 1]
+        a0, a1 = d * meia[j], d * meia[j + 1]
+        L_ = linha.L[j]
+        u = np.where(j >= 0, (linha.ac[j] + L_ * (u - a0) / np.maximum(L_ - a0 - a1, 0.2)) * s0[pol], u)
+    u = np.where(hz[pol], P[:, 0], u + des[pol])
     v = np.where(hz[pol], P[:, 1], P[:, 2])
     uv = me.uv_layers.active or me.uv_layers.new(name="UVMap")
     uv.data.foreach_set("uv", (np.stack([u, v], 1) / metros).ravel().astype(np.float32))
