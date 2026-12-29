@@ -159,6 +159,9 @@ class Cerca:
             sul = (degrau(az, 125, 165) * degrau(255 - az, 0, 40))[:, None]
             quente = np.array([1.045, 1.0, 0.90]) if not dentro else np.array([1.03, 1.0, 0.95])
             c = c * (1 - sul) + c * quente * sul
+            if not dentro:                              # a N, NE e E mais líquen branco: mais clara (65, drone 03 e 09)
+                norte = (degrau(az, 300, 335) + degrau(118 - az, 0, 14) * (az < 200))[:, None]
+                c = c * (1 + 0.15 * norte)
             if not dentro:                              # junto à pentagonal, mais manchada e escura (55 e drone 09)
                 pent = (degrau(az, 78, 96) * degrau(128 - az, 0, 10) * degrau(n, 0.42, 0.60))[:, None]
                 c = c * (1 - 0.20 * pent)
@@ -305,7 +308,7 @@ class Cerca:
             p, n = q.base(S)
             q2 = QuadroCurvo(p - n * PROF_V, onda=q.onda, semente=q.semente)
             f = lambda s: sa + (sb - sa) * s / q2.L                      # noqa: E731, B023
-            pano(m, q2, np.random.default_rng(int(sa * 7)), T, self.zs_d, 0, q2.L, 0.45, 1.05, base=lambda s: self.topo_dentro(f(s)) - 0.1,   # noqa: B023
+            pano(m, q2, np.random.default_rng(int(sa * 7)), T, self.zs_d, 0, q2.L, 0.45, 1.05, base=lambda s: min(self.topo_dentro(f(min(max(s + e, 0), q2.L))) for e in (-0.55, -0.28, 0, 0.28, 0.55)) - 0.1,   # noqa: B023
                  topo=lambda s: self.topo(self.d.azs(f(s)), 1), junta=0.014, aresta=0.018, calcos=0.025, saliencia=SAI, hmin_topo=0.12)   # noqa: B023
             fundo_juntas(m, q2, 0, q2.L, 0, 0, passo=0.3, base=lambda s: v["z0"] - 0.6, topo=lambda s: self.topo(self.d.azs(f(s)), 1) - 0.03, cor=JUNTA)   # noqa: B023
             for la in v["lancos"]:
