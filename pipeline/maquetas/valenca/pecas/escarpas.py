@@ -140,6 +140,10 @@ def acertar(D):
     # Portas do Sol: toda a cortina é de silharia, com uma banqueta a 64,65 na porta (nuvem, V03 e V13)
     S = [-27.9, -14.0, 0.0, 10.0, 36.4]
     D["e005"]["banqueta"] = dict(o=(152.4, -33.7), n=(0.866, -0.5), s=S, z=[65.6, 65.05, 64.65, 64.1, 62.8])
+    # Revelim da Gaviarra, por dentro (Street View, set. 2017): os panos do pátio são lisos até ao capeamento, sem cordão
+    e8 = m("e008")
+    D["e008p"] = troco(e8, 0, 4, id="e008p", sem_cordao=True)
+    D["e008"] = troco(e8, 3, len(e8["linha"]))
     NOVAS.update({"gS", "gN", "e024", "meioN"})
 
 

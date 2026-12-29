@@ -26,6 +26,13 @@ def _tom_chao(n, V):
         w = np.clip(w * (1 + 0.9 * MT._fbm(x, y, 2.6, 31)) + 0.10 * np.clip(MT._fbm(x, y, 7.0, 33), 0, 1), 0, 1)[:, None]
         seco = MT._lin(MT.SECO) / MT.MEDIAS["relva"]
         c = c * (1 - w) + seco * w
+    if n == "patio_relva":                       # mais verde onde a relva é mais cerrada e ao pé dos muros, mais pelada nos outros sítios
+        p = shapely.points(x, y)
+        w = 0.35 * np.clip(1 - shapely.distance(PL.PATIO.exterior, p) / 2.5, 0, 1)
+        for o, raio, q in CH.DENSA:
+            w = w + 1.5 * q * np.exp(-((x - o[0]) ** 2 + (y - o[1]) ** 2) / raio ** 2)
+        w = np.clip(w + 0.12 * MT._fbm(x, y, 3.0, 35), 0, 0.75)[:, None]
+        c = c * (1 - w) + c * np.array([0.72, 0.86, 0.60]) * w
     return np.clip(c, 0, 1)
 
 
@@ -36,12 +43,11 @@ def _retoques():
     for k, R in (("O", PL.RODA_O), ("E", PL.RODA_E)):
         d = shapely.contains_xy(shapely.Polygon(R["fora"]).buffer(-0.25), X, Y)
         Z[d] = np.minimum(Z[d], norte.Z_MIOLO[k] - 0.12)
-    d = shapely.contains_xy(shapely.Polygon(PL.RAMPA).buffer(-0.1), X, Y)
-    Z[d] -= 0.3
     # passadiço, soleira, rampa e rodas: o terreno passa sempre por baixo (pelo menos 12 cm nos nós da grelha)
     for g, fz in norte.pisos():
-        k = shapely.contains_xy(g.buffer(0.7), X, Y)
-        Z[k] = np.minimum(Z[k], fz(X[k], Y[k]) - 0.14)
+        rampa = g.equals(shapely.Polygon(PL.RAMPA))            # a rampa acaba rente ao terreno: não se cava à volta dela
+        k = shapely.contains_xy(g.buffer(0.05 if rampa else 0.7), X, Y)
+        Z[k] = np.minimum(Z[k], fz(X[k], Y[k]) - (0.06 if rampa else 0.14))
     # barbacã: o degrau do relevo fica todo dentro da espessura do muro. De cada lado, junto ao muro, o chão continua o que está
     # mais longe, para não subir pela face nem furar o capeamento
     from scipy.spatial import cKDTree
@@ -69,17 +75,20 @@ def _retoques():
     dx, dy = X - f.o[0], Y - f.o[1]
     s, q = dx * f.t[0] + dy * f.t[1], dx * f.n[0] + dy * f.n[1]
     fora = np.maximum(np.maximum(q - 0.3, -prof - 0.3 - q), 0)
-    lim = z - 0.02 + 0.3 * fora + 0.6 * np.maximum(np.abs(s) - 1.0, 0)
-    k = (np.abs(s) < 2.2) & (fora < 3)
+    piso = z - 0.03 + cerca.SOBE * np.clip((q + prof - cerca.ESP_ARCO) / (prof - cerca.ESP_ARCO), 0, 1)     # sobe para o pátio, como o piso da passagem
+    lim = piso + 0.01 + 0.3 * fora + 0.6 * np.maximum(np.abs(s) - np.where(q > -prof / 2, 1.45, 1.0), 0)
+    k = (np.abs(s) < 2.6) & (fora < 3)
     Z[k] = np.minimum(Z[k], lim[k])
-    k = (np.abs(s) < 1.4) & (q < 0.3) & (q > -prof - 0.3)
-    Z[k] = z - 0.02
+    k = shapely.contains_xy(cerca.POT["piso"].buffer(0.45), X, Y)
+    Z[k] = piso[k] - 0.09                                  # por baixo do piso da passagem, com folga para a malha do chão
     return Z
 
 
 def construir():
     Z = _retoques()
     buraco = shapely.Polygon(PL.CISTERNA).buffer(0.2, join_style="mitre")
+    from pecas.patio import planta_caixa
+    buraco = shapely.union_all([buraco] + [shapely.Polygon(planta_caixa(x, y, lado - 0.08, a)) for x, y, lado, a, _ in PL.CAIXAS])
     dom = PL.DISCO.difference(buraco)
     cl = {n: g.difference(buraco) for n, g in CH.ler().items()}
     g = np.arange(-70, 60, 1.3)
@@ -94,7 +103,7 @@ def construir():
         me.materials.append(MATS["chao_" + n])
         ob = bpy.data.objects.new("Chao_" + n, me)
         bpy.context.scene.collection.objects.link(ob)
-        ob["elemento"] = "patio" if n == "terra" else "terreno"
+        ob["elemento"] = "patio" if n in ("terra", "patio_relva", "patio_carreiro") else "terreno"
         ob.parent = GRUPOS["Terreno"]
         lay = me.uv_layers.new(name="UVMap")
         lay.data.foreach_set("uv", (V[F.ravel(), :2] / MT.METROS["chao_" + n]).astype(np.float32).ravel())
