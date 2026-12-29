@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 import shapely
+from scipy import ndimage as ndi
 
 from . import env_planta as ep
 from .comum import MED, Malha, QuadroCurvo, unit
@@ -20,7 +21,7 @@ def cor_muro(tom=0.60, quente=1.0, liquen=0.35):
     return f
 
 
-def murete(ctx, m, pts, esp, zt, rng, cor, capa=True, zb=None, fiada=(0.22, 0.34), comp=(0.35, 0.8), rel=0.03):
+def murete(ctx, m, pts, esp, zt, rng, cor, capa=True, zb=None, fiada=(0.22, 0.34), comp=(0.35, 0.8), rel=0.03, so_esq=False, cheio=False):
     """Muro baixo de duas faces ao longo de pts (x, y), com o topo zt (lista de cotas nos pontos) e capa de lajes."""
     P = np.asarray(pts, float)
     zt = np.asarray(zt, float)
@@ -38,8 +39,10 @@ def murete(ctx, m, pts, esp, zt, rng, cor, capa=True, zb=None, fiada=(0.22, 0.34
             return np.minimum(*[ctx.chao(k[..., 0], k[..., 1]) for k in q]) - 0.35
         return f
     oA, oB = np.argsort(sA), np.argsort(sB)
-    pano(m, QA, 0, QA.L, zb or chao(QA), lambda s: np.interp(s, sA[oA], zt[oA]) - hc, cor, rng, fiada=fiada, comp=comp, rel=rel, coroa=None if capa else 0.3)
-    pano(m, QB, 0, QB.L, zb or chao(QB), lambda s: np.interp(s, sB[oB], zt[oB]) - hc, cor, rng, fiada=fiada, comp=comp, rel=rel, coroa=None if capa else 0.3)
+    extra = {"ajusta": True, "dentes": 1.0} if cheio else {}      # cheio: a pedra chega à capa mesmo onde o topo desce
+    if not so_esq:      # so_esq: muro de suporte, com a outra face enterrada
+        pano(m, QA, 0, QA.L, zb or chao(QA), lambda s: np.interp(s, sA[oA], zt[oA]) - hc, cor, rng, fiada=fiada, comp=comp, rel=rel, coroa=None if capa else 0.3, **extra)
+    pano(m, QB, 0, QB.L, zb or chao(QB), lambda s: np.interp(s, sB[oB], zt[oB]) - hc, cor, rng, fiada=fiada, comp=comp, rel=rel, coroa=None if capa else 0.3, **extra)
     # topos do muro
     for k, sg in ((0, -1), (-1, 1)):
         e = t[k] * sg
@@ -119,8 +122,9 @@ def escadarias(ctx):
     C = cor_muro(0.62, 0.99, 0.45)
 
     def muro(pts, zs, esp=0.45):
-        g = shapely.LineString(pts).segmentize(1.0)
-        if not ep.DISCO.buffer(-0.45).contains(g):
+        g = shapely.LineString(pts).segmentize(1.0).intersection(ep.DISCO.buffer(-0.45))     # a base corta-o a direito
+        g = max((k for k in shapely.get_parts(g) if k.geom_type == "LineString"), key=lambda k: k.length, default=None)
+        if g is None or g.length < 1.2:
             return
         q = np.array(g.coords)
         L = [shapely.LineString(pts).project(shapely.Point(p)) for p in pts]
@@ -157,6 +161,23 @@ def escadarias(ctx):
     muro([(19.6, 20.1), (22.6, 15.8), (25.0, 11.4)], [188.55, 188.35, 188.15], 0.45)
     # E: muro de pedra a suster o jardim de baixo da pentagonal e o canto do jardim (03, 56, 77)
     muro([(25.4, 11.6), (28.6, 9.4), (31.4, 6.6)], [187.6, 186.6, 185.6], 0.55)
+    # muros de suporte medidos no LiDAR (env_planta.SUPORTES): a face à vista é a do lado de baixo
+    CS = cor_muro(0.55, 0.985, 0.30)
+    for linha, alto in ep.SUPORTES.values():
+        if alto is None:
+            continue
+        g = max(shapely.get_parts(shapely.LineString(linha).segmentize(0.9).intersection(ep.DISCO.buffer(-0.45))), key=lambda k: k.length)
+        q = np.array(g.coords)
+        t = unit(np.gradient(q, axis=0))
+        cima = q + np.stack([t[:, 1], -t[:, 0]], 1) * 0.6
+        zt = ndi.gaussian_filter1d(np.array([float(ctx.chao(*p)) for p in cima]), 1.2, mode="nearest") + alto
+        # ao lado da escada O1 o chão está 45 cm abaixo dos degraus: a capa acompanha o lanço (81)
+        zt = zt + 0.40 * shapely.contains_xy(ep.lanco("O1", 0.6), *cima.T)
+        murete(ctx, m, q, 0.56, zt, rng, CS, fiada=(0.40, 0.52), comp=(0.6, 1.3), so_esq=alto < 0.2, cheio=True)
+    # o lado de fora da escada do parque
+    o, z = _lado("P1", -1, 0.25, (0.0, 0.3))
+    q = np.array(shapely.LineString(o).segmentize(1.0).coords)
+    murete(ctx, m, q, 0.4, np.linspace(z[0] + 0.7, z[1] + 0.5, len(q)), rng, CS, cheio=True)
     m.objeto("Escadarias", ctx.MATS, "caminhos", ctx.GRUPOS["Envolvente"])
 
 
@@ -164,15 +185,17 @@ def lago(ctx):
     m = Malha(["agua_env", "granito_env", "liquen_env", "lisa_env"])
     g = ep.LAGO
     zc = EXT["lago"]["cota_agua"]
-    for t in shapely.get_parts(shapely.constrained_delaunay_triangles(g.buffer(0.1))):
+    ga, (ax, ay) = g.buffer(0.1), g.representative_point().coords[0]
+    quartos = [ga.intersection(shapely.box(ax + 40 * min(i, 0), ay + 40 * min(j, 0), ax + 40 * max(i, 0), ay + 40 * max(j, 0))) for i in (-1, 1) for j in (-1, 1)]
+    for t in shapely.get_parts(shapely.multipolygons([t for k in quartos for t in shapely.get_parts(shapely.constrained_delaunay_triangles(k))])):
         c = np.array(t.exterior.coords)[:3]
         P = np.column_stack([c, np.full(3, zc)])
         m.plana(P if np.cross(P[1] - P[0], P[2] - P[0])[2] > 0 else P[::-1], (1, 1, 1), "agua_env")
     rng = np.random.default_rng(5)
-    q = np.array(shapely.segmentize(g.buffer(0.18).exterior, 0.9).coords)
+    q = np.array(shapely.segmentize(g.buffer(0.18, quad_segs=2).simplify(0.05).exterior, 0.9).coords)
     esc = shapely.union_all([ep.lanco("NO1", 0.6)])
     for a, b in zip(q[:-1], q[1:]):
-        if esc.distance(shapely.LineString([a, b])) < 0.1:
+        if np.linalg.norm(b - a) < 0.08 or esc.distance(shapely.LineString([a, b])) < 0.1:
             continue
         t = unit(b - a)
         n = np.array([t[1], -t[0]]) * EXT["lago"]["lancil"] / 2

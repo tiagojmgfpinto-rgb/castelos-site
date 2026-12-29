@@ -1,7 +1,10 @@
 """Envolvente do castelo de Melgaço: chão, afloramentos, muralha da vila e portas, exterior, casas e vegetação."""
 import time
 
+import bmesh
 import numpy as np
+import shapely
+from mathutils.bvhtree import BVHTree
 
 from . import afloramentos, casas, env_materiais, env_planta as ep, exterior, terreno, vegetacao, vila
 
@@ -28,6 +31,59 @@ def construir(ctx, so=None):
             t = time.time()
             f(ctx)
             print("  envolvente:", nome, round(time.time() - t, 1), "s")
+    tirar_enterrado(ctx)
+
+
+def tirar_enterrado(ctx):
+    """Apaga das peças da envolvente as pedras que ficaram inteiras debaixo do chão feito: não se veem e só pesam."""
+    chao = [o for g in ctx.GRUPOS.values() for o in g.children_recursive if o.type == "MESH" and o.name.startswith(("Chao", "Afloramentos"))]
+    V, F = [], []
+    for o in chao:
+        n = len(V)
+        V += [tuple(o.matrix_world @ v.co) for v in o.data.vertices]
+        F += [tuple(n + i for i in q.vertices) for q in o.data.polygons]
+    arv = BVHTree.FromPolygons(V, F)
+    tirados = 0
+    for g in ctx.GRUPOS.values():
+        for o in g.children_recursive:
+            if o.type != "MESH" or o.name.split(".")[0] not in ("muralha", "porta_baixo", "Escadarias", "Floreiras", "Lancis", "Largo_porta_norte"):
+                continue
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            baixo = {}
+            for v in bm.verts:
+                p = o.matrix_world @ v.co
+                h = arv.ray_cast((p.x, p.y, 400.0), (0, 0, -1))[0]
+                baixo[v] = None if h is None else p.z < h.z + 0.005      # sem chão por baixo (recorte dos muros): não conta
+            # peças ligadas, com os vértices do mesmo sítio juntos (as faces planas não partilham vértices)
+            pai = {}
+
+            def raiz(a):
+                while pai.setdefault(a, a) != a:
+                    pai[a] = pai[pai[a]]
+                    a = pai[a]
+                return a
+            ch = {v: tuple(round(c, 4) for c in v.co) for v in bm.verts}
+            for f in bm.faces:
+                k = [raiz(ch[v]) for v in f.verts]
+                for b in k[1:]:
+                    pai[raiz(b)] = raiz(k[0])
+            vivo = {raiz(ch[v]) for v in bm.verts if baixo[v] is False}
+            enterrado = {raiz(ch[v]) for v in bm.verts if baixo[v]} - vivo
+            if o.name.startswith("Escadarias"):      # tardoz do muro do terreiro: a pedra quase toda na terra também sai
+                terreiro = shapely.LineString(ep.SUPORTES["terreiro"][0]).buffer(1.0)
+                conta = {}
+                for v in bm.verts:
+                    if baixo[v] is not None:
+                        conta.setdefault(raiz(ch[v]), []).append(baixo[v])
+                enterrado |= {k for k, b in conta.items() if np.mean(b) >= 0.6 and terreiro.contains(shapely.Point(k[:2]))}
+            fora = [v for v in bm.verts if raiz(ch[v]) in enterrado]
+            tirados += len({f for v in fora for f in v.link_faces})
+            if fora:
+                bmesh.ops.delete(bm, geom=fora, context="VERTS")
+                bm.to_mesh(o.data)
+            bm.free()
+    print("  envolvente: faces enterradas tiradas:", tirados)
 
 
 PECAS = [("afloramentos", afloramentos.construir), ("vila", vila.construir), ("casas", casas.construir), ("exterior", exterior.construir), ("vegetacao", vegetacao.construir)]
