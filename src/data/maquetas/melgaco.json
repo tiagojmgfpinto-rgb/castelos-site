@@ -2,8 +2,8 @@
   "monumento": "melgaco",
   "titulo": "Castelo e muralha de Melgaço",
   "variante": "estado-atual",
-  "versao": "0.10.1",
-  "data": "2026-12-21",
+  "versao": "1.0",
+  "data": "2026-12-29",
   "detalheChao": true,
   "origem": {
     "lat": 42.114413,
@@ -16,7 +16,7 @@
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "orto": {
-      "titulo": "DGT, Ortofotomapa 2021, 25 cm (CC BY 4.0). Conferência da planta, telhado da torre e cisterna; fronteiras das classes do chão (relvado, erva, arvoredo, calçada), sem a pôr como textura.",
+      "titulo": "DGT, Ortofotomapas 2021 e 2025, 25 cm (CC BY 4.0). Conferência da planta, do telhado da torre e da cisterna; fronteiras das classes do chão, carreiros e afloramentos do pátio, sem os pôr como textura nas ruas nem na obra.",
       "url": "https://cdd.dgterritorio.gov.pt"
     },
     "geoportal": {
@@ -32,22 +32,22 @@
       "url": "https://pt.wikipedia.org/wiki/Castelo_de_Melga%C3%A7o"
     },
     "fotos": {
-      "titulo": "Fotografias do castelo, da muralha e da Porta de Baixo na Wikimedia Commons (2000–2025, vários autores, licenças livres; ver créditos), fotogramas de drone de Joseolgon (Commons) e as enviadas pelo autor do projeto em novembro de 2026; só como referência da forma, das faces e da cor",
+      "titulo": "Fotografias do castelo, da muralha e da Porta de Baixo na Wikimedia Commons (2000–2025, vários autores, licenças livres; ver créditos), fotogramas de drone de Joseolgon (Commons) e as enviadas pelo autor do projeto em novembro de 2026; referência da forma, das faces e da cor. Vinte e quatro destas fotografias foram orientadas por fotogrametria para medir postigos, portas, escadas, cisterna, matacães e barbacã",
       "url": "https://commons.wikimedia.org/wiki/Category:Castelo_de_Melgaço"
     }
   },
   "limitacoes": [
-    "Não foi usada planta cotada. A planta e as cotas vêm da nuvem de pontos do LiDAR de 2025 (pontos de solo, edifícios e muros, sem vegetação, em células de 25 cm): a cerca foi medida numa estação a cada 2° à volta do pátio (face de dentro, face de fora, adarve, parapeito e chão dos dois lados) e a muralha da vila numa estação a cada metro ao longo de um eixo desenhado sobre o relevo. O LiDAR quase não tem pontos nas faces dos muros; o erro esperado em planta é de 0,2 a 0,4 m.",
-    "A espessura da cerca foi limitada a 2,1–3,1 m onde a torre pentagonal, a plataforma noroeste e a barbacã se colam ao muro. O topo do muro é plano em cada grau, por isso as escadas do adarve (a sueste e a poente) ficam em degraus de c. 0,1 a 0,2 m; o número real de degraus não se conhece.",
-    "Torre: planta de 8,8 m de corpo e 9,6 m no parapeito, rodada 26,7°; soleira das ameias a 208,55 m, merlões com o corpo a 209,3 m e pontas a 210,05 m (210,3 m nos cunhais), telhado de quatro águas entre 207,7 e 208,9 m (LiDAR). A cachorrada (dez mísulas de três fiadas por face e uma em cada cunhal), os sete merlões por face (os dos cunhais mais largos e mais altos) e o soco seguem as fotografias, contados em cinco delas. As seteiras das faces sul, nascente e poente e a fresta por cima da porta são estimativas de posição e altura.",
-    "A porta da torre (face NNO, soleira a 195,75 m, 1,0 × 2,2 m) e a escada metálica (de u 5,35 a 0,25, com patamar até u -1,4) estão na posição do LiDAR; os degraus, os prumos e a guarda são esquemáticos. A orientação foi conferida com a fotografia tirada do pátio a norte (a escada sobe da esquerda para a direita até à porta).",
-    "Escadas em V: o LiDAR mede uma faixa de c. 1 m encostada à face de dentro, com degraus de 191 a 195,5 m, a norte (pé a 346°) e a nordeste (pé a 53°); os degraus são pedras em consola encastradas no pano, como nas fotografias do pátio. As portas da traição ao pé de cada V (arco de 1,2 × 2,3 m) estão nas fotografias; a de nordeste é certa, a de norte é provável. A Wikipédia refere uma porta da traição a norte.",
-    "A entrada a sul é uma passagem aberta no muro, de c. 2,4 m (LiDAR e fotografia do alto da torre). A barbacã em U, o pátio a 187,7 m, as duas câmaras abobadadas do muro do fundo (arcos de 1,3 × 2,05 m, c. 1,4 m de fundo, com seteira) e o topo em ruína de silharia seguem o LiDAR e essa fotografia; o braço nascente do U e a profundidade das câmaras são estimativas. A Wikipédia põe o portão principal a oeste; não se encontrou vestígio dele no LiDAR.",
-    "Muralha da vila: topo medido no LiDAR, de 194,5 m junto ao castelo a 184,4 m junto à Porta de Baixo, sem ameias (não as tem hoje); junto ao bloco da Porta de Baixo o topo sobe em três degraus, como na fotografia de fora. As casas encostadas à muralha ficam como volumes cinzentos. A Porta de Baixo tem as medidas da fotografia de frente, à escala da altura do LiDAR (7,0 m do chão de fora ao topo); a passagem coberta tem c. 4,5 m, em abóbada; as cinco mísulas do matacão são pedras inclinadas, como na fotografia. A Porta da Rua do Carvalho só vem do OSM: o LiDAR não vê a passagem e não há fotografia, por isso o arco (2,6 × 3,4 m) é uma estimativa.",
-    "A pedra é desenhada silhar a silhar, com o tom de cada pedra e o grão de uma fotografia de granito: cantaria em fiadas de 0,28 a 0,35 m na torre e de 0,32 a 0,45 m na cerca e na muralha, como nas fotografias, com líquenes brancos e negros e manchas de líquen laranja; as faces sul e nascente da torre (ao sol) são douradas-ocre e as do norte e poente cinzento-escuras. As cores foram medidas em duas fotografias a pleno sol e conferidas com a luz do visor. A face nascente da torre não tem fotografia de frente. O chão é feito de classes com materiais nítidos (relvado, erva, arvoredo, calçada e lajes de granito, rocha), com as fronteiras tiradas do ortofotomapa e do LiDAR e corrigidas à mão; os afloramentos de granito do pátio seguem o relevo do MDT. As ruas são todas de calçada de granito: sem o Street View não se confirmou se alguma tem asfalto.",
-    "As casas à volta são volumes simples, num só cinzento, para dar a escala sem tirar destaque ao monumento (plantas do OSM e, onde faltam, manchas de edifícios do LiDAR; cornija e cume medidos no MDS). As árvores estão nas posições do LiDAR (julho, com folha), com a altura e o raio da copa medidos; tiraram-se as que caíam sobre o monumento.",
-    "Desde a 0.7, o chão, a telha e as árvores têm texturas procedimentais mais finas, iguais para todas as maquetas: a relva tem tufos, folhas, trevos e claros, a calçada é de cubos de granito irregulares em fiadas, os afloramentos do pátio são granito com relevo (o do MDT, um pouco acentuado) e os bordos entre classes são curvas suaves em vez de degraus da grelha de 50 cm; o telhado da torre é de telha de canudo com relevo e cumeeiras; as árvores têm tronco, ramos e copa de folhagem recortada, e as copas estreitas são ciprestes. São texturas desenhadas, não fotografias do sítio: as cores médias são as medidas nas fotografias, o desenho é genérico. Os dois ciprestes da fotografia da Porta de Baixo ficam já na borda da base e não entram.",
-    "O Google Street View não estava acessível a partir desta sessão; a conferência foi feita com as fotografias enviadas, o ortofotomapa de 2021 e o geoportal da Câmara.",
+    "Não foi usada planta cotada. A planta e as cotas vêm da nuvem de pontos do LiDAR de 2025 (pontos de solo, edifícios e muros, sem vegetação, em células de 25 cm): a cerca foi medida numa estação a cada 2° à volta do pátio (face de dentro, face de fora, adarve, parapeito e chão dos dois lados) e a muralha da vila numa estação a cada metro ao longo de um eixo desenhado sobre o relevo. O LiDAR quase não tem pontos nas faces dos muros; o erro esperado em planta é de 0,2 a 0,4 m. Na 1.0, as posições que o LiDAR não dá (vãos, degraus, mísulas) foram medidas por fotogrametria em vinte e quatro fotografias, com erro típico de 2 a 10 píxeis.",
+    "A espessura da cerca foi limitada a 2,1–3,1 m onde a torre pentagonal, a plataforma noroeste e a barbacã se colam ao muro. O topo é um caminho de terra com pedras de bordo a norte e nascente e uma ruína de pedra e terra a sul e poente, como nas fotografias; o desenho de cada pedra é aproximado.",
+    "Torre: corpo de 8,8 m na base, com um ligeiro talude (0,2 m por lado até às mísulas), e parapeito de 9,2 m, medidos em quatro fotografias (até à 0.10.1 o parapeito tinha 9,6 m); rodada 26,7°; soleira das ameias a 208,55 m, pontas dos merlões a 210,05 m, telhado de quatro águas entre 207,7 e 208,9 m (LiDAR). A cachorrada (dez mísulas de três fiadas por face e uma em cada cunhal) e os sete merlões por face seguem as fotografias. A face sul tem uma só seteira curta: a faixa vertical escura ao lado é uma escorrência de água, não um rasgo.",
+    "A porta da torre (face NNO, soleira a 195,75 m, 1,0 × 2,2 m) e a escada metálica (de u 5,35 a 0,25, com patamar até u -1,4) estão na posição do LiDAR; a porta é de arco em bico, como nas fotografias; os degraus, os prumos e a guarda são esquemáticos. A orientação foi conferida com a fotografia tirada do pátio a norte (a escada sobe da esquerda para a direita até à porta).",
+    "Escadas em V: são três, a norte, a nordeste e a sudoeste, metidas na espessura do muro, com 17 a 19 degraus por lanço a norte e nordeste e 9 a sudoeste (os de sudoeste tirados do desnível). A cerca tem dois postigos: um a nordeste, em arco, que sai para o caminho de fora, e outro a poente, estreito e alto, cuja saída não aparece em nenhuma fotografia e por isso não foi modelada. Nenhum fica ao pé das escadas, como estava nas versões anteriores.",
+    "A entrada a sul é uma passagem aberta no muro, de c. 2,4 m (LiDAR e fotografia do alto da torre). A barbacã em U, o pátio a 187,7 m, as duas câmaras abobadadas do muro do fundo (arcos de 1,3 × 2,05 m, c. 1,4 m de fundo, com seteira) e o topo em ruína de silharia seguem o LiDAR e essa fotografia; a altura dos arcos tem um erro de c. 0,35 m e a profundidade das câmaras é estimada. A Wikipédia põe o portão principal a oeste; não se encontrou vestígio dele no LiDAR.",
+    "Muralha da vila: topo medido no LiDAR, de 194,5 m junto ao castelo a 184,4 m junto à Porta de Baixo, sem ameias (não as tem hoje); junto ao bloco da Porta de Baixo o topo sobe em três degraus, como na fotografia de fora. As casas encostadas à muralha ficam como volumes cinzentos. A Porta de Baixo tem as medidas da fotografia de frente, à escala da altura do LiDAR (7,0 m do chão de fora ao topo); a passagem coberta tem c. 4,5 m, em abóbada; as cinco mísulas do matacão são pedras inclinadas, como na fotografia. A Porta da Rua do Carvalho está em cinco fotografias, por dentro e por fora: arco de volta perfeita de 2,5 m de vão, com c. 2 m de pano por cima.",
+    "A pedra é desenhada silhar a silhar, com o tom de cada pedra e o grão de uma fotografia de granito: fiadas de 0,28 a 0,35 m na torre e de 0,30 a 0,45 m na cerca e na muralha, com líquenes e escorrências. As cores foram medidas nas fotografias e conferidas com a luz do visor: a face sul da torre é bege-dourada e as outras três cinzentas. O pátio está verde com zonas gastas; como na primavera; nas fotografias de verão a relva está seca e castanha.",
+    "As casas à volta são volumes simples, num só cinzento, para dar a escala sem tirar destaque ao monumento (plantas do OSM e, onde faltam, manchas de edifícios do LiDAR; cornija e cume medidos no MDS). As árvores estão nas posições do LiDAR, com a altura e o raio da copa medidos; os arbustos dos taludes estão espalhados nas zonas onde as fotografias os mostram, não um a um.",
+    "O chão, a telha e as plantas têm texturas e formas desenhadas, não fotografias do sítio: as cores médias são as medidas, o desenho é genérico. Os penedos do talude norte e os afloramentos do pátio têm a posição e o tamanho das ortofotografias; as fendas são aproximadas.",
+    "A conferência final foi feita também com fotosferas de visitantes no Google Maps (2016 a 2023): a Porta de Baixo, a Porta da Rua do Carvalho por dentro, a face nascente da torre, o postigo nordeste e o lado norte. Não cobrem o lado de fora do postigo poente nem a torre pentagonal de perto.",
     "Ruas (0.8): a largura de cada rua foi medida no LiDAR (o vão entre telhados de edifícios, a cada metro, mais 0,35 m de cada lado debaixo dos beirados) e as casas foram recortadas por ela; onde os telhados se tocam por cima da rua, a largura é a mínima da classe (2,4 m). Os cubos de granito, as guias de lajes ao longo das casas, as lajes dos passeios e do terreiro e o lancil seguem as fotografias da ruela de calçada e da Porta de Baixo; o desenho das juntas é procedimental, não pedra a pedra."
   ],
   "distancia": 150,
@@ -81,7 +81,7 @@
       "grupo": "Torre",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Torre quadrangular de cantaria de granito, isolada no meio do pátio, rodada c. 27° em relação ao norte. Tem um soco saliente junto ao chão e seteiras estreitas; por dentro do parapeito, um telhado de quatro águas. Foi quase toda reconstruída no século XX e é hoje núcleo museológico.",
+      "descricao": "Torre quadrangular de cantaria de granito, isolada no meio do pátio, rodada c. 27° em relação ao norte. As paredes estreitam um pouco para cima e têm poucas aberturas, todas pequenas; por dentro do parapeito, um telhado de quatro águas. Foi quase toda reconstruída no século XX e é hoje núcleo museológico.",
       "medidas": "Corpo de c. 8,8 × 8,8 m; soleira das ameias a 208,55 m, c. 18,4 m acima do pátio a sul (190,2 m) (LiDAR 2025).",
       "fontes": [
         "lidar",
@@ -104,8 +104,8 @@
       "grupo": "Torre",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "O parapeito sai c. 0,4 m para fora sobre uma cachorrada corrida de mísulas de três fiadas, com os matacães abertos entre elas, para atirar sobre o pé da torre. Por cima, sete merlões por face, contando os dos cunhais, com remate em pirâmide.",
-      "medidas": "Parapeito de 9,6 m de lado; merlões de 0,75 m (0,95 m nos cunhais) e ameias de c. 0,66 m; dez mísulas por face; pontas a c. 210,0 m (210,3 m nos cunhais) (LiDAR e fotografia).",
+      "descricao": "O parapeito sai para fora sobre uma cachorrada corrida de mísulas de três fiadas, com os matacães abertos entre elas, para atirar sobre o pé da torre. Por cima, sete merlões por face, contando os dos cunhais, com remate em pirâmide.",
+      "medidas": "Parapeito de 9,2 m de lado; dez mísulas e sete merlões por face; pontas a c. 210,0 m (LiDAR e fotogrametria).",
       "fontes": [
         "lidar",
         "fotos"
@@ -128,7 +128,7 @@
       "grupo": "Torre",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "A entrada é alta, na face voltada a norte-noroeste, em arco de volta perfeita com aduelas. Sobe-se por uma escada metálica moderna encostada à face, com patamar à frente da porta.",
+      "descricao": "A entrada é alta, na face voltada a norte-noroeste, com o fecho em bico e um arco cego por cima. Sobe-se por uma escada metálica moderna encostada à face, com patamar à frente da porta.",
       "medidas": "Soleira a c. 195,75 m, 4,6 m acima do pátio; a escada vence c. 4,4 m em 5,1 m (LiDAR).",
       "fontes": [
         "lidar",
@@ -136,9 +136,9 @@
       ],
       "resumo": "Porta a 4,6 m do chão, escada metálica",
       "ancora": [
-        -2.7,
+        -1.8,
         199.0,
-        -4.2
+        -4.6
       ],
       "olhar": [
         -0.45,
@@ -152,7 +152,7 @@
       "grupo": "Muralhas",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Muro de granito em fiadas à volta de um pátio oval. O adarve é largo e alto de noroeste a nascente, com parapeito a norte, e mais baixo a sul e a poente; degraus no alto do muro ligam os troços.",
+      "descricao": "Muro de granito em fiadas à volta de um pátio oval. O adarve é largo e alto de noroeste a nascente, com um caminho de terra entre pedras de bordo, e mais baixo e arruinado a sul e a poente. No alto do muro há dois matacães, um a nascente e outro a norte.",
       "medidas": "C. 60,6 × 49,5 m por fora; muro de 2 a 3 m; adarve a 196,1–196,6 m a norte e nascente e a c. 192,2 m a sul e poente (LiDAR).",
       "fontes": [
         "lidar",
@@ -164,25 +164,25 @@
       "ancora": [
         -25.6,
         196.0,
-        -13.4
+        -13.3
       ],
       "desde": 1212,
       "desdeTexto": "castelo primitivo de c. 1170–1212"
     },
     {
       "id": "escadas",
-      "nome": "Escadas em V e portas da traição",
+      "nome": "Escadas em V e postigos",
       "grupo": "Muralhas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Na face de dentro, a norte e a nordeste, dois pares de lanços de escada sobem em V até ao adarve, em degraus de pedra encastrados no muro. Ao pé de cada V uma porta pequena em arco atravessa o muro: as portas da traição.",
-      "medidas": "Lanços de c. 1 m de largura, do pátio (189,7 e 190,6 m) ao adarve (c. 196 m); portas de c. 1,2 × 2,3 m (LiDAR e fotografias).",
+      "descricao": "Na face de dentro, a norte, a nordeste e a sudoeste, três pares de lanços de escada sobem em V até ao adarve, metidos na espessura do muro. O muro tem dois postigos: um a nordeste, em arco, e outro a poente, estreito e alto.",
+      "medidas": "17 a 19 degraus por lanço a norte e nordeste, 9 a sudoeste; postigo nordeste de 1,3 m de vão e poente de 1,05 m (fotogrametria e LiDAR).",
       "fontes": [
         "lidar",
         "fotos",
         "wiki"
       ],
-      "resumo": "Escadas encostadas ao muro e portas da traição",
+      "resumo": "Três escadas em V e dois postigos",
       "ancora": [
         16.2,
         197.5,
@@ -200,7 +200,7 @@
       "grupo": "Muralhas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "A sudeste, uma torre de planta pentagonal sai do muro para o lado da vila, com parapeito nos lados de fora; a Wikipédia chama-lhe a torre principal. No cunhal noroeste, uma plataforma alta com parapeito a poente liga a cerca à muralha da vila.",
+      "descricao": "A sudeste, uma torre de planta pentagonal sai do muro para o lado da vila, com parapeito nos lados de fora e hera na face da frente; a Wikipédia chama-lhe a torre principal. No cunhal noroeste, uma plataforma alta com parapeito a poente liga a cerca à muralha da vila.",
       "medidas": "Torre pentagonal com topo a 196,3 m e parapeitos a 197,3 m, c. 8 m acima da rua; plataforma noroeste a 195,5 m (LiDAR).",
       "fontes": [
         "lidar",
@@ -225,14 +225,15 @@
       "nome": "Cisterna",
       "grupo": "Muralhas",
       "estado": "estado-atual",
-      "confianca": "média",
-      "descricao": "Cisterna retangular a norte da torre: um recinto de muretes baixos de granito cheio de pedras miúdas, como nas fotografias.",
-      "medidas": "C. 7 × 6,5 m; muretes de 0,40 × 0,35 m com o topo a 192,15 m (LiDAR; planta do OSM).",
+      "confianca": "alta",
+      "descricao": "Cisterna retangular a norte da torre: uma caixa de muros de silharia, mais alta a norte e a nascente, com terra por dentro e, ao meio, um dorso comprido de lajes em fiadas com uma pequena abertura quadrada.",
+      "medidas": "C. 7 × 6,5 m; muros de c. 1 m a norte e a nascente, quase rentes ao chão a sul e a poente (fotogrametria e LiDAR).",
       "fontes": [
         "lidar",
         "orto",
         "osm",
-        "wiki"
+        "wiki",
+        "fotos"
       ],
       "resumo": "Cisterna a norte da torre",
       "ancora": [
@@ -246,7 +247,7 @@
       "nome": "Entrada e barbacã",
       "grupo": "Muralhas",
       "estado": "estado-atual",
-      "confianca": "média",
+      "confianca": "alta",
       "descricao": "A entrada do pátio é uma passagem aberta na cerca, a sul. Dá para o pátio de uma barbacã em U, hoje em ruína, com duas câmaras abobadadas e seteira no muro do fundo, que sai para nascente, para a rua.",
       "medidas": "Passagem de c. 2,4 m; pátio da barbacã a 187,7 m; muros da barbacã a c. 190,9 m; câmaras de 1,3 × 2,05 m (LiDAR e fotografia).",
       "fontes": [
@@ -283,9 +284,9 @@
       ],
       "resumo": "Muralha de D. Afonso III, 1245–1263",
       "ancora": [
-        -68.6,
+        -66.6,
         191.1,
-        -32.4
+        -33.8
       ],
       "olhar": [
         0.2,
@@ -300,24 +301,24 @@
       "nome": "Porta de Baixo",
       "grupo": "Muralha_vila",
       "estado": "estado-atual",
-      "confianca": "média",
-      "descricao": "Porta da muralha da vila, num bloco de cantaria mais largo que o muro. Por fora tem um arco de volta perfeita com duas arquivoltas e impostas salientes e, no alto, as cinco mísulas de um matacão, que sobem um pouco acima do topo.",
-      "medidas": "Bloco de c. 9,8 m de largura e 7,0 m de altura; vão de c. 2,3 × 3,7 m; chão de fora a 177,4 m (LiDAR e fotografias).",
+      "confianca": "alta",
+      "descricao": "Porta da muralha da vila, num bloco de cantaria mais largo que o muro. Por fora tem um arco de volta perfeita de aduelas largas com um filete saliente, impostas simples e, no alto, as cinco mísulas de um matacão, em pedras compridas inclinadas para cima. À direita do arco, a inscrição de 1263.",
+      "medidas": "Bloco de c. 9,8 m de largura e 7,6 m de altura; vão de c. 2,2 × 3,6 m; chão de fora a 177,0 m (LiDAR e fotografias).",
       "fontes": [
         "lidar",
         "fotos",
         "osm"
       ],
-      "resumo": "Arco de duas arquivoltas com matacão",
+      "resumo": "Arco de aduelas largas com matacão",
       "ancora": [
-        -98.0,
+        -96.9,
         186.2,
-        21.5
+        15.4
       ],
       "olhar": [
-        -1.0,
+        -0.92,
         0.2,
-        0.08
+        -0.39
       ],
       "desde": 1245,
       "desdeTexto": "muralha da vila de 1245–1263"
@@ -327,18 +328,19 @@
       "nome": "Porta da Rua do Carvalho",
       "grupo": "Muralha_vila",
       "estado": "estado-atual",
-      "confianca": "baixa",
-      "descricao": "Passagem da muralha norte para a Rua do Carvalho, registada no OpenStreetMap. Sem fotografia: o arco é uma estimativa.",
-      "medidas": "Rua a c. 185,0 m dos dois lados; muralha a c. 190 m; arco estimado de 2,6 × 3,4 m.",
+      "confianca": "alta",
+      "descricao": "Porta da muralha norte, no fim da Rua do Carvalho: um arco de volta perfeita num pano de silharia, aberto para o largo de calçada por dentro e para a encosta por fora, com as mísulas de um matacão por cima do lado de fora.",
+      "medidas": "Vão de 2,5 × 2,9 m; soleira a 185,15 m; topo do muro a c. 190 m (fotogrametria e LiDAR).",
       "fontes": [
+        "fotos",
         "osm",
         "lidar"
       ],
-      "resumo": "Passagem na muralha norte (estimativa)",
+      "resumo": "Arco da muralha norte",
       "ancora": [
-        -48.7,
-        191.8,
-        -30.7
+        -48.4,
+        192.2,
+        -32.2
       ],
       "olhar": [
         0.0,
@@ -352,7 +354,7 @@
       "grupo": "Terreno",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "O relevo do LiDAR numa só malha, com o chão em classes nítidas: o pátio relvado com os afloramentos de granito, o carreiro de lajes da entrada, as ruas, vielas e largos em calçada de granito, os quintais e a encosta a norte com arvoredo e erva.",
+      "descricao": "O relevo do LiDAR com o chão em classes nítidas: o pátio de relva com zonas gastas, carreiros de terra e lajes de granito à vista, as ruas e largos em calçada, as escadas de pedra e os taludes a norte e a nascente, com penedos e arbustos.",
       "medidas": "MDT de 50 cm (LiDAR 2025); do pátio a 191 m à rua de fora da Porta de Baixo a 177 m.",
       "fontes": [
         "lidar",
@@ -377,11 +379,11 @@
     },
     {
       "id": "vegetacao",
-      "nome": "Árvores",
+      "nome": "Árvores e arbustos",
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "baixa",
-      "descricao": "As árvores à volta do castelo, nas posições e com as alturas do LiDAR; copas esquemáticas.",
+      "descricao": "As árvores à volta do castelo, nas posições e com as alturas do LiDAR, e os arbustos dos taludes; copas esquemáticas.",
       "medidas": "LiDAR 2025 (julho).",
       "fontes": [
         "lidar",

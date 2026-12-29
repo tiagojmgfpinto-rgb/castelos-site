@@ -27,6 +27,7 @@ from scipy import ndimage as ndi
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parents[1]))
 from kit import chao  # noqa: E402
+from pecas import env_planta as ep  # noqa: E402
 
 F = json.loads((AQUI / "dados" / "fontes.json").read_text())  # já em metros da cena
 MUR = json.loads((AQUI / "dados" / "muralhas.json").read_text())
@@ -102,11 +103,6 @@ def fora_da_vila():
 FORA_VILA = fora_da_vila()  # largura das lajes encostadas às casas (foto 57)
 
 URBANO = shapely.union_all([c.buffer(6.0) for c in CASAS] + [_casas_lidar().buffer(5.0)]).difference(RECINTO.buffer(1.0))
-# carreiro de lajes da entrada (fotografia de cima) e pátio da barbacã, como em construir.py
-CARREIRO = shapely.union_all([shapely.LineString([(-3.0, -29.5), (-3.0, -24.0), (-2.0, -19.5)]).buffer(0.9),
-                              shapely.Polygon([(-5.5, -28.6), (2.6, -28.6), (2.6, -32.6), (-5.5, -32.6)])])
-
-
 def guias():
     """As lajes de granito ao longo das casas, dos dois lados das ruas de cubos (foto 57): a faixa de 0,45 m por dentro
     do bordo da rede de ruas, só onde o bordo corre a menos de 1 m de uma casa (nas pontas abertas e nos largos não)."""
@@ -116,21 +112,38 @@ def guias():
     return faixa.intersection(casas).buffer(0.05).buffer(-0.05).intersection(rede)
 
 
-def afloramentos(cl):
-    """Os penedos de granito do recinto: o MDT acima do relevo alisado (sigma de 2 m) por mais de 9 cm, em manchas."""
+FORA = CAIXA.difference(RECINTO.buffer(1.2))
+CERCA_FORA = RECINTO.buffer(2.6)
+# 1.0: a rua de asfalto a norte do parque (orto 2025: o lancil por onde os carros estacionam)
+# a fronteira com o parque é o muro de suporte (LiDAR); o recanto da escada fica do lado da rua
+RUA_N = shapely.Polygon([(-92, 56.6), *ep.SUPORTES["parque_O"][0], *ep.SUPORTES["parque_E"][0], (-8, 59.4), (-8, 70), (-92, 70)])
+PARQUE_N = shapely.Polygon([(-62, 57), (-61, 47.6), (-52, 45.2), (-43, 46.2), (-36.5, 43.6), (-31.5, 43.6), (-28.7, 43.8), (-15, 44.2), (3, 44.0),
+                            (6.5, 40.2), (10.5, 37.0), (19, 38.6), (27, 37), (36, 34), (36, 66), (-62, 66)])
+VERDE_NO = shapely.Polygon([(-61, 47.6), (-52, 45.2), (-43, 46.2), (-36.5, 43.6), (-32.4, 43.6), (-31.4, 38.6), (-34, 39.2), (-38.2, 38.4), (-43, 36.6), (-51.8, 38.4), (-61, 38.2)])
+
+
+
+
+def ingreme(decl=0.42):
+    """Onde o LiDAR, já sem os muros de suporte, desce mais de 40 % fora da vila não há calçada: é talude (65, 66, 73, 79)."""
     lid = np.load(AQUI / "dados" / "lidar.npz")
     xs, ys, passo = chao.grelha(lid)
-    mdt = lid["mdt"] / 100.0
-    rel = ndi.gaussian_filter(mdt - ndi.gaussian_filter(mdt, 4.0), 0.8)  # sigma em células, como em construir.py
-    m = ndi.binary_opening(ndi.gaussian_filter((rel > 0.09).astype(float), 1.2) > 0.5, iterations=1)
-    g = chao.raster_para_poligonos(np.where(m, 0, -1), xs[0], ys[0], passo, ["rocha"], area_min=2.0, alisar=0.5)
-    return g.get("rocha", shapely.Polygon()).intersection(RECINTO.buffer(-0.5))
+    Z = ndi.gaussian_filter(lid["mdt"] / 100.0, 1.2)
+    gy, gx = np.gradient(Z, passo)
+    m = ndi.binary_opening(np.hypot(gx, gy) > decl, iterations=1)
+    g = chao.raster_para_poligonos(np.where(m, 0, -1), xs[0], ys[0], passo, ["t"], area_min=5.0, alisar=0.5).get("t", shapely.Polygon())
+    zona = FORA_VILA.intersection(shapely.box(-76, 33, -30, 50)).union(shapely.box(5, 20, 40, 50)).difference(shapely.union_all(CASAS + [_casas_lidar()]).buffer(2.0))
+    pisos = shapely.union_all([ep.caminho(RECINTO.buffer(1.5)), ep.TERREIRO[0], ep.LAGO.buffer(0.7), ep.PASSEIO_PB, ep.RUA_PB] + [p for p, _ in ep.PATAMARES.values()]
+                              + [ep.lanco(n, 0.4) for n in ep.LANCOS] + [shapely.LineString(p).buffer(1.6, cap_style="flat") for p, _ in ep.SUPORTES.values()]
+                              + [shapely.Polygon([(-80.7, 31), (-77.25, 33.45), (-75, 35.2), (-72, 35.75), (-66, 36.6), (-60, 36.8), (-58, 33.3), (-66, 33.2), (-72, 32.4), (-78, 29.5)])])
+    # o pé da muralha a poente: penedos e arbustos numa faixa de 4 m (68, 73; LiDAR: sobe 3 m entre o passeio e o pano)
+    pe = shapely.LineString([(e["x"], e["y"]) for e in MUR["vila"] if e]).buffer(5.2).intersection(FORA_VILA).intersection(shapely.box(-97, 6, -77, 30.6))
+    return g.buffer(0.6).buffer(-0.8).intersection(zona).union(pe).difference(pisos)
 
+
+SOBRAS_N = shapely.union_all([shapely.box(-34.5, 31.6, -11, 40.5), shapely.box(-12, 32, 6, 40), shapely.box(6, 22, 30, 36.5), shapely.box(23.5, 11, 28, 16.4)])
 
 CORRECOES = [
-    ("relva", RECINTO, "recinto do castelo: relvado"),
-    ("rocha", afloramentos, "afloramentos de granito no recinto (onde o MDT sobressai do relevo à volta)"),
-    ("lajeado", CARREIRO, "carreiro de lajes da entrada e pátio da barbacã (fotografia de cima)"),
     ("calcada", RUAS, "ruas, vielas, largos e escadas do centro histórico: o traçado do OSM com a largura da classe, "
                       "em calçada de granito"),
     ("calcada", chao.pela_classe(URBANO, "erva", "saibro", "rocha"),
@@ -151,6 +164,29 @@ CORRECOES = [
     ("calcada", RUAS_CALCADA, "0.8: as ruas do OSM com a largura medida no LiDAR (ruas.py): cubos de granito"),
     ("escadas", RUAS_ESCADAS, "0.8: as escadas do OSM com a largura medida no LiDAR"),
     ("guia", lambda cl: guias(), "0.8: guias de lajes de 0,45 m ao longo das casas nas ruas de cubos (foto 57)"),
+    # 1.0 (dez. 2026): plantas medidas por fotogrametria (pecas/env_planta.py)
+    ("relva", RECINTO.buffer(1.2), "1.0: o recinto é relvado; os afloramentos são peças próprias (pecas/afloramentos.py)"),
+    ("erva", ep.GASTO.intersection(RECINTO), "1.0: chão gasto do pátio: orla dos carreiros e das lajes, ramal de poente (orto 2025, drone 14)"),
+    ("terra", ep.CARREIROS.intersection(RECINTO.buffer(1.2)), "1.0: carreiros de terra batida C1 a C5"),
+    ("mato", shapely.union_all([ep.TALUDE_N, ep.TALUDE_NE, ep.TALUDE_E, VERDE_NO]).intersection(FORA), "1.0: taludes de arbustos a N, NE e E"),
+    ("calcada", PARQUE_N.intersection(FORA), "1.0: o parque a norte é de cubos (orto 2025, foto 79)"),
+    ("mato", shapely.Polygon([(-28.2, 36.4), (-27.2, 33.0), (-18, 33.4), (-12, 35.2), (-12.8, 41.6), (-15.0, 39.4), (-17, 37.9), (-22, 38.3), (-26, 37.8), (-28.1, 38.4)]).intersection(FORA),
+     "1.0: sebe densa entre o caminho e o lago (foto 65, drone 14)"),
+    ("mato", shapely.Polygon([(5.8, 39.8), (9.4, 34.4), (10, 31.6), (13.4, 36), (10.6, 38.8), (7, 41.8)]).intersection(FORA), "1.0: talude N, canto nascente"),
+    ("mato", shapely.Polygon([(-98.9, -20.3), (-97.0, -20.6), (-98.8, -26.4), (-101.2, -25.6)]), "1.0: canteiro dos ciprestes (foto 68)"),
+    ("mato", chao.pela_classe(ingreme(), "calcada", "lajeado", "erva", "guia", "rocha"), "1.0: taludes: a calçada só em patamares e rampas suaves"),
+    ("mato", chao.pela_classe(SOBRAS_N.intersection(FORA), "calcada", "lajeado", "erva", "rocha", "guia"), "1.0: o talude abaixo do caminho da cerca (65, 79) e o do canteiro NE"),
+    ("asfalto", RUA_N, "1.0: a rua de asfalto a norte do parque"),
+    ("asfalto", ep.INFANTIL, "1.0: pavimento escuro do parque infantil"),
+    ("mato", shapely.union_all([ep.CANT_COMPRIDO] + [shapely.Point(x, y).buffer(r) for x, y, r in ep.CANT_REDONDOS]), "1.0: canteiros do parque"),
+    ("calcada", shapely.union_all([ep.caminho(RECINTO.buffer(1.5)), ep.TERREIRO[0]] + [p for p, _ in ep.PATAMARES.values()]
+                                  + [ep.lanco(n, 0.4) for n in ep.LANCOS]), "1.0: caminho ao pé da cerca, terreiro da porta norte, patamares"),
+    ("mato", ep.CANTEIRO_NE, "1.0: canteiro dentro do L da escadaria NE"),
+    ("rocha", ep.LAGO.buffer(0.2), "1.0: fundo do lago (a água é uma peça)"),
+    ("calcada", ep.LARGO_PN, "1.0: largo da porta norte em cubos"),
+    ("calcada", ep.RUA_PB, "1.0: a rua em frente da Porta de Baixo é de cubos miúdos (fotos 72, 74)"),
+    ("lajeado", ep.PASSEIO_PB, "1.0: passeio de lajes à esquerda da Porta de Baixo (fotos 71, 72)"),
+    ("mato", ep.CANTEIRO_PB, "1.0: canteiro ao pé da muralha (foto 68)"),
 ]
 
 

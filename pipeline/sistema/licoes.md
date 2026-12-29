@@ -217,3 +217,13 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Um pano plano mede-se com quatro cantos conhecidos na nuvem (homografia): deu o vão, a porta pequena e a fresta com erro de poucos centímetros nas soleiras. Confirmar que o canto de baixo é a parede e não o limite da sombra.
 - Peças assentes num pano em talude: medir a face no GLB com raios, em vez de a deduzir dos parâmetros do pano.
 - O `tecnico.py` sorteia os pontos do z-fighting: uma falha de 5 pontos em peças que não mudaram pode desaparecer na passagem seguinte. Correr três vezes antes de concluir.
+
+### Melgaço 1.0 (29 dez. 2026, nota 10,0 na revisão 2)
+
+- Uma maqueta com nota 10,0 pode ter identificações erradas: dois postigos no sítio errado, uma escada em falta e uma porta dada como «sem fotografia» que tinha cinco. Antes de melhorar, orientar 20 a 25 fotografias por fotogrametria e conferir com elas cada elemento antigo.
+- Dois modeladores em paralelo (castelo e envolvente) só funcionam com fronteiras escritas e uma regra: o terreno faz-se primeiro e o pé das peças lê a cota do chão feito, não a do MDT (a diferença chegou a 1,3 m).
+- Caixa de amostra de uma cor: conferir na lámina que cai no material certo e com a mesma luz (sol ou sombra) na foto e na maqueta. A da cerca caía na torre pentagonal.
+- Uma câmara resolvida dentro da espessura de um muro serve, se a vista esconder esse muro e isso ficar escrito na vista.
+- Topo de muro em ruína: pedras enterradas a mais de metade, com terra entre elas. Placas soltas por cima leem-se como entulho, bolhas redondas como almofadas.
+- `volta.py --sem-construir` mede o GLB publicado e pode acusar uma pedra enterrada que o bruto não tem; a medida que vale é a do bruto. Com 1,4 milhões de triângulos demora c. 12 min.
+- Plantas por instâncias nunca nos grupos do monumento: o visor conta-as na origem (cota 0) e abre a maqueta minúscula. Abrir sempre a página no visor (`npm run build` e `astro preview`) antes do PR; a vitrina não mostra este erro.
