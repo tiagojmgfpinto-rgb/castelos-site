@@ -1711,7 +1711,7 @@ for x_ in (-r_a, r_a):  # ombreiras: dos lados do vão, do chão à nascença
 for sg in (1, -1):
     aduelas(m, pa_ + sg * nm_ * (esp_m / 2), d_, sg * nm_, LA_, sole_a, NASC_A, 2, esp=0.36, saliencia=0.02)
 _mm = ["pedra_panos", "sombra", "cantaria_castelo"]  # 1.0: a pedra e a pátina do castelo
-castelo_obra.castelo_pedra.quadricular(m, _mm)
+castelo_obra.castelo_pedra.quadricular(m, _mm, cota=castelo_obra.castelo_pedra.chao_visto(globals()))
 castelo_obra.castelo_pedra.acabar(m.objeto("Muro_Arco", "muro_arco", _mm, GRUPOS["Muralhas"], uv=None), _mm, lambda x, y: np.full(len(x), 39.5), cota)
 MEDIDAS["muro_arco"] = {"comprimento": L_, "altura": [float(np.min(topo_m - chao_m)), float(np.max(topo_m - chao_m))],
                         "soleira_arco": sole_a + ZREF, "arco_a_m_da_torre": s_arco, "vao_arco": LA_,

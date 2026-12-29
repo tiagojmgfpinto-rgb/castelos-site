@@ -177,7 +177,25 @@ def patina_penedo(P, N, topo, laje, sem):
 # ------------------------------------------------------------------ malha das paredes e UV
 
 
-def quadricular(m, mats, ds=0.36, dz=0.9):
+def chao_visto(g):
+    """Cota do chão tal como vai no GLB (o relevo do parque, que alisa o MDT)."""
+    from kit import chao
+    r = g["RELEVO"]
+    return lambda x, y: np.asarray(chao._bilinear(r.xs, r.Z, np.asarray(x, float), np.asarray(y, float)))
+
+
+def enterradas(pts, cota, folga=0.03):
+    """A face (n x 3) está toda debaixo da terra? Ponto a ponto, com o chão mais baixo a 0,15 m à volta (as faces de baixo,
+    que ninguém vê, só com o chão por cima delas)."""
+    pts = np.asarray(pts, float)
+    baixo = len(pts) >= 3 and np.ptp(pts[:, 2]) < 0.02 and sum(np.cross(pts[k] - pts[0], pts[k + 1] - pts[0])[2] for k in range(1, len(pts) - 1)) < 0
+    q = np.vstack([pts, pts.mean(0)])
+    viz = ((0, 0),) if baixo else ((0, 0), (0.15, 0), (-0.15, 0), (0, 0.15), (0, -0.15))
+    zm = np.min([cota(q[:, 0] + a, q[:, 1] + b) for a, b in viz], 0)
+    return bool(np.all(q[:, 2] < zm - (0.02 if baixo else folga)))
+
+
+def quadricular(m, mats, ds=0.36, dz=0.9, cota=None):
     """Parte as faces grandes de parede (de silharia) numa quadrícula de ds x dz, para a pátina ter vértices onde assentar.
     As faces são convexas (triângulos e quadriláteros do Corpo)."""
     def partir(pts, val, passo):
@@ -214,6 +232,8 @@ def quadricular(m, mats, ds=0.36, dz=0.9):
                     t = -t
                 partes = [w for q in partir(pts, lambda p: p[2], dz) for w in partir(q, lambda p: float(p[:2] @ t), ds)]
         for q in partes:
+            if cota is not None and enterradas(q, cota):  # o que fica enterrado não se vê nem vai no GLB
+                continue
             if i in m.fixas:
                 fx.add(len(F))
             F.append(list(range(len(V), len(V) + len(q))))

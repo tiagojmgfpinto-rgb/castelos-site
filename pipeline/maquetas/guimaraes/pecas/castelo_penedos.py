@@ -189,6 +189,11 @@ def laje(g, d, sem, passo=0.26):
 
 def _objeto(g, nome, el, V, F, sem, laje_=False, metros=3.0):
     import bpy
+    V = np.asarray(V)
+    solo = castelo_pedra.chao_visto(g)
+    F = [f for f in F if not castelo_pedra.enterradas(V[f], solo)]  # sem as faces debaixo da terra
+    ind = {v: k for k, v in enumerate(sorted({i for f in F for i in f}))}
+    V, F = V[list(ind)], [[ind[i] for i in f] for f in F]
     me = bpy.data.meshes.new(nome)
     me.from_pydata(V.tolist(), [], F)
     me.validate()  # faces repetidas das arestas quebradas

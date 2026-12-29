@@ -112,7 +112,7 @@ class Castelo:
         """topo: cota do parapeito (número ou função) de onde descem os escorridos; linha: paramento de fora dos panos."""
         pedra = any(x in castelo_pedra.COM_PATINA for x in mats)
         if pedra:
-            castelo_pedra.quadricular(m, mats)
+            castelo_pedra.quadricular(m, mats, cota=castelo_pedra.chao_visto(self.g))
         ob = m.objeto(nome, elemento, mats, self.GR[grupo], uv=None)
         if pedra:
             zt = max(p[2] for p in m.v) if topo is None else topo
