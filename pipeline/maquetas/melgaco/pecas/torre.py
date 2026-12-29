@@ -18,12 +18,13 @@ A = K["geometria_medida"]["meia_largura_base"]
 A_TOPO = K["geometria_medida"]["meia_largura_topo_corpo"]
 R = K["geometria_medida"]["meia_largura_parapeito"]
 Z_PE = 189.0
-Z_MIS, Z_PAR = K["misulas"]["cota"][0], K["parapeito"]["cota_fundo"]
+Z_CORPO, Z_PAR = K["misulas"]["cota"][0], K["parapeito"]["cota_fundo"]
+Z_MIS = Z_CORPO + 0.18                              # na 23 e na V05 a mísula tem 1,1 a 1,2 vezes o parapeito visto: c. 0,9 m
 Z_AMEIA, Z_ADARVE = 208.55, 207.55
 Z_BEIRAL, Z_CUME = 207.70, 208.90
 ESP = 0.50
 SAL = R - A_TOPO
-Z_MERLAO, Z_PONTA, Z_PONTA_C = 208.90, 209.72, 209.98
+Z_MERLAO, Z_PONTA, Z_PONTA_C = 208.99, 209.72, 209.98
 PASSO = (2 * R - 0.85) / 6                          # sete merlões por face, contando os dos cunhais
 MERLOES = [(PASSO * k - 0.41, PASSO * k + 0.41) for k in (-2, -1, 0, 1, 2)]
 BRACO = 0.92
@@ -39,7 +40,7 @@ COR_PAR = {"SSE": (0.57, 0.59, 0.62), "ENE": (0.74, 0.76, 0.80), "OSO": (0.62, 0
 
 
 def meia(z):
-    return A + (A_TOPO - A) * np.clip((np.asarray(z, float) - 190.0) / (Z_MIS - 190.0), -0.1, 1)
+    return A + (A_TOPO - A) * np.clip((np.asarray(z, float) - 190.0) / (Z_CORPO - 190.0), -0.1, 1)
 
 
 def quadro(nome):
@@ -103,7 +104,7 @@ def bico(sc, w, z0, z1, alt=0.36):
 def corpo():
     m = Malha(MATERIAIS)
     porta = Malha(MATERIAIS + ["madeira", "ferro"])
-    zs = fiadas(Z_PE, Z_PAR + 0.30, 0.28, 0.35, 5, (PORTA_Z, Z_MIS, Z_PAR))
+    zs = fiadas(Z_PE, Z_PAR + 0.30, 0.28, 0.35, 5, (PORTA_Z, Z_CORPO, Z_PAR))
     for i, nome in enumerate(("SSE", "ENE", "NNO", "OSO")):
         q = quadro(nome)
         r = np.random.default_rng(100 + i)
@@ -184,10 +185,9 @@ class Face(QuadroTorre):
         super().__init__(n, np.array([-n[1], n[0]]), lambda z: np.full(np.shape(z), A_TOPO), A_TOPO, onda=0.0)
 
 
-def _misula(m, q, r, T, sc, w, k=None):
+def _misula(m, q, r, T, sc, w, D=(0.15, 0.28, SAL - 0.005), tras=0.02):
     """Uma mísula: três fiadas boleadas, cada uma mais saliente, num só perfil de três bojos (23 e drone 05)."""
     h = (Z_PAR - Z_MIS) / 3
-    D = [0.15, 0.28, SAL - 0.005]
     prof = []
     for i, d in enumerate(D):
         z0 = Z_MIS + h * i
@@ -222,44 +222,22 @@ def _misula(m, q, r, T, sc, w, k=None):
     # faces de lado: em leque por fiada, até à face do corpo
     for sg, s, sch in ((-1, s0, s0 + ch), (1, s1, s1 - ch)):
         Fx = P(np.full(N, s), np.maximum(prof[:, 0] - ch, 0), prof[:, 1])
-        Tr = P(np.full(N, s), np.full(N, -0.02), prof[:, 1])
+        Tr = P(np.full(N, s), np.full(N, -tras), prof[:, 1])
         Fr = P(np.full(N, sch), prof[:, 0], prof[:, 1])
         V = np.vstack([Fr, Fx, Tr])
         F = [(i, i + 1, N + i + 1, N + i) for i in range(N - 1)] + [(N + i, N + i + 1, 2 * N + i + 1, 2 * N + i) for i in range(N - 1)]
         nn = np.vstack([np.broadcast_to(t3 * sg + n3 * 0.6, (N, 3)), np.broadcast_to(t3 * sg, (2 * N, 3))])
-        uv = np.column_stack([np.concatenate([prof[:, 0], prof[:, 0], np.zeros(N)]), np.tile(prof[:, 1], 3)]) / METROS
+        uv = np.column_stack([np.concatenate([prof[:, 0], prof[:, 0], np.full(N, -tras)]), np.tile(prof[:, 1], 3)]) / METROS
         m.juntar(V, nn, uv, T.cor(V, 1.0) * np.tile(tom, 3)[:, None] * 0.93, F, "granito")
 
 
 def _misula_canto(m, su, sv, r, T):
-    """Mísula de cunhal, na diagonal: três troncos sobrepostos, boleados por baixo."""
-    h = (Z_PAR - Z_MIS) / 3
-    e1, e2 = EU * su, EV * sv
-    D = [0.15, 0.28, SAL - 0.005]
-    w, n = 0.18, 9
-    g = np.linspace(0, math.pi / 2, n)
-    for i, d in enumerate(D):
-        z0 = Z_MIS + h * i
-        k = r.normal(1, 0.05)
-        d_ant = D[i - 1] if i else 0.02
-        aneis = []
-        for z, dd in ((z0 + 0.004, max(d_ant - 0.03, d - 0.13)), (z0 + 0.04, d - 0.06), (z0 + 0.10, d - 0.015), (z0 + 0.17, d), (z0 + h - 0.03, d), (z0 + h - 0.004, d - 0.025)):
-            # em planta: um quarto de círculo largo à volta do cunhal
-            raio = w + dd
-            c = A_TOPO - w
-            pts = [e1 * (c + raio * math.sin(a)) + e2 * (c + raio * math.cos(a)) for a in g]
-            aneis.append((np.column_stack([np.array(pts), np.full(n, z)]), dd, z))
-        nh = np.array([[*(e1 * math.sin(a) + e2 * math.cos(a)), 0] for a in g])
-        L = np.linspace(0, 1.0, n)
-        for (P0, r0, za), (P1, r1, zb) in zip(aneis[:-1], aneis[1:]):
-            V = np.vstack([P0, P1])
-            inc = np.array([0, 0, -np.clip((r1 - r0) / (zb - za), -1.5, 1.5)])
-            uv = np.column_stack([np.tile(L, 2), V[:, 2]]) / METROS
-            m.juntar(V, np.vstack([nh, nh]) + inc, uv, T.cor(V, 1.0) * k * (1 + 0.25 * min(inc[2], 0)),
-                     [(j, j + 1, n + j + 1, n + j) for j in range(n - 1)], "granito_liquen")
-        for (P0, _, _), nz, esc in ((aneis[0], -1, 0.55), (aneis[-1], 1, 0.8)):
-            V = np.vstack([P0, [[*(e1 * (A_TOPO - w) + e2 * (A_TOPO - w)), P0[0][2]]]])
-            m.juntar(V, (0, 0, nz), V[:, :2] / METROS, T.cor(V, 1.0) * esc, [(j, j + 1, n) for j in range(n - 1)], "granito")
+    """Mísula de cunhal: igual às outras, estreita e posta na diagonal, a sair do cunhal (23, 26 e V04)."""
+    n = unit(EU * su + EV * sv)
+    q = Face.__new__(Face)
+    meia_d = A_TOPO * math.sqrt(2)
+    QuadroTorre.__init__(q, n, np.array([-n[1], n[0]]), lambda z: np.full(np.shape(z), meia_d), meia_d, onda=0.0)
+    _misula(m, q, r, T, 0.0, 0.42, D=(0.05, 0.13, 0.24), tras=0.25)
 
 
 def _merlao(m, r, T, pts, z0, z1, zp, bico_xy, abre=0.0):
@@ -284,13 +262,13 @@ def _merlao(m, r, T, pts, z0, z1, zp, bico_xy, abre=0.0):
         m.juntar(V, nh, uv(V), T.cor(V, k), [(0, 1, 2, 3)], mat)
         # pirâmide de lados ligeiramente abaulados e bico rombo
         p1 = lambda p, f: p + (top - p) * f   # noqa: E731
-        niv = [(0.012, zm + 0.0), (0.36, zm + (zt - zm) * 0.42), (0.74, zm + (zt - zm) * 0.80), (0.93, zt)]
+        niv = [(0.012, zm + 0.0), (0.33, zm + (zt - zm) * 0.42), (0.71, zm + (zt - zm) * 0.83), (0.88, zt)]
         for (f0, za), (f1, zb) in zip(niv[:-1], niv[1:]):
             V = np.array([[*p1(a, f0), za], [*p1(b, f0), za], [*p1(b, f1), zb], [*p1(a, f1), zb]])
             g = np.cross(V[1] - V[0], V[3] - V[0])
             m.juntar(V, unit(g), uv(V) + 0.13, T.cor(V, k), [(0, 1, 2, 3)], mat)
         _ = s0
-    P = np.array([[*(p + (top - p) * 0.93), zt] for p in pts])
+    P = np.array([[*(p + (top - p) * 0.88), zt] for p in pts])
     m.juntar(P, (0, 0, 1), P[:, :2] / METROS, T.cor(P, k), [tuple(range(n))], mat)
 
 
@@ -326,13 +304,13 @@ def coroamento():
         for j in range(0, len(bordas) - 1, 2):
             a, b = bordas[j], bordas[j + 1]
             z = Z_PAR + 0.004
-            quad = lambda S, Z, D, nn, esc, mat="granito": m.juntar(   # noqa: E731
-                q.pos(np.array(S), np.array(Z), np.array(D)), nn, np.column_stack([S, np.array(D) + np.array(Z)]) / METROS,
+            quad = lambda S, Z, D, nn, esc, mat="granito", de_lado=False: m.juntar(   # noqa: E731
+                q.pos(np.array(S), np.array(Z), np.array(D)), nn, np.column_stack([D, Z] if de_lado else [S, np.array(D) + np.array(Z)]) / METROS,
                 Tm.cor(q.pos(np.array(S), np.array(Z), np.array(D)), 1.0) * esc, [(0, 1, 2, 3)], mat)
             quad([a, b, b, a], [z] * 4, [FENDA, FENDA, SAL - 0.012, SAL - 0.012], (0, 0, -1), 0.62)
             quad([a, b, b, a], [z, z, z + SOBE, z + SOBE], [FENDA] * 4, -n3, 0.35)
             for s, sg in ((a, 1), (b, -1)):
-                quad([s] * 4, [z, z, z + SOBE, z + SOBE], [-0.03, FENDA, FENDA, -0.03], np.array([*q.et, 0]) * sg, 0.30)
+                quad([s] * 4, [z, z, z + SOBE, z + SOBE], [-0.03, FENDA, FENDA, -0.03], np.array([*q.et, 0]) * sg, 0.30, de_lado=True)
             quad([a, b, b, a], [z + SOBE - 0.3] * 4, [-0.05, -0.05, FENDA, FENDA], (0, 0, -1), 0.10, "sombra")
         for s in S_M:
             _misula(m, q, r, Tm, s, w * r.uniform(0.95, 1.05))

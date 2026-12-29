@@ -110,6 +110,8 @@ def main():
     b = json.loads((AQUI / "dados" / "fotogrametria.json").read_text())
     b = b["h_barbaca"]["passagem_cerca"]
     vaos = [np.array(c)[:, :2] for c in dados["passagens"]] + [(np.array(b["face_O"])[:, :2] + np.array(b["face_E"])[:, :2]) / 2]    # a entrada S da cerca
+    foto = json.loads((AQUI / "dados" / "fotogrametria.json").read_text())
+    recuos = [np.array(p_["dentro"]["centro"]) for p_ in foto["a_postigos"]] + [np.array(v["pe"])[:2] for v in foto["b_escadas_em_V"].values() if isinstance(v, dict) and "pe" in v]
     for nome, linha in dados["pes"].items():
         ln, ar, n_ = shapely.LineString(linha), [], 0
         for s in np.arange(0.4, ln.length - 0.4, 0.5):
@@ -119,6 +121,8 @@ def main():
             p = (a + b) / 2 + n * 0.15
             if min(np.linalg.norm(v - p, axis=1).min() for v in vaos) < 2.0:
                 continue   # vão
+            if min(np.linalg.norm(v - p) for v in recuos) < 0.75:
+                continue   # postigo aberto ou pé de uma escada em V (o pano recua 0,9 m atrás da soleira)
             z = _c.queda(solo, p[None], 260.0)[0]
             n_ += 1
             # o raio parte de 45 cm da face, para não nascer dentro de uma pedra saliente

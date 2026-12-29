@@ -10,7 +10,7 @@ from .soltas import laje, tufo
 
 P = MED["f_pentagonal"]
 N = MED["f_plataforma_NO"]
-TERRA = np.array([0.60, 0.53, 0.435])
+TERRA = np.array([0.575, 0.53, 0.47])
 LAJE = np.array([0.66, 0.625, 0.57])
 DOURADA = (0.80, 0.715, 0.60)                 # silharia da face E ao sol (55 e 56)
 RUINA = [(-31.6, 23.0), (-26.4, 22.6), (-25.4, 24.9), (-29.6, 27.4), (-31.6, 26.8)]
@@ -19,7 +19,7 @@ CINZA = (0.735, 0.705, 0.66)
 
 def _terra(V, d):
     n = fbm3(V[:, 0], V[:, 1], 3.0, 1.1, 950)
-    seca = np.array([0.55, 0.52, 0.36])
+    seca = np.array([0.52, 0.495, 0.395])
     g = np.clip((fbm3(V[:, 0], V[:, 1], 7.0, 0.8, 951) - 0.55) * 5, 0, 0.7)[:, None]
     return (TERRA * (1 - g) + seca * g) * (0.84 + 0.32 * n)[:, None]
 

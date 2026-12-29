@@ -8,15 +8,15 @@ import shapely
 
 from .comum import MED, Malha, Quadro, QuadroCurvo, degrau, fbm3, unit
 from .pedra import MATERIAIS, METROS, Tons, _triangular, aduelas, arco, fiadas, forro, fundo_juntas, pano
-from .soltas import laje, tufo
+from .soltas import empedrado, laje, lasca, tufo
 
 CENTRO = np.array([-0.56, -1.09])
 TOPO = MED["e_topo_cerca"]
 V = MED["b_escadas_em_V"]
 BARB = MED["h_barbaca"]["passagem_cerca"]
 # cor (sRGB do albedo), acertada na vitrina para M06 e M07
-COR_DENTRO, COR_FORA = (0.86, 0.805, 0.745), (0.80, 0.795, 0.79)
-TERRA, TERRA_ESCURA, MUSGO = np.array([0.74, 0.65, 0.55]), np.array([0.44, 0.385, 0.31]), np.array([0.40, 0.37, 0.24])
+COR_DENTRO, COR_FORA = (0.86, 0.805, 0.745), (0.905, 0.86, 0.835)
+TERRA, TERRA_ESCURA, MUSGO = np.array([0.665, 0.615, 0.555]), np.array([0.43, 0.395, 0.345]), np.array([0.40, 0.37, 0.24])
 PROF_V = 0.90
 Z_FUNDO = 183.6
 SAI = lambda r: r.normal(0, 0.010)   # noqa: E731  (pedras desencontradas)
@@ -162,6 +162,13 @@ class Cerca:
             if not dentro:                              # a N, NE e E mais líquen branco: mais clara (65, drone 03 e 09)
                 norte = (degrau(az, 300, 335) + degrau(118 - az, 0, 14) * (az < 200))[:, None]
                 c = c * (1 + 0.15 * norte)
+            if not dentro:                              # manchas grandes, escuras de humidade e claras de líquen (55 e drone 09)
+                g1 = fbm3(P[:, 0], P[:, 1], P[:, 2] * 0.8, 5.5, 521, 4)
+                g2 = fbm3(P[:, 0], P[:, 1], P[:, 2] * 0.5, 3.4, 531, 4)
+                e = (degrau(az, 28, 50) * degrau(140 - az, 0, 20))
+                c = c * (1 - 0.52 * e * degrau(g1, 0.48, 0.60))[:, None]
+                cl = (0.45 * e * degrau(g2, 0.52, 0.64) * (1 - degrau(g1, 0.48, 0.60)))[:, None]
+                c = c * (1 - cl) + np.array([1.08, 1.05, 1.0]) * cl
             if not dentro:                              # junto à pentagonal, mais manchada e escura (55 e drone 09)
                 pent = (degrau(az, 78, 96) * degrau(128 - az, 0, 10) * degrau(n, 0.42, 0.60))[:, None]
                 c = c * (1 - 0.20 * pent)
@@ -244,8 +251,8 @@ class Cerca:
         topo_f = lambda s: self.topo(self.f.azs(s), 2)   # noqa: E731
         rf, mem = np.random.default_rng(902), {}
         for z0, z1 in zip(self.zs_f[:-1], self.zs_f[1:]):
-            pano(m, self.f.q, rf, Tf, [z0, z1], 0, self.f.L, 0.50, 1.10, vaos=cheio_f, base=self.chao_f, topo=topo_f,
-                 vivo=(True, True), saltar=lambda s, z: esconde[int(s * 4)], junta=0.014, aresta=0.018, calcos=0.025, saliencia=SAI,
+            pano(m, self.f.q, rf, Tf, [z0, z1], 0, self.f.L, 0.38, 1.25, vaos=cheio_f, base=self.chao_f, topo=topo_f,
+                 vivo=(True, True), saltar=lambda s, z: esconde[int(s * 4)], junta=0.014, aresta=0.018, calcos=0.035, saliencia=SAI,
                  hmin_topo=0.12, grampos=self._juntas_topo(self.f, z0, z1), mem=mem, malha=self._malha(self.f))
         fundo_juntas(m, self.f.q, 0, self.f.L, 0, 0, vaos=v_f, passo=0.25, base=lambda s: self.chao_f(s) - 0.9, cor=JUNTA,
                      topo=lambda s: min(topo_f(max(s - 0.26, 0)), topo_f(s), topo_f(min(s + 0.26, self.f.L))) - 0.03)
@@ -293,10 +300,12 @@ class Cerca:
         for a, b, az, sem in ((self.f.q.p[-1], self.d.q.p[0], 189, 905), (self.d.q.p[-1], self.f.q.p[0], 181, 906)):
             q = Quadro(a, b, 0.0, sem)
             z = max(self.topo(az, 0), self.topo(az, 2))
+            pontas = (self.topo(az, 2), self.topo(az, 0)) if sem == 905 else (self.topo(az, 0), self.topo(az, 2))
+            tp = lambda s, L=q.L, pontas=pontas: float(np.interp(s, [0, L], pontas))   # noqa: E731
             ch = float(min(self.cota(*a), self.cota(*b)))
             pano(m, q, np.random.default_rng(sem), T, fiadas(186.4, z, 0.33, 0.45, sem), 0, q.L, 0.5, 1.1, vivo=(True, True), aresta=0.012,
-                 base=lambda s: ch - 0.3)   # noqa: B023
-            fundo_juntas(m, q, 0, q.L, ch - 1.0, z - 0.02, cor=JUNTA)
+                 base=lambda s: ch - 0.3, topo=tp)   # noqa: B023
+            fundo_juntas(m, q, 0, q.L, ch - 1.0, z, topo=lambda s: tp(s) - 0.03, cor=JUNTA)   # noqa: B023
 
     def _degraus(self, m, T):
         """Cobertores, espelhos e o pano recuado 0,9 m por cima deles."""
@@ -361,12 +370,26 @@ class Cerca:
                 c = P.mean(0) - meio
                 c = c - eixo * (c @ eixo)
                 nn = -nn if nn @ c > 0 else nn
-                esc = np.array([1 - 1.1 * min(x, 1 - x) for x in (L[k], L[k], L[k + 1], L[k + 1])])
+                esc = np.interp([L[k], L[k], L[k + 1], L[k + 1]], [0, 0.12, 0.35, 0.85, 1], [0.62, 0.36, 0.15, 0.15, 0.55])
                 p2 = cn[i] if abs(cn[i][0] - cn[j][0]) < 1e-6 else cn[i]
                 h = float(np.hypot(*(cn[j] - cn[i])))
                 uv = np.array([[L[k] * 3, p2[1] + p2[0]], [L[k] * 3, p2[1] + p2[0] + h], [L[k + 1] * 3, p2[1] + p2[0] + h], [L[k + 1] * 3, p2[1] + p2[0]]]) / METROS
                 m.juntar(P, nn, uv, Td.cor(P, 0.82) * esc[:, None], [(0, 1, 2, 3)], "granito_velho" if (k + i) % 3 else "granito")
         _ = N
+        # soleira de laje rente ao chão e piso da passagem à sombra: do alto da torre o vão lê-se escuro até ao chão (32, V07)
+        D0, D1 = A[0], A[1]                                               # os dois pés das jambas por dentro
+        E0, E1 = B[0], B[1]
+        T = [-0.10, 0.10, 0.11, 0.3, 0.55, 0.8, 1.0]
+        sobe = np.interp(T, [0, 1], [0.11, 0.05])
+        esc = [0.95, 0.80, 0.30, 0.13, 0.12, 0.16, 0.50]
+        for k in range(len(T) - 1):
+            P = np.array([D0 + (E0 - D0) * T[k], D1 + (E1 - D1) * T[k], D1 + (E1 - D1) * T[k + 1], D0 + (E0 - D0) * T[k + 1]])
+            P[:, 2] += [sobe[k], sobe[k], sobe[k + 1], sobe[k + 1]]
+            c = Td.cor(P, 0.95) * np.array([esc[k], esc[k], esc[k + 1], esc[k + 1]])[:, None]
+            m.juntar(P, (0, 0, 1), P[:, :2] / METROS, c, [(0, 1, 2, 3)], "granito")
+            if k == 0:                                                   # testa da laje, do lado do pátio
+                X = np.array([P[0] - [0, 0, 0.25], P[1] - [0, 0, 0.25], P[1], P[0]])
+                m.juntar(X, -eixo, np.array([[0, 0], [1.3, 0], [1.3, 0.25], [0, 0.25]]) / METROS, c[0] * 0.8, [(0, 1, 2, 3)], "granito")
         # folha de madeira aberta, encostada à parede da passagem, junto à face de fora (32: vermelha-acastanhada)
         i0, i1 = 1, 2                                                      # jamba do lado direito de quem sai
         a = A[i0] + (B[i0] - A[i0]) * 0.60
@@ -375,10 +398,10 @@ class Cerca:
         lado = lado if (meio - a) @ lado > 0 else -lado
         alto = 1.15
         P = np.array([a, b, b + [0, 0, alto], a + [0, 0, alto]]) + lado * 0.07 + [0, 0, 0.03]
-        m.juntar(P, lado, np.array([[0, 0], [1, 0], [1, 1], [0, 1]]), (1, 1, 1), [(0, 1, 2, 3)], "madeira_postigo")
+        m.juntar(P, lado, np.array([[0, 0], [1, 0], [1, 1], [0, 1]]), (0.45, 0.42, 0.42), [(0, 1, 2, 3)], "madeira_postigo")
         P2 = P - lado * 0.05
-        m.juntar(P2, -lado, np.array([[0, 0], [1, 0], [1, 1], [0, 1]]), (1, 1, 1), [(0, 1, 2, 3)], "madeira_postigo")
-        m.juntar(np.array([P[0], P2[0], P2[3], P[3]]), -eixo, np.zeros((4, 2)), (0.8, 0.8, 0.8), [(0, 1, 2, 3)], "madeira_postigo")
+        m.juntar(P2, -lado, np.array([[0, 0], [1, 0], [1, 1], [0, 1]]), (0.45, 0.42, 0.42), [(0, 1, 2, 3)], "madeira_postigo")
+        m.juntar(np.array([P[0], P2[0], P2[3], P[3]]), -eixo, np.zeros((4, 2)), (0.4, 0.4, 0.4), [(0, 1, 2, 3)], "madeira_postigo")
         _ = i1
         # o de poente: aberto, com o fundo escuro recuado (a saída por fora não tem prova)
         forro(m, qd, v_p, 0.0, -1.7, Td, escuro=(0.85, 0.22))
@@ -394,7 +417,7 @@ class Cerca:
         az = np.arange(A0, A1, 0.55)
         ex = [((a - A0) % 360) + A0 for a in saltos]
         az = np.array(sorted({*[a for a in az if not ex or np.abs(np.array(ex) - a).min() > 0.12], *[a - 0.03 for a in ex], *[a + 0.03 for a in ex], A0, A1}))
-        U = np.array([0, 0.10, 0.24, 0.38, 0.5, 0.62, 0.76, 0.90, 1.0])
+        U = np.array([0, 0.08, 0.18, 0.28, 0.38, 0.5, 0.62, 0.76, 0.90, 1.0])
         Pts, Cor, V_uv = [], [], []
         for a in az:
             si, so = float(d.s(a % 360)), float(f.s(a % 360))
@@ -409,6 +432,8 @@ class Cerca:
             if v:
                 p = p + unit(o - p) * (PROF_V + 0.02)
             zi, zm, zo = (self.topo(a, c) for c in range(3))
+            if 121 < a % 360 < 325:                                         # à beira dos degraus a terra mergulha por baixo das pedras
+                zi, zm, zo = (min(z_, self.topo(a - 0.6, c), self.topo(a + 0.6, c)) - 0.03 for c, z_ in enumerate((zi, zm, zo)))
             if a % 360 > 357 or a % 360 < 2.2:                             # mancha de terra rebaixada
                 zm -= 0.12
             X = p + (o - p) * U[:, None]
@@ -418,8 +443,12 @@ class Cerca:
             z = z + n * 0.16 * degrau(borda, 0, 0.2) - 0.015
             Pts.append(np.column_stack([X, z]))
             t = degrau(borda + 0.35 * n, 0.12, 0.34)[:, None]
+            if self.em_rocha(a % 360):                                      # terra clara só no carreiro; entre as lajes, escura
+                esp = float(np.linalg.norm(o - p))
+                eixo, meia = self._carreiro(((a - 180) % 360 + 180) * self.ML, esp)
+                t = 1 - degrau(np.abs(U * esp - eixo) + 0.3 * n, meia * 0.8, meia * 0.8 + 0.25)[:, None]
             g = fbm3(X[:, 0], X[:, 1], 3.0, 1.6, 950)[:, None]
-            seca = np.array([0.66, 0.59, 0.42])                            # erva seca nos bordos (90)
+            seca = np.array([0.61, 0.57, 0.47])                            # erva seca nos bordos (90)
             lado = MUSGO * 0.45 + TERRA_ESCURA * 0.55 if not 15 < a % 360 < 103 else seca * 0.7 + TERRA_ESCURA * 0.3
             Cor.append((lado * (1 - t) + TERRA * t) * (0.86 + 0.28 * g))
             V_uv.append((X + 0.7 * z[:, None]) / METROS)                    # com a cota: os espelhos dos degraus não esticam
@@ -431,62 +460,152 @@ class Cerca:
         N = unit(np.where(N[..., 2:] < 0, -N, N))
         F = [(i * K + j, i * K + j + 1, (i + 1) * K + j + 1, (i + 1) * K + j) for i in range(M - 1) for j in range(K - 1)]
         m.juntar(Pts.reshape(-1, 3), N.reshape(-1, 3), V_uv.reshape(-1, 2), Cor.reshape(-1, 3) / 0.78, F, "terra_topo")
+        self._sec = {}
         self._margens(m)
+        self._pedra_s(m, saltos)
         self._soltas(m, r, saltos)
 
     @staticmethod
     def em_rocha(a):
         return a > 325 or a < 14
 
+    # ---- o topo desenrolado: (l, v), l ao longo do muro (0,45 m por grau) e v em metros do bordo de dentro para fora
+    ML = 0.45
+
+    def _planta_topo(self, l, v):
+        """Planta de (l, v) e fração da espessura; v conta do bordo de dentro (ou do pano recuado dos V)."""
+        a = l / self.ML
+        k = round(a * 20)
+        if k not in self._sec:
+            az = (k / 20) % 360
+            si, so = float(self.d.s(az)), float(self.f.s(az))
+            p, o = self.d.q.base(np.array([si]))[0][0], self.f.q.base(np.array([so]))[0][0]
+            e = unit(o - p)
+            if self.em_v(si):
+                p = p + e * (PROF_V + 0.02)
+            self._sec[k] = (p, e, float(np.linalg.norm(o - p)))
+        p, e, esp = self._sec[k]
+        return p + e * v, v / esp
+
+    def _leva(self, Q):
+        return np.array([self._planta_topo(*q)[0] for q in Q])
+
+    def _cota_topo(self, l, v):
+        a = l / self.ML
+        return float(np.interp(self._planta_topo(l, v)[1], [0, 0.5, 1], [self.topo(a, c) for c in range(3)]))
+
+    def _faixa(self, a0, a1, borda=0.02):
+        """Polígono (l, v) do topo entre dois azimutes, de bordo a bordo."""
+        A = np.linspace(a0, a1, max(2, int((a1 - a0) / 0.4) + 1))
+        self._planta_topo(A[0] * self.ML, 0)
+        esp = [1 / max(self._planta_topo(a * self.ML, 1.0)[1], 1e-6) for a in A]
+        return shapely.Polygon([*[(a * self.ML, borda) for a in A], *[(a * self.ML, w - borda) for a, w in zip(A[::-1], esp[::-1])]]).buffer(0)
+
+    @staticmethod
+    def _carreiro(l, esp):
+        """Eixo e meia largura (m) do carreiro do troço N, a serpentear."""
+        return esp * (0.42 + 0.30 * (float(fbm3(l, 0.0, 0.0, 2.6, 936, 2)) - 0.5)), esp * (0.03 + 0.24 * float(fbm3(l, 5.0, 0.0, 1.1, 937, 2)))
+
     def _margens(self, m):
-        """Troço N do adarve (91): duas margens de rocha rachada, com musgo escuro e líquen branco, e o carreiro claro a
-        serpentear entre elas."""
-        A = np.arange(325.0, 374.01, 0.20)
-        U = np.linspace(0, 1, 12)
+        """Troço N do adarve (90 e 91): rocha rasa e fendida nos dois lados, em lajes encostadas umas às outras, com musgo
+        miúdo (na textura), e entre elas um carreiro estreito e irregular com lajes rentes à terra."""
         r = np.random.default_rng(935)
-        for lado, (larg, alt) in enumerate(((0.62, 0.07), (0.92, 0.12))):
-            P, L = [], []
-            for a in A:
-                si, so = float(self.d.s(a % 360)), float(self.f.s(a % 360))
-                p, o = self.d.q.base(np.array([si]))[0][0], self.f.q.base(np.array([so]))[0][0]
-                e = unit(o - p)
-                esp = float(np.linalg.norm(o - p))
-                if self.em_v(si):
-                    p, esp = p + e * (PROF_V + 0.02), esp - PROF_V - 0.02
-                z = self.topo(a % 360, 0 if lado == 0 else 2)
-                w = larg * min(1, esp / 2.2) * (0.72 + 0.75 * float(fbm3(a * 0.45, lado * 7.0, 0.0, 0.8, 936)))
-                X = p + e * (U * w)[:, None] if lado == 0 else o - e * (U * w)[:, None]
-                P.append(np.column_stack([X, np.full(len(U), z)]))
-                L.append(U * w)
-            P, L = np.array(P), np.array(L)
-            G = P[..., :2].reshape(-1, 2)
-            K = G[r.random(len(G)) < 0.022]                                    # um bloco por c. 0,5 m2, de contorno livre
-            Q = G + 0.16 * np.column_stack([fbm3(G[:, 0], G[:, 1], 1.0, 0.5, 937) - 0.5, fbm3(G[:, 0], G[:, 1], 5.0, 0.5, 937) - 0.5]) * 2
-            D = np.sort(np.linalg.norm(Q[:, None] - K[None], axis=2), axis=1)
-            dono = np.argmin(np.linalg.norm(Q[:, None] - K[None], axis=2), axis=1)
-            racha = 1 - degrau(D[:, 1] - D[:, 0], 0.02, 0.13)
-            u = np.tile(U, len(A))
-            perfil_ = degrau(u, -0.05, 0.10) * (1 - degrau(u, 0.78, 1.0))
-            n = fbm3(G[:, 0], G[:, 1], 2.0, 0.35, 938)
-            h = perfil_ * (alt * (0.45 + 1.0 * n) + r.uniform(-0.05, 0.05, len(K))[dono] - 0.08 * racha + 0.07 * (fbm3(G[:, 0], G[:, 1], 6.0, 0.22, 942) - 0.5)) - 0.05 * degrau(u, 0.85, 1.0)
-            V = P.reshape(-1, 3) + np.column_stack([np.zeros((len(h), 2)), h])
-            grande = fbm3(G[:, 0], G[:, 1], 4.0, 0.9, 939)
-            musgo = degrau(grande + 1.0 * (n - 0.5), 0.36, 0.50)[:, None]
-            claro = degrau(fbm3(G[:, 0], G[:, 1], 9.0, 0.30, 941), 0.52, 0.64)[:, None]
-            c = np.array([0.66, 0.64, 0.61]) * (1 - musgo) + np.array([0.40, 0.35, 0.245]) * musgo
-            c = c * (1 - 0.6 * claro) + np.array([0.86, 0.85, 0.82]) * 0.6 * claro
-            c = c * (0.72 + 0.5 * n)[:, None] * (1 - 0.5 * racha)[:, None]
-            c = c * (1 - 0.35 * degrau(u, 0.8, 1.0))[:, None]
-            nu = len(U)
-            g = V.reshape(len(A), nu, 3)
-            N = np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1))
-            N = unit(np.where(N[..., 2:] < 0, -N, N)).reshape(-1, 3)
-            F = [(i * nu + j, i * nu + j + 1, (i + 1) * nu + j + 1, (i + 1) * nu + j) for i in range(len(A) - 1) for j in range(nu - 1)]
-            m.juntar(V, N, (V[:, :2] + 0.7 * V[:, 2:]) / METROS, c / 0.78, F, "granito_velho")
+        A = np.linspace(325.0, 374.0, 226)
+        J = 25
+        L, W = np.zeros((len(A), J)), np.zeros((len(A), J))
+        X, Z, fora = np.zeros((len(A), J, 2)), np.zeros((len(A), J)), np.zeros((len(A), J))
+        for i, a in enumerate(A):
+            esp = 1 / max(self._planta_topo(a * self.ML, 1.0)[1], 1e-6)
+            u = np.linspace(0, 1, J)
+            u[1:-1] += r.uniform(-0.3, 0.3, J - 2) / J
+            L[i] = a * self.ML + np.concatenate([[0], r.uniform(-0.03, 0.03, J - 2), [0]]) * (0 < i < len(A) - 1)
+            W[i] = np.clip(u, 0.004, 0.996) * esp
+            eixo, meia = self._carreiro(a * self.ML, esp)
+            fora[i] = np.abs(W[i] - eixo) - meia
+            for j in range(J):
+                X[i, j] = self._planta_topo(L[i, j], W[i, j])[0]
+                Z[i, j] = self._cota_topo(L[i, j], W[i, j])
+        l, w = L.ravel(), W.ravel()
+        n1, n2 = (fbm3(l, w, k, 0.45, 937, 3) - 0.5 for k in (1.0, 5.0))
+        Q = np.column_stack([l * 0.55 + 0.22 * n1, w + 0.30 * n2])           # lajes mais compridas ao longo do muro
+        K = np.array([(x, y) for x in np.arange(Q[:, 0].min(), Q[:, 0].max() + 0.4, 0.40) for y in np.arange(0, w.max() + 0.4, 0.42)])
+        K = K + r.uniform(-0.19, 0.19, K.shape)
+        D = np.linalg.norm(Q[:, None] - K[None], axis=2)
+        dono = D.argmin(1)
+        D.sort(axis=1)
+        racha = 1 - degrau(D[:, 1] - D[:, 0], 0.0, 0.07)
+        inc = r.normal(0, 0.10, (len(K), 2))
+        cel = r.uniform(0.02, 0.07, len(K))[dono] + ((Q - K[dono]) * inc[dono]).sum(1)
+        rugas = 0.05 * (fbm3(l, w, 2.0, 0.28, 938, 3) - 0.5)
+        ha = degrau(fora.ravel() + 0.25 * n1, -0.05, 0.06)                   # há rocha: 1 fora do carreiro
+        rente = (r.random(len(K)) < 0.65)[dono] * (1 - degrau(racha, 0.0, 0.3))
+        h = ha * (cel + rugas - 0.045 * racha) + (1 - ha) * (rente * (0.026 + 0.6 * rugas) - 0.05 * (1 - rente))
+        V = np.column_stack([X.reshape(-1, 2), Z.ravel() + h])
+        g = V.reshape(len(A), J, 3)
+        tom = r.uniform(0.80, 1.08, len(K))[dono] * (1 - 0.42 * racha) * (0.86 + 0.5 * (fbm3(l, w, 9.0, 0.9, 939) - 0.22))
+        tom = tom * (1 + 0.22 * (1 - ha))
+        cor = np.outer(tom, [1.0, 0.99, 0.97])
+        uv = np.column_stack([l + 0.6 * V[:, 2], w + 0.6 * V[:, 2]]) / 2.0
+        N = np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1))
+        N = unit(np.where(N[..., 2:] < 0, -N, N)).reshape(-1, 3)
+        ix = np.arange(len(A) * J).reshape(len(A), J)
+        F = [(ix[i, j], ix[i, j + 1], ix[i + 1, j + 1], ix[i + 1, j]) for i in range(len(A) - 1) for j in range(J - 1)
+             if h[[ix[i, j], ix[i, j + 1], ix[i + 1, j + 1], ix[i + 1, j]]].max() > -0.03]
+        m.juntar(V, N, uv, cor, F, "rocha_adarve")
+        # testas até à pedra dos panos, nos dois bordos e nas pontas do troço
+        for linha, ref in ((ix[:, 0], ix[:, 3]), (ix[:, -1], ix[:, -4]), (ix[0], ix[3]), (ix[-1], ix[-4])):
+            P = V[linha]
+            B = np.column_stack([P[:, :2], Z.ravel()[linha] - 0.08])
+            t = unit(np.gradient(P[:, :2], axis=0))
+            n = np.column_stack([t[:, 1], -t[:, 0], np.zeros(len(t))])
+            s_ = np.sign(((P[:, :2] - V[ref][:, :2]) * n[:, :2]).sum(1))[:, None]
+            c = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))])
+            k = len(P)
+            m.juntar(np.vstack([B, P]), np.tile(n * s_, (2, 1)), np.column_stack([np.tile(c, 2), np.concatenate([B[:, 2], P[:, 2]])]) / 2.0,
+                     np.vstack([cor[linha] * 0.6, cor[linha] * 0.9]), [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)], "rocha_adarve")
+
+    def _pedra_s(self, m, saltos):
+        """Topo em ruína a S, SO e O: pedra angulosa e densa, encaixada e meio enterrada, quase sem terra (V10, drone 14)."""
+        r = np.random.default_rng(936)
+
+        luz = [1.0]                                                    # a poente o topo é mais claro (V02)
+
+        def cor(r_):
+            c = np.array([0.625, 0.595, 0.55]) / 0.78 * r_.uniform(0.66, 1.16) * luz[0]
+            if r_.random() < 0.22:
+                f = r_.uniform(0.25, 0.55)
+                c = c * (1 - f) + np.array([0.37, 0.345, 0.27]) / 0.78 * f
+            return c
+
+        def fica(l, v):
+            return not any(pl.buffer(-0.1).contains(shapely.Point(*self._planta_topo(l, v)[0])) for pl in self.fora_pol)
+        k = dict(cor=cor, tam=0.36, estica=1.25, incl=0.16, junta=0.02, ponta=0.08, fica=fica)
+        for a0, a1, falta, alt in ((121, 142, 0.05, (0.02, 0.18)), (142, 163, 0.08, (0.01, 0.13)), (163, 176, 0.04, (0.02, 0.24)), (194, 250, 0.05, (0.02, 0.22)), (250, 325, 0.20, (0.01, 0.14))):
+            lim, luz[0] = [a0], 0.90 if a0 < 180 else 1.03 if a0 < 250 else 1.12
+            for x in sorted(x for x in saltos if a0 < x < a1):        # à beira de cada degrau as pedras descem até ao de baixo
+                salto = self.topo(x + 0.1, 1) - self.topo(x - 0.1, 1)
+                w = 0.40 / self.ML
+                if abs(salto) >= 0.12 and x - w > lim[-1] and x + w < a1:
+                    b0, b1 = (x + 0.01, x + w) if salto > 0 else (x - w, x - 0.01)
+                    empedrado(m, r, self._faixa(b0, b1), self._cota_topo, alt=(0.02, 0.10), falta=0.0, leva=self._leva, baixo=abs(salto) + 0.12, **k)
+                    lim += [b0 - 0.02, b1] if salto > 0 else [b0, b1 + 0.02]
+                else:
+                    lim += [x - 0.01, x + 0.01]
+            lim.append(a1)
+            for b0, b1 in zip(lim[::2], lim[1::2]):
+                if b1 - b0 > 0.5:
+                    empedrado(m, r, self._faixa(b0, b1), self._cota_topo, alt=alt, falta=falta, leva=self._leva, baixo=0.14, **k)
+        # as duas pontas junto à passagem, onde o corte do muro não segue o azimute: em planta
+        k["fica"], luz[0] = None, 0.92
+        for a0, a1 in ((176, 185), (185, 194)):
+            g = np.radians([a0, a1])
+            setor = shapely.Polygon([CENTRO, *(CENTRO + 60 * np.column_stack([np.sin(g), np.cos(g)]))])
+            z = lambda x, y, lado=(180.9 if a1 == 185 else 189.1), alto=a1 == 185: self.topo((min if alto else max)(az_de((x, y)), lado), 1)   # noqa: E731
+            empedrado(m, r, self.planta().buffer(-0.02).intersection(setor), z, alt=(0.02, 0.18), falta=0.03, baixo=0.16, **k)
 
     def _soltas(self, m, r, saltos):
         d, f = self.d, self.f
-        CP = np.array([0.67, 0.625, 0.565]) / 0.78
+        CP = np.array([0.66, 0.625, 0.58]) / 0.78
 
         def cor(a):
             x = r.random()
@@ -497,16 +616,8 @@ class Cerca:
             return CP * r.uniform(0.86, 1.12) * np.array([1.0, r.uniform(0.96, 1.0), r.uniform(0.90, 1.0)])
 
         def zona(a):
-            """(lajes por metro no bordo de dentro e de fora, tamanhos, altura, soltas por m2)."""
-            if 15 <= a < 121:
-                return dict(cd=(0.45, 0.95), pd=(0.32, 0.5), hd=(0.01, 0.05), cf=(0.5, 1.0), pf=(0.35, 0.6), hf=(0.02, 0.08), solta=0.35, falta=0.12)
-            if 121 <= a < 142 or 163 <= a < 183 or 187 <= a < 203:
-                return dict(cd=(0.4, 0.9), pd=(0.35, 0.6), hd=(0.02, 0.10), cf=(0.4, 0.9), pf=(0.35, 0.65), hf=(0.02, 0.12), solta=0.9, falta=0.10)
-            if 142 <= a < 163:
-                return dict(cd=(0.45, 0.9), pd=(0.35, 0.6), hd=(0.01, 0.06), cf=(0.45, 0.9), pf=(0.35, 0.6), hf=(0.01, 0.08), solta=0.45, falta=0.15)
-            if 203 <= a < 325:
-                return dict(cd=(0.45, 1.0), pd=(0.4, 0.75), hd=(0.02, 0.09), cf=(0.5, 1.1), pf=(0.45, 0.85), hf=(0.04, 0.13), solta=0.9, falta=0.10)
-            return dict(cd=(0.6, 1.3), pd=(0.5, 0.75), hd=(0.02, 0.07), cf=(0.8, 1.7), pf=(0.65, 1.05), hf=(0.04, 0.10), solta=0.8, falta=0.03)
+            """Pano E (15 a 121 graus): lajes no bordo de dentro e de fora, tamanhos, altura, soltas por m2."""
+            return dict(cd=(0.45, 0.95), pd=(0.32, 0.5), hd=(0.01, 0.05), cf=(0.5, 1.0), pf=(0.35, 0.6), hf=(0.02, 0.08), solta=0.35, falta=0.12)
 
         def fora_pol(p):
             return any(pl.buffer(-0.1).contains(shapely.Point(*p)) for pl in self.fora_pol)
@@ -517,7 +628,7 @@ class Cerca:
             quebras = sorted(float(tr.s(x)) for x in saltos)
             while s < tr.L - 0.3:
                 a = float(tr.azs(s))
-                if self.em_rocha(a):                                       # margens de rocha: _margens
+                if self.em_rocha(a) or 121 <= a < 325:                     # _margens e _pedra_s
                     s += 0.3
                     continue
                 zn = zona(a)
@@ -550,7 +661,9 @@ class Cerca:
         quebras_d = [float(d.s(x)) for x in saltos]
         for s in np.arange(0.3, d.L - 0.3, 0.5):
             a = float(d.azs(s))
-            zn = dict(zona(a), solta=0.25) if self.em_rocha(a) else zona(a)
+            if self.em_rocha(a) or 121 <= a < 325:
+                continue
+            zn = zona(a)
             p, n = d.q.base(np.array([s]))
             o, _ = f.q.base(np.array([float(f.s(a))]))
             esp = float(np.linalg.norm(o[0] - p[0]))
@@ -560,16 +673,14 @@ class Cerca:
                     continue
                 x = p[0] + (o[0] - p[0]) * u + r.uniform(-0.2, 0.2) * np.array([-n[0][1], n[0][0]])
                 z = float(np.interp(u, [0, 0.5, 1], [self.topo(a, c) for c in range(3)]))
-                ruina = zn["solta"] > 0.8
-                t = r.uniform(0.15, 0.40) if ruina else r.uniform(0.10, 0.26)
+                t = r.uniform(0.10, 0.26)
                 g = r.uniform(0, math.pi)
                 if any(abs(s - q_) < t for q_ in quebras_d):
                     continue
-                laje(m, r, [*x, z], np.array([math.cos(g), math.sin(g)]), t, t * r.uniform(0.6, 0.95), t * (r.uniform(0.35, 0.8) if ruina else r.uniform(0.10, 0.35)),
-                     cor(a), quadrada=0.35, baixo=0.10)
+                lasca(m, r, [*x, z], np.array([math.cos(g), math.sin(g)]), t, t * r.uniform(0.6, 0.95), t * r.uniform(0.10, 0.35), cor(a))
         for a in saltos:
             baixo, cima = sorted((self.topo(a - 0.1, 1), self.topo(a + 0.1, 1)))
-            if cima - baixo < 0.12:
+            if cima - baixo < 0.12 or 121 < a < 325:                       # a S e a O: _pedra_s
                 continue
             acima = a + 0.1 if self.topo(a + 0.1, 1) > self.topo(a - 0.1, 1) else a - 0.1
             p, _ = d.q.base(np.array([float(d.s(a))]))

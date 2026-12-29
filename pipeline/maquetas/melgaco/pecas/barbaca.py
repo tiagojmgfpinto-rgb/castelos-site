@@ -5,15 +5,24 @@ import numpy as np
 import shapely
 
 from .comum import MED, Malha, Quadro, fbm3, unit
-from .macicos import bordo, ccw, entulho, lado, lajeado, superficie, tom_pedra
+from .macicos import ccw, lado, lajeado, superficie, tom_pedra
 from .pedra import MATERIAIS, MEDIA, METROS, Tons, _pol_plano, aduelas, arco, forro
-from .soltas import laje, tufo
+from .soltas import empedrado, laje, tufo
 
 B = MED["h_barbaca"]
 COR = (0.76, 0.735, 0.70)
 CLARA = np.array([0.80, 0.765, 0.71])          # lajes lisas do pátio
 Z_PATIO = B["patio"]["cota"]
-TERRA = np.array([0.55, 0.48, 0.385])
+TERRA = np.array([0.52, 0.48, 0.42])
+
+
+def _tom(r):
+    """Pedra do topo em ruína: cinzento-acastanhada, umas com musgo."""
+    c = np.array([0.62, 0.595, 0.56]) / MEDIA * r.uniform(0.70, 1.14)
+    if r.random() < 0.22:
+        f = r.uniform(0.25, 0.55)
+        c = c * (1 - f) + np.array([0.37, 0.345, 0.27]) / MEDIA * f
+    return c
 
 
 def _cotas_lajeado(x, y):
@@ -81,14 +90,16 @@ def barbaca(cota, cerca, MATS, pai):
                 vaos_q[g["id"]] = True
                 _camara(m, r, T, q, s, w, g, v)
         lado(m, r, T, a, b, base, tp, vaos=cheio, furos=furo, sem=60 + i, comp=(0.5, 1.15), ancoras=(188.0,))
-        bordo(m, r, a, b, topo, tom_pedra, alt=(0.02, 0.10), falta=0.12)
     # o topo: terra e pedra, a crista a sul mais alta
     alto = corpo.difference(dentro_cerca)
     cima = lambda V, d: (TERRA * (0.82 + 0.40 * fbm3(V[:, 0], V[:, 1], 3.0, 1.2, 950))[:, None])   # noqa: E731
     superficie(m, alto, topo, cima, passo=0.30, ruido=0.05, semente=3)
     alto1 = max(getattr(alto, "geoms", [alto]), key=lambda g: g.area)
-    entulho(m, r, alto1, topo, 2.4, (0.10, 0.26), tom_pedra, (0.25, 0.6))
-    entulho(m, r, alto1.intersection(crista.buffer(1.0)).buffer(0.001), topo, 1.5, (0.26, 0.48), tom_pedra, (0.35, 0.7))
+    # pedra angulosa e encaixada em todo o topo, maior na crista (V10); nenhuma pedra a cavalo dos degraus de fiada
+    livre = alto1.buffer(-0.02).difference(shapely.union_all([shapely.box(x - 0.50, -40, x + 0.02, -30) for x in (-0.5, 0.25, 1.0, 2.0)]))
+    alta = crista.buffer(1.0)
+    empedrado(m, r, livre.difference(alta), topo, _tom, tam=0.36, estica=1.25, alt=(0.02, 0.20), incl=0.16, junta=0.02, ponta=0.08, falta=0.05, baixo=0.14)
+    empedrado(m, r, livre.intersection(alta), topo, _tom, tam=0.45, estica=1.3, alt=(0.04, 0.30), incl=0.18, junta=0.02, ponta=0.10, falta=0.04, baixo=0.16)
     for x, z0, z1 in ((-0.5, 190.30, 190.5), (0.25, 189.95, 190.3), (1.0, 189.6, 189.95), (2.0, 189.4, 189.6)):
         y0 = [p for p in np.arange(-37.2 if x < 1.9 else -34.4, -32.7, 0.1) if corpo.contains(shapely.box(x - 0.24, p - 0.1, x + 0.24, p + 0.1))]
         if not y0:
@@ -168,12 +179,11 @@ def _bloco(m, r, T, cota, dentro_cerca):
             continue
         lado(m, r, T, a, b, lambda s, a=a, t=t, n=n: min(float(cota(*(a + t * s + n * 0.3))), 187.7) - 0.6,
              lambda s, a=a, t=t, n=n: z(*(a + t * s - n * 0.2)), sem=80 + i)
-        bordo(m, r, a, b, z, tom_pedra)
     fora = pol.difference(dentro_cerca)
     for g in getattr(fora, "geoms", [fora]):
         superficie(m, g, z, lambda V, d: TERRA * (0.85 + 0.35 * fbm3(V[:, 0], V[:, 1], 3.0, 1.2, 950))[:, None], passo=0.35, ruido=0.05, semente=4)
         if g.area > 0.5:
-            entulho(m, r, g, z, 1.8, (0.12, 0.34), tom_pedra, (0.3, 0.7))
+            empedrado(m, r, g.buffer(-0.02), z, _tom, tam=0.36, estica=1.25, alt=(0.02, 0.20), incl=0.16, junta=0.02, ponta=0.08, falta=0.05, baixo=0.14)
 
 
 def _passagem(m, r):

@@ -130,7 +130,7 @@ class Malha:
             return None
         V, N, UV, C = (np.concatenate(a) for a in (self.V, self.N, self.UV, self.C))
         if self.CHAO is not None:
-            fundo = V[:, 2] < self.CHAO(V[:, :2]) - 0.03                    # sem chão (nan): fica
+            fundo = V[:, 2] < self.CHAO(V[:, :2]) - 0.25                    # sem chão (nan): fica
             fica = [not all(fundo[i] for i in f) for f in self.F]
             self.F = [f for f, k in zip(self.F, fica) if k]
             self.M = [q for q, k in zip(self.M, fica) if k]

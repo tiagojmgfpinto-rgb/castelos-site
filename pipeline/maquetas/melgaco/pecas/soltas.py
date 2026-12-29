@@ -2,6 +2,8 @@
 import math
 
 import numpy as np
+import shapely
+import shapely.ops
 
 from .comum import fbm3, unit
 from .pedra import METROS
@@ -63,4 +65,85 @@ def tufo(m, r, p, h, seca=0.5, fora=None, n=None):
         pt = b + d * k + [0, 0, L * (0.9 if fora is None else r.uniform(0.1, 0.8))]
         c = (palha if r.random() < seca else verde) * r.uniform(0.8, 1.15)
         V = np.array([b - t * w, b + t * w, m1 + t * w * 0.8, m1 - t * w * 0.8, pt])
-        m.juntar(V, d * 0.3 + np.array([0, 0, 1.0]), (0, 0), c * np.array([0.7, 0.7, 1, 1, 1.05])[:, None], [(0, 1, 2, 3), (3, 2, 4)], "junta")
+        m.juntar(V, (0, 0, 1.0), (0, 0), c * np.array([0.7, 0.7, 1, 1, 1.05])[:, None], [(0, 1, 2, 3), (3, 2, 4)], "junta")
+
+
+def bloco(m, r, xy, zt, zb, cor, mat, ponta=0.02, fundo=0.42):
+    """Pedra angulosa: contorno xy (n x 2), cota de cima de cada canto e cota de baixo; faces planas, sem boleado."""
+    xy, n = np.asarray(xy, float), len(xy)
+    ce = xy.mean(0)
+    meio = ce + (xy[int(r.integers(n))] - ce) * r.uniform(0, 0.4)
+    T = np.column_stack([xy, zt])
+    B = np.column_stack([ce + (xy - ce) * 1.03, np.full(n, zb) if np.isscalar(zb) else zb])
+    C = np.array([*meio, float(np.mean(zt)) + r.uniform(0, ponta)])
+    cor = np.asarray(cor, float)
+    du = r.uniform(0, 1, 2)
+    for i in range(n):
+        j = (i + 1) % n
+        V = np.array([T[i], T[j], C])
+        nn = unit(np.cross(V[1] - V[0], V[2] - V[0]))
+        nn = nn if nn[2] > 0 else -nn
+        m.juntar(V, nn, V[:, :2] / METROS + du, cor * r.uniform(0.93, 1.05), [(0, 1, 2)], mat)
+        e = xy[j] - xy[i]
+        L = float(np.hypot(*e))
+        if L < 0.02:
+            continue
+        f = np.array([e[1], -e[0], 0]) / L
+        f = f if f[:2] @ ((xy[i] + xy[j]) / 2 - ce) > 0 else -f
+        V = np.array([B[i], B[j], T[j], T[i]])
+        uv = np.array([[0, B[i, 2]], [L, B[j, 2]], [L, T[j, 2]], [0, T[i, 2]]]) / METROS + du
+        m.juntar(V, f + [0, 0, 0.12], uv, cor * np.array([fundo, fundo, 0.88, 0.88])[:, None], [(0, 1, 2, 3)], mat)
+
+
+def lasca(m, r, c, eixo, a, b, h, cor, baixo=0.10):
+    """Uma pedra angulosa solta, meio enterrada em c = (x, y, z)."""
+    n = int(r.integers(4, 7))
+    g = np.linspace(0, 2 * math.pi, n, endpoint=False) + r.uniform(0, 1) + r.uniform(-0.3, 0.3, n)
+    eixo = unit(np.asarray(eixo, float))
+    lado = np.array([-eixo[1], eixo[0]])
+    xy = np.asarray(c[:2], float) + np.outer(a * np.cos(g), eixo) + np.outer(b * np.sin(g), lado)
+    inc = r.normal(0, 0.12, 2)
+    bloco(m, r, xy, c[2] + h * r.uniform(0.75, 1.1, n) + (xy - c[:2]) @ inc, c[2] - baixo, cor, MATS_PEDRA[r.choice(3, p=[0.35, 0.2, 0.45])], h * 0.15)
+
+
+MATS_PEDRA = ("granito_velho", "granito_liquen", "granito")
+
+
+def empedrado(m, r, pol, z, cor, tam=0.5, estica=1.3, alt=(0.02, 0.16), incl=0.12, junta=0.02, falta=0.08, parte=0.0, leva=None,
+              baixo=0.12, mat=None, ponta=0.03, fica=None, fundo=0.42):
+    """Pedra angulosa e encaixada, meio enterrada, a cobrir um polígono. O polígono pode estar em coordenadas próprias (ao
+    longo, de través), que `leva` passa a planta; z(x, y) recebe as do polígono. parte: fração de pedras rachadas ao meio."""
+    leva = leva or (lambda Q: Q)
+    for g in getattr(pol, "geoms", [pol]):
+        if g.geom_type != "Polygon" or g.area < 0.03:
+            continue
+        x0, y0, x1, y1 = g.bounds
+        dx, dy = tam * estica, tam
+        X, Y = np.meshgrid(np.arange(x0 - dx, x1 + 2 * dx, dx), np.arange(y0 - dy, y1 + 2 * dy, dy))
+        X = X + (np.arange(X.shape[0])[:, None] % 2) * dx / 2
+        Q = np.column_stack([X.ravel(), Y.ravel()]) + r.uniform(-0.42, 0.42, (X.size, 2)) * [dx, dy]
+        Q = Q[r.random(len(Q)) > 0.22]                                # sem uma em cada cinco: pedras de tamanhos muito desiguais
+        for c in shapely.voronoi_polygons(shapely.MultiPoint(Q), extend_to=g.envelope).geoms:
+            if not c.intersects(g):
+                continue
+            c = c.intersection(g)
+            if c.geom_type != "Polygon" or r.random() < falta:
+                continue
+            ce = np.array(c.centroid.coords[0])
+            if fica is not None and not fica(*ce):
+                continue
+            h, tom, inc = r.uniform(*alt), cor(r), r.normal(0, incl, 2)
+            mt = mat or MATS_PEDRA[r.choice(3, p=[0.40, 0.25, 0.35])]
+            partes = [c]
+            if r.random() < parte:                                    # rachada: as duas metades no mesmo plano
+                a = r.uniform(0, math.pi)
+                d = np.array([math.cos(a), math.sin(a)]) * 5
+                partes = list(shapely.ops.split(c, shapely.LineString([ce - d, ce + d])).geoms)
+            for k, p in enumerate(partes):
+                p = p.buffer(-junta / 2 if len(partes) == 1 else -junta * 0.35, join_style="mitre").simplify(0.05)
+                if p.geom_type != "Polygon" or p.area < 0.012:
+                    continue
+                q = np.array(shapely.geometry.polygon.orient(p, 1.0).exterior.coords)[:-1]
+                base = np.array([z(*v) for v in q])
+                zt = base + np.maximum(h + (q - ce) @ inc, 0.005) + r.uniform(-0.012, 0.012, len(q)) - 0.015 * k
+                bloco(m, r, leva(q), zt, base - baixo, tom, mt, ponta, fundo)

@@ -23,7 +23,7 @@ METROS = 4.0           # o que cada imagem cobre
 MEDIA = 0.78           # média de referência das texturas (a cor por vértice não passa de 1 no glTF)
 MEDIAS = {"granito": 0.90, "granito_liquen": 0.72, "granito_velho": 0.76}   # a de cada uma: quanto mais líquen, mais folga para o branco
 PEDRAS = ["granito", "granito_liquen", "granito_velho"]
-MATERIAIS = PEDRAS + ["junta", "sombra", "terra_topo"]
+MATERIAIS = PEDRAS + ["junta", "sombra", "terra_topo", "rocha_adarve"]
 
 
 def _manchas(n, metros, tam, semente, parte, orla=0.06, oit=5):
@@ -85,12 +85,28 @@ def _terra(n):
     return np.clip(t / t.mean() * MEDIA, 0, 1), 0.06 * b + 0.05 * a + 0.05 * pedras
 
 
+def _rocha_adarve(n):
+    """Granito escuro coberto de musgo castanho miúdo, com pintas de líquen branco (fotografias 90 e 91). Traz a cor."""
+    g, _ = _granito(n, 0.72, 0.05, 0.10, 31)
+    g = g / g.mean()
+    onde = pfbm(n, 6, 431, 4) - 0.5
+    fino = pfbm(n, int(METROS / 0.05), 432, 3) - 0.5
+    mus = degrau(1.1 * onde + 0.9 * fino, -0.06, 0.03)[..., None]
+    pinta = np.maximum(_manchas(n, METROS, 0.05, 433, 0.07, 0.03, 3), _manchas(n, METROS, 0.09, 434, 0.05, 0.05, 5))[..., None] * (1 - 0.6 * mus)
+    t = np.array([0.60, 0.585, 0.56]) * g
+    t = t * (1 - 0.85 * mus) + np.array([0.375, 0.325, 0.25]) * (1 + 1.8 * fino[..., None]) * 0.85 * mus
+    t = t * (1 - 0.6 * pinta) + np.array([0.80, 0.79, 0.76]) * 0.6 * pinta
+    return np.clip(t, 0.05, 1), 0.10 * fino + 0.02 * onde
+
+
 def fazer_materiais():
     for nome, br, es, sem in (("granito", 0.05, 0.10, 31), ("granito_liquen", 0.22, 0.12, 47), ("granito_velho", 0.10, 0.30, 63)):
         T, A = _granito(1024, MEDIAS[nome], br, es, sem)
         Malha.ESCALA[nome] = MEDIA / MEDIAS[nome]
         material(nome, (1, 1, 1), 0.93, imagem(nome, T), normal=imagem(nome + "_n", normais(A, 5.0)), forca=0.6, vcor=True)
     material("junta", (1, 1, 1), 1.0, None, vcor=True)
+    T, A = _rocha_adarve(1024)
+    material("rocha_adarve", (1, 1, 1), 1.0, imagem("rocha_adarve", T), normal=imagem("rocha_adarve_n", normais(A, 5.0)), forca=0.7, vcor=True)
     T, A = _terra(512)
     material("terra_topo", (1, 1, 1), 1.0, imagem("terra_topo", T), normal=imagem("terra_topo_n", normais(A, 4.0)), forca=0.5, vcor=True)
 
@@ -209,6 +225,14 @@ def silhar(m, q, r, tons, s0, s1, z0, z1, d=0.0, junta=0.007, vivo=(False, False
     dirs = [(0, -1), (1, 0), (0, 1), (-1, 0)]
     for i in fl:
         i2 = (i + 1) % 4
+        if i in (0, 2) and nu > 1:                   # cara partida em curva: o flanco acompanha-a, sem fresta entre os dois
+            g = np.linspace(Sb[i], Sb[i2], nu + 1)
+            Af = A[[ix(c, 0 if i == 0 else nv) for c in (range(nu + 1) if i == 0 else range(nu, -1, -1))]]
+            V = np.vstack([q.pos(g, np.full(nu + 1, Zb[i]), np.full(nu + 1, d - fundo)), Af])
+            uvf = np.column_stack([np.tile(g, 2), np.concatenate([np.full(nu + 1, Zb[i]), np.full(nu + 1, Zf[i])])]) / METROS
+            m.juntar(V, n[0] * 0.55 + np.array([0, 0, dirs[i][1]]), uvf, tons.cor(V, k) * np.repeat([0.80, 0.92], nu + 1)[:, None],
+                     [(c, c + 1, nu + 2 + c, nu + 1 + c) for c in range(nu)], mat)
+            continue
         V = np.array([B[i], B[i2], A[cantos[i2]], A[cantos[i]]])
         nn = n[0] * 0.55 + t[0] * dirs[i][0] + np.array([0, 0, dirs[i][1]])
         uvf = np.array([[Sb[i], Zb[i]], [Sb[i2], Zb[i2]], [Sf[i2], Zf[i2]], [Sf[i], Zf[i]]]) / METROS
@@ -223,7 +247,8 @@ def silhar(m, q, r, tons, s0, s1, z0, z1, d=0.0, junta=0.007, vivo=(False, False
         for (p, p2), nn in (((T[2], T[1]), t[0]), ((T[0], T[3]), -t[0]), ((T[3], T[2]), -n[0])):
             zb = z0 - 0.02
             V = np.array([[p[0], p[1], zb], [p2[0], p2[1], zb], p2, p])
-            uvf = np.array([[0, 0], [tampo, 0], [tampo, b1 - b0], [0, b1 - b0]]) / METROS
+            larg = float(np.hypot(*(p2 - p)[:2]))
+            uvf = np.array([[0, 0], [larg, 0], [larg, b1 - b0], [0, b1 - b0]]) / METROS
             m.juntar(V, nn, uvf, tons.cor(V, k) * 0.92, [(0, 1, 2, 3)], mat)
 
 
