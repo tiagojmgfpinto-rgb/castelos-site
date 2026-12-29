@@ -162,8 +162,8 @@ maquetas:
     publicada: "2026-11-02"
     ficheiro: "maquetas/peniche/peniche.glb"
     capa: "maquetas/peniche/capa.jpg"
-    validada: false
-    provisoria: true
+    validada: true
+    provisoria: false
     fontes:
       - titulo: "DGT — LiDAR 2024 (MDT, MDS 50 cm e nuvem de pontos com cor, folha 092266)"
         url: "https://cdd.dgterritorio.gov.pt"
