@@ -191,7 +191,7 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 
 ### Montalegre 1.1 (29 dez. 2026, nota 10,0 na revisão 2)
 
-- O Street View chega a mais sítios do que as ruas: há fotosferas de visitantes dentro dos castelos. No Google Maps, com a camada do Street View ligada, clicar nos círculos azuis; ver sempre a data de cada uma (aqui de 2017 a 2020, e as ruas até 2026) e preferir a fonte mais recente. Precisa do Chrome do Tiago.
+- O Street View chega a mais sítios do que as ruas: há fotosferas de visitantes dentro dos castelos. No Google Maps, com a camada do Street View ligada, clicar nos círculos azuis; ver sempre a data de cada uma (aqui de 2017 a 2020, e as ruas até 2026) e preferir a fonte mais recente. As ruas abrem também no Chromium do contentor (ver Valença 0.9.1).
 - As fotosferas têm erro de GPS de vários metros: servem para comparar peças lado a lado, não para contornos.
 - Pedras atravessadas no topo de um muro, com 10 a 20 cm de saliência, leem-se como merlões vistas do chão. Conferir o topo com a nuvem e de baixo, não só na vista aérea.
 - Relva rala sobre terra faz-se em textura com tufos de 5 a 25 cm; em polígonos lê-se como camuflado.
