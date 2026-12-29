@@ -90,6 +90,9 @@ ARCO = [(6.1, 49.3), (10.7, 45.0), (14.6, 42.9), (18.6, 38.9), (22.4, 34.9), (28
 PRACA = [(-8.6, 19.2), (22.5, 19.2), (20.2, 24.5), (19.3, 28.9), (13.2, 28.2), (12.0, 31.0), (9.4, 34.6), (5.8, 37.2), (3.4, 39.2), (-1.5, 39.2), (-4.0, 34.0), (-5.6, 28.5)]
 PILARETES = [(-15.6, 13.3), (-16.3, 11.4), (-16.9, 9.3), (-17.6, 6.6), (-18.5, 3.9), (-19.6, 1.0), (-20.8, -1.9), (-22.0, -4.7), (-22.9, -7.4), (-23.4, -9.9), (-23.0, -12.3), (-21.6, -14.1),
              (-19.9, -14.9), (-18.2, -15.8)]                 # se40
+# passeio a sul e a nascente da cabeceira: dezasseis pilaretes contados na fotografia noturna do Tiago, na linha do lancil da ortofoto
+_LANCIL = shapely.LineString([(14.6, -19.6), (21.0, -17.0), (25.0, -15.7), (28.2, -12.8), (31.8, -8.6), (34.0, -4.4), (34.8, -0.6)])
+PILARETES += [_LANCIL.interpolate(q, normalized=True).coords[0] for q in np.linspace(0, 1, 16)]
 OBRA_PL = _mundo(PLANTA_L.union(ESC_SOL_L).union(ADRO_L).union(NAS_L.buffer(0.5)))    # tudo o que é obra da Sé, em coordenadas do mundo
 PLANTA_PL = _mundo(PLANTA_L)
 
@@ -136,6 +139,39 @@ def arbustos():
             c = L.interpolate(a)
             q.append((*xy(c.x + rng.uniform(-0.2, 0.2), c.y + rng.uniform(-0.2, 0.2)), float(rng.uniform(1.75, 2.05)), float(rng.uniform(1.0, 1.35))))
     return q
+
+
+def zimbros(Malha, pai, chao):
+    """Zimbros rasteiros da praça: um corpo irregular escuro e ramos em pena, de pontas claras, a abrir para fora e para cima."""
+    rng = np.random.default_rng(163)
+    m = Malha(["zimbro", "zimbro_ramo"])
+    na, nz = 14, 5
+    for x, y, h, raio in arbustos():
+        z0, h = chao(x, y), h * 0.32
+        A = np.linspace(0, 2 * math.pi, na, endpoint=False) + rng.uniform(0, 1)
+        an = [[(x + 0.8 * raio * math.cos(a) * c * k, y + 0.8 * raio * math.sin(a) * c * k, z0 - 0.12 + h * s * k2)
+               for a, k, k2 in zip(A, rng.uniform(0.82, 1.2, na), rng.uniform(0.85, 1.15, na))]
+              for c, s in ((math.cos(t), math.sin(t)) for t in np.linspace(0.0, 1.25, nz))]
+        for i in range(nz - 1):
+            for j in range(na):
+                q = [an[i][j], an[i][(j + 1) % na], an[i + 1][(j + 1) % na], an[i + 1][j]]
+                m.face([q[0], q[1], q[2]], "zimbro")
+                m.face([q[0], q[2], q[3]], "zimbro")
+        m.face(an[-1], "zimbro")
+        for _ in range(300):
+            a, t = rng.uniform(0, 2 * math.pi), rng.uniform(0.05, 1.2)
+            d = np.array([math.cos(a), math.sin(a), 0.0])
+            lado = np.array([-d[1], d[0], 0.0])
+            b = np.array([x, y, z0]) + d * raio * 0.72 * math.cos(t) * math.sqrt(rng.uniform(0.35, 1.0)) + np.array([0, 0, h * 0.9 * math.sin(t)])
+            L, w, sobe = rng.uniform(0.18, 0.38), rng.uniform(0.014, 0.028), rng.uniform(0.25, 0.9)
+            v = d * math.cos(sobe) + np.array([0, 0, math.sin(sobe)]) + lado * rng.uniform(-0.5, 0.5)
+            meio, ponta = b + v * L * 0.55, b + v * L + np.array([0, 0, -0.06])
+            mat = "zimbro_ramo" if rng.random() < 0.6 else "zimbro"
+            for q in ([b - lado * w * 0.6, b + lado * w * 0.6, meio + lado * w], [b - lado * w * 0.6, meio + lado * w, meio - lado * w], [meio - lado * w, meio + lado * w, ponta]):
+                p = np.array(q)
+                m.face(q if np.cross(p[1] - p[0], p[2] - p[0])[2] > 0 else q[::-1], mat)       # o material vê-se dos dois lados
+    m.objeto("arvores_praca", "vegetacao", pai, uv=2.0, recalc=False)
+    return {"plantadas": len(arbustos()), "triangulos": sum(len(f) - 2 for f in m.f)}
 
 
 def palmeiras():
@@ -463,6 +499,7 @@ _FR = [(-9.0, 53.1), (-7.8, 53.12), (-7.2, 53.42), (-6.7, 53.92), (-6.1, 53.95),
 _FB = (3, 14, 21, 33)
 FRONTAO = curva(_FR, _FB)
 QUADRO_F = (-9.0, 8.6, 36.2, 58.7)         # a cal da fachada é uma pintura única, com as escorrências no sítio
+QUADRO_A = (-18.85, -13.05, 36.2, 43.78)    # face nascente do anexo sudeste
 QUADRO_T = (-3.43, 3.43, 36.0, 53.3)       # e a do fuste da torre outra, igual nas quatro faces
 
 
@@ -1151,7 +1188,9 @@ def patina(ch):
         cf = (shapely.distance(ab, shapely.points(u - 0.03 * nl[:, 0], v - 0.03 * nl[:, 1])) > 0.02) & (D.min(1) < 1.9) & (co[:, 2] < 53.4)
         ilharga = cf & ~frente & (np.abs(nrm[:, 2]) < 0.5)
         f = f * np.where(ilharga, 0.60, np.where(cf, 0.84, 1.0))
-        return np.clip(f[:, None] * np.array([1.0, 1.0, 1.0]) - ((1 - f) * 0.05)[:, None] * np.array([1.0, 0.0, 0.0]), 0, 1)
+        soco = np.clip((1.75 - h) / 0.12, 0, 1) * (np.abs(nrm[:, 2]) < 0.5)      # embasamento de grés mais vermelho (fotografia noturna do Tiago)
+        f = f * (1 + 0.12 * soco)
+        return np.clip(f[:, None] * (1 - soco[:, None] * np.array([0.0, 0.17, 0.20])) - ((1 - f) * 0.05)[:, None] * np.array([1.0, 0.0, 0.0]), 0, 1)
     return cor
 
 
@@ -1240,11 +1279,11 @@ def corpos_sul(m):
     rec(m, S_(-11.1), 7.1, 12.3, 46.62, 46.82, 0.0, 0.15, "se_beirado")
     u0, u1, v0 = 7.1, 13.75, -18.85
     ze = 43.78
-    F = S_(v0)
-    parede(m, F, ret(u0, u1, 36.2, ze))
     F = E_(u1)
-    ja = [ret(v - 0.22, v + 0.22, 41.0, 41.9) for v in (-17.3, -15.0)]      # duas janelas pequenas (se01, se07)
-    parede(m, F, ret(v0, -13.05, 36.2, ze), ja)
+    parede(m, F, ret(v0, -13.05, 36.2, ze), mat="se_cal_anexo", quadro=QUADRO_A)      # reboco caído (fotografia noturna do Tiago, se01)
+    F = S_(v0)
+    ja = [ret(u - 0.22, u + 0.22, 41.0, 41.9) for u in (9.1, 11.5)]          # duas janelas pequenas na face sul (se01, se07)
+    parede(m, F, ret(u0, u1, 36.2, ze), ja)
     for j in ja:
         tunel(m, F.pts(j), F.pts(j, -0.2), C)
         parede(m, F, j, mat="se_vidro", d=-0.2)
@@ -1496,7 +1535,7 @@ CORES = {   # os lisos; os que têm textura vêm de se_texturas.py
     "se_beirado": (0.90, 0.83, 0.77), "se_madeira_esc": (0.26, 0.11, 0.08), "se_calcario_azul": (0.64, 0.655, 0.665), "se_ferro": (0.14, 0.13, 0.13), "se_vidro": (0.27, 0.30, 0.33),
     "se_vitral": (0.36, 0.385, 0.40), "se_sombra": (0.10, 0.085, 0.075), "se_bronze": (0.30, 0.31, 0.26), "se_verde": (0.10, 0.27, 0.21), "se_relogio": (0.80, 0.77, 0.66),
     "se_relogio_aro": (0.30, 0.27, 0.22), "se_pilarete": (0.30, 0.31, 0.32), "se_banco": (0.85, 0.71, 0.61)}
-COM_TEXTURA = ("se_cal", "se_cal_fachada", "se_cal_torre", "se_gres_portal", "se_gres_portal_b", "se_gres_moldura", "se_gres_cab", "se_gres_cab_b", "se_gres_cunhal", "se_vinho",
+COM_TEXTURA = ("se_cal", "se_cal_fachada", "se_cal_torre", "se_cal_anexo", "se_cal_norte", "se_gres_portal", "se_gres_portal_b", "se_gres_moldura", "se_gres_cab", "se_gres_cab_b", "se_gres_cunhal", "se_vinho",
                "se_telha", "se_telha_velha", "se_madeira", "se_calcario", "se_calcario_f", "se_gres_escuro", "se_cal_velha", "se_degrau", "se_pinaculo")
 
 
@@ -1504,7 +1543,7 @@ def materiais(material, px=lambda n: n):
     import se_texturas
     for n, c in CORES.items():
         material(n, c, 0.35 if n in ("se_vidro", "se_vitral") else 0.9)
-    se_texturas.criar(px, QUADRO_F, QUADRO_T)
+    se_texturas.criar(px, QUADRO_F, QUADRO_T, QUADRO_A)
 
 
 OBJETOS = {"se_fachada": (fachada, portal, escadaria_portal), "se_torre_sineira": (torre,), "se_torreao": (torreao,), "se_naves": (naves, corpos_sul, anexos_norte),
@@ -1519,12 +1558,19 @@ def construir(Malha, grupo, chao, elemento="se"):
         m = Malha([*CORES, *COM_TEXTURA])
         for f in fs:
             f(Loc(m), chao) if f is adro else f(Loc(m))
+        kc, kn = m.i("se_cal"), m.i("se_cal_norte")
+        for i_, f_ in enumerate(m.f):                  # cal virada a norte: recebe a claridade da praça (se16, se33)
+            if m.m[i_] == kc:
+                p = np.array([m.v[q] for q in f_[:3]])
+                nn = np.cross(p[1] - p[0], p[2] - p[0])
+                if nn[1] > 0.8 * np.linalg.norm(nn) > 0:
+                    m.m[i_] = kn
         usados = sorted(set(m.m))
         m.mats = [m.mats[i] for i in usados]
         m.m = [usados.index(i) for i in m.m]
         cab = nome in ("se_cabeceira", "se_transepto")
         if cab:
-            fatiar(m, "se_gres_cab", (37.0, 37.8, 38.6, 39.4, 40.2, 41.0, 41.8, 42.6, 43.4))
+            fatiar(m, "se_gres_cab", (36.6, 37.0, 37.8, 38.6, 39.4, 40.2, 41.0, 41.8, 42.6, 43.4))
         ob = m.objeto(nome, elemento, grupo, uv=2.0, recalc=False, vcor=patina(chao) if cab else None)
         uv_pendente(ob, materiais=("se_telha",), escala=METROS_TELHA)
         n += sum(len(f) - 2 for f in m.f)

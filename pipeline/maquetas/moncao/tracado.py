@@ -100,7 +100,7 @@ LINHAS = {
     "S035": dict(tipo=SO, pts=[(75.0, -67.0), (55.0, -69.5), (47.0, -74.0), (5.0, -76.0)]),
     # muro da estrada abaixo do baluarte nascente: a ponta nascente desce com a rampa; o de cima sustenta o largo
     "S051": dict(tipo=SO, pts=[(259.5, 79.6), (240.0, 73.2), (229.5, 69.2), (222.9, 64.4), (216.0, 63.9), (209.0, 61.2), (203.0, 58.0)],
-                 seg={0: dict(topo=[13.7, 15.4, 16.8, 18.0], pe=[13.2, 13.4]), **{i: dict(topo=17.95, pe=[13.6, 13.6]) for i in range(1, 6)}}),
+                 seg={0: dict(topo=[14.3, 15.7, 16.8, 18.0], pe=[13.2, 13.4]), **{i: dict(topo=17.95, pe=[13.6, 13.6]) for i in range(1, 6)}}),
     "S051b": dict(tipo=SO, pts=[(260.0, 73.6), (255.0, 73.1), (238.5, 71.4), (235.6, 71.35)],   # entronca no de baixo a poente e morre na rampa a nascente (nuvem)
                   seg={0: dict(topo=[15.95, 16.9, 18.0], pe=[15.4, 15.4]), 1: dict(topo=18.1, pe=[15.4, 16.7, 17.3]), 2: dict(topo=[18.05, 17.97], pe=[17.3, 17.6])}),
     # o muro que fecha o terrapleno entre o flanco do baluarte nascente e a frente E (nuvem: 21,2 em cima, 18,1 na rua)

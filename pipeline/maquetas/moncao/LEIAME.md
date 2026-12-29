@@ -58,7 +58,7 @@ Opções do `construir.py`: `--sem-glb`, `--vistas`, `--so=a,b`, `--sufixo=x`, `
 
 ## O que é estimativa
 
-- Não há fotografias do chão das frentes sul, sudeste e nascente, nem do interior da Porta de Salvaterra.
+- Não há fotografias do chão das frentes sul, sudeste e nascente. Em Salvaterra, por dentro, a ombreira sul não se vê na fotografia 35: é igual à outra.
 - Quatro guaritas (G13, G15, G19 e N3) só têm a ortofoto por prova.
 - O muro RDe (terrapleno do Rosal, lado da vila) está tapado pelas casas; o desnível é da nuvem, a face é estimada.
 - As silvas entre o caminho do rio e a água (`arvoredo._silvado`) estão nas manchas escuras da ortofoto; a altura (2 a 3 m) é estimada.
@@ -76,4 +76,10 @@ Guaritas, portas, igrejas e ponte da EN202 estão em `pecas/` (`arq.py` tem os m
 maqueta com `ver_pecas.py --so=guaritas,portas,igrejas,en202 --saida=/tmp/pecas.glb` e a vitrina. O `construir.py` chama, por ordem:
 `arq.ligar` e `arq.materiais`; `portas.ajustar(PORTAS, ESC)` antes das escarpas (posições medidas, panos e001, e002 e e011);
 `portas.terreno` e `portas.recortes` em `construir_terreno`; e o `construir` de cada módulo, que devolve as zonas sem casas nem árvores.
-O interior da Porta de Salvaterra não tem fotografia: está simples de propósito.
+
+## A 1.1 (28 de dezembro de 2026)
+
+- **Salvaterra por dentro** (`portas._salvaterra_dentro`, `portas.salvaterra_rua`): fotografia 35, enviada pelo Tiago (Street View). A câmara foi resolvida com o arco, a face de dentro do pano, o caminho de ronda e a casa na nuvem. Boca retangular (verga a 37,35 m), ombreiras a abrir, teto direito, rasgos do remate abertos para a passagem; murete com relva e passeio de lajes na rua. O pano solto tem o vão de dentro diferente do de fora (`muralhas._arco`, chave `dentro`), e o caminho de ronda desce com a nuvem (`ADARVE_LIVRE`).
+- **EN202 a poente** (`pecas/avenida.py`): rotunda oval, braços, canteiros e passadeiras sobre a ortofoto. As riscas são uma classe de chão própria (`marcas`), cosida na malha depois de alisar.
+- **Rampa a nascente** (`natural.RAMPA_NE`): o chão entre os muros S051 e S051b, que antes era uma vala entre duas capas finas.
+- Porta de vidro do Rosal por dentro, cimalhas de Salvaterra em face inclinada (`portas._cimalha`) e relva dos topos sem manchas largas na textura (faziam riscas na diagonal ao repetir).
