@@ -17,14 +17,14 @@ FOLHA = np.array([(0, 1.0), (0.34, 0.42), (0.78, 0.42), (0.50, -0.42), (0, -0.30
 VERDE, CLARO, ESCURO = np.array([0.445, 0.535, 0.225]), np.array([0.66, 0.70, 0.33]), np.array([0.18, 0.215, 0.10])
 
 
-def _ramo(r, n=44, raio=0.30):
+def _ramo(r, n=30, raio=0.30):
     """Um tapete de folhas pendentes: x ao longo do muro, y para fora, z para cima."""
     m = Malha(["junta"])
     for j in range(n):
         g, q = r.uniform(0, 2 * math.pi), raio * math.sqrt(r.random())
         f = (j + r.random()) / n                                       # as de trás vão para a sombra
         c = np.array([q * math.cos(g), 0.015 + 0.13 * f * (1 - 0.6 * q / raio), q * math.sin(g)])
-        t = r.uniform(0.045, 0.078)
+        t = r.uniform(0.052, 0.088)
         nor = unit(np.array([r.normal(0, 0.45), 1.0, 0.35 + r.normal(0, 0.35)]))
         baixo = np.array([r.normal(0, 0.55), 0, -1.0])
         v = unit(baixo - nor * (baixo @ nor))
@@ -55,7 +55,9 @@ def hera(MATS, pai):
     r = np.random.default_rng(1400)
     malhas = []
     for i in range(3):
-        ob = _ramo(r).objeto(f"hera_ramo{i}", MATS, "torres_cerca", pai)
+        m = _ramo(r)
+        m.CHAO = None                                                  # modelo na origem, fora do sítio
+        ob = m.objeto(f"hera_ramo{i}", MATS, "torres_cerca", pai)
         malhas.append(ob.data)
         bpy.data.objects.remove(ob)
     n = 0
@@ -69,4 +71,4 @@ def hera(MATS, pai):
             ob["elemento"] = "torres_cerca"
             ob.parent = pai
             n += 1
-    return {"ramos": n, "triangulos_por_ramo": 44 * 6}
+    return {"ramos": n, "triangulos_por_ramo": 30 * 6}

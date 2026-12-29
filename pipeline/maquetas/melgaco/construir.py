@@ -55,7 +55,7 @@ from kit import solo, telhas, arvores  # noqa: E402  (0.7: chão fino, telha de 
 from kit.cena import Obra  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pecas.comum import MED  # noqa: E402
+from pecas.comum import MED, ChaoFeito, Malha as MalhaCastelo  # noqa: E402
 from pecas import barbaca as pecas_barbaca, cerca as pecas_cerca, cisterna as pecas_cisterna, hera as pecas_hera, pedra as pedra_castelo, torre as torre_menagem, torres_cerca as pecas_torres_cerca  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
@@ -1120,6 +1120,8 @@ def fazer(nome, *funcoes):
 
 pedra_castelo.fazer_materiais()
 fazer("terreno", construir_terreno)
+if PECAS is None or "terreno" in PECAS:
+    MalhaCastelo.CHAO = ChaoFeito(GRUPOS["Terreno"])       # o castelo não grava pedra toda debaixo da terra
 fazer("torre", lambda: torre_menagem.torre(MATS, GRUPOS["Torre"]), escada_metalica)
 CERCA = pecas_cerca.Cerca(cota, rin_az, rout_az, MATS, GRUPOS["Muralhas"])
 fazer("cerca", lambda: MEDIDAS.update(cerca_pecas=CERCA.fazer()))

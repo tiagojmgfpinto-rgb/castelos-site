@@ -55,9 +55,40 @@ def unit(v):
 # ---------------------------------------------------------------- malhas
 
 
+class ChaoFeito:
+    """Cota do chão já construído, por raio de cima: serve para não gravar pedras que ficam todas debaixo da terra."""
+
+    def __init__(self, grupo):
+        import bpy
+        from mathutils.bvhtree import BVHTree
+        bpy.context.view_layer.update()
+        V, F = [], []
+        for ob in grupo.children_recursive:
+            if ob.type == "MESH":
+                b = len(V)
+                V += [ob.matrix_world @ v.co for v in ob.data.vertices]
+                F += [[b + i for i in p.vertices] for p in ob.data.polygons]
+        self.bvh = BVHTree.FromPolygons(V, F) if F else None
+
+    def _raio(self, x, y):
+        p = self.bvh.ray_cast((x, y, 400.0), (0, 0, -1))[0]
+        return np.nan if p is None else p.z
+
+    def __call__(self, P):
+        out = {}
+        for x, y in {(round(float(a), 2), round(float(b), 2)) for a, b in P}:
+            h = self._raio(x, y)
+            if np.isnan(h):                              # encostado à obra o chão está recortado: vale o mais baixo ao lado
+                viz = [self._raio(x + 0.3 * np.cos(g), y + 0.3 * np.sin(g)) for g in np.linspace(0, 2 * np.pi, 8, endpoint=False)]
+                h = min((v for v in viz if not np.isnan(v)), default=np.nan)
+            out[x, y] = h
+        return np.array([out[round(float(a), 2), round(float(b), 2)] for a, b in P])
+
+
 class Malha:
     """Vértices com normal, UV e cor próprias (cor em sRGB, multiplica a textura) e faces com material."""
 
+    CHAO = None       # ChaoFeito: se houver, as faces todas enterradas não se gravam
     ESCALA = {}       # material -> fator da cor por vértice (as texturas não têm todas a mesma média)
 
     def __init__(self, mats):
@@ -98,6 +129,16 @@ class Malha:
         if not self.F:
             return None
         V, N, UV, C = (np.concatenate(a) for a in (self.V, self.N, self.UV, self.C))
+        if self.CHAO is not None:
+            fundo = V[:, 2] < self.CHAO(V[:, :2]) - 0.03                    # sem chão (nan): fica
+            fica = [not all(fundo[i] for i in f) for f in self.F]
+            self.F = [f for f, k in zip(self.F, fica) if k]
+            self.M = [q for q, k in zip(self.M, fica) if k]
+            usados = np.zeros(len(V), bool)
+            usados[[i for f in self.F for i in f]] = True
+            novo = np.cumsum(usados) - 1
+            V, N, UV, C = V[usados], N[usados], UV[usados], C[usados]
+            self.F = [tuple(int(novo[i]) for i in f) for f in self.F]
         # o sentido de cada face segue as normais dadas (o visor só desenha a frente)
         F0 = np.array([f[:3] for f in self.F])
         g = np.cross(V[F0[:, 1]] - V[F0[:, 0]], V[F0[:, 2]] - V[F0[:, 0]])
