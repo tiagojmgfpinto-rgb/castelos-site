@@ -46,6 +46,7 @@ def patio(ns, med, evitar, n_merl):
     m.plano(puv, todo.difference(box(u0 - ESP, v0 - ESP, u1 + ESP, v1 + ESP)), Z_TETO, "paco_tabuado", baixo=True)
 
     # ---- arcaria térrea
+    m.topo = Z_PEI + 6  # sem escorrências: a arcaria está abrigada pelo beirado
     n_arcos = {}
     for k, F in FR.items():
         if k == "E":
@@ -63,7 +64,7 @@ def patio(ns, med, evitar, n_merl):
     alp = (v1 - (ALP_V + 2.85), v1 - (ALP_V - 2.85))
     for k, F in FR.items():
         P = F.P
-        m.bloco(F, 0, F.L, Z_GAL - 0.02, Z_PEI - 0.12, -0.42, -0.35, "pedra_paco", "t")
+        m.bloco(F, 0, F.L, Z_GAL - 0.02, Z_PEI - 0.12, -0.42, -0.35, "paco_silharia", "t")
         mv.bloco(F, 0, F.L, Z_PEI - 0.12, Z_PEI, -0.45, 0.04, "paco_moldura", "fctb")
         if k == "E":  # posições da 097
             macicos = [(0.0, 1.1), (v1 - 38.5, v1 - 36.8), (v1 - 30.6, v1 - 28.8), (F.L - 1.1, F.L)]
@@ -73,7 +74,7 @@ def patio(ns, med, evitar, n_merl):
             n = round((F.L - 2.6) / 2.2)
             cols = list(np.linspace(1.3, F.L - 1.3, n + 1))
         for a, b in macicos:
-            m.bloco(F, a, b, Z_PEI, Z_CAP, -0.42, 0.0, "pedra_paco", "fted")
+            m.bloco(F, a, b, Z_PEI, Z_CAP, -0.42, 0.0, "paco_silharia", "fted")
         for s in cols:
             coluna(mv, F, s)
         # frechal de madeira por cima dos capitéis, interrompido no alpendre
@@ -95,9 +96,9 @@ def patio(ns, med, evitar, n_merl):
         if i == 1:
             partes = [(ce[1], (x1, ALP_V - me_), cf[1], (f1, ALP_V - mf_)), ((x1, ALP_V + me_), ce[2], (f1, ALP_V + mf_), cf[2])]
         for a, b, c, d in partes:
-            mt.face([Q(a, Z_BEI), Q(b, Z_BEI), Q(d, Z_ENC), Q(c, Z_ENC)][::-1], "telha_galeria")
+            mt.face([Q(a, Z_BEI), Q(b, Z_BEI), Q(d, Z_ENC), Q(c, Z_ENC)][::-1], "telha_patio")
             mt.face([Q(a, Z_BEI - 0.10), Q(b, Z_BEI - 0.10), Q(d, Z_ENC - 0.12), Q(c, Z_ENC - 0.12)], "paco_tabuado")
-            mt.face([Q(a, Z_BEI - 0.10), Q(b, Z_BEI - 0.10), Q(b, Z_BEI), Q(a, Z_BEI)][::-1], "telha_galeria")
+            mt.face([Q(a, Z_BEI - 0.10), Q(b, Z_BEI - 0.10), Q(b, Z_BEI), Q(a, Z_BEI)][::-1], "telha_patio")
             a_, b_ = np.array(a), np.array(b)
             L = np.linalg.norm(b_ - a_)
             dentro_ = np.array(cf[i]) - np.array(ce[i])
@@ -106,7 +107,7 @@ def patio(ns, med, evitar, n_merl):
             for s in np.arange(0.3, L - 0.2, 0.55):  # pontas das varas sob o beirado
                 p = a_ + (b_ - a_) / L * s
                 mv.viga(Q(p + dentro_ * 0.06, Z_BEI - 0.17 + 0.06 * k_), Q(p + dentro_ * 0.75, Z_BEI - 0.17 + 0.75 * k_), 0.09, 0.11, "paco_madeira")
-        cumeeira(mt, np.array(Q(ce[i], Z_BEI)), np.array(Q(cf[i], Z_ENC)), "telha_galeria", r=0.12)  # rincão entre dois lados
+        cumeeira(mt, np.array(Q(ce[i], Z_BEI)), np.array(Q(cf[i], Z_ENC)), "telha_patio", r=0.12)  # rincão entre dois lados
     med["galeria"] = {"beirado": Z_BEI, "encontro": Z_ENC, "chao_patio": ZP}
 
     alpendre(mv, mt, puv, cumeeira, me_, mf_, f1)
@@ -119,7 +120,7 @@ def patio(ns, med, evitar, n_merl):
     F = FU["E"]
     s_ = lambda v: g1 - v
     zdeg = 41.6
-    furos = [portal(mv, F, s_(33.2))]
+    furos = [portal(mv, F, s_(33.7))]
     for v in (41.3, 37.3, 31.2, 28.5, 26.5):
         g = fresta(s_(v))
         O.recuo(mv, F, g, 0.35, "paco_alvenaria", "paco_fundo_vao")
@@ -139,14 +140,18 @@ def patio(ns, med, evitar, n_merl):
     furos.append(varanda(mv, mt, F, s_(27.3)))
     pano = unary_union([box(0, z0, s_(zdeg), 239.4), box(s_(zdeg), z0, F.L, 240.2)]).difference(unary_union(furos))
     baixo = box(-1, z0 - 1, 99, 227.6)
-    m.poli(F, pano.intersection(baixo), "paco_alvenaria")
-    m.poli(F, pano.difference(baixo), "paco_silharia_patio")
+    alp_ = Polygon([(s_(ALP_V + 4.0), 0), (s_(ALP_V + 4.0), 232.6), (s_(ALP_V), 238.8), (s_(ALP_V - 4.0), 232.6), (s_(ALP_V - 4.0), 0)])
+    gal = box(-1, 227.6, 99, Z_ENC).union(alp_).difference(baixo)
+    m.topo = 240.2
+    m.poli(F, pano.intersection(baixo), "paco_alvenaria_sombra")
+    m.poli(F, pano.intersection(gal), "paco_silharia_sombra")
+    m.poli(F, pano.difference(baixo).difference(gal), "paco_silharia")
     m.bloco(F, 0, s_(zdeg), 238.9, 239.4, -0.5, 0, "paco_terraco", "ct")
     m.bloco(F, s_(zdeg), F.L, 239.7, 240.2, -0.5, 0, "paco_terraco", "cte")
     a = O.fiada_ameias(mv, F, 239.4, 1.0, 0.1, s_(zdeg) - 0.35)
     a += O.fiada_ameias(mv, F, 240.2, 1.0, s_(zdeg), F.L)
     # brasão por cima do portal (097)
-    sb = s_(33.2)
+    sb = s_(33.7)
     esc = Polygon([(sb - 0.38, 235.75), (sb - 0.38, 235.3), (sb - 0.22, 234.98), (sb, 234.85), (sb + 0.22, 234.98), (sb + 0.38, 235.3), (sb + 0.38, 235.75)])
     mv.placa(F, esc, 0, 0.12, "paco_moldura")
     mv.placa(F, ret(sb, 0.55, 235.78, 236.05), 0, 0.14, "paco_misula")
@@ -154,8 +159,10 @@ def patio(ns, med, evitar, n_merl):
     for k, zt in (("N", 236.7), ("S", 236.7), ("O", 240.2)):
         F = FU[k]
         g = box(0, z0, F.L, zt)
-        m.poli(F, g.intersection(baixo), "paco_alvenaria")
-        m.poli(F, g.difference(baixo), "paco_silharia_patio")
+        m.topo = zt
+        m.poli(F, g.intersection(baixo), "paco_alvenaria_sombra")
+        m.poli(F, g.intersection(box(-1, 227.6, 99, Z_ENC)), "paco_silharia_sombra")
+        m.poli(F, g.difference(box(-1, 0, 99, Z_ENC)), "paco_silharia")
         if k == "O":
             a += O.fiada_ameias(mv, F, zt, 1.1, 1.5, F.L - 0.2)
             m.bloco(F, 0, F.L, zt - 0.4, zt, -0.5, 0, "paco_terraco", "ct")
@@ -166,9 +173,9 @@ def patio(ns, med, evitar, n_merl):
     sai = 0.62
     N, E = FU["N"], FU["E"]
     dob = s_(41.7)
-    m.bloco(N, 0, N.L - sai, 235.75, 236.7, 0, sai, "pedra_paco", "fb")
+    m.bloco(N, 0, N.L - sai, 235.75, 236.7, 0, sai, "paco_silharia", "fb")
     m.bloco(N, 0, N.L, 236.7 - 0.01, 236.7, 0, sai, "paco_terraco", "c")
-    m.bloco(E, sai, dob, 235.75, 236.7, 0, sai, "pedra_paco", "fbd")
+    m.bloco(E, sai, dob, 235.75, 236.7, 0, sai, "paco_silharia", "fbd")
     m.bloco(E, 0, dob, 236.7 - 0.01, 236.7, 0, sai, "paco_terraco", "c")
     n = round((N.L - 1.4) / 1.0)
     for x in np.linspace(0.5, N.L - 1.15, n + 1):
@@ -177,9 +184,9 @@ def patio(ns, med, evitar, n_merl):
         O.cachorro(mv, E, x, 234.75, 235.75, sai - 0.06, 0.32, 2)
     med["cachorros_parapeito_patio"] = n + 1 + 5
 
-    m.objeto("Paco_Patio", "paco", pai, {"paco_alvenaria": 4.0})
-    mv.objeto("Paco_Patio_Pormenor", "paco", pai, {"paco_alvenaria": 4.0})
-    mt.objeto("Paco_Patio_Telhados", "paco", pai)
+    m.objeto("Paco_Patio", "paco", pai, O.ESCALAS)
+    mv.objeto("Paco_Patio_Pormenor", "paco", pai, O.ESCALAS)
+    mt.objeto("Paco_Patio_Telhados", "paco", pai, O.ESCALAS)
 
 
 def arcaria(m, mv, F, vaos, livre):
@@ -212,7 +219,7 @@ def arcaria(m, mv, F, vaos, livre):
     ju = unary_union(cortes).buffer(0.009)
     resto = pano.difference(fur).difference(cl)
     m.poli(F, resto.intersection(box(-1, 0, 99, Z_EMB)), "paco_alvenaria")
-    m.poli(F, resto.difference(box(-1, 0, 99, Z_EMB)), "paco_silharia_patio")
+    m.poli(F, resto.difference(box(-1, 0, 99, Z_EMB)), "paco_silharia")
     mv.placa(F, cl.difference(ju), 0.0, 0.03, MO, saltar=lambda *q: False)
     mv.poli(F, cl.intersection(ju.buffer(0.01)), "paco_junta", 0.004)
     m.poli(F, pano.difference(fur).intersection(box(-1, 0, 99, Z_TETO)), "paco_alvenaria", -ESP, dentro=True)
@@ -246,7 +253,7 @@ def alpendre(mv, mt, puv, cumeeira, me_, mf_, uf):
     inc = (ALP_T - ALP_B) / ALP_M
     zt = lambda x: ALP_T - abs(x) * inc
     ub = D.FRENTE[1] - 0.45
-    MA, TE = "paco_madeira", "telha_galeria"
+    MA, TE = "paco_madeira", "telha_patio"
     U3 = np.array([*(np.asarray(puv(1, 0)) - np.asarray(puv(0, 0))), 0.0])
     for sg in (-1, 1):
         # água: corta-se na linha onde encontra o telhado da galeria
@@ -267,7 +274,8 @@ def alpendre(mv, mt, puv, cumeeira, me_, mf_, uf):
         # asnas
         for u, e in ((ALP_U + 0.55, 0.26), (38.3, 0.22)):
             z = lambda x: zt(x) - 0.52
-            mv.viga(Q(u, sg * (ALP_M - 0.12), z(ALP_M - 0.12) + 0.12), Q(u, 0, z(0)), e, 0.30, MA, cima=U3)
+            pe = ALP_M - 0.12 if u < 37 else 2.88  # a de trás apoia nos frechais, para não furar o telhado da galeria
+            mv.viga(Q(u, sg * pe, z(pe) + 0.12), Q(u, 0, z(0)), e, 0.30, MA, cima=U3)
         u = ALP_U + 0.55
         mv.viga(Q(u, sg * 2.88, 231.1), Q(u, sg * 2.88, zt(2.88) - 0.6), 0.22, 0.22, MA, cima=U3)       # pé-direito
         mv.viga(Q(u, sg * 2.62, 231.13), Q(u, sg * 4.75, 231.13), 0.30, 0.24, MA)                          # linha cortada sobre o maciço
@@ -277,7 +285,7 @@ def alpendre(mv, mt, puv, cumeeira, me_, mf_, uf):
         for p, q in zip(pts, pts[1:]):
             mv.viga(Q(u, *p), Q(u, *q), 0.22, 0.26, MA, cima=U3)
         # frechal encostado à água, da frente à parede
-        mv.viga(Q(ALP_U + 0.4, sg * 2.88, zt(2.88) - 0.42), Q(uf, sg * 2.88, zt(2.88) - 0.42), 0.18, 0.2, MA)
+        mv.viga(Q(ALP_U + 0.55, sg * 2.88, zt(2.88) - 0.42), Q(uf, sg * 2.88, zt(2.88) - 0.42), 0.18, 0.2, MA)
     cumeeira(mt, Q(ALP_U, 0, ALP_T), Q(uf, 0, ALP_T), TE, r=0.14)
     for u in (ALP_U + 0.55, 38.3):
         w = (ALP_T - 0.5 - 235.3) / inc
@@ -332,7 +340,7 @@ def portal(mv, F, s):
 def varanda(mv, mt, F, s):
     """Varanda de pedra com porta em arco, sobre duas mísulas, e telheiro de telha com escoras (097, 131)."""
     from . import paco_obra as O
-    PE = "paco_silharia_patio"
+    PE = "paco_silharia"
     g = ogiva(s, 0.62, 235.72, 237.45, 0.75)
     O.recuo(mv, F, g, 0.7, "paco_moldura", "paco_fundo_vao")
     sai, w = 0.85, 1.05
@@ -343,10 +351,10 @@ def varanda(mv, mt, F, s):
     for x in (-0.78, 0.78):
         O.cachorro(mv, F, s + x, 234.75, 235.5, sai - 0.08, 0.30, 2)
     # telheiro
-    ww, zt, zb, t = 1.6, 239.25, 238.6, 1.25
-    mt.perfil(F, s - ww, s + ww, [(0, zt - 0.12), (t, zb - 0.12), (t, zb), (0, zt)], "paco_tabuado", "telha_galeria")
+    ww, zt, zb, t = 1.6, 239.75, 238.5, 1.15
+    mt.perfil(F, s - ww, s + ww, [(0, zt - 0.12), (t, zb - 0.12), (t, zb), (0, zt)], "paco_tabuado", "telha_patio")
     for x in (-ww + 0.25, ww - 0.25):
-        mv.viga(F.P(s + x, 237.2, 0.02), F.P(s + x, 238.45, 1.05), 0.13, 0.13, "paco_madeira", cima=(*F.t, 0))
-        mv.viga(F.P(s + x, 238.95, 0.0), F.P(s + x, 238.42, 1.15), 0.11, 0.12, "paco_madeira")
-    mv.viga(F.P(s - ww + 0.08, 238.42, 1.05), F.P(s + ww - 0.08, 238.42, 1.05), 0.12, 0.12, "paco_madeira")
+        mv.viga(F.P(s + x, 237.2, 0.02), F.P(s + x, 238.42, 1.0), 0.13, 0.13, "paco_madeira", cima=(*F.t, 0))
+        mv.viga(F.P(s + x, 239.48, 0.0), F.P(s + x, 238.33, 1.05), 0.11, 0.12, "paco_madeira")
+    mv.viga(F.P(s - ww + 0.08, 238.36, 1.0), F.P(s + ww - 0.08, 238.36, 1.0), 0.12, 0.12, "paco_madeira")
     return g

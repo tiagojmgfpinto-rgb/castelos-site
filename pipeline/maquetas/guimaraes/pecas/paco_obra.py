@@ -9,76 +9,71 @@ import numpy as np
 import shapely
 from kit.materiais import material as material_kit
 from kit.geometria import normais
-from kit.silhares import textura_silhares
 from kit.texturas import imagem
 from shapely.geometry import LineString, Polygon, box
 from shapely.ops import unary_union
 
 from . import paco_dados as D
 from . import paco_malha
+from . import paco_texturas as T
 from .paco_malha import ZREF, Fachada, Peca, linha_ogiva, ogiva, poligonos, ret
 
 PARAP = 0.45  # espessura do parapeito e dos merlões
+ESCALAS = {"paco_alvenaria": T.LADO_ALVENARIA, "paco_alvenaria_sombra": T.LADO_ALVENARIA, "paco_silharia": T.LADO_SILHARIA,
+           "paco_silharia_sombra": T.LADO_SILHARIA, "paco_patio_laje": 6.0}
 SAI = 0.45    # saliência do parapeito da ala poente sobre as mísulas
 
 
 # ---------------------------------------------------------------- materiais
 
 
-def _tijolo(n=512, fiadas=14, semente=81):
-    """Tijolo das chaminés: 1 m por imagem na vertical e c. 0,92 m à volta; fiadas de 7 cm com junta funda (131, 095)."""
-    r = np.random.default_rng(semente)
-    yy, xx = np.mgrid[0:n, 0:n] / n
-    f = np.floor(yy * fiadas).astype(int)
-    fy = yy * fiadas - f
-    por = 4
-    des = r.uniform(0, 1, fiadas)[f % fiadas]
-    t = (xx * por + des) % por
-    k = np.floor(t).astype(int)
-    fx = t - k
-    tom = r.normal(1.0, 0.13, (fiadas, por))[f % fiadas, k]
-    quente = r.random((fiadas, por))[f % fiadas, k]
-    junta = np.clip(1 - np.minimum(fy, 1 - fy) / 0.13, 0, 1)
-    junta = np.maximum(junta, np.clip(1 - np.minimum(fx, 1 - fx) / 0.03, 0, 1) * 0.7)
-    cor = np.where(quente[..., None] > 0.25, np.array([0.63, 0.345, 0.25]), np.array([0.70, 0.45, 0.34])) * tom[..., None]
-    g = r.normal(0, 0.03, (n, n))[..., None]
-    tex = cor * (1 - junta[..., None]) + np.array([0.33, 0.20, 0.155]) * junta[..., None] + g
-    return np.clip(tex, 0, 1), np.clip(1 - junta, 0, 1) * 0.8 + r.normal(0, 0.03, (n, n))
+def materiais(ns):
+    """Materiais só do Paço (um por elemento), com as cores medidas na vitrina contra M03, M04, M07 e M08."""
+    MATS, material, material_telha = ns["MATS"], ns["material"], ns["material_telha"]
 
+    def com_textura(nome, t, a, rug, relevo, forca):
+        MATS[nome] = material_kit(nome, (1, 1, 1), rug, imagem(nome, t), normal=imagem(nome + "_n", normais(a, relevo)), forca=forca)
 
-def materiais(material, material_telha, MATS):
-    """Materiais só do Paço (um por elemento). Os tons são provisórios: a cor mede-se na fase completa."""
-    t, a = textura_silhares(n=1024, metros=4.0, fiada=(0.24, 0.46), comp=(0.28, 0.75), cor=(0.80, 0.755, 0.655), desvio=0.13,
-                            junta_m=0.03, junta_cor=(0.60, 0.565, 0.50), liquen=0.05, liquen_cor=(0.34, 0.33, 0.30),
-                            oxido=0.05, escorrencias=0.2, irregular=0.8, gasto_m=0.06, semente=82)
-    MATS["paco_alvenaria"] = material_kit("paco_alvenaria", (1, 1, 1), 0.95, imagem("paco_alvenaria", t),
-                                          normal=imagem("paco_alvenaria_n", normais(a, 5.0)), forca=0.9)
-    t, a = _tijolo()
-    MATS["paco_tijolo"] = material_kit("paco_tijolo", (1, 1, 1), 0.9, imagem("paco_tijolo", t),
-                                       normal=imagem("paco_tijolo_n", normais(a, 6.0)), forca=1.0)
+    com_textura("paco_silharia", *T.silharia((0.93, 0.915, 0.835)), 0.92, 3.5, 0.7)
+    com_textura("paco_alvenaria", *T.alvenaria((0.80, 0.765, 0.66)), 0.95, 5.0, 0.9)
+    com_textura("paco_tijolo", *T.tijolo(), 0.9, 5.0, 0.9)
+    com_textura("paco_patio_laje", *T.lajes(), 0.92, 3.0, 0.5)
+    # cantaria e peças de granito: o mesmo grão, um tom por elemento
+    gr, ga = ns["textura_granito"]((0.5, 0.5, 0.5), n=512, musgo_=False, semente=85)
+    gr = 0.5 + (gr - 0.5) * 0.45  # visto de perto, o grão inteiro parecia caruncho
+    gn = imagem("paco_granito_n", normais(ga, 2.0))
+    for nome, cor in (("paco_moldura", (0.93, 0.905, 0.83)),      # cantaria clara das molduras e aduelas
+                      ("paco_merlao", (0.80, 0.78, 0.69)),        # merlões
+                      ("paco_merlao_capa", (0.66, 0.65, 0.57)),   # laje de capelo
+                      ("paco_misula", (0.62, 0.60, 0.51)),        # mísulas e cachorros
+                      ("paco_guarita", (0.92, 0.90, 0.82)),       # granito claro das guaritas
+                      ("paco_coluna", (0.92, 0.89, 0.80)),        # colunas e capitéis da galeria
+                      ("paco_laje", (0.55, 0.54, 0.46)),          # telheiros de laje
+                      ("paco_terraco", (0.60, 0.58, 0.52))):      # caminho atrás das ameias
+        MATS[nome] = material_kit(nome, (1, 1, 1), 0.92, imagem(nome, np.clip(gr / 0.5 * np.array(cor), 0, 1)[::2, ::2]), normal=gn, forca=0.5)
     material("paco_capelo", (0.36, 0.35, 0.32), 0.95)      # granito escuro do remate das chaminés
-    material("paco_rufo", (0.72, 0.74, 0.76), 0.6)         # rufo claro onde a chaminé nasce da água (010, 009)
-    material("paco_moldura", (0.86, 0.83, 0.75), 0.9)      # cantaria clara das molduras e aduelas
-    material("paco_merlao", (0.70, 0.68, 0.60), 0.93)      # merlões
-    material("paco_merlao_capa", (0.60, 0.59, 0.53), 0.95)  # laje de capelo
-    material("paco_flor", (0.78, 0.76, 0.68), 0.93)        # relevo em flor da face do merlão
-    material("paco_misula", (0.72, 0.69, 0.61), 0.93)      # mísulas e cachorros
-    material("paco_cordao", (0.50, 0.50, 0.40), 0.95)      # cordão da face N, com musgo (148)
-    material("paco_laje", (0.55, 0.54, 0.47), 0.95)        # telheiros de laje
-    material("paco_terraco", (0.55, 0.53, 0.48), 0.95)     # caminho atrás das ameias
-    material("paco_coluna", (0.88, 0.85, 0.77), 0.85)      # colunas, colunelos e capitéis
+    material("paco_rufo", (0.62, 0.63, 0.63), 0.6)         # rufo claro onde a chaminé nasce da água (010, 009)
+    material("paco_flor", (0.86, 0.84, 0.75), 0.93)        # relevo em flor da face do merlão
+    material("paco_cordao", (0.46, 0.47, 0.33), 0.95)      # cordão da face N, com musgo (148)
+    material("paco_colunelo", (0.97, 0.96, 0.92), 0.8)     # colunelos claros do portal da capela (097)
+    material("paco_junta", (0.58, 0.55, 0.48), 0.95)       # juntas das aduelas
     material("paco_caixilho", (0.55, 0.62, 0.52), 0.7)     # caixilho verde-claro
     material("paco_fundo_vao", (0.20, 0.19, 0.17), 1.0)    # interior visto pelas frestas
-    material("paco_madeira", (0.36, 0.17, 0.12), 0.75)     # asnas castanho-vermelhas do alpendre (095, 097)
-    material("paco_tabuado", (0.44, 0.25, 0.17), 0.8)      # forro dos telhados do pátio
-    material("paco_guarita", (0.86, 0.83, 0.75), 0.9)      # granito claro das guaritas
-    material("paco_colunelo", (0.95, 0.94, 0.90), 0.8)     # colunelos claros do portal da capela (097)
-    material("paco_junta", (0.50, 0.47, 0.41), 0.95)       # juntas das aduelas
-    material("paco_patio_laje", (0.66, 0.65, 0.62), 0.92)  # chão do pátio
-    MATS["paco_silharia_patio"] = MATS["pedra_paco"]
-    material("paco_lajeado", (0.68, 0.66, 0.61), 0.92)     # lajeado das galerias
-    material_telha("telha_paco_ruiva", (0.47, 0.27, 0.20), 15, rug=0.85, liquen=0.06, sujidade=0.3)  # SO, SE e NO (009, 010)
-    material_telha("telha_guarita", (0.74, 0.36, 0.23), 16, rug=0.8, liquen=0.02, sujidade=0.1)
+    material("paco_madeira", (0.27, 0.19, 0.165), 0.8)     # asnas castanho-vermelhas do alpendre (095, 097)
+    material("paco_tabuado", (0.29, 0.20, 0.165), 0.85)    # forro dos telhados do pátio
+    material("paco_lajeado", (0.60, 0.585, 0.54), 0.92)    # lajeado das galerias, à sombra
+    # vidro em losangos ao sol: claro e esverdeado (094 no 1.º andar, 010, 125); nas outras faces fica o escuro
+    vd = ns["textura_losangos"]()
+    lum = vd.mean(2, keepdims=True) / vd.mean()
+    MATS["paco_vidro_claro"] = material_kit("paco_vidro_claro", (1, 1, 1), 0.35, imagem("paco_vidro_claro", np.clip(np.array([0.52, 0.62, 0.50]) * (0.45 + 0.55 * lum), 0, 1)))
+    # interior das galerias: a mesma pedra, na sombra funda da 097
+    for nome, t, k in (("paco_silharia_sombra", T.silharia((0.93, 0.915, 0.835), n=1024, semente=68)[0], 0.52),
+                       ("paco_alvenaria_sombra", T.alvenaria((0.80, 0.765, 0.66), semente=86)[0], 0.62)):
+        MATS[nome] = material_kit(nome, (1, 1, 1), 0.95, imagem(nome, t * k))
+    material_telha("telha_paco_escura", (0.265, 0.225, 0.205), 12, rug=0.85, liquen=0.04, sujidade=0.25)   # os outros corpos (094, 126, 148)
+    material_telha("telha_paco_ruiva", (0.35, 0.245, 0.21), 15, rug=0.85, liquen=0.05, sujidade=0.3)  # SO, SE e NO (009, 010)
+    material_telha("telha_patio", (0.62, 0.45, 0.37), 13, rug=0.85, liquen=0.08, sujidade=0.3)       # galeria e alpendre (097, 131)
+    material_telha("telha_guarita", (0.76, 0.43, 0.30), 16, rug=0.8, liquen=0.02, sujidade=0.1)
 
 
 # ---------------------------------------------------------------- peças pequenas
@@ -203,7 +198,8 @@ def corda(m, F, pts, r, d, mat, lados=5):
 
 def vao(m, F, tipo, s, z0, z1, w):
     """Constrói um vão e devolve o contorno a recortar no pano."""
-    MO, VI, FU = "paco_moldura", "vidro_losangos", "paco_fundo_vao"
+    MO, FU = "paco_moldura", "paco_fundo_vao"
+    VI = "paco_vidro_claro" if F.nome.startswith("S_") or (F.nome.startswith("O_") and z0 < 232) or F.nome == "O_SO" else "vidro_losangos"
     if tipo in ("cruz", "cruz_t", "cruz_g", "lumes"):
         # moldura clara 3 cm saliente; ombreiras até 0,38 m para dentro; mainel e travessa a 65 % da altura
         g = ret(s, w, z0, z1)
@@ -232,11 +228,11 @@ def vao(m, F, tipo, s, z0, z1, w):
         return g
     if tipo == "seteira":
         g = ret(s, w, z0, z1)
-        recuo(m, F, g, 0.35, "pedra_paco", FU)
+        recuo(m, F, g, 0.35, "paco_silharia", FU)
         return g
     if tipo == "janelinha":
         g = ret(s, w, z0, z1)
-        recuo(m, F, g, 0.30, "pedra_paco", VI)
+        recuo(m, F, g, 0.30, "paco_silharia", VI)
         m.poli(F, g.difference(g.buffer(-0.04, join_style=2)), "paco_caixilho", -0.28)
         return g
     if tipo in ("funda", "funda_t"):
@@ -248,7 +244,7 @@ def vao(m, F, tipo, s, z0, z1, w):
         pr = 0.6
         for k in range(4):
             j = (k + 1) % 4
-            m.face([F.P(*A[k]), F.P(*A[j]), F.P(*B[j], -pr), F.P(*B[k], -pr)], "pedra_paco")
+            m.face([F.P(*A[k]), F.P(*A[j]), F.P(*B[j], -pr), F.P(*B[k], -pr)], "paco_silharia")
         i = Polygon(B)
         m.poli(F, i, VI, -pr)
         m.poli(F, i.difference(i.buffer(-0.05, join_style=2)), "paco_caixilho", -pr + 0.02)
@@ -258,7 +254,7 @@ def vao(m, F, tipo, s, z0, z1, w):
     if tipo == "grade":
         g = ret(s, w, z0, z1)
         m.placa(F, dentear(s, w, z0, z1, peitoril=0.42).difference(g), 0.0, 0.025, MO)
-        recuo(m, F, g, 0.45, MO, FU, 0.025)
+        recuo(m, F, g, 0.45, MO, "vidro_losangos", 0.025)
         m.poli(F, g.difference(unary_union([ret(s - w / 4, w / 2 - 0.16, z0 + 0.1, z1 - 0.1), ret(s + w / 4, w / 2 - 0.16, z0 + 0.1, z1 - 0.1)])),
                "paco_caixilho", -0.40)
         grade(m, F, s, z0 - 0.05, z1 + 0.05, w + 0.06, 0.10, losango=True)
@@ -351,8 +347,8 @@ def porta_principal(m, F, s, z0, z1, w):
         m.lados(F, p.exterior, -0.7, 0.006, MO, False, saltar=lambda x0, y0, x1, y1: max(y0, y1) < z0 - 0.5)
     # vestíbulo: paredes de pedra, chão de laje, fundo em sombra
     v = box(s - a - 0.5, z0, s + a + 0.5, z1 + 0.25)
-    m.poli(F, v.difference(g), "pedra_paco", -0.7, dentro=True)
-    m.lados(F, v.exterior, -pr, -0.7, "pedra_paco", False, saltar=lambda x0, y0, x1, y1: max(y0, y1) < z0 + 0.01)
+    m.poli(F, v.difference(g), "paco_silharia", -0.7, dentro=True)
+    m.lados(F, v.exterior, -pr, -0.7, "paco_silharia", False, saltar=lambda x0, y0, x1, y1: max(y0, y1) < z0 + 0.01)
     m.poli(F, v, "paco_fundo_vao", -pr)
     m.face([F.P(s - a - 0.5, z0, 0.05), F.P(s + a + 0.5, z0, 0.05), F.P(s + a + 0.5, z0, -pr), F.P(s - a - 0.5, z0, -pr)], "paco_lajeado")
     for sg in (-1, 1):  # folhas de madeira abertas para dentro
@@ -433,7 +429,7 @@ def construir(ns):
     U, V = ns["PACO_U"], ns["PACO_V"]
     cumeeira = ns["cumeeira"]
     paco_malha.MATS = ns["MATS"]
-    materiais(ns["material"], ns["material_telha"], ns["MATS"])
+    materiais(ns)
     fach = {f[0]: Fachada(puv, f[1], f[2], f[0]) for f in D.FACHADAS}
     med = {"chamines": len(D.CHAMINES), "guaritas": len(D.GUARITAS), "corpos_telhado": len(D.CORPOS)}
 
@@ -462,25 +458,27 @@ def construir(ns):
             n_vaos.setdefault(nome, {}).setdefault(tipo, 0)
             n_vaos[nome][tipo] += 1
         pano = box(0, z0, F.L, zt).difference(unary_union(furos)) if furos else box(0, z0, F.L, zt)
+        m.topo = zt
         if zg:  # a alvenaria acaba numa linha de fiadas em degraus, não a régua (094, 125)
             pts, s = [(0.0, zg)], 0.0
             while s < F.L:
-                s1 = min(F.L, s + rng.uniform(0.7, 2.2))
+                s1 = min(F.L, s + rng.uniform(0.5, 1.9))
                 s1 = F.L if F.L - s1 < 0.5 else s1
-                z = zg + rng.choice([-0.3, 0.0, 0.0, 0.3]) if F.L > 2 else zg
+                z = zg + rng.choice([-0.22, 0.0, 0.0, 0.2]) if F.L > 2 else zg
                 pts += [(s, z), (s1, z)]
                 s = s1
             baixo = Polygon([(0, z0 - 1), (F.L, z0 - 1)] + pts[::-1]).buffer(0)
             m.poli(F, pano.intersection(baixo), "paco_alvenaria")
-            m.poli(F, pano.difference(baixo), "pedra_paco")
+            m.poli(F, pano.difference(baixo), "paco_silharia")
         else:
-            m.poli(F, pano, "pedra_paco")
+            m.poli(F, pano, "paco_silharia")
         if passo is None:
             continue
         s0, s1, d1 = 0.0, F.L, 0.0
         if nome == "O_P":  # parapeito saliente sobre mísulas (094): só na ala poente
             d1 = SAI
-            m.bloco(F, 0, F.L, 239.4, zt, 0, SAI, "pedra_paco", "fb")
+            m.bloco(F, 0, F.L, 239.4, zt, 0, SAI, "paco_silharia", "fb")
+            m.poli(F, box(0, 238.15, F.L, 239.4), "paco_silharia_sombra", 0.004)  # a sombra funda entre as mísulas (094)
             n = round(F.L / 1.02)
             for k in range(n):
                 cachorro(mm, F, (k + 0.5) * F.L / n, 237.9, 239.4, SAI - 0.02, 0.34, 2)
@@ -511,7 +509,8 @@ def construir(ns):
     # ---- paredes altas entre corpos
     for nome, a, b, zb, zt, passo in D.DEGRAUS:
         F = Fachada(puv, a, b, nome)
-        m.poli(F, box(0, zb - 0.02, F.L, zt), "pedra_paco")
+        m.topo = zt
+        m.poli(F, box(0, zb - 0.02, F.L, zt), "paco_silharia")
         if passo:
             s0 = 0.75 if nome in ("E_SO", "O_NE") else 0.3
             s0 = passo if nome == "N_SO2" else s0
@@ -536,7 +535,7 @@ def construir(ns):
                 if t.length < 0.1:
                     continue
                 p, q = t.coords[0], t.coords[-1]
-                m.face([(*puv(*p), min(za, zb) - ZREF), (*puv(*q), min(za, zb) - ZREF), (*puv(*q), max(za, zb) - ZREF), (*puv(*p), max(za, zb) - ZREF)], "pedra_paco")
+                m.face([(*puv(*p), min(za, zb) - ZREF), (*puv(*q), min(za, zb) - ZREF), (*puv(*q), max(za, zb) - ZREF), (*puv(*p), max(za, zb) - ZREF)], "paco_silharia")
     med["cumes"] = {k: c[2][0] for k, c in D.CORPOS.items()}
     med["cumeeiras"] = 249.5
 
@@ -555,12 +554,12 @@ def construir(ns):
     F = fach["O_P"]
     for v in np.arange(40.0, 25.9, -0.8):
         if abs(v - 33.1) > 1.35 and all(abs(v - c) > w / 2 + 0.2 for _, c, p0, p1, w in D.VAOS["O_P"] if p0 < 226.5 < p1 + 0.3):
-            cachorro(mm, F, F.s(v, 1), 226.12, 226.42, 0.42, 0.22, 1)
+            cachorro(mm, F, F.s(v, 1), 226.05, 226.45, 0.50, 0.26, 1)
     # ---- gárgulas
     for nome, c, z in D.GARGULAS:
         F = fach[nome]
         s = F.s(c, next(f[5] for f in D.FACHADAS if f[0] == nome))
-        mm.perfil(F, s - 0.13, s + 0.13, [(0, z - 0.3), (0.35, z - 0.16), (0.95, z - 0.12), (0.95, z + 0.06), (0, z + 0.06)], "paco_misula")
+        mm.perfil(F, s - 0.13, s + 0.13, [(0, z - 0.3), (0.30, z - 0.16), (0.55, z - 0.12), (0.55, z + 0.06), (0, z + 0.06)], "paco_misula")
 
     caixas(m, mv, mm, mt, fach, puv, med)
     guaritas(mm, mt, puv)
@@ -568,7 +567,7 @@ def construir(ns):
 
     from .paco_patio import patio
     patio(ns, med, evitar, n_merl)
-    esc = {"paco_alvenaria": 4.0}
+    esc = ESCALAS
     m.objeto("Paco_Corpo", "paco", pai, esc)
     mv.objeto("Paco_Vaos", "paco", pai, esc)
     mm.objeto("Paco_Remates", "paco", pai, esc)
@@ -585,7 +584,7 @@ def caixas(m, mv, mm, mt, fach, puv, med):
     for nome, ut, uf, ue, v0, v1, zp, zb, zc, jan, topo, nc in D.CAIXAS_CANTO:
         E = Fachada(puv, (ue, v0), (ue, v1))
         furos = [vao(mv, E, "janelinha", v - v0, 240.4, 241.6, 0.5) for v in jan]
-        m.poli(E, box(0, zp, E.L, zb).difference(unary_union(furos)), "pedra_paco")
+        m.poli(E, box(0, zp, E.L, zb).difference(unary_union(furos)), "paco_silharia")
         zpar = 240.4 if nome == "SE" else 240.6
         for a, b, lado in (((ut, v0), (ue, v0), "S"), ((ue, v1), (ut, v1), "N")):
             F = Fachada(puv, a, b)
@@ -596,17 +595,17 @@ def caixas(m, mv, mm, mt, fach, puv, med):
             if topo == lado:
                 fu = vao(mv, F, "janelinha", (sf + 0.1) if lado == "S" else sf - 0.1, 240.55, 241.75, 0.7)
                 g = g.difference(fu)
-            m.poli(F, g, "pedra_paco")
+            m.poli(F, g, "paco_silharia")
         F = Fachada(puv, (ut, v1), (ut, v0))
         zt = {"SE": 240.1, "NE": 240.3}[nome]
-        m.poli(F, box(0, zt, F.L, zc), "pedra_paco")
-        m.face([P(uf, v0, zp), P(uf, v1, zp), P(ue, v1, zp), P(ue, v0, zp)], "pedra_paco")  # fundo entre cachorros
+        m.poli(F, box(0, zt, F.L, zc), "paco_silharia")
+        m.face([P(uf, v0, zp), P(uf, v1, zp), P(ue, v1, zp), P(ue, v0, zp)], "paco_silharia")  # fundo entre cachorros
         # telhado de uma água com beirado de 15 cm
         k = (zc - zb) / (ue - ut)
         be = 0.18
         a0, a1, b0, b1 = ut - 0.10, ue + be, v0 - 0.12, v1 + 0.12
         za, ze = zc + 0.10 + k * 0.10, zb + 0.10 - k * be
-        mt.face([P(a0, b0, za), P(a1, b0, ze), P(a1, b1, ze), P(a0, b1, za)], "telha_paco")
+        mt.face([P(a0, b0, za), P(a1, b0, ze), P(a1, b1, ze), P(a0, b1, za)], "telha_paco_escura")
         mt.face([P(a0, b1, za - 0.12), P(a1, b1, ze - 0.12), P(a1, b0, ze - 0.12), P(a0, b0, za - 0.12)], "paco_laje")
         for q0, q1, z0, z1 in (((a0, b0), (a1, b0), za, ze), ((a1, b0), (a1, b1), ze, ze), ((a1, b1), (a0, b1), ze, za), ((a0, b1), (a0, b0), za, za)):
             mt.face([P(*q0, z0 - 0.12), P(*q1, z1 - 0.12), P(*q1, z1), P(*q0, z0)], "paco_laje")
@@ -620,14 +619,14 @@ def caixas(m, mv, mm, mt, fach, puv, med):
         sai, zp, zb, zc = D.SALIENCIA_REENTRANCIA, 234.4, 236.85, 237.25
         E = Fachada(puv, F.auv + (F.buv - F.auv) * s0 / F.L + np.array([sai, 0]), F.auv + (F.buv - F.auv) * s1 / F.L + np.array([sai, 0]))
         furos = [vao(mv, E, "janelinha", v - v0, 235.8, 236.6, 0.5) for v in jan]
-        m.poli(E, box(0, zp, E.L, zb).difference(unary_union(furos)), "pedra_paco")
+        m.poli(E, box(0, zp, E.L, zb).difference(unary_union(furos)), "paco_silharia")
         for s, inv in ((s0, True), (s1, False)):
             q = [F.P(s, zp, 0), F.P(s, zp, sai), F.P(s, zb, sai), F.P(s, zc, 0)]
-            m.face(q if inv else q[::-1], "pedra_paco")
-        m.face([F.P(s0, zp, 0), F.P(s1, zp, 0), F.P(s1, zp, sai), F.P(s0, zp, sai)], "pedra_paco")
+            m.face(q if inv else q[::-1], "paco_silharia")
+        m.face([F.P(s0, zp, 0), F.P(s1, zp, 0), F.P(s1, zp, sai), F.P(s0, zp, sai)], "paco_silharia")
         k = (zc - zb) / sai
         a, b = s0 - (0.1 if s0 > 0.2 else 0), s1 + (0.1 if s1 < F.L - 0.2 else 0)
-        mt.perfil(F, a, b, [(0, zc + 0.02), (sai + 0.2, zb - 0.2 * k + 0.02), (sai + 0.2, zb - 0.2 * k + 0.13), (0, zc + 0.14)], "paco_laje", "telha_paco")
+        mt.perfil(F, a, b, [(0, zc + 0.02), (sai + 0.2, zb - 0.2 * k + 0.02), (sai + 0.2, zb - 0.2 * k + 0.13), (0, zc + 0.14)], "paco_laje", "telha_paco_escura")
         for v in cac:
             cachorro(mm, F, F.s(v, 1), 232.4, zp, sai - 0.05, 0.34, 4)
 
@@ -688,17 +687,17 @@ def fustes(m, mm, fach, chamines, pai, U, V):
             F = fach[nome_pedra]
             s = F.s(u, 0)
             sai = 0.62
-            m.bloco(F, s - 0.62, s + 0.62, 233.7, 238.4, 0, sai, "pedra_paco", "fbed")
+            m.bloco(F, s - 0.62, s + 0.62, 233.7, 238.4, 0, sai, "paco_silharia", "fbed")
             mc.torno(c, [(0.52, 238.4), (0.52, 239.1), (0.45, 239.35)], "paco_guarita", 16)
             P = F.P
             A = [P(s - 0.62, 238.4, sai), P(s + 0.62, 238.4, sai), P(s + 0.62, 238.4, 0), P(s - 0.62, 238.4, 0)]
             B = [P(s - 0.40, 239.0, 0.40), P(s + 0.40, 239.0, 0.40), P(s + 0.40, 239.0, 0), P(s - 0.40, 239.0, 0)]
             for i in (0, 1, 3):
                 j = (i + 1) % 4
-                m.face([A[i], A[j], B[j], B[i]], "pedra_paco")
-            m.face(B, "pedra_paco")
+                m.face([A[i], A[j], B[j], B[i]], "paco_silharia")
+            m.face(B, "paco_silharia")
             for x in (-0.46, 0.46):
                 cachorro(mm, F, s + x, 233.0, 233.7, sai - 0.04, 0.28, 2)
         alt.append(round(zt - z0, 1))
-    mc.objeto("Paco_Chamines", "paco", pai)
+    mc.objeto("Paco_Chamines", "paco", pai, ESCALAS)
     return [min(alt), max(alt)]

@@ -79,6 +79,7 @@ class Peca:
     def __init__(self, U, V):
         self.v, self.f, self.m, self.uv = [], [], [], []
         self.mats = []
+        self.topo, self.tz = 240.6, []  # cota do parapeito do pano: a silharia escorre a partir dela
         self.U, self.V = np.asarray(U, float), np.asarray(V, float)
 
     def face(self, pts, mat, fixa=True, uv=None):
@@ -89,6 +90,7 @@ class Peca:
         self.f.append(list(range(b, b + len(pts))))
         self.m.append(self.mats.index(mat))
         self.uv.append(uv)
+        self.tz.append(self.topo)
 
     # ---- no plano de uma fachada
     def poli(self, F, g, mat, d=0.0, dentro=False):
@@ -248,6 +250,8 @@ class Peca:
                     q = (pv, co[2])
                 else:
                     q = (pu, co[2])
+                if nm.startswith("paco_silharia") and abs(n[2]) <= 0.7:
+                    q = (q[0], q[1] + ZREF - self.tz[i] - 0.02)
                 uvl[li].uv = (q[0] / e, q[1] / e)
         bm = bmesh.new()
         bm.from_mesh(me)
