@@ -48,7 +48,7 @@ oQueVer:
   - nome: "Sé de Silves"
     texto: "Antiga catedral gótica, ao lado do castelo: cabeceira e transepto de grés vermelho, portal de arcos quebrados numa fachada caiada e torre sineira refeita depois de 1755. Está modelada por fora na maqueta."
   - nome: "Porta da Traição"
-    texto: "Entrada secundária no lado norte da alcáçova: um postigo em arco ao fundo de uma escada entre dois muros. Está na maqueta, vista de dentro."
+    texto: "Entrada secundária no lado norte da alcáçova: um postigo em arco ao fundo de uma escada entre dois muros. Está na maqueta, por dentro e por fora."
 cronologia:
   - ano: "716"
     texto: "Silves passa para o domínio muçulmano e as defesas são reforçadas com muralhas."

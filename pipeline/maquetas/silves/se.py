@@ -907,6 +907,7 @@ def naves(m):
         rec(m, F, a, b, z - 0.22, z - 0.08, 0.0, 0.14, "se_cal")
         rec(m, F, a, b, z - 0.08, z + 0.02, 0.0, 0.22, "se_cal")
         fiada_beirado(m, F, a, b, z, 0.26)
+    rec(m, S, -5.9, TR["SO"][0], 50.86, 51.01, 0.0, 0.05, "se_vinho")      # faixa vinho por baixo da cimalha, só vista a sul (Street View, 2009 e 2014)
     for F, z in ((N_(CN), 54.3), (S_(CS), 54.3)):
         parede(m, F, ret(FO_U + 0.5, 16.0, 53.9, 55.45))
         rec(m, F, FO_U + 0.55, 12.3, 54.9, 55.02, 0.0, 0.06, "se_cal")

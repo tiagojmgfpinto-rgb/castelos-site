@@ -2,8 +2,9 @@
 escada funda entre dois muros e o muro de tijolo que segura o terreiro norte.
 
 Fontes: fotografia do Tiago de 28 dez. 2026 (de dentro, a olhar para noroeste), a 004 do Commons (muro de tijolo) e a nuvem do LiDAR
-de 2024: chão de baixo a 53,85 m, terreiro a 55,1 m, muro de tijolo a 55,35 m, escada de 53,7 m até à soleira a 51,45 m. Por fora não
-há fotografia: a face exterior do pano fica como estava.
+de 2024: chão de baixo a 53,85 m, terreiro a 55,1 m, muro de tijolo a 55,35 m, escada de 53,7 m até à soleira a 51,45 m. Por fora vê-se
+no Street View (rua de Trás dos Muros, jun. 2014 e mar. 2026) um arco baixo no mesmo eixo, meio tapado pela erva: medido com a câmara do
+panorama (c. 1,25 m de vão, fecho a 53,0 m).
 """
 import math
 
@@ -14,6 +15,8 @@ from formas import Face, aduelas_arco, arco_redondo, caixa, face_n, linha_redond
 
 Z_BAIXO, Z_ALTO, Z_TIJOLO, Z_SOLEIRA = 53.86, 55.12, 55.36, 51.46
 LARG_VAO, Z_ARRANQUE, RECUO = 1.65, 53.58, 0.75
+ESP_PANO = 2.3
+LARG_FORA, Z_FECHO_FORA, Z_SOL_FORA, RECUO_FORA = 1.25, 53.02, 51.30, 0.55
 N_DEG, MEIA_L, ESP_MURO = 12, 0.80, 0.48
 N_PANO = np.array([-0.8321, 0.5547])            # normal do pano para fora
 PORTA = np.array([-30.03, 51.04])               # centro do vão, na face de dentro (fotografia do Tiago)
@@ -73,7 +76,9 @@ _LADO_ALTO = shapely.Polygon(np.vstack([TIJOLO, [(-10, 31.7), (-10, 62), (-28.15
 def buraco():
     """Onde o chão é o desta obra: escada, bordo dos muros dela, muro de tijolo e a faixa de trás."""
     vala = VALA.buffer(ESP_MURO - 0.12, join_style="mitre").difference(_ATRAS)      # à cabeça da escada o chão encosta ao primeiro degrau
-    return shapely.union_all([vala, _TRAS.intersection(_LADO_ALTO).buffer(-0.01)])
+    c, t, n = PORTA + N_PANO * ESP_PANO, _T * (LARG_FORA / 2 + 0.05), N_PANO
+    nicho = shapely.Polygon([c + t - n * 0.01, c - t - n * 0.01, c - t - n * (RECUO_FORA + 0.2), c + t - n * (RECUO_FORA + 0.2)])      # o arco de fora
+    return shapely.union_all([vala, nicho, _TRAS.intersection(_LADO_ALTO).buffer(-0.01)])
 
 
 def terreno(X, Y, Z):
@@ -95,6 +100,20 @@ def terreno(X, Y, Z):
 def vao():
     """(s relativo ao centro, contorno) do vão na face de dentro."""
     return arco_redondo(0.0, LARG_VAO, Z_SOLEIRA - 0.02, Z_ARRANQUE, 14)
+
+
+def vao_fora():
+    """O mesmo para a face de fora."""
+    return arco_redondo(0.0, LARG_FORA, Z_SOL_FORA, Z_FECHO_FORA - LARG_FORA / 2, 12)
+
+
+def _arco_fora(m, F, sc):
+    """Arco baixo na face de fora, com aduelas à face e o fundo na sombra."""
+    c = [(sc + s, z) for s, z in vao_fora()]
+    tunel(m, F.pts(c), F.pts(c, -RECUO_FORA), "muro", "muro_topo")
+    face_n(m, F.pts(c, -RECUO_FORA), F.n3, "sombra")
+    r, zi = LARG_FORA / 2, Z_FECHO_FORA - LARG_FORA / 2
+    aduelas_arco(m, F, linha_redonda(sc, r, zi, 11), linha_redonda(sc, r + 0.28, zi, 11), ["cantaria_lisa"], saliencia=0.010, folga=0.005)
 
 
 def _muro_escada(m, P, sinal, capa):
@@ -202,13 +221,14 @@ def _tijolo(m):
     face_n(m, [(*f[k], 53.2), (*t_[k], 53.2), (*t_[k], topo[k]), (*f[k], topo[k])], np.append((P[k] - P[k - 1]) / np.linalg.norm(P[k] - P[k - 1]), 0), "tijolo_traicao")
 
 
-def construir(Malha, pai, F, cota, vcor):
+def construir(Malha, pai, F, cota, vcor, fora):
     """F: face de dentro do pano, com o vão ao meio (a parede com o furo é do pano)."""
     m = Malha(["muro", "muro_topo", "sombra", "madeira_traicao", "madeira_gasta", "ferro", "cantaria_lisa", "degrau_gasto"])
     _escada(m)
     _muro_escada(m, _ESQ, 1, "muro_topo")
     _muro_escada(m, _DIR, -1, "degrau_gasto")
     _porta(m, F)
+    _arco_fora(m, *fora)
     m.objeto("porta_traicao", "traicao", pai, uv=2.0, vcor=vcor, recalc=False)
     m = Malha(["tijolo_traicao", "chao_terreiro"])
     _tijolo(m)

@@ -12,6 +12,7 @@
  "esplanada": {
   "desvio_ao_lidar": 0.072
  },
+ "traicao_flecha_fora": 0.044,
  "degraus_adarve_norte": {
   "degraus": 4,
   "de": 57.5,
@@ -351,8 +352,8 @@
   ]
  },
  "escavacoes": {
-  "muros": 77,
-  "passadicos": 4,
+  "muros": 74,
+  "passadicos": 5,
   "passadicos_info": {
    "A": {
     "comprimento_m": 27.6,
@@ -386,6 +387,14 @@
      51.4
     ]
    },
+   "E": {
+    "comprimento_m": 7.0,
+    "largura_m": 1.15,
+    "cota": [
+     51.21,
+     52.24
+    ]
+   },
    "patamar": {
     "cota": 51.48,
     "planta_m": [
@@ -394,7 +403,7 @@
     ]
    }
   },
-  "comprimento_muros_m": 245.0,
+  "comprimento_muros_m": 236.3,
   "janela_geminada": {
    "centro": [
     27.1,
@@ -404,7 +413,7 @@
    "largura": 1.25,
    "altura": 1.45
   },
-  "comprimento_passadicos_m": 54.0
+  "comprimento_passadicos_m": 61.0
  },
  "estatua": {
   "altura": 3.07,
@@ -607,7 +616,7 @@
   }
  },
  "se": {
-  "triangulos": 73747,
+  "triangulos": 73757,
   "comprimento": 45.7,
   "transepto": 27.1,
   "naves": 20.2,
@@ -626,11 +635,11 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 96205
+   "faces": 96262
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 184426,
+ "terreno_triangulos": 187483,
  "cerca_faces_enterradas_tiradas": 8920,
  "traicao": {
   "soleira": 51.46,
@@ -644,25 +653,36 @@
   "muro_tijolo": 55.36,
   "desnivel": 2.4
  },
+ "street_view": {
+  "escadaria": {
+   "degraus": 25,
+   "de": 31.3,
+   "a": 35.25
+  },
+  "fossa": {
+   "fundo": 51.42,
+   "planta_m2": 6.5
+  }
+ },
  "edificios_vila": 549,
- "arvores": 445,
+ "arvores": 446,
  "arvores_info": {
   "recinto": {
-   "plantadas": 60,
-   "retiradas": 2,
-   "encolhidas": 14,
-   "triangulos": 23154
+   "plantadas": 61,
+   "retiradas": 1,
+   "encolhidas": 15,
+   "triangulos": 24018
   },
   "vila": {
    "plantadas": 371,
    "retiradas": 1,
-   "encolhidas": 14,
+   "encolhidas": 15,
    "triangulos": 74094
   },
   "arbustos": {
    "plantadas": 34,
    "retiradas": 6,
-   "encolhidas": 14,
+   "encolhidas": 15,
    "triangulos": 5916
   },
   "praca": {

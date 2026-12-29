@@ -189,6 +189,12 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Conferir se cada elemento da versão antiga existe mesmo: a porta do sul e o balcão poente da 0.8 não existem.
 - Ondular as fiadas para parecerem antigas lê-se como parede torta: c. 3 cm chega.
 
+### Silves 0.6 (29 dez. 2026)
+
+- O Street View em aberto dá a altitude da câmara no endereço e bate certo com o LiDAR: chega a posição e a altitude para pôr a vitrina no mesmo ponto.
+- Uma janela vista por dentro pode não aparecer por fora. Confirmar nas duas faces antes de a anunciar como falta.
+- A nuvem apanha guardas de passadiços como se fossem muros: excluir o corredor antes de extrair as ruínas.
+
 ### Montalegre 1.1 (29 dez. 2026, nota 10,0 na revisão 2)
 
 - O Street View chega a mais sítios do que as ruas: há fotosferas de visitantes dentro dos castelos. No Google Maps, com a camada do Street View ligada, clicar nos círculos azuis; ver sempre a data de cada uma (aqui de 2017 a 2020, e as ruas até 2026) e preferir a fonte mais recente. As ruas abrem também no Chromium do contentor (ver Valença 0.9.1).
