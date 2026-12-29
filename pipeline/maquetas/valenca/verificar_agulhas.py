@@ -7,7 +7,9 @@ se chega ao céu em nenhuma de 40 direções). Três provas:
   1. pique: faces de terra com mais de 60° (fora dos rasgos, cujas paredes são muros de pedra);
   2. agulha: triângulos com altura > 0,5 m e base < 0,6 m, com mais de 45° e a mais de 25° do chão à volta;
   3. bico: vértices do chão > 0,3 m acima de todos os vizinhos da malha, a menos de 4 m de uma obra.
-E, para as escarpas, raios horizontais de fora para dentro a 35, 60 e 85 % da altura de cada pano: quantos batem primeiro no chão.
+E, para as escarpas, raios horizontais de fora para dentro a 35, 60 e 85 % da altura de cada pano: quantos batem primeiro no chão,
+e desses quantos têm a face do pano logo atrás (terra a tapar a pedra). Os outros passam por cima da capa e batem no parapeito de terra,
+que faz parte do pano (`topo` é a crista da terra): são a maioria e não são erro.
 Sai com código 1 se as três primeiras não derem zero."""
 import json
 import sys
@@ -106,7 +108,8 @@ def main():
         for x in v[:LIN]:
             print("   ", x)
     # raios de fora para dentro
-    tot, terra = 0, []
+    tot, terra, tapa = 0, [], []
+    pedra = np.array([p[0].startswith("Escarpas") for p in obra])[np.concatenate([np.full(len(p[2]), i) for i, p in enumerate(obra)])]
     nomes = np.concatenate([np.full(len(p[2]), p[0].startswith("Chao_")) for p in todas])
     for e in json.loads((AQUI / "saida" / "panos.json").read_text()):
         L, tp, pe = (np.array(e[k], float) for k in ("linha", "topo", "pe"))
@@ -122,9 +125,15 @@ def main():
             h = mt.ray.intersects_first(o, np.column_stack([-nr, np.zeros(len(q))]))
             c = (h >= 0) & nomes[np.maximum(h, 0)]
             tot += len(q)
+            j = np.nonzero(c)[0]
+            if len(j):
+                loc, r, tr = mo.ray.intersects_location(o[j], np.column_stack([-nr[j], np.zeros(len(j))]), multiple_hits=False)
+                bom = pedra[tr] & (np.linalg.norm(loc - o[j[r]], axis=1) < 4.2)
+                tapa += [[e["id"], f, *np.round(o[x], 1).tolist()] for x in j[r[bom]]]
             terra += [[e["id"], f, *np.round(o[j], 1).tolist()] for j in np.nonzero(c)[0]]
     print(f"raios de fora: {len(terra)} de {tot} batem primeiro em terra:", {k: sum(x[0] == k for x in terra) for k in sorted({x[0] for x in terra})})
-    lista["raios_terra"] = terra
+    print(f"  dos quais com a face tapada pela terra: {len(tapa)}", {k: sum(x[0] == k for x in tapa) for k in sorted({x[0] for x in tapa})})
+    lista["raios_terra"], lista["face_tapada"] = terra, tapa
     lista["normais"] = [[c, *map(float, v)] for c, *v in normais]
     if saida:
         Path(saida).write_text(json.dumps(lista))

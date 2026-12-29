@@ -45,7 +45,7 @@ oQueVer:
   - nome: "Igreja Matriz de Santo Estêvão"
     texto: "A matriz, com a fachada caiada sobre uma escadaria: pilastras de granito, frontão com cruz e pináculos de chama, portal com frontão e três janelas de arco. Ao lado, a torre sineira, rematada por uma coroa de ferro."
   - nome: "A Coroada"
-    texto: "A praça sul, mais pequena, com a Capela do Bom Jesus, barroca, de portal e janela num só frontispício de granito, a Capela do Senhor do Encontro e a estátua de São Teotónio, o primeiro santo português, nascido em Ganfei, no concelho de Valença. Para a Magistral passa-se pela Porta do Meio, um túnel com as armas reais sobre a calçada do fosso."
+    texto: "A praça sul, mais pequena, com a Capela do Bom Jesus, barroca, de portal e janela num só frontispício de granito, a Capela do Senhor do Encontro, de empena recortada em curvas com um óculo quadrilobado, e a estátua de São Teotónio, o primeiro santo português, nascido em Ganfei, no concelho de Valença. Para a Magistral passa-se pela Porta do Meio, um túnel com as armas reais sobre a calçada do fosso."
   - nome: "A vista sobre o Minho"
     texto: "Das muralhas vê-se o rio Minho, as pontes internacionais e, na outra margem, Tui e a sua catedral."
 cronologia:
@@ -67,13 +67,13 @@ cronologia:
     texto: "Classificação como Monumento Nacional."
 medidas:
   - conceito: "Muralhas"
-    valor: "C. 8,7 km em 112 panos traçados no LiDAR, com os das obras exteriores; altura de 5,5 m em mediana e até 18,6 m (LiDAR DGT 2025)"
+    valor: "C. 8,7 km em 114 panos traçados no LiDAR, com os das obras exteriores; altura de 5,1 m em mediana e até 16,1 m (LiDAR DGT 2025)"
   - conceito: "Extensão"
     valor: "C. 940 m de norte a sul e 580 m de este a oeste, com os fossos e as esplanadas (LiDAR DGT 2025)"
   - conceito: "Obras de defesa"
     valor: "10 baluartes e 2 meios-baluartes, 5 revelins, 2 contraguardas, 34 guaritas e 214 canhoneiras (Burgenwelt)"
   - conceito: "Altitude"
-    valor: "A vila fica entre 55 e 75 m; a Porta da Gaviarra, por fora, está a c. 44 m (LiDAR DGT 2025)"
+    valor: "A vila fica entre 55 e 75 m; a Porta da Gaviarra, por fora, está a c. 46 m (LiDAR DGT 2025)"
   - conceito: "Guaritas e canhoneiras na maqueta"
     valor: "34 guaritas e 169 canhoneiras, as que se provam na nuvem de pontos e na ortofoto de 2025"
 curiosidades:

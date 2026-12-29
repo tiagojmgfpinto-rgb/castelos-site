@@ -171,6 +171,15 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Uma fotografia nova de um corpo já modelado serve para o conferir: as duas janelas do anexo da Sé estavam na face errada.
 - Com a pasta do projeto cheia, a volta falha a meio (ENOSPC): correr com `REFS=/tmp/refs` e copiar para lá só o que é pequeno.
 
+### Valença 0.9 (29 dez. 2026, com as fotografias do Tiago, nota 9,0)
+
+- Identificar cada fotografia enviada antes de a usar, contra os drones e a nuvem: duas das nove eram de outra porta (a do Meio vinha como «Portas do Sol», a de fora do revelim como «Porta do Meio»). O que as separa são os pormenores: número de escudos, terraço, o que se vê pelo arco.
+- Peça nova pede ver o que está à frente dela: as copas da nuvem tapavam a fachada da capela acabada de fazer.
+- Quando a nuvem e a fotografia não concordam numa forma já aprovada (as bolas da Porta da Coroada), fica a forma aprovada e diz-se nas limitações.
+- Depois dos retoques da revisão, correr de novo o `tecnico.py`: recuar o forro de um túnel para trás das aduelas separou-o da boca, e o túnel passou a contar como peça enterrada.
+- `tecnico.py`, `verificar_chao.py` e `verificar_agulhas.py` só valem no GLB bruto; no comprimido rebentam ou acusam falsos defeitos.
+- Um commit por peça: o limite de uso cortou o trabalho várias vezes e nada se perdeu.
+
 ### Montalegre 1.0 (28 e 29 dez. 2026, nota 7,5 na revisão 2)
 
 - A compressão Draco arredonda as UV à escala da maior do material. Com v = altitude (mais de 1000 m), ou com deslocamentos grandes por pedra, as faces pequenas saem às riscas ou em ziguezague no GLB publicado e estão certas no bruto. Tirar repetições inteiras às UV antes de exportar e usar `--quantize-texcoord 14`.

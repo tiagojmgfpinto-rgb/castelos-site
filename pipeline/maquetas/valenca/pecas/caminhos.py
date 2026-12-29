@@ -30,9 +30,10 @@ def corrida(q, fixo=1.2, sig=2.4):
 MEIO = dict(
     O=corrida([(71.6, -75.4), (71.3, -78.6), (69.4, -81.6), (67.2, -84.4), (65.4, -87.6), (63.6, -92.2), (61.0, -98.9)]),
     E=corrida([(75.9, -76.9), (75.2, -79.6), (74.8, -83.0), (74.1, -86.0), (72.9, -89.2), (70.5, -95.0), (68.2, -101.2), (67.6, -103.2)]), soleira=71.8, guarda=0.8, esp=0.5)
-_n, _t = np.array([-0.66, -0.75]), np.array([0.75, -0.66])
-_o = np.array([-11.2, -389.1])          # eixo da porta na face do pano
-REVELIM = dict(O=[tuple(_o - _t * 2.2 + _n * d) for d in (-0.5, 5.0, 10.5)], E=[tuple(_o + _t * 2.2 + _n * d) for d in (-0.5, 5.0, 9.2)], soleira=69.9, guarda=1.0, esp=0.45)
+_n, _t = np.array([-0.661, -0.751]), np.array([0.751, -0.661])
+_o = np.array([-12.109, -391.508])      # eixo da porta em t = 0 (medidas.md, 3); as guardas abrem da porta para fora (nuvem)
+REVELIM = dict(O=[tuple(_o + _t * s + _n * d) for s, d in ((-1.93, -2.6), (-1.95, -1.2), (-2.17, 1.5), (-2.48, 8.0))],
+               E=[tuple(_o + _t * s + _n * d) for s, d in ((1.93, -2.6), (1.95, -1.2), (1.98, 2.0), (2.15, 5.5), (2.3, 9.2))], soleira=69.95, guarda=0.97, esp=0.46)
 OBRAS = {"coroada": COROADA, "meio": MEIO, "revelim": REVELIM}
 FUNDO = {"coroada": 69.4, "meio": 68.0, "revelim": 67.4}
 
@@ -55,6 +56,7 @@ def tabuleiro(o, dentro):
 
 ZT = {}
 PASSEIO = []        # eixo da calçada do Meio, para a UV das lajes
+PATIO = []          # pátio do revelim: (linha, meia largura) da faixa central e dos dois bordos, para a UV do empedrado e das lajes
 
 
 def _cota_eixo(k, o):
@@ -95,13 +97,19 @@ def preparar():
             fx = shapely.union_all([p for p in shapely.get_parts(fx) if p.area > 1.5])
             # e uma terceira faixa de lajes, de c. 0,6 m, no eixo
             fx = fx.union(ln.buffer(0.32, cap_style="flat").intersection(larga))
-            PASSEIO[:] = [ln]
+            PASSEIO[:] = [ln] + PASSEIO
             b.CHAO.append(("passeio", fx))
         b.evitar(larga.buffer(0.5))
     # a rua chega calçada e direita ao muro da contraescarpa, a sul da alminha (MDT: 72,4 a 72,7 até ao muro)
     rua = shapely.Polygon([(64.0, -101.5), (66.7, -102.6), (67.2, -104.5), (71.1, -109.1), (75.4, -112.9), (73.6, -115.2), (66.0, -109.5), (63.0, -105.0)])
     b.nivelar(rua, lambda x, y: 72.38 + 0.022 * np.clip(-102 - np.asarray(y, float), 0, 14), 0.9)
     b.CHAO.append(("calcada", rua))
+    # boca norte da Porta do Meio: a rua chega calçada ao pano (Street View e ortofoto), sem cunhas de erva
+    b.CHAO.append(("calcada", shapely.Polygon([(71.7, -61.0), (73.6, -61.95), (77.9, -62.95), (81.2, -64.8), (83.9, -65.1), (88.4, -64.65), (91.0, -65.3), (92.2, -64.6), (83.0, -60.8), (76.4, -57.2), (72.4, -57.4)])))
+    patio_revelim()
+    meio_vila()
+    # a rua do sul transbordava para o fosso por cima do muro e000: uma faixa de calçada ao pé dele, 4 m abaixo da rua
+    b.CHAO.append(("erva", shapely.Polygon([(32.0, -101.9), (50.0, -99.85), (56.5, -100.6), (60.6, -98.9), (61.2, -99.3), (57.2, -103.55), (54.0, -103.3), (45.2, -102.95), (40.0, -102.4), (33.0, -102.15)])))
     # caminho fundo da Gaviarra: calçada de c. 4 m entre os dois muros
     cam = shapely.LineString([(71.9, 318.1), (69.6, 316.5), (65.6, 317.6), (58.6, 323.2), (52.4, 328.2)])
     fundo = shapely.Polygon([(72.5, 316.4), (66.4, 315.0), (60.2, 319.9), (56.2, 322.9), (52.0, 324.9), (52.8, 330.4), (57.3, 328.0), (65.9, 322.3), (70.7, 318.7)])
@@ -128,6 +136,79 @@ def preparar():
     b.evitar(fundo)
 
 
+def patio_revelim():
+    """Chão do pátio do revelim da Coroada (L13; medidas.md, 4): calçada em curva com empedrado escuro entre bordos de laje e faixa
+    central, lajeado claro por fora, recanto de saibro a nascente e relva no espigão e na rampa."""
+    Pg = shapely.Polygon
+    muros = [(0.6, -355.6), (2.2, -358.5), (2.1, -362.2), (-7.35, -373.5), (5.15, -384.15), (7.0, -381.35), (6.0, -375.2)]
+    b.CHAO.append(("erva", Pg([(0.3, -355.4), (-7.7, -373.4), (5.0, -384.6), (8.9, -388.8), (13.3, -377.9), (20.9, -361.7), (11.2, -356.4)])))
+    nasc = [(10.5, -357.0), (10.3, -361.4), (9.7, -364.2), (9.0, -366.6), (8.0, -368.4), (6.4, -372.5), (5.8, -374.7)]
+    b.CHAO.append(("patio", Pg([(0.8, -355.0), (10.4, -355.4)] + nasc + muros[::-1])))
+    b.CHAO.append(("saibro", Pg([(10.25, -361.6), (11.5, -362.0), (15.4, -367.4), (14.7, -369.8), (13.0, -371.7), (8.1, -373.4), (6.2, -373.6), (6.4, -372.5), (8.0, -368.4), (9.0, -366.6), (9.7, -364.2)])))
+    bordo = [(7.6, -354.8), (8.0, -356.5), (8.2, -359.2), (8.3, -361.8), (8.0, -364.7), (7.3, -367.6), (6.6, -370.3), (5.2, -372.5), (3.7, -375.1)]
+    eixo = [(5.7, -354.8), (5.75, -356.2), (6.0, -358.9), (6.1, -362.3), (5.6, -365.1), (4.9, -367.5), (3.8, -369.5), (2.4, -373.3), (1.6, -374.7)]
+    poente = [(3.8, -354.8), (3.9, -359.1), (3.9, -362.1), (3.5, -365.0), (2.8, -367.9), (1.4, -370.7), (0.0, -373.6)]
+    from .armas import curva
+    B, E, P = (curva(x, 5) for x in (bordo, eixo, poente))
+    b.CHAO.append(("patio_cubos", shapely.make_valid(Pg(np.vstack([B, P[::-1]])))))
+    linhas = [shapely.LineString(x) for x in (B, E, P)]
+    b.CHAO.append(("patio_faixa", shapely.union_all([x.buffer(r, cap_style="flat") for x, r in zip(linhas, (0.15, 0.25, 0.12))])))
+    # linhas da UV, prolongadas a direito nas pontas: aí a posição ao longo da linha parava e as lajes saíam em tábuas compridas
+    longa = lambda q: shapely.LineString(np.vstack([q[0] + b.un(q[0] - q[1]) * 12, q, q[-1] + b.un(q[-1] - q[-2]) * 12]))  # noqa: E731
+    PATIO[:] = [(longa(x), r) for x, r in zip((E, B, P), (0.25, 0.15, 0.12))]
+
+
+VILA = b.Loc((78.71, -62.47), (0.3762, 0.9265))       # face da vila da Porta do Meio: s para poente, t para a rua
+PLAT = [(4.45, 0.02), (4.7, 1.2), (5.0, 1.75), (5.6, 2.2), (6.4, 2.45), (7.6, 2.55), (9.9, 2.35), (10.4, 0.6), (9.6, -0.6), (8.95, -0.6), (8.92, 0.02)]
+PASSEIO_N = [(3.0, 0.02), (4.45, 0.02), (4.7, 1.2), (5.0, 1.75), (5.6, 2.2), (6.3, 4.6), (4.95, 4.6), (4.3, 3.0)]
+
+
+def z_vila(s, t):
+    """A rua desce da soleira (71,28) para norte e para poente (nuvem)."""
+    return 71.28 - 0.10 * np.clip(t, 0, 7) - 0.05 * np.clip(np.asarray(s) - 0.6, 0, 6) * np.clip(np.asarray(t) / 2, 0, 1)
+
+
+def meio_vila():
+    """Chão da face da vila da Porta do Meio (V14; medidas.md, 2): rua com faixa central de lajes e o sítio do passeio lajeado, que a
+    encosta tapava."""
+    g = VILA.poly([(-3.0, 0.07), (9.05, 0.07), (9.15, -0.4), (10.5, -0.4), (10.5, 3.2), (6.6, 5.0), (-3.0, 5.0)])
+    b.nivelar(g, lambda x, y: z_vila(*VILA.st(x, y)), 1.4)
+
+    def rente(x, y, z):
+        """Na grossura do pano, logo atrás da face a prumo, o chão é o da rua: sem bicos de terra ao pé dele."""
+        s, t = VILA.st(x, y)
+        return np.where((s > -2.9) & (s < 8.85) & (t > -0.28) & (t < 0.10), z_vila(s, t), z)
+    b.EDICOES.append(rente)
+
+    def encostar(V):
+        """A orla da rua entra 2 cm no pano (menos no vão): o salto para o terrapleno fica todo na grossura dele."""
+        s, t = VILA.st(V[:, 0], V[:, 1])
+        k = (s > -2.95) & (s < 9.0) & ((s < -0.6) | (s > 1.8)) & (t > -0.022) & (t < 0.10) & (V[:, 2] < 72)
+        V = V.copy()
+        V[k, :2] += VILA.n * (-0.022 - t[k])[:, None]
+        return V
+    b.ENCOSTAR.append(encostar)
+    b.PONTOS += [tuple(p) for p in shapely.get_coordinates(shapely.segmentize(g, 0.8))] + [tuple(VILA.p(s, t)) for s in np.arange(-2.5, 9.6, 1.0) for t in (0.6, 1.6, 2.8, 4.0)]
+    b.CHAO.append(("calcada", g))
+    fx = [(0.22, 0.0), (0.24, 0.3), (0.75, 1.7), (1.35, 3.1), (2.2, 5.0), (3.1, 7.0)]
+    ln = shapely.LineString(VILA.pts(fx))
+    b.CHAO.append(("passeio", ln.buffer(0.28, cap_style="flat")))
+    PASSEIO.append(ln)
+    b.evitar(g)
+
+
+def passeio_vila(m):
+    """Passeio lajeado, patim, degrau e o murete baixo da plataforma à direita da porta, na face da vila."""
+    zf = lambda x, y: z_vila(*VILA.st(x, y)) + 0.09  # noqa: E731
+    b.solido(m, VILA.poly(PASSEIO_N), 70.3, zf, b.CCZ, topo=b.LAJ)
+    p = VILA.poly(PLAT)
+    b.solido(m, p, 70.2, 71.10, ALV, topo=b.LAJ)
+    q = np.array(VILA.pts(PLAT[1:8]))
+    b.murete(m, q, 0.34, 70.2, 71.17, ALV, capa=CAP, sal=0.0, hcapa=0.14)
+    b.solido(m, VILA.poly([(3.05, 0.0), (6.6, 0.0), (6.6, 0.95), (4.6, 1.05), (3.4, 1.05)]), 70.6, 71.33, b.JUN, topo=b.LAJ)
+    b.solido(m, VILA.poly([(4.2, 0.0), (6.25, 0.0), (6.25, 0.34), (4.2, 0.34)]), 71.2, 71.58, b.ADE, topo=b.LAJ)
+
+
 def guarda(m, ln, k, o, sg, balaustres):
     """Muro do fosso até à guarda, seguido, com capa; junto à porta da Coroada, 4 m de balaústres entre soco e corrimão."""
     e = o["esp"]
@@ -138,7 +219,12 @@ def guarda(m, ln, k, o, sg, balaustres):
     pe = np.minimum(K.cota(fr[:, 0], fr[:, 1]), zt) - 1.2
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(eixo, axis=0), axis=1))])
     if not balaustres:
-        b.murete(m, eixo, e, pe, zt + o["guarda"], GUA, capa=CAP, sal=0.04, hcapa=0.16)
+        b.murete(m, eixo, e, pe, zt + o["guarda"], GUA, capa=CAP, sal=0.06 if k == "revelim" else 0.04, hcapa=0.16)
+        if k == "revelim" and sg > 0:            # pilar no topo da guarda poente (V15)
+            c, u = eixo[-1], b.un(eixo[-1] - eixo[-2])
+            m.caixa(c, u, 0.60, 0.60, float(pe[-1]), 71.16, GUA)
+            m.caixa(c, u, 0.68, 0.68, 71.16, 71.22, CAP)
+            m.caixa(c, u, 0.64, 0.64, 71.22, 71.40, CAP)
         return
     L0, L1 = 0.75, 4.3
     f = lambda x: np.array([np.interp(x, s, eixo[:, 0]), np.interp(x, s, eixo[:, 1])])  # noqa: E731
@@ -192,4 +278,9 @@ def construir():
         guarda(m, o["E"], k, o, -1, k == "coroada")
         if k == "meio":
             alminha(m)
+            passeio_vila(m)
+        if k == "revelim":                       # marco de pedra na ponta do muro poente do pátio
+            c, u = np.array([0.6, -363.5]), b.un((9.45, 11.3))
+            m.caixa(c, u, 0.60, 0.50, 71.6, 73.86, GUA)
+            m.caixa(c, u, 0.52, 0.42, 73.86, 74.0, CAP)
         b.objeto(m, {"coroada": "Calcada_Coroada", "meio": "Calcada_Meio", "revelim": "Ponte_Revelim"}[k], "porta_" + k, "Portas", uv=2.5)

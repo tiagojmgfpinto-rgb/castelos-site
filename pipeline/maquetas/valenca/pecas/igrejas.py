@@ -1,4 +1,4 @@
-"""Igrejas da Fortaleza de Valença (0.8): Santo Estêvão, Santa Maria dos Anjos, Misericórdia, Bom Jesus, capela do
+"""Igrejas da Fortaleza de Valença (0.9): Santo Estêvão, Santa Maria dos Anjos, Misericórdia, Bom Jesus, capela do
 Senhor do Encontro e estátua de São Teotónio.
 
 Integração no construir.py (depois de haver cena e terreno):
@@ -9,7 +9,7 @@ Integração no construir.py (depois de haver cena e terreno):
     MEDIDAS.update(r["medidas"]); MEDIDAS["ancoras"].update(r["ancoras"])
     # r["lajeados"]: polígonos (x, y) do lajeado dos adros, para o chão por classes
 
-- cota(x, y): altitude do terreno desenhado (só a estátua a usa; as igrejas têm as cotas da nuvem);
+- cota(x, y): altitude do terreno desenhado (fica no contrato; todas as peças têm as cotas da nuvem);
 - zref: altitude que na cena vale z = 0;
 - pai, pai_estatua: objetos-mãe (ou None);
 - so: lista de nomes de elementos, para construir só alguns ("igreja_estevao", ...).
@@ -20,7 +20,7 @@ O módulo cria os seus materiais (prefixo `igr_`, um por elemento arquitetónico
 De onde vêm as medidas: planta, orientação e cotas da nuvem de pontos do LiDAR de 2025 (planos dos telhados com 3 cm
 de desvio-padrão); vãos, molduras e remates das fotografias, retificadas no plano de cada fachada com câmaras
 resolvidas sobre pontos da nuvem (r2_b, r2_c, r2_d, igreja_romanica_*, igreja_rosacea, igreja_lateral_relevo e o drone
-topo-vila-para-N). Todas as igrejas usam um referencial Q (ver solidos.py): s para a esquerda de quem olha para a
+topo-vila-para-N). A capela do Senhor do Encontro e a estátua (0.9) vêm das fotografias enviadas pelo Tiago. Todas as igrejas usam um referencial Q (ver solidos.py): s para a esquerda de quem olha para a
 fachada (norte, nas viradas a poente), z a altitude, d para fora da fachada.
 """
 import hashlib
@@ -35,19 +35,21 @@ from shapely.geometry import Polygon
 from .solidos import PI, Obra, Q, arco, ret
 
 # materiais
-CAN, GRA, GRE, CAL, CALV, TEL, TEC, MAV, MAA, MAE, FER, FEV, BRO, VID, SOM, MUR, LAJ, REL, CXL, GRV, CHU, GRT, GRM, BRE = (
+CAN, GRA, GRE, CAL, CALV, TEL, TEC, MAV, MAA, MAE, FER, FEV, BRO, VID, SOM, MUR, LAJ, REL, CXL, GRV, CHU, GRT, GRM, BRE, GCI, GCL, PED, MAP, TES, BRV = (
     "igr_cantaria", "igr_granito_anjos", "igr_granito_escuro", "igr_cal", "igr_cal_velha", "igr_telha", "igr_telha_cinza",
     "igr_madeira_verde", "igr_madeira_azul", "igr_madeira_escura", "igr_ferro", "igr_ferro_verde", "igr_bronze",
-    "igr_vidro", "igr_sombra", "igr_muro_adro", "igr_laje", "igr_relevo", "igr_caixilho", "igr_granito_cal", "igr_chumbo", "igr_granito_torre", "igr_granito_miser", "igr_bronze_estatua")
+    "igr_vidro", "igr_sombra", "igr_muro_adro", "igr_laje", "igr_relevo", "igr_caixilho", "igr_granito_cal", "igr_chumbo", "igr_granito_torre", "igr_granito_miser", "igr_bronze_estatua",
+    "igr_granito_cinza", "igr_granito_liso", "igr_pedestal", "igr_porta_capela", "igr_telha_sombra", "igr_bronze_vara")
 # metros por imagem de cada material com textura
-ESCALA = {CAN: 4.0, GRA: 4.0, GRE: 4.0, CAL: 3.0, CALV: 4.0, TEL: 3.0, TEC: 3.0, MUR: 4.0, LAJ: 4.0, GRV: 4.0, GRT: 4.0, GRM: 4.0}
+ESCALA = {CAN: 4.0, GRA: 4.0, GRE: 4.0, CAL: 3.0, CALV: 4.0, TEL: 3.0, TEC: 3.0, MUR: 4.0, LAJ: 4.0, GRV: 4.0, GRT: 4.0, GRM: 4.0, GCI: 4.0, GCL: 2.5}
 # cor de cada material (sRGB), acertada na vitrina com a luz do visor
 CORES = {
     CAN: (0.73, 0.63, 0.45), GRA: (0.47, 0.44, 0.38), GRE: (0.63, 0.55, 0.41), CAL: (1.0, 0.99, 0.96), CALV: (0.96, 0.95, 0.91), GRV: (0.55, 0.54, 0.51),
     TEL: (0.64, 0.41, 0.28), TEC: (0.45, 0.43, 0.41), MAV: (0.15, 0.24, 0.20), MAA: (0.13, 0.155, 0.175), MAE: (0.18, 0.14, 0.11), FER: (0.13, 0.14, 0.15),
     FEV: (0.17, 0.30, 0.26), BRO: (0.25, 0.36, 0.32), VID: (0.33, 0.35, 0.38), SOM: (0.05, 0.05, 0.05), MUR: (0.50, 0.46, 0.40), LAJ: (0.74, 0.70, 0.63),
     REL: (0.66, 0.60, 0.52), CXL: (0.86, 0.85, 0.82), CHU: (0.55, 0.56, 0.56),
-    GRT: (0.74, 0.65, 0.49), GRM: (0.50, 0.46, 0.40), BRE: (0.26, 0.23, 0.18)}
+    GRT: (0.74, 0.65, 0.49), GRM: (0.50, 0.46, 0.40), BRE: (0.27, 0.27, 0.265),
+    GCI: (0.60, 0.592, 0.56), GCL: (0.58, 0.57, 0.545), PED: (0.62, 0.565, 0.47), MAP: (0.15, 0.285, 0.23), TES: (0.30, 0.17, 0.11), BRV: (0.27, 0.31, 0.29)}
 
 
 # ================================================================ peças comuns
@@ -1101,61 +1103,662 @@ def capela_bom_jesus(m, cota):
     return dict(planta=planta, lajeado=lajeado, ancora=q.p(0, 87.9, dk))
 
 
-# ================================================================ Senhor do Encontro e estátua (sem fotografia: hipótese)
+# ================================================================ Senhor do Encontro (fotografias do Tiago, 28 dez. 2026)
+
+# Alçado da frontaria em (S, z), S ≥ 0 a contar do eixo, retificado da fotografia de perto no plano de cada elemento e
+# feito simétrico: aresta de cima da cornija, linha onde ela assenta na faixa de cantaria e contorno da parede caiada.
+ENC_CORN_T = [(3.16, 79.44), (2.95, 79.45), (2.68, 79.475), (2.42, 79.54), (2.2, 79.645), (2.0, 79.80), (1.83, 80.0), (1.7, 80.25), (1.58, 80.55), (1.48, 80.78), (1.38, 80.93), (1.28, 81.0), (1.18, 80.985), (1.10, 80.91)]
+ENC_CORN_B = [(2.885, 79.195), (2.68, 79.21), (2.5, 79.245), (2.3, 79.30), (2.13, 79.37), (1.98, 79.48), (1.85, 79.61), (1.75, 79.73), (1.655, 79.86), (1.56, 80.02), (1.49, 80.17), (1.425, 80.34), (1.355, 80.50), (1.28, 80.645)]
+ENC_CIM_T = [(0, 82.31), (0.11, 82.29), (0.23, 82.20), (0.36, 82.05), (0.50, 81.92), (0.66, 81.825), (0.82, 81.775), (1.0, 81.75)]
+ENC_CIM_B = [(0, 82.04), (0.08, 82.005), (0.17, 81.93), (0.28, 81.82), (0.40, 81.72), (0.50, 81.65), (0.60, 81.595), (0.70, 81.56)]
+ENC_COLO = [(0.70, 81.56), (0.635, 81.45), (0.60, 81.33), (0.60, 81.18), (0.63, 81.04), (0.69, 80.92), (0.77, 80.81), (0.86, 80.735), (0.97, 80.685), (1.08, 80.66), (1.18, 80.65), (1.28, 80.645)]
+ENC_CAL = [(0, 81.75), (0.09, 81.62), (0.20, 81.51), (0.365, 81.385), (0.34, 81.26), (0.345, 81.12), (0.38, 80.93), (0.46, 80.76), (0.57, 80.62), (0.70, 80.505), (0.85, 80.42), (1.0, 80.36), (1.13, 80.32),
+           (1.165, 80.12), (1.235, 79.92), (1.34, 79.72), (1.49, 79.52), (1.67, 79.35), (1.89, 79.17), (2.07, 79.07), (2.27, 78.99)]
+# perfil das cornijas: fração entre as duas linhas e d (filete, gola direita, filete, quarto de círculo)
+ENC_PERFIL = [(0.0, -0.335), (0.03, -0.32), (0.15, -0.32), (0.18, -0.35), (0.25, -0.355), (0.38, -0.385), (0.52, -0.44), (0.64, -0.495), (0.73, -0.52), (0.76, -0.54), (0.86, -0.545), (0.94, -0.565), (1.0, -0.585)]
+
+
+def _curva(p, passo):
+    """Linha suave (Catmull-Rom centrípeta) pelos pontos p, com pontos a cada `passo` metros; passo inteiro = n.º de troços."""
+    p = np.asarray(p, float)
+    q = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    fina = []
+    for i in range(1, len(q) - 2):
+        a, b, c, d = q[i - 1:i + 3]
+        t = np.linspace(0, 1, 12, endpoint=False)[:, None]
+        fina.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
+    fina = np.vstack([*fina, p[-1:]])
+    u = np.r_[0, np.cumsum(np.hypot(*np.diff(fina, axis=0).T))]
+    n = passo if isinstance(passo, int) else max(2, int(round(u[-1] / passo)))
+    v = np.linspace(0, u[-1], n + 1)
+    return np.c_[np.interp(v, u, fina[:, 0]), np.interp(v, u, fina[:, 1])]
+
+
+def fita(q, T, B, perfil, tras, mat, topos=(False, False), voltas=(None, None)):
+    """Cornija que segue um recorte: varre `perfil` [(fração de T para B, d)…] ao longo das linhas T (aresta de cima) e B
+    (assento), com as costas em d = tras. topos: tapar as pontas com o perfil; voltas: d até onde a cornija vira a esquina
+    e corre para trás, em cada ponta (a meia-esquadria já vem das linhas, que se afastam enquanto o perfil sai)."""
+    T, B = np.asarray(T, float), np.asarray(B, float)
+    pf = list(perfil) + [(1.0, tras), (0.0, tras)]
+    g = [[q.p(*(a + (b - a) * f), d) for f, d in pf] for a, b in zip(T, B)]
+    n, m = len(g), len(pf)
+    fs = [[g[i][j], g[i][(j + 1) % m], g[i + 1][(j + 1) % m], g[i + 1][j]] for i in range(n - 1) for j in range(m) if j != len(perfil) - 1]
+    # sentido: a face da frente (j = 1) tem de olhar para +d
+    a = fs[1]
+    nrm = np.cross(a[1] - a[0], a[3] - a[0])
+    if nrm[:2] @ q.ed < 0:
+        fs = [f[::-1] for f in fs]
+    q.m.f += [(np.array(f), mat, True) for f in fs]
+    for i, ponta, volta in ((0, topos[0], voltas[0]), (n - 1, topos[1], voltas[1])):
+        fora = np.r_[q.es * np.sign(T[i][0] - T[n - 1 - i][0]), 0.0]
+        if ponta:
+            pol = Polygon([(f, d) for f, d in pf])
+            for t in shapely.constrained_delaunay_triangles(pol).geoms:
+                q.m.face([q.p(*(T[i] + (B[i] - T[i]) * f), d) for f, d in list(t.exterior.coords)[:3]], mat, fora=fora)
+        if volta is not None:
+            e = [(*(T[i] + (B[i] - T[i]) * f), d) for f, d in perfil]
+            for (s0, z0, d0), (s1, z1, d1) in zip(e[:-1], e[1:]):
+                q.m.face([q.p(s0, z0, d0), q.p(s1, z1, d1), q.p(s1, z1, volta), q.p(s0, z0, volta)], mat, fora=fora + [0, 0, -0.3], liso=True)
+            if volta < tras:  # o cimo da volta, para lá das costas da empena
+                s0, z0 = T[i]
+                q.m.face([q.p(s0, z0, tras), q.p(s0, z0, volta), q.p(s0 - 0.5 * np.sign(s0), z0, volta), q.p(s0 - 0.5 * np.sign(s0), z0, tras)], mat, fora=[0, 0, 1])
+
+
+def laje_curva(q, pol, d0, d1, mat, tras=True):
+    """Extrusão de um polígono de contorno curvo, com os lados em sombreado suave."""
+    pol = shapely.geometry.polygon.orient(pol)
+    q._tampa(pol, d1, mat, q.ed)
+    if tras:
+        q._tampa(pol, d0, mat, -q.ed)
+    for an in (pol.exterior, *pol.interiors):
+        c = np.array(an.coords)
+        for a, b in zip(c[:-1], c[1:]):
+            e = b - a
+            if np.hypot(*e) > 1e-6:
+                q.m.face([q.p(*a, d0), q.p(*b, d0), q.p(*b, d1), q.p(*a, d1)], mat, fora=np.r_[q.es * e[1], -e[0]], liso=True)
+
+
+def aros(q, contornos, mat):
+    """Moldura modelada entre contornos com o mesmo número de pontos: [(contorno, d)…], de fora para dentro."""
+    n = len(contornos[0][0])
+    c = np.mean(contornos[-1][0], 0)
+    for (A, da), (B, db) in zip(contornos[:-1], contornos[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            f = [q.p(*A[i], da), q.p(*A[j], da), q.p(*B[j], db), q.p(*B[i], db)]
+            m = (np.array(A[i]) + A[j]) / 2 - (np.array(B[i]) + B[j]) / 2  # de dentro para fora
+            if np.hypot(*m) < 1e-6:
+                m = c - np.array(A[i])
+            nrm = np.cross(f[1] - f[0], f[2] - f[0]) + np.cross(f[2] - f[0], f[3] - f[0])
+            # a face olha para a frente e, conforme sobe ou desce, para fora ou para dentro do vão
+            alvo = q.ed * np.hypot(*m) + q.es * m[0] * np.sign(db - da)
+            k = np.r_[alvo, m[1] * np.sign(db - da)]
+            q.m.f.append((np.array(f if nrm @ k > 0 else f[::-1]), mat, True))
+
+
+def quadrilobo(c, h, v, e, w, k=8):
+    """Contorno quadrilobado: lóbulos até à meia largura h e à meia altura v, com um canto reto em e entre eles; w é o
+    recuo do canto até ao arranque de cada lóbulo (0 = lóbulos a encontrarem-se em bico)."""
+    t = np.linspace(0, PI / 2, k)
+    q1 = [(e[0] + (h - e[0]) * math.cos(a), (e[1] - w) * math.sin(a)) for a in t] + [e] + [((e[0] - w) * math.cos(a), e[1] + (v - e[1]) * math.sin(a)) for a in t]
+    q1 = q1[:-1]
+    q2 = [(-x, y) for x, y in [(0.0, v)] + q1[::-1]][:-1]
+    m = q1 + q2                                           # meia volta de cima, da direita para a esquerda
+    return [(c[0] + x, c[1] + y) for x, y in m + [(-x, -y) for x, y in m]]
+
+
+def ovalado(c, a, za, zb, r, zt, zf, k=8):
+    """Contorno das janelinhas: retângulo de meia largura a, de za a zb, com arcos de meia largura r até zf e zt."""
+    s = c
+    cima = [(s + r * math.cos(t), zb + (zt - zb) * math.sin(t)) for t in np.linspace(0, PI, k)]
+    baixo = [(s + r * math.cos(t), za + (za - zf) * math.sin(t)) for t in np.linspace(PI, 2 * PI, k)]
+    return [(s + a, za), (s + a, zb), *cima, (s - a, zb), (s - a, za), *baixo]
+
+
+def janela_recortada(q, dentro, fora, d, mat, sal=0.045, prof=0.34, fundo=SOM):
+    """Moldura chata de granito com as arestas boleadas e vão escuro. Devolve o vão para o `pano`."""
+    f, g = np.array(fora), np.array(dentro)
+    c = f.mean(0)
+    aros(q, [(f, d - 0.03), (f, d + sal - 0.015), (c + (f - c) * 0.97, d + sal), (g + (g - c) * 0.05, d + sal), (g, d + sal - 0.012), (g, d - 0.02)], mat)
+    return dict(poly=[tuple(p) for p in dentro], prof=prof, fundo=fundo, lado=mat)
 
 
 def capela_encontro(m, cota):
-    """Capela do Senhor do Encontro: sem fotografia do alçado. Volume, orientação (azimute 301°) e cotas da nuvem; a
-    frontaria fica sóbria, com a composição da 0.7 (portal de arco, postigo, pináculos e cruz)."""
-    q = frame(m, 23.0, -280.8, 301.0, 0.2)
-    g, zb, W = 74.25, 73.0, -0.60
-    por = arco(0, 1.3, g + 0.18, 76.5, k=10)
-    q.pano([(-3.15, zb), (3.15, zb), (3.15, 79.75), (0, 81.28), (-3.15, 79.75)], W, CAL,
-           [dict(poly=por, prof=0.4, fundo=SOM, lado=CAN), janela(q, 0, 0.55, 78.35, 78.95, 0, 0.17, W, 0.35, grade=(2, 2, FER))])
-    q.moldura(por, arco(0, 1.8, g, 76.5, k=10), W - 0.02, W + 0.09, CAN)
-    folhas(q, -0.65, 0.65, g + 0.18, 76.48, W - 0.36, MAE, linhas=2)
-    q.placa(arco(0, 1.28, 76.49, 76.5, k=10), W - 0.38, W - 0.32, MAE)
-    q.faixa([(-3.6, 79.72), (0, 81.48), (3.6, 79.72)], 0.24, W - 0.4, W + 0.22, CAN)
-    telhado(q, -10.4, W - 0.35, [(-3.55, 79.45), (0, 81.18), (3.55, 79.45)])
+    """Capela do Senhor do Encontro (0.9): empena recortada em curva e contracurva, pilastras, pináculos, óculo
+    quadrilobado, portal de cornija quebrada, janelinhas e sino, pelas fotografias enviadas pelo Tiago; corpo, beirado,
+    cumeeira e empena de trás pela nuvem. O s do referencial cresce para a esquerda de quem olha (o sino fica em s > 0)."""
+    q = frame(m, 23.0, -280.8, 301.0, 0.28)
+    g, zb, W = 74.25, 73.0, -0.65
+    F, LS, TR, FIM = -0.60, 2.82, -1.09, -10.65  # face da faixa, parede lateral, costas da empena, fim do corpo
+    esp = lambda p: [(-s, z) for s, z in p]  # noqa: E731
+    # ------------------------------------------------ empena
+    ct, cb = _curva(ENC_CORN_T, 46), _curva(ENC_CORN_B, 46)
+    it, ib = _curva(ENC_CIM_T, 18), _curva(ENC_CIM_B, 18)
+    colo = _curva(ENC_COLO, 16)
+    cal = np.vstack([_curva(ENC_CAL[:4], 7)[:-1], _curva(ENC_CAL[3:13], 18)[:-1], _curva(ENC_CAL[12:], 18)])
+    meia_fora = np.vstack([ib[:-1], colo[:-1], cb[::-1]])  # do ápice até ao canto
+    fora = Polygon([*meia_fora, (2.885, 78.88), (-2.885, 78.88), *esp(meia_fora[1:][::-1])])
+    dentro = Polygon([*cal, (2.27, 78.8), (-2.27, 78.8), *esp(cal[1:][::-1])])
+    faixa = fora.difference(dentro)
+    laje_curva(q, faixa, TR, F, GCL)
+    laje_curva(q, fora.difference(fora.buffer(-0.05)).intersection(shapely.box(-1.34, 80.5, 1.34, 82)), F - 0.02, F + 0.028, GCL, tras=False)
+    q._tampa(shapely.geometry.polygon.orient(dentro.buffer(0.03)), TR + 0.02, CAL, -q.ed)
+    fita(q, np.vstack([esp(it[1:][::-1]), it]), np.vstack([esp(ib[1:][::-1]), ib]), ENC_PERFIL, TR, GCL, voltas=(TR, TR))
     for sg in (-1, 1):
-        q.quadrado(sg * 2.88, W - 0.22, [(0.38, 0.38, zb), (0.38, 0.38, g + 0.5), (0.31, 0.31, g + 0.6), (0.31, 0.31, 79.3), (0.42, 0.42, 79.42), (0.42, 0.42, 79.62)], CAN)
-        pinaculo_garrafa(q, sg * 2.88, W - 0.1, 79.85, 1.2, CAN, base=0.26)
-        L = q.lado(sg * 3.15, sg)
-        L.pano(ret(-10.3, W, zb, 79.4), 0, CAL, [janela(L, -5.4, 0.6, 77.2, 78.2, 0, 0.16, 0, 0.35, grade=(2, 3, FER))])
-        cornija(L, -10.3, W - 0.4, 79.05, 79.38, 0.3)
-        q.quadrado(sg * 2.9, -10.05, [(0.31, 0.31, zb), (0.31, 0.31, 79.35)], CAN, topo=False)
-    B = q.em(0, -10.3, 1)
-    B.pano([(-3.15, zb), (3.15, zb), (3.15, 79.66), (0, 81.2), (-3.15, 79.66)], 0, CAL)
-    B.faixa([(-3.6, 79.6), (0, 81.36), (3.6, 79.6)], 0.2, -0.3, 0.12, CAN)
-    q.quadrado(0, W - 0.1, [(0.22, 0.2, 81.25), (0.22, 0.2, 81.62), (0.12, 0.12, 81.75)], CAN)
-    cruz(q, 0, 81.7, W - 0.1, 0.95, CAN, 0.13, 0.3)
-    q.caixa(-1.4, 1.4, zb, g + 0.17, W - 0.4, W + 1.0, LAJ, sem="tb")
+        A = lambda p: np.asarray(p) * [sg, 1]  # noqa: E731
+        fita(q, A(ct), A(cb), ENC_PERFIL, TR, GCL, topos=(False, True), voltas=(FIM - 0.2, None))
+        # enrolamento na ponta da voluta, a correr para trás
+        s, z = ct[-1] + (0.035, -0.045)
+        k = 10
+        a = [(sg * (s + 0.055 * math.cos(2 * PI * i / k)), z + 0.055 * math.sin(2 * PI * i / k)) for i in range(k)]
+        laje_curva(q, Polygon(a), TR, -0.305, GCL)
+        q.placa([(sg * (s + 0.022 * math.cos(2 * PI * i / k)), z + 0.022 * math.sin(2 * PI * i / k)) for i in range(k)], -0.31, -0.285, GCL)
+    # ------------------------------------------------ parede da frente
+    vao = [(-0.69, g + 0.2), (0.69, g + 0.2)] + [tuple(p) for p in np.vstack([_curva([(0.69, 77.055), (0.59, 77.065), (0.46, 77.14), (0.31, 77.235), (0.17, 77.283), (0, 77.30)], 10), esp(_curva([(0.69, 77.055), (0.59, 77.065), (0.46, 77.14), (0.31, 77.235), (0.17, 77.283), (0, 77.30)], 10)[:-1][::-1])])]
+    oc = (0.0, 79.235)
+    qo = quadrilobo(oc, 0.40, 0.425, (0.215, 0.235), 0.0)
+    vaos = [dict(poly=[(s * 1.02, z) for s, z in vao], prof=0.0), dict(poly=qo, prof=0.36, fundo=VID, lado=GCL)]
+    for sg in (-1, 1):
+        c = sg * 1.66
+        vaos.append(janela_recortada(q, ovalado(c, 0.173, 75.365, 75.93, 0.135, 76.055, 75.245), ovalado(c, 0.307, 75.24, 76.055, 0.235, 76.19, 75.107), W, GCL))
+        for z in (75.52, 75.76):
+            m.barra(q.p(c - 0.18, z, W - 0.12), q.p(c + 0.18, z, W - 0.12), 0.011, FEV)
+    contorno = Polygon([(-2.6, zb), (2.6, zb), (2.6, 78.9), (-2.6, 78.9)]).union(dentro.buffer(0.03).intersection(shapely.box(-9, 78.7, 9, 90)))
+    q.pano(list(contorno.exterior.coords)[:-1], W, CAL, vaos)
+    # óculo: moldura em dois boleados e grade
+    r = lambda e: quadrilobo(oc, 0.617 * e, 0.645 * e, (0.44 * e, 0.46 * e), 0.135 * e)  # noqa: E731
+    r2 = lambda e, w: quadrilobo(oc, 0.40 + e, 0.425 + e, (0.215 + e * 0.9, 0.235 + e * 0.9), w)  # noqa: E731
+    aros(q, [(r(1.0), W - 0.03), (r(1.0), W + 0.05), (r(0.975), W + 0.07), (r(0.91), W + 0.07), (r(0.88), W + 0.045), (r2(0.105, 0.05), W + 0.05), (r2(0.085, 0.045), W + 0.085), (r2(0.05, 0.025), W + 0.09), (r2(0.015, 0.0), W + 0.05), (qo, W - 0.02)], GCL)
+    q.grade(-0.38, 0.38, oc[1] - 0.40, oc[1] + 0.40, W - 0.16, 3, 3, FEV, r=0.016)
+    # ------------------------------------------------ portal
+    P = W + 0.05  # face das ombreiras
+    jamba = Polygon([(-1.07, g - 0.1), (1.07, g - 0.1), (1.07, 77.43), (0.99, 77.45), (0.955, 77.52), (0.97, 77.62), (1.02, 77.69), (1.075, 77.73), (1.075, 77.80), (0.60, 77.99), (0.43, 78.08), (0.35, 78.05), (0.27, 78.0), (0.18, 78.005), (0.09, 78.07), (0, 78.2),
+                     (-0.09, 78.07), (-0.18, 78.005), (-0.27, 78.0), (-0.35, 78.05), (-0.43, 78.08), (-0.60, 77.99), (-1.075, 77.80), (-1.075, 77.73), (-1.02, 77.69), (-0.97, 77.62), (-0.955, 77.52), (-0.99, 77.45), (-1.07, 77.43)])
+    q.placa(list(jamba.exterior.coords)[:-1], W - 0.42, P, GCL, furos=[vao])
+    # filete corrido por cima da verga e almofada do tímpano
+    lin = _curva([(1.0, 77.385), (0.78, 77.385), (0.70, 77.355), (0.62, 77.355), (0.50, 77.42), (0.34, 77.51), (0.17, 77.56), (0, 77.575)], 16)
+    lin = np.vstack([lin, esp(lin[:-1][::-1])])
+    tubo = [(0.0, P - 0.01), (0.0, P + 0.025), (0.35, P + 0.04), (0.7, P + 0.035), (1.0, P + 0.012), (1.0, P - 0.01)]
+    fita(q, lin + [0, 0.025], lin - [0, 0.03], tubo[1:5], P - 0.01, GCL, topos=(True, True))
+    alm = _curva([(0.58, 77.72), (0.42, 77.86), (0.27, 77.835), (0.14, 77.86), (0, 77.95)], 10)
+    for sg in (-1, 1):
+        laje_curva(q, Polygon([(sg * s, z) for s, z in np.vstack([alm, [(0.0, 77.66)], [(0.2, 77.65), (0.40, 77.615), (0.58, 77.54)]])]).buffer(-0.006), P - 0.01, P + 0.022, GCL, tras=False)
+        q.placa([(sg * s, z) for s, z in ((0.70, 77.46), (0.88, 77.46), (0.88, 77.58), (0.93, 77.70), (0.80, 77.72), (0.72, 77.62))], P - 0.01, P + 0.02, GCL)
+        q.placa([(sg * s, z) for s, z in ((0.96, g + 0.35), (1.0, g + 0.35), (1.0, 76.98), (0.96, 76.98))], P - 0.01, P + 0.018, GCL)
+        # cornija quebrada em duas volutas
+        t = _curva([(1.32, 77.965), (1.18, 77.975), (1.0, 78.02), (0.83, 78.095), (0.69, 78.205), (0.555, 78.34), (0.44, 78.46), (0.34, 78.54), (0.26, 78.55)], 20)
+        b = _curva([(1.075, 77.755), (0.96, 77.775), (0.83, 77.82), (0.71, 77.875), (0.60, 77.95), (0.51, 78.03), (0.45, 78.12), (0.41, 78.22), (0.385, 78.32)], 20)
+        pf = [(f, W + 0.29 + (d + 0.32) * 0.95) for f, d in ENC_PERFIL]
+        A = lambda p: np.asarray(p) * [sg, 1]  # noqa: E731
+        fita(q, A(t), A(b), pf, W - 0.02, GCL, topos=(False, True), voltas=(W - 0.02, None))
+        s, z = t[-1] + (0.03, -0.035)
+        k = 10
+        laje_curva(q, Polygon([(sg * (s + 0.042 * math.cos(2 * PI * i / k)), z + 0.042 * math.sin(2 * PI * i / k)) for i in range(k)]), W - 0.02, W + 0.305, GCL, tras=False)
+        q.quadrado(sg * 0.88, P, [(0.20, 0.035, g - 0.1), (0.20, 0.035, g + 0.42), (0.185, 0.02, g + 0.45)], GCL)
+    # porta de duas folhas com bandeira
+    D = W - 0.40
+    q.pano(vao, D, MAP, [])
+    for sg in (-1, 1):
+        a, b = sorted((sg * 0.012, sg * 0.685))
+        q.caixa(a, b, g + 0.21, 76.56, D + 0.02, D + 0.06, MAP, sem="t")
+        for z0, z1 in ((g + 0.33, 75.42), (75.54, 76.44)):
+            q.moldura(ret(a + 0.13, b - 0.13, z0 + 0.04, z1 - 0.04), ret(a + 0.09, b - 0.09, z0, z1), D + 0.05, D + 0.08, MAP)
+            q.caixa(a + 0.17, b - 0.17, z0 + 0.08, z1 - 0.08, D + 0.05, D + 0.078, MAP, sem="t")
+        c = [(sg * s, z) for s, z in ((0.14, 76.78), (0.56, 76.78), (0.52, 76.90), (0.38, 77.0), (0.14, 77.10))]
+        q.placa(c, D - 0.01, D + 0.045, MAP)
+        q.placa(list(Polygon(c).buffer(-0.05).exterior.coords)[:-1], D + 0.03, D + 0.065, MAP)
+    q.caixa(-0.69, 0.69, 76.56, 76.68, D + 0.01, D + 0.11, MAP, sem="t")
+    # ------------------------------------------------ pilastras, soco, corpo, cornija dos lados e pináculos
+    for sg in (-1, 1):
+        def pilastra(c, d, base=True):
+            if base:                     # atrás o terreno chega a 74,8 e a base ficava toda debaixo dele
+                q.quadrado(c, d, [(0.41, 0.41, zb), (0.41, 0.41, 74.46), (0.385, 0.385, 74.49), (0.345, 0.345, 74.53), (0.345, 0.345, 74.57), (0.375, 0.375, 74.59), (0.385, 0.385, 74.63), (0.37, 0.37, 74.67), (0.325, 0.325, 74.70), (0.325, 0.325, 74.75), (0.30, 0.30, 74.78)], GCL, topo=False)
+            q.quadrado(c, d, [(0.30, 0.30, 74.77 if base else zb), (0.30, 0.30, 78.57)], GCI, topo=False)
+            q.quadrado(c, d, [(0.30, 0.30, 78.56), (0.335, 0.335, 78.57), (0.335, 0.335, 78.605), (0.305, 0.305, 78.615), (0.31, 0.31, 78.67), (0.345, 0.345, 78.71), (0.395, 0.395, 78.75), (0.41, 0.41, 78.79), (0.41, 0.41, 78.815), (0.43, 0.43, 78.83), (0.43, 0.43, 78.905)], GCL, base=True)
+        pilastra(sg * 2.57, W - 0.27)
+        pilastra(sg * 2.57, FIM + 0.33, base=False)
+        L = q.lado(sg * LS, sg)
+        # janela de cada lado, de moldura recortada
+        c = -8.2
+        v = janela_recortada(L, ovalado(c, 0.42, 76.72, 77.84, 0.30, 78.05, 76.51, 10), ovalado(c, 0.66, 76.52, 78.04, 0.50, 78.30, 76.25, 10), 0, GCL, sal=0.05)
+        L.grade(c - 0.42, c + 0.42, 76.7, 77.86, -0.12, 3, 4, FEV, r=0.014)
+        L.pano(ret(FIM + 0.1, W - 0.3, zb, 79.25), 0, CAL, [v])
+        q.caixa(*sorted((sg * (LS - 0.1), sg * (LS + 0.045))), zb, 74.42, FIM + 0.7, W - 0.65, GCL, sem="tb")
+        q.caixa(*sorted((sg * (LS - 0.1), sg * 2.885)), 78.9, 79.21, FIM - 0.05, TR + 0.02, GCL, sem="tfc")
+        q.caixa(*sorted((sg * 2.27, sg * 2.6)), zb, 74.42, W - 0.1, W + 0.03, GCL, sem="tb")
+        for d, dz in ((-0.895, 0.0), (-10.2, -0.41)):  # pináculos: plinto com capa, gola e vaso quadrado de ponta
+            c, z = sg * 2.603, 79.3 if d > -5 else 79.0
+            niv = lambda *v: [(a, a, h + dz) for a, h in v]  # noqa: E731
+            q.quadrado(c, d, [(0.242, 0.242, z)] + niv((0.242, 80.13), (0.265, 80.15), (0.275, 80.19), (0.325, 80.255), (0.35, 80.275), (0.35, 80.345), (0.33, 80.355)), GCL)
+            q.quadrado(c, d, niv((0.232, 80.34), (0.232, 80.425), (0.215, 80.44), (0.15, 80.455), (0.118, 80.51), (0.105, 80.58), (0.105, 80.645), (0.135, 80.655), (0.135, 80.69), (0.155, 80.76), (0.19, 80.83), (0.225, 80.885), (0.246, 80.95),
+                                 (0.25, 81.02), (0.243, 81.09), (0.215, 81.125), (0.125, 81.135), (0.085, 81.24), (0.05, 81.42), (0.012, 81.67)), GCL)
+        q.caixa(*sorted((sg * 0.55, sg * 2.26)), zb, g + 0.05, W - 0.1, W + 0.03, GCL, sem="tb")
+    # ------------------------------------------------ telhado, empena de trás e cruz
+    R0, R1 = TR + 0.03, FIM + 0.55
+    linha = [(-3.50, 79.52), (0, 81.18), (3.50, 79.52)]
+    telhado(q, R1, R0, linha, esp=0.12)
+    n = int((R0 - R1) / 0.235)
+    for sg in (-1, 1):  # telhas de canudo, uma fila por calha
+        e = np.array([sg * 3.55, 79.52 - 0.024])
+        c = np.array([0.0, 81.18])
+        a = (c - e) / np.hypot(*(c - e))
+        nn = np.array([-a[1], a[0]]) * (1 if a[0] > 0 else -1)
+        for i in range(n):
+            d = R1 + (i + 0.5) * (R0 - R1) / n
+            an = [(0.078 * math.cos(t), 0.078 * math.sin(t)) for t in np.linspace(0, PI, 5)]
+            A, B = ([q.p(*(p + nn * (v - 0.012)), d + u) for u, v in an] for p in (e, c - a * 0.1))
+            for j in range(4):
+                m.face([A[j], A[j + 1], B[j + 1], B[j]], TEL, fora=np.r_[q.es * nn[0], nn[1]] * math.sin((j + 0.5) * PI / 4) + np.r_[q.ed, 0] * math.cos((j + 0.5) * PI / 4), liso=True)
+            m.face(A, TES, fora=np.r_[q.es * sg, 0])
+    q.placa([(-3.17, 79.38), (3.17, 79.38), (3.17, 79.56), (0, 81.10), (-3.17, 79.56)], R1 + 0.02, R0 - 0.04, SOM)  # escuro por baixo das telhas
+    B = q.em(0, FIM, 1)
+    B.pano([(-LS, zb), (LS, zb), (LS, 79.3), (0, 81.3), (-LS, 79.3)], 0, CAL)
+    B.placa([(-3.1, 79.2), (3.1, 79.2), (3.1, 79.42), (0, 81.6), (-3.1, 79.42)], -0.62, -0.02, GCL, tras=True)
+    B.faixa([(-3.16, 79.46), (0, 81.64), (3.16, 79.46)], 0.17, -0.70, 0.14, GCL)
+    for sg in (-1, 1):  # topo de trás das cornijas laterais
+        e = [(sg * (3.16 + (2.885 - 3.16) * f), 79.44 + (79.195 - 79.44) * f) for f, _ in ENC_PERFIL]
+        q.placa([*e, (sg * 2.6, 79.195), (sg * 2.6, 79.44)], FIM - 0.2, FIM - 0.17, GCL, tras=True)
+    # cruz latina sobre peanha
+    d = -0.70
+    q.quadrado(0, d, [(0.32, 0.23, 82.19), (0.32, 0.23, 82.34), (0.27, 0.21, 82.40), (0.17, 0.16, 82.50), (0.13, 0.13, 82.62), (0.13, 0.13, 82.70), (0.20, 0.19, 82.76), (0.20, 0.19, 82.83), (0.12, 0.12, 82.85), (0.10, 0.10, 82.92)], GCL)
+    b = 0.06
+    q.quadrado(0, d, [(b, b, 82.90), (b, b, 84.09), (b + 0.025, b + 0.02, 84.12), (b + 0.025, b + 0.02, 84.18)], GCL)
+    for sg in (-1, 1):
+        q.placa([(sg * s, 83.88 + z) for s, z in ((b - 0.01, -b), (0.31, -b), (0.325, -b - 0.025), (0.375, -b - 0.025), (0.375, b + 0.025), (0.325, b + 0.025), (0.31, b), (b - 0.01, b))], d - b + 0.004, d + b - 0.004, GCL, tras=True)
+    # ------------------------------------------------ sino no braço de ferro, no canto esquerdo, e tubo de queda
+    s, d, z = 3.42, -0.90, 78.27
+    q.torneado(s, d, [(r_, z + h) for r_, h in ((0.105, 0.0), (0.125, 0.005), (0.118, 0.03), (0.088, 0.09), (0.074, 0.17), (0.07, 0.22), (0.05, 0.255), (0.018, 0.27), (0.018, 0.31))], FER, k=16)
+    q.torneado(s, d, [(0.104, z + 0.004), (0.06, z + 0.16), (0, z + 0.2)], SOM, k=16)
+    q.caixa(s - 0.035, s + 0.035, z + 0.29, z + 0.56, d - 0.055, d + 0.055, FER)
+    for dd in (-0.13, 0.13):
+        m.barra(q.p(s + 0.24 if dd > 0 else s, z + 0.33, d + dd), q.p(2.84, z + 0.33, d + dd), 0.012, FER)
+        m.barra(q.p(s - 0.04, z + 0.33, d + dd), q.p(2.84, z + 0.02, d + dd), 0.010, FER)
+    m.barra(q.p(s, z + 0.33, d - 0.15), q.p(s, z + 0.33, d + 0.15), 0.014, FER)
+    m.barra(q.p(LS + 0.09, 79.1, -1.45), q.p(LS + 0.09, 74.3, -1.45), 0.035, CAL, k=8)
+    # ------------------------------------------------ patamar do portal, com os cantos em contracurva
+    pt = [(1.32, W - 0.4), (1.32, 0.12), (1.24, 0.14), (1.19, 0.20), (1.17, 0.29), (1.10, 0.37), (1.0, 0.40)]
+    pt = pt + [(-s, d) for s, d in pt[::-1]]
+    for i, (a, b) in enumerate(zip(pt[:-1], pt[1:])):
+        x = np.array(b) - a
+        m.face([q.p(a[0], zb, a[1]), q.p(b[0], zb, b[1]), q.p(b[0], g + 0.2, b[1]), q.p(a[0], g + 0.2, a[1])], GCL, fora=np.r_[q.es * x[1] - q.ed * x[0], 0], liso=True)
+    m.face([q.p(s, g + 0.2, d) for s, d in pt], GCL, fora=[0, 0, 1])
     a = lambda s, d: q.p(s, 0, d)[:2]  # noqa: E731
-    return dict(planta=[a(-3.8, 0.6), a(3.8, 0.6), a(3.8, -10.8), a(-3.8, -10.8)], ancora=q.p(0, 83.6, W))
+
+    def lado(x, y):
+        """Chão do lado sudoeste pela nuvem: 74,45 até quase às costas, onde sobe um degrau para 75,3 (junto à parede, 0,5 m mais atrás)."""
+        v = np.stack([np.asarray(x, float), np.asarray(y, float)], -1) - a(0, 0)
+        s, d = v @ q.es[:2], v @ q.ed[:2]
+        dg = np.interp(-d - 0.55 * np.clip((s + 3.6) / 0.5, 0, 1), [5.0, 9.5, 10.5], [74.40, 74.46, 75.30])
+        return dg
+    return dict(planta=[a(-3.8, 0.6), a(3.8, 0.6), a(3.8, -11.0), a(-3.8, -11.0)], ancora=q.p(0, 84.6, W), aresta=30,
+                terreno=[([a(-4.6, -6.0), a(-2.4, -6.0), a(-2.4, -11.0), a(-4.6, -11.0)], lado, dict(margem=0.6))])
+
+
+def _reduzir(V, F, alvo):
+    """Simplifica uma malha para c. `alvo` triângulos (modificador Decimate do Blender)."""
+    me = bpy.data.meshes.new("_tmp")
+    me.from_pydata(V.tolist(), [], F.tolist())
+    ob = bpy.data.objects.new("_tmp", me)
+    bpy.context.scene.collection.objects.link(ob)
+    md = ob.modifiers.new("d", "DECIMATE")
+    md.ratio = min(1.0, alvo / len(F))
+    r = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    r.calc_loop_triangles()
+    v, f = np.empty(len(r.vertices) * 3), np.empty(len(r.loop_triangles) * 3, int)
+    r.vertices.foreach_get("co", v)
+    r.loop_triangles.foreach_get("vertices", f)
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(me)
+    return v.reshape(-1, 3), f.reshape(-1, 3)
+
+
+class Campo:
+    """Figura modelada por um campo de distâncias (negativo dentro) numa grelha: une formas com uniões suaves."""
+
+    def __init__(self, lo, hi, p):
+        self.lo, self.p = np.array(lo, float), p
+        self.x, self.y, self.z = np.meshgrid(*[np.arange(a, b, p) for a, b in zip(lo, hi)], indexing="ij")
+        self.f = np.full(self.x.shape, 9.0)
+
+    def une(self, d, k=0.02):
+        h = np.clip(0.5 + 0.5 * (self.f - d) / k, 0, 1)
+        self.f = self.f * (1 - h) + d * h - k * h * (1 - h)
+
+    def tira(self, d, k=0.01):
+        h = np.clip(0.5 - 0.5 * (self.f + d) / k, 0, 1)
+        self.f = self.f * (1 - h) - d * h + k * h * (1 - h)
+
+    def elipsoide(self, c, r):
+        k = np.sqrt(((self.x - c[0]) / r[0]) ** 2 + ((self.y - c[1]) / r[1]) ** 2 + ((self.z - c[2]) / r[2]) ** 2)
+        return (k - 1) * min(r)
+
+    def capsula(self, a, b, ra, rb=None):
+        a, b, rb = np.array(a, float), np.array(b, float), ra if rb is None else rb
+        e = b - a
+        t = np.clip(((self.x - a[0]) * e[0] + (self.y - a[1]) * e[1] + (self.z - a[2]) * e[2]) / (e @ e), 0, 1)
+        return np.sqrt((self.x - a[0] - t * e[0]) ** 2 + (self.y - a[1] - t * e[1]) ** 2 + (self.z - a[2] - t * e[2]) ** 2) - (ra + (rb - ra) * t)
+
+    def seccoes(self, tab, n=2.3, desl=0.0):
+        """Corpo por secções horizontais: tab = [(z, x esquerdo, x direito, y de trás, y da frente)…]."""
+        t = np.array(tab, float)
+        z = self.z[0, 0]
+        e, d, a, b = (np.interp(z, t[:, 0], t[:, i]) for i in (1, 2, 3, 4))
+        cx, rx, cy, ry = (e + d) / 2, (d - e) / 2, (a + b) / 2, (b - a) / 2
+        k = (np.abs((self.x - cx) / rx) ** n + np.abs((self.y - cy) / ry) ** n) ** (1 / n)
+        return np.maximum((k - 1) * np.minimum(rx, ry) - desl, np.maximum(t[0, 0] - self.z, self.z - t[-1, 0]))
+
+    def malha(self, alvo):
+        from skimage.measure import marching_cubes
+        V, F, _, _ = marching_cubes(np.pad(self.f, 1, constant_values=1.0), 0.0)
+        return _reduzir((V - 1) * self.p + self.lo, F, alvo)
+
+
+def figura_teotonio():
+    """São Teotónio em bronze: [(vértices, triângulos)…] com x para a direita de quem o olha, y para a frente e z a
+    contar do cimo do plinto. Larguras e alturas da fotografia retificada pelo pedestal (estatua-teotonio.png)."""
+    s = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))  # noqa: E731
+    # ---------------- túnica, casula, mangas e capuz
+    c = Campo((-0.56, -0.36, -0.02), (0.66, 0.42, 2.42), 0.0125)
+    x, y, z = c.x, c.y, c.z
+    xc = 0.03
+    ang = np.arctan2(x - xc, y)
+    frente = s(-0.05, 0.10, y)
+    # túnica: pregas verticais fundas, barra dupla junto à bainha
+    preg = 0.013 * np.cos(17 * ang + 1.2 * np.sin(2.1 * z)) + 0.007 * np.cos(29 * ang + 2.0)
+    barra = 0.016 * (np.exp(-((z - 0.27) / 0.022) ** 2) + 0.8 * np.exp(-((z - 0.21) / 0.018) ** 2))
+    c.f = c.seccoes([(0.07, -0.29, 0.27, -0.24, 0.22), (0.2, -0.30, 0.285, -0.25, 0.23), (0.55, -0.295, 0.315, -0.24, 0.22), (1.0, -0.29, 0.34, -0.23, 0.20)], 2.4, preg * s(0.05, 0.12, z) + barra)
+    # casula: bainha em V, pregas em V que descem das mãos para o eixo, peito liso
+    u = np.sqrt((x - xc) ** 2 + 0.03 ** 2) - 0.03
+    bainha = 0.36 + 0.95 * u + 1.3 * u ** 2
+    fase = (z - 0.36 - (2.25 - 0.45 * z) * u) / (0.235 + 0.10 * np.clip(z - 0.5, 0, 1)) + 0.10 * np.sin(9 * x + 3 * z)
+    vv = (0.5 + 0.5 * np.cos(2 * PI * fase)) ** 1.6 * (1 - 0.35 * np.sin(5.3 * z + 1.0) ** 2)
+    ampl = 0.066 * (1 - s(1.30, 1.64, z)) * (1 - 0.6 * s(0.25, 0.36, u)) * frente
+    costas = 0.012 * np.cos(13 * ang) * (1 - frente) * (1 - s(1.4, 1.9, z))
+    fino = 0.005 * np.cos(2 * PI * (z - 2.1 * u) / 0.13 + 2 * np.sin(4 * x)) * (1 - s(1.2, 1.5, z)) * frente
+    peito = 0.008 * np.cos(2 * PI * (z - 0.75 * u) / 0.19 + 1.5) * s(1.40, 1.55, z) * (1 - s(1.62, 1.80, z)) * frente + 0.004 * np.cos(2 * PI * x / 0.12 + 1) * s(1.7, 1.9, z)
+    cas = c.seccoes([(0.30, -0.31, 0.335, -0.27, 0.235), (0.83, -0.315, 0.375, -0.265, 0.235), (1.1, -0.32, 0.39, -0.255, 0.235), (1.45, -0.335, 0.405, -0.24, 0.235), (1.7, -0.345, 0.42, -0.225, 0.225), (1.87, -0.36, 0.43, -0.205, 0.205),
+                     (1.97, -0.335, 0.41, -0.19, 0.19), (2.04, -0.30, 0.375, -0.175, 0.175), (2.10, -0.245, 0.325, -0.155, 0.16), (2.16, -0.17, 0.25, -0.12, 0.13), (2.2, -0.08, 0.16, -0.08, 0.09)], 2.2, ampl * (vv - 0.45) + fino + peito + costas)
+    # corte da bainha: à frente sobe em V, atrás é direita
+    c.une(np.maximum(cas, (np.where(y > 0, bainha, 0.36 + 0.9 * u) - z) * 0.55), 0.008)
+    # mangas largas, pendentes dos antebraços, abertas para a frente
+    pm = 0.010 * np.cos(2 * PI * y / 0.105 + 0.8) + 0.006 * np.cos(2 * PI * y / 0.05)
+    c.une(c.seccoes([(0.64, -0.385, -0.275, -0.15, 0.13), (0.85, -0.415, -0.285, -0.15, 0.16), (1.15, -0.445, -0.295, -0.14, 0.19), (1.38, -0.475, -0.30, -0.13, 0.215), (1.58, -0.488, -0.285, -0.12, 0.22), (1.69, -0.475, -0.28, -0.11, 0.17), (1.80, -0.42, -0.28, -0.10, 0.08), (1.90, -0.36, -0.27, -0.08, 0.04)], 2.6, pm * (1 - s(1.4, 1.65, z))), 0.035)
+    c.une(c.seccoes([(1.11, 0.43, 0.555, -0.10, 0.19), (1.3, 0.425, 0.565, -0.12, 0.21), (1.55, 0.40, 0.575, -0.12, 0.23), (1.68, 0.38, 0.565, -0.11, 0.21), (1.80, 0.36, 0.52, -0.10, 0.13), (1.92, 0.33, 0.43, -0.08, 0.05)], 2.6, pm * (1 - s(1.5, 1.7, z))), 0.035)
+    # aba da capa por trás da manga esquerda
+    c.une(c.seccoes([(0.72, 0.27, 0.425, -0.20, 0.03), (1.0, 0.29, 0.445, -0.20, 0.05), (1.3, 0.30, 0.46, -0.19, 0.06), (1.5, 0.30, 0.46, -0.17, 0.05)], 2.5, 0.010 * np.cos(2 * PI * (x + y) / 0.07)), 0.03)
+    for a, b in (((-0.36, 0.12, 1.60), (-0.29, 0.30, 1.60)), ((0.47, 0.12, 1.66), (0.43, 0.29, 1.66))):  # bocas das mangas
+        c.tira(c.capsula(a, b, 0.052, 0.075), 0.012)
+        c.une(c.capsula((a[0], 0.05, a[2]), (b[0], 0.24, b[2] + 0.02), 0.045, 0.037), 0.006)  # punho da túnica
+    # capuz caído: gola grossa em duas pregas, aberta em V
+    dz = z - 0.25 * np.clip(-y, 0, 0.14) + 0.35 * np.clip(y, 0, 0.2) * np.exp(-((x - 0.045) / 0.10) ** 2)
+    c2, c.z = c.z, dz
+    sulcos = -0.024 * np.exp(-((dz - 2.125) / 0.016) ** 2) - 0.022 * np.exp(-((dz - 2.205 - 0.25 * (x - 0.045)) / 0.016) ** 2)
+    c.une(c.seccoes([(2.06, -0.215, 0.305, -0.195, 0.185), (2.11, -0.210, 0.30, -0.195, 0.185), (2.18, -0.180, 0.27, -0.18, 0.165), (2.26, -0.150, 0.24, -0.165, 0.135), (2.335, -0.130, 0.22, -0.15, 0.115)], 2.1, sulcos), 0.006)
+    c.tira(c.seccoes([(2.13, 0.015, 0.075, 0.02, 0.24), (2.19, -0.025, 0.115, -0.06, 0.22), (2.26, -0.075, 0.165, -0.115, 0.17), (2.36, -0.108, 0.198, -0.13, 0.13), (2.6, -0.108, 0.198, -0.13, 0.13)], 2.0), 0.018)
+    c.z = c2
+    # pés
+    for px, gx in ((-0.165, -0.035), (0.165, 0.035)):
+        c.une(np.maximum(np.minimum(c.elipsoide((px + gx * 0.4, 0.17, 0.03), (0.078, 0.145, 0.075)), c.capsula((px, 0.08, 0.05), (px + gx, 0.255, 0.028), 0.055, 0.048)), -z), 0.012)
+    from scipy.ndimage import gaussian_filter
+    c.f = gaussian_filter(c.f, 0.9)
+    corpo = c.malha(15500)
+    # ---------------- pescoço, cabeça, cabelo e mitra
+    c = Campo((-0.20, -0.20, 2.12), (0.29, 0.24, 3.07), 0.0068)
+    x, y, z = c.x, c.y, c.z
+    h = 0.045  # eixo da cabeça
+    c.f = c.capsula((h, -0.01, 2.1), (h, 0.0, 2.36), 0.082, 0.070)
+    c.une(c.elipsoide((h, 0.0, 2.535), (0.098, 0.122, 0.150)), 0.02)      # crânio e faces
+    c.une(c.elipsoide((h, 0.050, 2.415), (0.062, 0.072, 0.075)), 0.03)    # queixada
+    c.une(c.elipsoide((h, 0.112, 2.372), (0.027, 0.020, 0.020)), 0.015)   # queixo
+    for sg in (-1, 1):
+        c.une(c.elipsoide((h + sg * 0.056, 0.076, 2.485), (0.028, 0.022, 0.018)), 0.035)   # maçãs do rosto
+        c.une(c.capsula((h + sg * 0.016, 0.121, 2.561), (h + sg * 0.072, 0.093, 2.553), 0.0125, 0.009), 0.008)  # sobrolho
+        c.tira(c.elipsoide((h + sg * 0.040, 0.128, 2.527), (0.027, 0.022, 0.017)), 0.010)  # órbitas
+        c.une(c.elipsoide((h + sg * 0.040, 0.099, 2.526), (0.018, 0.013, 0.010)), 0.004)   # olhos
+        c.tira(c.capsula((h + sg * 0.030, 0.128, 2.468), (h + sg * 0.047, 0.112, 2.412), 0.005), 0.008)  # sulcos da face
+        # cabelo até à gola, em madeixas
+        ond = 0.0045 * np.sin(2 * PI * (z + 0.6 * y) / 0.055 + sg) + 0.004 * np.sin(2 * PI * (y + 0.3 * z) / 0.032)
+        c.une(c.capsula((h + sg * 0.104, 0.012, 2.62), (h + sg * 0.112, -0.005, 2.37), 0.036, 0.036) - ond, 0.012)
+    c.une(c.capsula((h, 0.128, 2.548), (h, 0.158, 2.478), 0.011, 0.017), 0.010)   # nariz
+    for sg in (-1, 1):  # lábios, de cantos descaídos
+        c.une(c.capsula((h, 0.121, 2.437), (h + sg * 0.031, 0.108, 2.428), 0.0075, 0.004), 0.004)
+        c.une(c.capsula((h, 0.119, 2.421), (h + sg * 0.026, 0.108, 2.418), 0.0085, 0.004), 0.004)
+    c.une(c.elipsoide((h, -0.075, 2.50), (0.125, 0.085, 0.17)) - 0.006 * np.sin(2 * PI * z / 0.06), 0.02)   # cabelo atrás
+    # mitra: dois panos em ogiva unidos em baixo, com barra e galão ao meio
+    zz = np.array([2.59, 2.625, 2.68, 2.755, 2.80, 2.85, 2.90, 2.95, 2.99, 3.025])
+    a = np.interp(z, zz, [0.135, 0.137, 0.155, 0.181, 0.172, 0.146, 0.112, 0.073, 0.037, 0.004])
+    b = np.interp(z, zz, [0.146, 0.149, 0.150, 0.142, 0.132, 0.117, 0.098, 0.077, 0.056, 0.036])
+    xm = x - h + 0.16 * np.clip(z - 2.75, 0, 1) * 0.35
+    k = ((np.abs(xm) / a) ** 2.2 + (np.abs(y) / b) ** 2.2) ** (1 / 2.2)
+    mit = np.maximum((k - 1) * np.minimum(a, b) * 0.9 - 0.007 * ((z < 2.655) | ((np.abs(xm) < 0.024) & (z < 2.96))), np.maximum(2.592 - z, z - 3.025))
+    mit = np.maximum(mit, np.where(z > 2.78, 0.042 * s(2.78, 3.02, z) - np.abs(y), -1.0))
+    c.une(mit, 0.004)
+    cabeca = c.malha(8200)
+    # ---------------- mãos: a direita dele segura a esfera (à esquerda de quem olha), a outra fecha-se no báculo
+    ob = np.array([-0.243, 0.35, 1.70])
+    c = Campo((-0.40, 0.16, 1.44), (-0.09, 0.50, 1.86), 0.0062)
+    c.f = c.capsula((-0.300, 0.20, 1.585), (-0.262, 0.315, 1.590), 0.040, 0.043)
+    c.une(c.elipsoide((-0.245, 0.345, 1.598), (0.055, 0.058, 0.026)), 0.02)
+    for i, fi in enumerate((0.05, 0.40, 0.75, 1.10)):  # quatro dedos a abraçar a esfera por baixo e pelo lado de dentro
+        pts = [ob + 0.103 * np.array([math.cos(e) * math.sin(fi + 0.7), math.cos(e) * math.cos(fi + 0.7), math.sin(e)]) for e in (-1.25, -0.80, -0.50 + 0.17 * i)]
+        c.une(c.capsula(pts[0], pts[1], 0.0165, 0.0155), 0.008)
+        c.une(c.capsula(pts[1], pts[2], 0.0155, 0.0125), 0.004)
+    pts = [ob + 0.103 * np.array([math.cos(e) * math.sin(-1.25), math.cos(e) * math.cos(-1.25), math.sin(e)]) for e in (-1.2, -0.55, 0.0)]
+    c.une(c.capsula(pts[0], pts[1], 0.020, 0.018), 0.01)
+    c.une(c.capsula(pts[1], pts[2], 0.018, 0.013), 0.004)
+    mao_d = c.malha(2300)
+    pe, ei = np.array([-0.122, 0.33, 0.0]), np.array([0.685, 0.0, 2.40])  # pé e direção do báculo
+    ei = ei / np.linalg.norm(ei)
+    g = pe + ei * 1.845                                                    # onde a mão o agarra
+    c = Campo((0.26, 0.10, 1.44), (0.56, 0.46, 1.90), 0.0062)
+    c.f = c.capsula((0.458, 0.15, 1.56), (0.430, 0.290, 1.715), 0.040, 0.036)
+    c.une(c.elipsoide((g[0] + 0.030, 0.300, g[2] - 0.012), (0.042, 0.040, 0.066)), 0.02)
+    lat = np.array([ei[2], 0, -ei[0]])
+    for i in range(4):  # dedos por cima da vara
+        o = g + ei * (0.052 - 0.034 * i)
+        q = [o + lat * v + np.array([0, w, 0]) for v, w in ((0.052, 0.0), (0.030, 0.034), (-0.012, 0.036), (-0.034, 0.010))]
+        for a, b in zip(q[:-1], q[1:]):
+            c.une(c.capsula(a, b, 0.0175, 0.0165), 0.004)
+    c.une(c.capsula(g + ei * 0.02 + [0.03, -0.04, 0], g + ei * 0.075 + [-0.012, -0.03, 0], 0.018, 0.015), 0.006)
+    mao_e = c.malha(2300)
+    return dict(corpo=corpo, cabeca=cabeca, mao_d=mao_d, mao_e=mao_e, esfera=ob, pe=pe, eixo=ei)
+
+
+ESTATUA = dict(x=34.36, y=-215.43, az=115.0, topo=74.97, laje=73.77, plinto=75.07)
+_FIGURA = {}
 
 
 def estatua_teotonio(m, cota):
-    """São Teotónio: bronze de pé, de hábito, capa e báculo, sobre pedestal de granito (sem fotografia: esquema da 0.7)."""
-    x, y = 31.9, -215.0
-    g = float(cota(x, y))
-    q = Q(m, (x, y), (1.0, 0.0), (0.0, -1.0))
-    q.quadrado(0, 0, [(1.6, 1.6, g - 0.6), (1.6, 1.6, g + 0.35)], LAJ)
-    q.quadrado(0, 0, [(1.3, 1.3, g + 0.33), (1.3, 1.3, g + 0.70)], LAJ)
-    q.quadrado(0, 0, [(0.88, 0.88, g + 0.68), (0.88, 0.88, g + 0.92), (0.74, 0.74, g + 1.05), (0.70, 0.70, g + 2.95), (0.78, 0.78, g + 3.02), (0.86, 0.86, g + 3.14), (0.86, 0.86, g + 3.28), (0.75, 0.75, g + 3.40)], GRE)
-    z = g + 3.38
-    q.torneado(0, 0, [(0.44, z), (0.36, z + 0.5), (0.31, z + 1.0), (0.34, z + 1.35), (0.33, z + 1.55), (0.14, z + 1.72), (0.08, z + 1.80)], BRE, k=12)
-    q.torneado(0, -0.05, [(0.47, z + 0.25), (0.42, z + 0.9), (0.40, z + 1.4), (0.30, z + 1.66), (0.1, z + 1.74)], BRE, k=12)  # capa
-    q.esfera(0, z + 1.93, 0.02, 0.145, BRE, achata=1.15)
-    q.torneado(0, 0.01, [(0.15, z + 2.0), (0.16, z + 2.12), (0.03, z + 2.36), (0, z + 2.37)], BRE, k=8)
-    for sg in (-1, 1):
-        m.barra(q.p(sg * 0.34, z + 1.52, 0.0), q.p(sg * 0.40, z + 1.12, 0.22), 0.085, BRE, k=6)
-        m.barra(q.p(sg * 0.40, z + 1.14, 0.20), q.p(sg * (0.42 if sg > 0 else 0.14), z + 1.28, 0.42), 0.07, BRE, k=6)
-    m.barra(q.p(0.43, z, 0.42), q.p(0.43, z + 2.25, 0.42), 0.028, BRE, k=6)
-    for i in range(7):  # voluta do báculo
-        t0, t1 = PI - i * PI / 4.5, PI - (i + 1) * PI / 4.5
-        r0, r1 = 0.16 - i * 0.015, 0.16 - (i + 1) * 0.015
-        m.barra(q.p(0.27 - r0 * math.cos(t0), z + 2.25 + r0 * math.sin(t0), 0.42), q.p(0.27 - r1 * math.cos(t1), z + 2.25 + r1 * math.sin(t1), 0.42), 0.025, BRE, k=5)
-    return dict(planta=[(x - 1.8, y - 1.8), (x + 1.8, y - 1.8), (x + 1.8, y + 1.8), (x - 1.8, y + 1.8)], ancora=(x, y, z + 3.2))
+    """São Teotónio (0.9): bispo de bronze com mitra, casula, esfera e báculo, sobre um só bloco de granito e uma laje
+    (estatua-teotonio.png). Olha para és-sueste, de costas para o Bom Jesus. O chão da praça está a 73,65."""
+    E = ESTATUA
+    a = math.radians(E["az"])
+    n = np.array([math.sin(a), math.cos(a)])
+    q = Q(m, (E["x"], E["y"]), np.array([-n[1], n[0]]), n)   # s para a direita de quem o olha
+    if not _FIGURA:
+        _FIGURA.update(figura_teotonio())
+    G, z0 = _FIGURA, E["plinto"]
+    q.quadrado(0, 0, [(1.40, 1.40, E["laje"] - 0.75), (1.40, 1.40, E["laje"] - 0.012), (1.388, 1.388, E["laje"])], GCL)
+    h = 0.535
+    q.quadrado(0, 0, [(h, h, E["laje"] - 0.02), (h, h, E["topo"] - 0.012), (h - 0.012, h - 0.012, E["topo"])], PED)
+    q.quadrado(0.0, 0, [(0.35, 0.35, E["topo"] - 0.02), (0.35, 0.35, z0 - 0.008), (0.342, 0.342, z0)], BRE)
+    for k in ("corpo", "cabeca", "mao_d", "mao_e"):
+        V, F = G[k]
+        P = np.array([q.p(x, z0 + z, y) for x, y, z in V])
+        # (s, d, z) é um referencial direito ou esquerdo conforme os eixos: o volume decide o sentido
+        T = P[F]
+        c = P.mean(0)
+        v = np.einsum("ij,ij->i", T[:, 0] - c, np.cross(T[:, 1] - c, T[:, 2] - c)).sum()
+        T = T if v > 0 else T[:, ::-1]
+        m.f += [(t, BRE, True) for t in T]
+    x, y, z = G["esfera"]
+    q.esfera(x, z0 + z, y, 0.095, BRE, k=20)
+    pe, ei = G["pe"], G["eixo"]
+    vara = [pe + ei * t for t in (0.0, 1.2, 2.50)]
+    _tubo(q, z0, vara, [0.021, 0.021, 0.021], 8)
+    no = pe + ei * 2.50
+    _tubo(q, z0, [no - ei * 0.028, no - ei * 0.018, no + ei * 0.018, no + ei * 0.028], [0.020, 0.036, 0.036, 0.020], 10)
+    # voluta: sai na direção da vara, dobra por cima para fora e enrola até ao meio
+    cv = np.array([0.718, 0.33, 2.492])
+    esp, raios = [no, no + ei * 0.030], [0.022, 0.023]
+    for i in range(38):
+        t = i / 37
+        an = PI - 0.05 - t * 3.55 * PI
+        r = 0.135 * (1 - t) ** 0.62 + 0.012
+        esp.append(cv + np.array([r * math.cos(an), 0, r * 1.02 * math.sin(an)]))
+        raios.append(0.024 - 0.011 * t)
+    _tubo(q, z0, esp, raios, 7)
+    z_ref = z0
+    m.uv = {BRE: lambda P, nn: np.c_[((P[:, :2] - [E["x"], E["y"]]) @ q.es + 0.65) / 3.2 + (0.5 if nn[:2] @ q.ed < -0.05 else 0.0), (P[:, 2] + m.zref - z_ref + 0.12) / 3.2], PED: lambda P, nn: _uv_pedestal(P, nn, m.zref, q)}
+    c = lambda s, d: q.p(s, 0, d)[:2]  # noqa: E731
+    r = 1.45
+    return dict(planta=[c(-r, -r), c(r, -r), c(r, r), c(-r, r)], ancora=(E["x"], E["y"], z0 + 3.5), aresta=50)
+
+
+def _tubo(q, z0, pts, raios, k):
+    """Tubo de raio variável ao longo de uma linha de pontos (x, y para a frente, z), com as pontas tapadas."""
+    p = np.array(pts, float)
+    t = np.gradient(p, axis=0)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    f = np.array([0.0, 1.0, 0.0])
+    an = []
+    for o, e, r in zip(p, t, raios):
+        a = np.cross(e, f)
+        a /= np.linalg.norm(a)
+        b = np.cross(e, a)
+        an.append([o + r * (a * math.cos(2 * PI * i / k) + b * math.sin(2 * PI * i / k)) for i in range(k)])
+    w = lambda v: q.p(v[0], z0 + v[2], v[1])  # noqa: E731
+    for i in range(len(p) - 1):
+        for j in range(k):
+            g = (j + 1) % k
+            fs = [an[i][j], an[i][g], an[i + 1][g], an[i + 1][j]]
+            m = (p[i] + p[i + 1]) / 2
+            q.m.face([w(v) for v in fs], BRV, fora=w(np.mean(fs, 0)) - w(m), liso=True)
+    for i, sg in ((0, -1), (-1, 1)):
+        q.m.face([w(v) for v in an[i]], BRV, fora=w(p[i] + sg * t[i]) - w(p[i]))
+
+
+def _uv_pedestal(P, n, zref, q):
+    """A frente do bloco usa a metade esquerda da imagem (com as letras); as outras faces, a direita."""
+    z = (P[:, 2] + zref - ESTATUA["laje"] + 0.02) / 1.22
+    d = P[:, :2] - [ESTATUA["x"], ESTATUA["y"]]
+    if abs(n[2]) > 0.5:
+        return np.c_[0.5 + (d @ q.es + 0.56) / 2.24, 0.90 + (d @ q.ed) * 0.12]
+    fr = n[:2] @ q.ed > 0.7
+    eixo = q.es if abs(n[:2] @ q.ed) > 0.7 else q.ed
+    return np.c_[(0.0 if fr else 0.5) + (d @ eixo + 0.56) / 2.24, z]
+
+
+def _ruido(n, m, base, semente, oit=4):
+    """Ruído suave periódico n x m (linhas, colunas), de média 0 e desvio 1."""
+    from scipy.ndimage import zoom
+    g = np.random.default_rng(semente)
+    r = np.zeros((n, m))
+    for o in range(oit):
+        a, b = max(1, base[0] * 2 ** o), max(1, base[1] * 2 ** o)
+        if a > n or b > m:
+            break
+        t = np.pad(g.normal(size=(a, b)), 2, mode="wrap")
+        big = zoom(t, (n / a, m / b), order=3, mode="grid-wrap", grid_mode=True)
+        y, x = int(round(2 * n / a)), int(round(2 * m / b))
+        r += big[y:y + n, x:x + m] * 0.55 ** o
+    return (r - r.mean()) / r.std()
+
+
+def _granito(cor, n=512, semente=71):
+    """Granito cinzento liso, sem juntas (2,5 m por imagem): grão de feldspato e mica e manchas largas e fracas."""
+    g = np.random.default_rng(semente)
+    grao = g.normal(size=(n, n))
+    pinta = _ruido(n, n, (128, 128), semente + 1, 2)
+    t = 1 + 0.045 * _ruido(n, n, (3, 3), semente + 2) + 0.045 * grao + 0.03 * pinta - 0.07 * (pinta < -1.6)
+    q = 0.012 * _ruido(n, n, (4, 4), semente + 3)
+    return np.clip(np.dstack([cor[0] * (t + q), cor[1] * t, cor[2] * (t - 1.6 * q)]), 0, 1)
+
+
+def _pedestal_img(cor, n=512):
+    """Bloco do pedestal, 2 n x n: à esquerda a frente, com «S. TEOTÓNIO»; à direita as outras faces. Escorridos ligeiros."""
+    from PIL import Image, ImageDraw, ImageFilter
+    t = _granito(cor, n, 75)
+    t = np.concatenate([t, t], 1)
+    k = _ruido(n, 2 * n, (2, 44), 76, 3)
+    alt = np.linspace(1.0, 0.25, n)[:, None]     # mais fortes em cima (a linha 0 é o topo)
+    esc = np.clip(k - 0.5, 0, 1.6) * alt
+    ocre = np.clip(_ruido(n, 2 * n, (3, 10), 77), 0, 2) * 0.05
+    t = t * (1 - 0.20 * esc[..., None]) * (1 + ocre[..., None] * np.array([0.9, 0.3, -1.0]))
+    t = t * (1 - 0.16 * np.clip(_ruido(n, 2 * n, (3, 30), 78) - 0.7, 0, 1)[..., None] * np.array([1.2, 0.5, 1.1]))
+    e = 4                                      # letras desenhadas a traço, sem depender de fontes instaladas
+    im = Image.new("L", (n * e, n * e), 0)
+    d = ImageDraw.Draw(im)
+    H, w, y0 = 39 * e, 7 * e, int(n * 0.335) * e
+    lin = lambda *p: d.line([(x0 + a * H, y0 + H - b * H) for a, b in p], fill=255, width=w, joint="curve")  # noqa: E731
+    arc = lambda cx, cy, rx, ry, a0, a1: d.arc([x0 + (cx - rx) * H - w / 2, y0 + H - (cy + ry) * H - w / 2, x0 + (cx + rx) * H + w / 2, y0 + H - (cy - ry) * H + w / 2], a0, a1, fill=255, width=w)  # noqa: E731
+    larg = {"S": 0.62, ".": 0.25, " ": 0.32, "T": 0.74, "E": 0.62, "O": 0.92, "Ó": 0.92, "N": 0.80, "I": 0.16}
+    txt, sp = "S. TEOTÓNIO", 0.17
+    x0 = (n * e - sum(larg[c] + sp for c in txt) * H + sp * H) / 2
+    for c in txt:
+        L = larg[c]
+        if c == "S":
+            arc(0.31, 0.75, 0.27, 0.25, 95, 335)
+            arc(0.31, 0.25, 0.27, 0.25, 275, 515)
+        elif c == ".":
+            lin((0.05, 0.0), (0.05, 0.13))
+        elif c == "T":
+            lin((0, 1), (L, 1)), lin((L / 2, 1), (L / 2, 0))
+        elif c == "E":
+            lin((L, 1), (0.05, 1), (0.05, 0), (L, 0)), lin((0.05, 0.5), (L * 0.85, 0.5))
+        elif c in "OÓ":
+            arc(L / 2, 0.5, L / 2, 0.5, 0, 360)
+            if c == "Ó":
+                lin((L * 0.45, 1.16), (L * 0.66, 1.36))
+        elif c == "N":
+            lin((0.03, 0), (0.03, 1), (L - 0.03, 0), (L - 0.03, 1))
+        elif c == "I":
+            lin((L / 2, 0), (L / 2, 1))
+        x0 += (L + sp) * H
+    a = np.asarray(im.resize((n, n), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.5))) / 255.0
+    t[:, :n] = t[:, :n] * (1 - 0.72 * a[..., None])
+    return np.clip(t, 0, 1)
+
+
+def _patine(w=320, h=768):
+    """Bronze com patine verde-acinzentada: à esquerda a figura vista de frente, à direita as costas (1,6 x 3,2 m cada): escuro na mitra, no rosto e no
+    fundo das pregas, verde nas pregas ao de cima e nos escorridos."""
+    from scipy.ndimage import distance_transform_edt, gaussian_filter, median_filter
+    if not _FIGURA:
+        _FIGURA.update(figura_teotonio())
+    return np.concatenate([_patine_lado(w, h, sg, distance_transform_edt, gaussian_filter, median_filter) for sg in (1, -1)], 1)
+
+
+def _patine_lado(w, h, sg, distance_transform_edt, gaussian_filter, median_filter):
+    H = np.full((h, w), -9.0)
+    for k in ("corpo", "cabeca"):
+        V, F = _FIGURA[k]
+        T = V[F]
+        g = np.random.default_rng(3)
+        ar = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1)
+        T = T[g.choice(len(T), 1500000 if k == "corpo" else 250000, p=ar / ar.sum())]
+        a = g.dirichlet((1, 1, 1), len(T))
+        p = np.einsum("na,nab->nb", a, T)
+        i = np.clip(((1 - (p[:, 2] + 0.12) / 3.2) * h).astype(int), 0, h - 1)
+        j = np.clip(((p[:, 0] + 0.65) / 1.6 * w).astype(int), 0, w - 1)
+        np.maximum.at(H, (i, j), sg * p[:, 1])
+    vazio = H < -8
+    H = H[tuple(distance_transform_edt(vazio, return_distances=False, return_indices=True))]
+    H = median_filter(H, 3)
+    H[int((1 - 0.13 / 3.2) * h):] = 0.35                    # plinto de bronze: liso
+    cav = np.clip((H - gaussian_filter(H, 5)) / 0.012, -2, 2) * 0.6 + np.clip((H - gaussian_filter(H, 11)) / 0.022, -2, 2) * 0.4
+    z = (1 - (np.arange(h) + 0.5) / h)[:, None] * 3.2 - 0.12
+    manchas = _ruido(h, w, (6, 5), 81)
+    esc = _ruido(h, w, (5, 40), 82, 3)
+    cab = np.clip((z - 2.25) / 0.12, 0, 1)
+    p = np.clip(0.62 + 0.20 * manchas + 0.13 * esc + 0.20 * cav - 0.60 * cab, 0, 1)[..., None]
+    bz, pt, vd = np.array(CORES[BRE]), np.array(CORES[BRE]) * [1.28, 1.42, 1.34], np.array(CORES[BRE]) * [1.15, 1.80, 1.58]
+    cor = bz * (1 - p) + pt * p
+    x = (np.arange(w) + 0.5) / w * 1.6 - 0.65
+    eixo = np.exp(-((x - 0.03) / 0.13) ** 2)[None] * np.exp(-((z - 1.2) / 0.45) ** 2)
+    v = np.clip(0.55 * np.clip(esc - 0.7, 0, 1) + 0.55 * eixo * np.clip(0.4 + 0.5 * esc - 0.25 * cav, 0, 1), 0, 0.8)[..., None] * (1 - cab[..., None])
+    cor = cor * (1 - v) + vd * v
+    return np.clip(cor * (1 + 0.20 * np.clip(1.4 * cav, -2.4, 1.0))[..., None] * (1 - 0.28 * cab)[..., None] * (1 + 0.03 * np.random.default_rng(5).normal(size=(h, w, 1))), 0, 1)
 
 
 # ================================================================ materiais, malhas e entrada
@@ -1194,7 +1797,10 @@ def materiais():
         CALV: ("plastered_stone_wall", 512, 0.9, CORES[CALV], 0.92, 57, dict(saturacao=0.15)),
         GRV: ("plastered_stone_wall", 256, 1.2, CORES[GRV], 0.92, 58, dict(saturacao=0.15)),
         LAJ: ("large_sandstone_blocks", 512, 0.6, CORES[LAJ], 0.93, 59, dict(saturacao=0.2)),
+        GCI: ("silhares", 512, None, CORES[GCI], 0.93, 62, dict(fiada=(0.42, 0.62), comp=(0.45, 0.9), desvio=0.07, junta_m=0.006, gasto_m=0.015, junta_cor=(0.42, 0.40, 0.37), grao=0.45, liquen=0.0)),
     }
+    # imagens próprias, sem relevo: granito liso da capela e da laje, bloco com letras e patine da estátua
+    PROPRIAS = {GCL: (lambda: _granito(CORES[GCL]), 0.93), PED: (lambda: _pedestal_img(CORES[PED])[::-1], 0.9), BRE: (lambda: _patine()[::-1], 0.55)}
     M = {}
     for nome, cor in CORES.items():
         mt = bpy.data.materials.get(nome)
@@ -1206,7 +1812,7 @@ def materiais():
         mt.use_backface_culling = False
         nt = mt.node_tree
         b = nt.nodes["Principled BSDF"]
-        b.inputs["Roughness"].default_value = {FER: 0.55, FEV: 0.5, BRO: 0.5, BRE: 0.5, VID: 0.25}.get(nome, 0.9)
+        b.inputs["Roughness"].default_value = {FER: 0.55, FEV: 0.5, BRO: 0.5, BRE: 0.5, BRV: 0.55, VID: 0.25}.get(nome, 0.9)
         b.inputs["Base Color"].default_value = (*[c ** 2.2 for c in cor], 1)
         if nome in T:
             tid, n, con, cor_, rug, sem, ex = T[nome]
@@ -1222,12 +1828,17 @@ def materiais():
             nm.inputs["Strength"].default_value = 0.6
             nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
             nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+        if nome in PROPRIAS:
+            faz, b.inputs["Roughness"].default_value = PROPRIAS[nome]
+            ti = nt.nodes.new("ShaderNodeTexImage")
+            ti.image = imagem(nome, faz())
+            nt.links.new(ti.outputs["Color"], b.inputs["Base Color"])
         M[nome] = mt
     return M
 
 
-def _objeto(nome, obra, elemento, pai, M):
-    """Junta as faces num objeto. UV em metros: as paredes ao longo do pano, os telhados ao longo da pendente, o chão em planta."""
+def _objeto(nome, obra, elemento, pai, M, aresta=None):
+    """Junta as faces num objeto. aresta: ângulo (graus) acima do qual uma aresta entre faces lisas fica viva. UV em metros: as paredes ao longo do pano, os telhados ao longo da pendente, o chão em planta."""
     fs = [(p, mt, l) for p, mt, l in obra.f if len(p) > 2]
     P = np.concatenate([p for p, _, _ in fs])
     V, idx = np.unique(np.round(P, 4), axis=0, return_inverse=True)
@@ -1258,6 +1869,10 @@ def _objeto(nome, obra, elemento, pai, M):
     uv = []
     for (f, n), k in zip(faces, mi):
         p = V[f]
+        proprio = getattr(obra, "uv", {}).get(mats[k])  # materiais com imagem posta à medida
+        if proprio:
+            uv.append(proprio(p, n))
+            continue
         h = math.hypot(n[0], n[1])
         if h < 0.17:
             u, v = p[:, 0], p[:, 1]
@@ -1269,6 +1884,9 @@ def _objeto(nome, obra, elemento, pai, M):
     me.uv_layers.new(name="UVMap")
     me.uv_layers.active.data.foreach_set("uv", np.concatenate(uv).ravel().astype(np.float32))
     me.update()
+    if aresta:
+        me.validate()
+        me.set_sharp_from_angle(angle=math.radians(aresta))
     ob = bpy.data.objects.new(nome, me)
     ob["elemento"] = elemento
     bpy.context.scene.collection.objects.link(ob)
@@ -1296,9 +1914,10 @@ def igrejas(ctx):
         if ctx.get("so") and el not in ctx["so"]:
             continue
         o = Obra()
+        o.zref = zref
         d = fn(o, ctx["cota"])
         o.f = [(p - [0, 0, zref], mt, l) for p, mt, l in o.f]
-        ob, tri = _objeto(nome, o, el, ctx.get("pai_estatua") if el == "estatua" else ctx.get("pai"), M)
+        ob, tri = _objeto(nome, o, el, ctx.get("pai_estatua") if el == "estatua" else ctx.get("pai"), M, d.get("aresta"))
         r["objetos"].append(ob)
         r["plantas"].append([[float(a), float(b)] for a, b in d["planta"]])
         if d.get("lajeado"):

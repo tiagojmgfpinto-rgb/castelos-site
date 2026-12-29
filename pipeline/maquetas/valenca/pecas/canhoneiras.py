@@ -24,6 +24,9 @@ LAJEADAS = ("Baluarte de Santa Bárbara", "Baluarte de São Jerónimo", "Baluart
 class Peca:
     def __init__(self, c):
         self.id, self.obra = c["id"], c["obra"]
+        self.pedra = c["id"] in ("C004", "C005", "C006")      # Gaviarra: merlões retangulares de alvenaria por cima do cordão (V10)
+        self.kl = 9.0 if self.pedra else K_LADO
+        self.reta = None                                       # alto dos dois muros: (cota em u = 0, declive), de `retas`
         self.o = np.array([c["x"], c["y"]], float)
         az = math.radians(c["az"])
         self.d = np.array([math.sin(az), math.cos(az)])
@@ -49,7 +52,8 @@ class Peca:
         return self.o + self.d * u + self.w * w
 
     def h(self, u):
-        return self.h0 + self.ab * np.maximum(u, 0)
+        # o muro é uma só reta em planta, da ponta de trás (u = -0,62) à aresta: a dobra na garganta lia-se como topo em curva
+        return self.h0 + self.ab * np.maximum(np.asarray(u) + 0.62, 0) * self.um / (self.um + 0.62)
 
     def alcance(self, esc):
         """O corte acaba na aresta da escarpa que encontra pela frente (até 11 m)."""
@@ -77,13 +81,18 @@ class Peca:
     def limite(self, x, y):
         """Cota da capa da escarpa à volta do rasgo: o fundo, e a pique para os lados."""
         u, w = self.uw(x, y)
-        return self.fundo(u) + K_LADO * np.maximum(w - self.h(u), 0) + 3.0 * np.maximum(np.maximum(-0.5 - u, u - self.um - 1.6), 0)
+        return self.fundo(u) + self.kl * np.maximum(w - self.h(u), 0) + 3.0 * np.maximum(np.maximum(-0.5 - u, u - self.um - 1.6), 0)
 
     def alto(self, u):
         """Alto liso do merlão ao longo do eixo: da crista de dentro, a descer direito até à aresta da escarpa (V01, V07)."""
         fora = self.zf + self.alt - 0.35 * self.um if self.alvo is None else self.alvo + 0.45
         fora = np.clip(fora, self.zf + 0.25, self.zf + self.alt)
         return self.zf + self.alt + (fora - self.zf - self.alt) * np.clip(u / self.um, 0, 1) - 3.5 * np.maximum(0.1 - u, 0)
+
+    def cimo(self, u, i):
+        """Cota do alto do muro i (0 ou 1): uma só linha, da garganta à aresta."""
+        z0, m = self.reta[i]
+        return z0 + m * np.asarray(u, float)
 
     def aneis(self):
         """Fundo do rasgo e grossura dos muros, em planta: as arestas entram na malha do chão, escondidas nos muros."""
@@ -138,7 +147,7 @@ def vertices(lin):
             continue
         s0 = float(ln.project(shapely.get_parts(g)[0]))
         h = float(p.h(p.um))
-        out += [s0 + f * k for f in (-1, 1) for k in (h, h + 0.45)]
+        out += [s0 + f * k for f in (-1, 1) for k in (h, h + (0.14 if p.pedra else 0.45))]
     return out
 
 
@@ -226,6 +235,12 @@ def rasgar(x, y, z):
         s = (u > -0.60) & (u < p.um + 1.2) & (w < p.h(u) + 0.16)
         fd = p.fundo(u) + 0.6 * np.maximum(u - p.um - 0.6, 0)
         z[k[s]] = np.minimum(z[k[s]], fd[s])
+        if p.reta is not None:
+            # a terra do merlão nunca passa do alto do muro que a segura; daí sobe em talude suave
+            lado_ = (x[k] - p.o[0]) * p.w[0] + (y[k] - p.o[1]) * p.w[1]
+            for i, sg in enumerate((-1, 1)):
+                s = (lado_ * sg > 0) & (u > -0.3) & (u < p.fim[i] + 0.1) & (w >= p.h(u) + 0.16) & (w < p.h(u) + 2.6)
+                z[k[s]] = np.minimum(z[k[s]], p.cimo(u[s], i) - 0.05 + 0.5 * np.maximum(w[s] - p.h(u[s]) - 0.34, 0))
         # onde o muro acaba antes da aresta (encontra outro pano ou outro rasgo), a terra desce para o corte em talude
         lado = (x[k] - p.o[0]) * p.w[0] + (y[k] - p.o[1]) * p.w[1]
         fim = np.where(lado < 0, *p.fim)
@@ -252,12 +267,39 @@ def rasgar(x, y, z):
     return z
 
 
+def retas():
+    """O alto de cada muro: uma linha direita, da aresta da escarpa à garganta, ajustada à terra lisa do merlão (depois do campo e
+    antes da malha). A terra que passa dela apara-se em `rasgar`; à garganta, onde a terra desce em talude, o topo do muro fica à
+    vista, como os blocos escuros da fotografia do revelim da Coroada."""
+    inc, alt = [], []
+    for p in PECAS:
+        p.reta = []
+        for i, sg in enumerate((-1, 1)):
+            fim = max(p.fim[i], 0.3)
+            us = np.linspace(min(0.1, fim), fim, 24)
+            z = campo.cota(*np.array([p.p(u, sg * (p.h(u) + 0.42)) for u in us]).T)
+            topo = np.inf if p.alvo is None else p.alvo + 0.45
+            if p.pedra:                       # à cota da capa, de nível
+                p.reta.append((topo + 0.02, 0.0))
+                continue
+            zo = float(np.clip(z[-3:].mean() + 0.06, p.fundo(fim) + 0.40, max(topo + 0.12, p.fundo(fim) + 0.45) if fim > p.um - 0.3 else np.inf))
+            m = us < fim - 0.7
+            k = float(np.clip(np.quantile((z[m] - zo) / (us[m] - fim), 0.25) if m.sum() > 3 else 0.0, -0.22, 0.06))
+            # na garganta fica entre 0,55 e 0,90 m acima da soleira: mais alto, o topo do muro ficava em lâmina acima da terra
+            zi = float(np.clip(zo - k * fim, p.fundo(0.1) + 0.55, p.fundo(0.1) + 0.90))
+            p.reta.append((zi, (zo - zi) / fim))
+            inc.append((zo - zi) / fim), alt.append(zi - float(p.fundo(0.1)))
+    print("  muros das canhoneiras: declive do alto p5/p50/p95", np.percentile(inc, [5, 50, 95]).round(2), "altura na garganta", np.percentile(alt, [0, 50, 100]).round(2))
+
+
 def _ate(p, w_, us, arv, F):
     """Até onde pode ir o muro do rasgo sem sair da face da escarpa (nem furar a de um pano vizinho)."""
     q = np.array([p.p(u, w) for u, w in zip(us, w_)])
     dd, k = arv.query(q)
     d = np.einsum("ij,ij->i", q - F["xy"][k], F["nr"][k]) - F["a"][k]
     mau = (dd < 6) & (d > -0.32) & (F["topo"][k] > p.zf - 2.0)
+    # à garganta o pano mais perto pode ser o que fica por trás da plataforma (C003, C060): só conta depois de sair da frente dele
+    mau &= np.cumsum(~mau) > 0
     return float(us[max(int(mau.argmax()) - 1, 1)]) if mau.any() else float(us[-1])
 
 
@@ -294,16 +336,14 @@ def muros(m, p, arv, F, terreno):
         fim = p.fim[int(sg > 0)]
         u = np.array([-0.62, 0.1, *np.linspace(0.1, fim, 9)[1:]]) if fim > 0.6 else np.array([-0.62, max(fim, 0.1)])
         h = p.h(u)
-        z0, z1 = p.fundo(u) - 0.45, np.maximum(p.alto(np.maximum(u, 0.1)), p.fundo(u) + 0.22) + 0.05
-        # nunca acima da terra que seguram: o alto do muro acompanha o merlão por trás dele (na Gaviarra os merlões são de
-        # alvenaria e ficam por inteiro, V10)
-        tr = np.array([p.p(x, sg * (y + e + 0.05)) for x, y in zip(u, h)])
-        if p.id not in ("C004", "C005", "C006"):
-            z1 = np.maximum(np.minimum(z1, terreno.relevo(tr[:, 0], tr[:, 1]) + 0.08), p.fundo(u) + 0.22)
+        z0, z1 = p.fundo(u) - 0.45, p.cimo(u, int(sg > 0))
         s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(u), np.diff(h)))])
+
+        ou, ov = np.random.default_rng(int(p.id[1:]) * 2 + (sg > 0)).uniform(0, 9, 2)         # cada muro no seu sítio da imagem
 
         def face(q, uv, n):
             m.fixas[len(m.f)] = tuple(n)
+            uv = [(a_ + ou, c_ + ov) for a_, c_ in uv]
             m.face(q, CNH, uv=uv)
         w3 = np.array([*(p.w * sg), 0.0])
         for i in range(len(u) - 1):

@@ -22,7 +22,7 @@ CENTRO, RAIO = (-4.0, 0.0), 440.0
 CONTORNO = shapely.Point(CENTRO).buffer(RAIO, quad_segs=120)
 PALETA = {"asfalto": {"cor": (0.75, 0.725, 0.685)}, "calcada": {"cor": (0.70, 0.67, 0.615), "metros": 2.0}, "lajeado": {"cor": (0.66, 0.645, 0.61)}, "saibro": {"cor": (0.77, 0.72, 0.62)},
           "balastro": {"cor": (0.46, 0.43, 0.40), "metros": 5.0}, "agua": {"cor": (0.23, 0.33, 0.36)}}
-LAJES = ("terraco", "plataforma", "passeio")        # lajes com a UV ao longo da obra (acabamento.lajes)
+LAJES = ("terraco", "plataforma", "passeio", "patio", "patio_faixa", "patio_cubos")        # lajes com a UV ao longo da obra (acabamento.lajes)
 NATURAIS = ("terra", "relva", "erva", "mato", "canhoneira0", "canhoneira1", "faixa")
 F = {}
 
@@ -30,9 +30,17 @@ F = {}
 def _juntar():
     from .escarpas import FAIXAS
     c = lambda k: np.concatenate([d[k] for d in FAIXAS])  # noqa: E731
-    F.update({k: c(k) for k in ("xy", "nr", "a", "pf", "topo", "pe", "oc", "fim")})
+    F.update({k: c(k) for k in ("xy", "nr", "a", "pf", "topo", "pe", "oc", "fim", "gp", "liso")})
     F["muro"] = np.concatenate([np.full(len(d["xy"]), bool(d.get("muro"))) for d in FAIXAS])
     F["arv"] = cKDTree(F["xy"])
+    # numa ponta solta com muito desnível (mais de 5 m) o pé alisado acaba antes dela: aí a terra dá a volta em talude
+    n0 = np.cumsum([0] + [len(d["xy"]) for d in FAIXAS])
+    for i, d in enumerate(FAIXAS):
+        outros = cKDTree(np.delete(F["xy"], np.s_[n0[i]:n0[i + 1]], 0))
+        for j in (0, -1):
+            solta = float(outros.query(d["xy"][j])[0]) > 1.9
+            R = float(np.clip(d["topo"][j] - d["pe"][j] - 5.0, 0, 6)) if solta else 0.0
+            F["liso"][n0[i]:n0[i + 1]] &= np.abs(d["s"] - d["s"][j]) >= R
     F["id"] = np.concatenate([np.full(len(d["xy"]), i) for i, d in enumerate(FAIXAS)])
 
 
@@ -207,13 +215,16 @@ def guarda_caminho():
     print("  remate do caminho coberto:", round(tot), "m")
 
 
-def limar(V, F, m=1.05, n=120):
-    """Última lima, nó a nó: nas arestas do chão à vista (sem as escondidas na grossura dos muros) o declive não passa de 46°;
+def limar(V, F, n=160):
+    """Última lima, nó a nó: nas arestas do chão à vista (sem as escondidas na grossura dos muros) o declive não passa de 43° a menos de 12 m
+    das obras e de 46° nas encostas naturais;
     o que sobra reparte-se pelos dois nós. As cotas impostas (soleiras, adros, plataformas) não mexem."""
     E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0)
     L = np.linalg.norm(V[E[:, 0], :2] - V[E[:, 1], :2], axis=1)
     fixo = np.zeros(len(V), bool)
     fixo[np.unique(shapely.STRtree(b.FIXOS).query(shapely.points(V[:, :2]), predicate="intersects")[0])] = True
+    longe = ~np.isfinite(campo.C["arv"].query(V[:, :2], distance_upper_bound=12.0)[0])
+    m = np.where(longe[E].any(1), 1.05, 0.93)
     z, z0 = V[:, 2].copy(), V[:, 2]
     pa, pb = np.where(fixo[E[:, 0]], 0.0, 1.0), np.where(fixo[E[:, 1]], 0.0, 1.0)
     soma = np.maximum(pa + pb, 1e-9)
@@ -225,6 +236,7 @@ def limar(V, F, m=1.05, n=120):
     Lc = np.maximum(La[i, j], 1e-9)
     t = np.clip(((V[q, :2] - V[a, :2]) * (V[c_, :2] - V[a, :2])).sum(1) / Lc ** 2, 0, 1)
     dp = np.linalg.norm(V[q, :2] - V[a, :2] - (V[c_, :2] - V[a, :2]) * t[:, None], axis=1)
+    mf = np.where(longe[F].any(1), 1.2, 1.0)
     pq, pp = np.where(fixo[q], 0.0, 1.0), np.where(fixo[a] | fixo[c_], 0.0, 1.0)
     for _ in range(n):
         d = z[E[:, 0]] - z[E[:, 1]]
@@ -236,11 +248,23 @@ def limar(V, F, m=1.05, n=120):
         np.add.at(s, E[k, 0], -ex[k] * pa[k] / soma[k]), np.add.at(s, E[k, 1], ex[k] * pb[k] / soma[k])
         np.add.at(c, E[k, 0], 1), np.add.at(c, E[k, 1], 1)
         d = z[q] - z[a] * (1 - t) - z[c_] * t
-        ex = np.sign(d) * np.maximum(np.abs(d) - 1.2 * dp - 0.02, 0) * (pq + pp > 0)
+        ex = np.sign(d) * np.maximum(np.abs(d) - mf * dp - 0.02, 0) * (pq + pp > 0)
         k2 = np.nonzero(ex)[0]
         w = ex[k2] / np.maximum(pq[k2] + pp[k2], 1e-9)
         for no, val in ((q, -w * pq[k2]), (a, w * pp[k2]), (c_, w * pp[k2])):
             np.add.at(s, no[k2], val), np.add.at(c, no[k2], 1)
+        z += s / np.maximum(c, 1)
+    # as poucas faces pequenas que ficam a pique (nós presos de um lado, livres do outro) deitam-se para a média delas
+    ar = np.abs((T[:, 1, 0] - T[:, 0, 0]) * (T[:, 2, 1] - T[:, 0, 1]) - (T[:, 1, 1] - T[:, 0, 1]) * (T[:, 2, 0] - T[:, 0, 0]))
+    for _ in range(25):
+        q3 = np.column_stack([V[:, :2], z])[F]
+        nz = np.linalg.norm(np.cross(q3[:, 1] - q3[:, 0], q3[:, 2] - q3[:, 0]), axis=1)
+        k3 = np.nonzero((ar < 0.55 * nz) & (nz < 3.0) & (np.ptp(q3[:, :, 2], axis=1) > 0.1) & ~longe[F].any(1))[0]
+        if not len(k3):
+            break
+        s, c = np.zeros(len(V)), np.zeros(len(V))
+        dz = (q3[k3, :, 2].mean(1)[:, None] - q3[k3, :, 2]) * 0.35 * ~fixo[F[k3]]
+        np.add.at(s, F[k3], dz), np.add.at(c, F[k3], 1)
         z += s / np.maximum(c, 1)
     print(f"  lima: {(np.abs(z - z0) > 0.01).sum()} nós mexidos, {(np.abs(z - z0) > 0.3).sum()} mais de 0,3 m; máx. {np.abs(z - z0).max():.2f} m; arestas ainda a mais: {len(k)}")
     return np.column_stack([V[:, :2], z])
@@ -323,6 +347,7 @@ def construir():
     campo.calcular(ZB, lambda x, y: faixa(x, y), F, [degrau] + b.EDICOES, b.FIXOS,
                    dict(corte=canhoneiras.no_rasgo, plataforma=canhoneiras.plataformas, subir=canhoneiras.subir, coroa=portas.fechos),
                    [[g["x"], g["y"]] for g in LISTA], coroas, acabamento.CACHE)
+    canhoneiras.retas()
     b.CHAO.append(("faixa", tiras))
     X, Y = np.meshgrid(K.LXS, K.LYS)
     Z = relevo(X, Y).reshape(X.shape)
@@ -346,6 +371,8 @@ def construir():
     for V, _ in pecas.values():
         V[:, 2] = relevo(V[:, 0], V[:, 1])
     pecas = sem_lascas(pecas)
+    for f in b.ENCOSTAR:
+        pecas = {k: (f(V), t) for k, (V, t) in pecas.items()}
     K.ZTER[:] = [Z]
     pav = {k: v for k, v in pecas.items() if k not in NATURAIS + LAJES}
     acabamento.lajes({k: pecas[k] for k in LAJES if k in pecas})
@@ -354,7 +381,7 @@ def construir():
         if n in ("asfalto", "calcada", "lajeado", "saibro", "balastro"):
             o["elemento"] = "caminhos"
     nat = [k for k in NATURAIS if k in pecas]
-    acabamento.solo_natural([pecas[k] for k in nat], {i for i, k in enumerate(nat) if k.startswith(("canhoneira", "faixa"))})
+    acabamento.solo_natural([pecas[k] for k in nat], {i for i, k in enumerate(nat) if k.startswith(("canhoneira", "faixa"))}, [i for i, k in enumerate(nat) if k == "terra"])
     nf = sum(len(f) for _, f in pecas.values())
     K.MEDIDAS["terreno"] = {"triangulos": nf, "area_ha": round(CONTORNO.area / 1e4, 1), "buracos": len(b.BURACOS)}
     K.MEDIDAS["chao"] = {k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0} for k, g in classes.items()}

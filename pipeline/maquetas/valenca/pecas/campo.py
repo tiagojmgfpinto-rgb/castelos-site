@@ -115,7 +115,9 @@ def _cone(Z, lh, lv, Mh, Mv, sinal):
         np.minimum(N[:, 1:], np.where(lh, U[:, :-1] + Mh, np.inf), out=N[:, 1:])
         np.minimum(N[:-1], np.where(lv, U[1:] + Mv, np.inf), out=N[:-1])
         np.minimum(N[1:], np.where(lv, U[:-1] + Mv, np.inf), out=N[1:])
-        if np.nanmax(np.where(np.isfinite(N), U - N, 0)) < 1e-3 and np.isfinite(N).sum() == np.isfinite(U).sum():
+        with np.errstate(invalid="ignore"):
+            mx = np.nanmax(np.where(np.isfinite(U) & np.isfinite(N), U - N, 0))
+        if mx < 1e-3 and np.isfinite(N).sum() == np.isfinite(U).sum():
             break
         U = N
     return U * sinal
@@ -159,6 +161,19 @@ def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
     mau |= dc < 0.45
     tr = merloes["corte"](x, y)
     mau |= tr
+    # o mesmo para os outros panos ali à volta: na ponta cosida de um pano, uma célula do alto do vizinho semeava o fosso
+    fr = np.nonzero(~F["muro"])[0]
+    dd, kk = cKDTree(F["xy"][fr]).query(q, k=24, distance_upper_bound=3.2)
+    i, j = np.nonzero(np.isfinite(dd))
+    kk = fr[kk[i, j]]
+    v = q[i] - F["xy"][kk]
+    dn = np.einsum("ij,ij->i", v, F["nr"][kk])
+    tn = np.abs(-v[:, 0] * F["nr"][kk, 1] + v[:, 1] * F["nr"][kk, 0])
+    mau[i[(tn < 0.3) & (dn > F["a"][kk] - 0.9) & (dn < F["pf"][kk] + 0.7)]] = True
+    # o pé de cada pano: da face (por baixo do talude) até 1,5 m à frente, à cota lisa da nuvem (escarpas.pe_nuvem)
+    perto_outro = np.zeros(len(x), bool)
+    perto_outro[i[(F["id"][kk] != F["id"][k[i]]) & (dd[i, j] < 1.2)]] = True
+    pe_liso = ok & F["liso"][k] & (d > a + 0.03) & (d < pf + 1.5) & ~perto_outro & (dc > 1.0)        # também por baixo da boca dos rasgos, que passa a face
     zf = Z0
     for f in edicoes:
         zf = f(x, y, zf)
@@ -169,6 +184,21 @@ def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
     mp &= ~(ok & (d > a - 0.9)) & ~fx
     zf = np.where(mp, zp, zf)
     fx |= mp
+    pe_liso &= ~fx
+    # só do lado de fora: sem barreira entre a célula e a frente do pano (nos cunhais o sinal do afastamento engana)
+    j = np.nonzero(pe_liso)[0]
+    fr = F["xy"][k[j]] + F["nr"][k[j]] * (pf[j] + 1.0)[:, None]
+    pe_liso[j[np.unique(C["segs"].query(shapely.linestrings(np.stack([q[j], fr], 1)), predicate="intersects")[0])]] = False
+    pe_liso[pe_liso] = shapely.distance(shapely.union_all(fixos), shapely.points(q[pe_liso])) > 1.2
+    zf = np.where(pe_liso, pe + F["gp"][k] * np.maximum(d - pf - 1.2, -0.5), zf)
+    # onde duas obras se encontram a cotas diferentes, os dois pés cedem a meio (declive máximo entre eles e as cotas impostas)
+    sh = MDT.shape
+    so = (pe_liso | fx).reshape(sh)
+    M1 = np.float32(0.8 * TAN)
+    env = [_cone(np.where(so, zf.reshape(sh), s_ * 1e6).astype(np.float32), ~_h, ~_v, M1, M1, s_) for s_ in (1, -1) for _h, _v in [_cortes(segs, xs, ys)]]
+    zf = np.where(pe_liso, ((env[0] + env[1]) / 2).ravel(), zf)
+    fx |= pe_liso
+    print("  campo: células do pé dos panos:", int(pe_liso.sum()))
     mau &= ~fx
     sh = MDT.shape
     chave = hashlib.md5(b"".join(np.ascontiguousarray(v).tobytes() for v in (zf, mau, fx, segs, topo)) + open(__file__, "rb").read()).hexdigest()[:16]
@@ -197,6 +227,7 @@ def calcular(MDT, faixa, F, edicoes, fixos, merloes, guaritas, coroas, caches):
     Z = _alisar(Z, lh, lv, np.float32(1.6), (~bom).astype(np.float32), 80)
     # os merlões à cota da crista
     Z = merloes["subir"](x, y, Z.ravel().astype(float)).reshape(sh).astype(np.float32)
+    Z = np.where(pe_liso.reshape(sh), zf.reshape(sh), Z).astype(np.float32)
     teto = np.where(ok & ~muro & (d < a - 0.2) & (d > a - 1.7), topo - 0.05 + 0.6 * np.maximum(oc - d, 0), np.inf).reshape(sh)
     ch = merloes["coroa"](x, y).reshape(sh)              # chão por cima do fecho dos túneis
     teto = np.maximum(teto, ch).astype(np.float32)
