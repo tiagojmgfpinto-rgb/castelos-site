@@ -32,8 +32,8 @@ PALETA = {
     "relva": {"cor": (0.80, 0.70, 0.60)},
     "erva": {"cor": (0.80, 0.70, 0.60)},
     "mato": {"cor": (0.36, 0.41, 0.23)},
-    "rocha": {"cor": (0.30, 0.31, 0.28)},
-    "asfalto": {"cor": (0.36, 0.36, 0.365)},
+    "rocha": {"cor": (0.30, 0.31, 0.28), "px": 256, "px_normal": 128},       # só o fundo do lago, debaixo da água
+    "asfalto": {"cor": (0.36, 0.36, 0.365), "px": 512},
 }
 
 
@@ -230,6 +230,14 @@ def ler_classes():
     ordem.insert(ordem.index("lajeado"), "guia")
     ordem.insert(ordem.index("guia") + 1, "calcada")
     cl = solo.alisar(cl, shapely.union_all(list(cl.values())), ordem=ordem)
+    # lascas de lajeado soltas ao pé do pano da vila: são talude
+    ps = shapely.get_parts(cl["lajeado"])
+    pe = vila.planta(2.0)
+    lascas = [p for p in ps if p.area < 3 and p.intersects(pe)]
+    print("  chão: lascas de lajeado", [(round(p.centroid.x, 1), round(p.centroid.y, 1), round(p.area, 2)) for p in lascas])
+    if lascas:
+        cl["mato"] = shapely.union_all([cl["mato"], *lascas])
+        cl["lajeado"] = shapely.union_all([p for p in ps if p not in lascas])
     faixas = ep.quadricula_pn().intersection(cl["calcada"])     # depois do alisamento, para a quadrícula ficar de cantos vivos
     cl["guia"], cl["calcada"] = shapely.union_all([cl["guia"], faixas]), cl["calcada"].difference(faixas)
     return cl
@@ -249,6 +257,12 @@ def construir(ctx):
     gx[1::2] += 0.18
     ok = shapely.contains_xy(ep.CARREIROS.buffer(1.0).intersection(ctx.recinto.buffer(0.6)), gx, gy)
     extra = np.vstack([extra, np.column_stack([gx[ok], gy[ok]])])
+    # e de 0,6 em 0,6 m à volta das lajes e da torre
+    gx, gy = np.meshgrid(np.arange(-26, 24, 0.6), np.arange(-27, 32, 0.6))
+    gx[1::2] += 0.3
+    volta = shapely.union_all([ep.ROCHA, ctx.torre]).buffer(0.7).difference(shapely.union_all([ep.CARREIROS.buffer(1.0), ctx.torre, ep.ROCHA.buffer(-0.5)]))
+    ok = shapely.contains_xy(volta, gx, gy)
+    extra = np.vstack([extra, np.column_stack([gx[ok], gy[ok]])])
     # duas filas rentes a cada muro de suporte: o degrau do chão fica escondido dentro da espessura do muro
     for linha, _ in ep.SUPORTES.values():
         for o in (-0.27, 0.27):
@@ -260,6 +274,7 @@ def construir(ctx):
     verde_e_gasto(obs, ctx)
     normais(obs, Z)
     ruas_ao_longo(obs)
+    uv_a_prumo(obs)
     lancis(ctx, cl, Z)
     base(ctx, Z)
     ctx.anotar("chao", **{k: {"area_m2": round(float(g.area), 1), "triangulos": int(len(pecas[k][1])) if k in pecas else 0} for k, g in cl.items()})
@@ -267,30 +282,51 @@ def construir(ctx):
     return obs
 
 
-VERDE, SECO = np.array([0.585, 0.515, 0.350]), np.array([0.745, 0.622, 0.480])
+VERDE, SECO = np.array([0.435, 0.455, 0.248]), np.array([0.560, 0.550, 0.325])
 TERRA = np.array(PALETA["terra"]["cor"])
 
 
 def verde_e_gasto(obs, ctx):
-    """Cor da relva, da erva gasta e da terra dos carreiros: a mesma função nas três classes, para o verde passar ao gasto e o
-    gasto à terra sem linha (orto 2025, 36)."""
-    dg = None
+    """Cor da relva, da erva gasta e da terra dos carreiros: a mesma função nas três classes, para o verde passar ao seco e o
+    seco à terra sem linha (orto 2025, 36). A terra só fica à vista nos carreiros, ao pé da torre e à volta das lajes."""
+    lado = lambda g, x, y: shapely.distance(g.boundary, shapely.points(x, y)) * np.where(shapely.contains_xy(g, x, y), 1, -1)  # noqa: E731
     for nome in ("relva", "erva", "terra"):
         if nome not in obs:
             continue
         me = obs[nome].data
         V = np.empty(len(me.vertices) * 3, np.float32)
         me.vertices.foreach_get("co", V)
-        x, y = V.reshape(-1, 3)[:, :2].T
-        dg = shapely.distance(ep.GASTO.boundary, shapely.points(x, y)) * np.where(shapely.contains_xy(ep.GASTO, x, y), 1, -1)
-        w = 0.75 + dg / 3.0 + 1.9 * (fbm3(x, y, 0, 4.5, 821) - 0.5) + 0.8 * (fbm3(x, y, 0, 1.3, 822) - 0.5)
+        x, y = V.reshape(-1, 3)[:, :2].T.astype(float)
+        largo, medio, miudo = (fbm3(x, y, 0, e, k) - 0.5 for e, k in ((4.5, 821), (1.6, 824), (0.5, 825)))
+        w = 0.45 + lado(ep.GASTO, x, y) / 3.2 + 2.2 * largo + 0.9 * medio
         w = np.where(shapely.contains_xy(ctx.recinto.buffer(1.0), x, y), degrau(w, 0.0, 1.0), 0.25)
         c = VERDE * (1 - w[:, None]) + SECO * w[:, None]
         c = c * (0.90 + 0.2 * fbm3(x, y, 0, 2.2, 823))[:, None]
-        dt = shapely.distance(ep.CARREIROS.boundary, shapely.points(x, y)) * np.where(shapely.contains_xy(ep.CARREIROS, x, y), 1, -1)
-        t = degrau(dt + 0.9 * (fbm3(x, y, 0, 1.6, 824) - 0.5) + 0.5 * (fbm3(x, y, 0, 0.5, 825) - 0.5), -0.85, 0.50)[:, None]
+        t = degrau(lado(ep.CARREIROS, x, y) + 0.9 * medio + 0.5 * miudo, -0.85, 0.50)
+        # pisado à volta das lajes e da torre: mais ou menos largo conforme o sítio, nunca um anel certo
+        for g, larg, forca in ((ep.ROCHA, -0.15, 0.65), (ctx.torre, 1.3, 0.85)):
+            t = np.maximum(t, forca * degrau(lado(g, x, y) + larg * 0.6 + 2.6 * largo + 1.1 * medio + 0.5 * miudo, -0.55, 0.55))
+        t = t[:, None]
         c = (c * (1 - t) + TERRA * t) / np.array(PALETA[nome]["cor"])
         me.color_attributes["Col"].data.foreach_set("color", np.column_stack([np.clip(c, 0, 1) ** 2.2, np.ones(len(x))]).astype(np.float32).ravel())
+
+
+def uv_a_prumo(obs):
+    """Onde o chão desce quase a prumo por trás dos muros de suporte, a textura mede-se na cota e não na planta, para não esticar."""
+    for nome in ("lajeado", "asfalto", "mato"):
+        if nome not in obs:
+            continue
+        me = obs[nome].data
+        m = PALETA[nome].get("metros") or solo.TEXTURAS[nome][1]
+        lay = me.uv_layers[0].data
+        for f in me.polygons:
+            n = f.normal
+            if n.z > 0.55:
+                continue
+            t = unit(np.array([-n.y, n.x]))
+            for li in f.loop_indices:
+                p = me.vertices[me.loops[li].vertex_index].co
+                lay[li].uv = ((p.x * t[0] + p.y * t[1]) / m, p.z / m)
 
 
 def normais(obs, Z):
