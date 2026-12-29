@@ -1,4 +1,4 @@
-# Maqueta do Castelo e da Muralha de Silves (estado atual, 0.5)
+# Maqueta do Castelo e da Muralha de Silves (estado atual, 0.6)
 
 Pedido do Tiago a 18 nov. 2026, pelo prompt-modelo v4 ("vamos fazer a maqueta do Castelo e Muralha de Silves… ao mais
 ínfimo detalhe"). Âmbito: a alcáçova ao máximo detalhe, os troços da cerca da vila que sobrevivem com a Porta da
@@ -88,6 +88,17 @@ faz-se sempre sem essa opção.
 - Condições e revisões: `/mnt/project-files/refs/silves/traicao/`. Notas: 7,0 e 10,0.
 - Por melhorar: zimbros um pouco altos, xadrez da cabeceira regular de mais, bordo duro do reboco caído, um buraco redondo em falta sob os merlões da porta.
 
+## 0.6: o que se viu no Street View (29 dez. 2026)
+
+- **Porta da Traição por fora** (`traicao.py`): arco redondo de 1,25 m, fecho a 53,0 m, no eixo da porta de dentro. A face de fora desse troço
+  faz-se de uma vez, para o vão poder abrir-se.
+- **Cubelo norte** em alvenaria corrida, sem cunhais contrastados.
+- **Fossa** a nascente do passadiço norte das escavações, com o passadiço `E` e guarda (`street_view.py`). Não se sabe o que é.
+- **Rua da Porta do Sol** em escadaria (25 degraus, 31,3 → 35,3 m), com o muro de suporte do terraço a nascente.
+- **Sé**: faixa cor de vinho por baixo da cimalha sul. Há uma janela alta que só se vê por dentro; por fora a parede não a mostra, por isso não se desenhou.
+- Confirmado sem mudar: torres norte sem merlões, torre de canto SO, resto da parede sul da Sé. Não se veem da rua: Cisterna dos Cães, `oeste_2`, `sul_1`.
+- Câmaras e notas: `/mnt/project-files/refs/silves/streetview-29dez/`. As capturas são só referência, nunca no git nem no site.
+
 ## Referencial
 
 - Origem: centro da alcáçova, PT-TM06 E −27050, N −274940 (lat 37,191034, lon −8,437765). Não é a torre de menagem,
@@ -176,6 +187,6 @@ faz-se sempre sem essa opção.
 
 ## Por fazer / por confirmar
 
-- Cisterna dos Cães e Porta da Traição (norte): sem fotografias, não se desenharam.
+- Cisterna dos Cães: sem fotografias, não se desenhou.
 - Vegetação a escorrer nos panos (fa140).
 - Confirmar no SIPA as datas e o traçado da porta em cotovelo; contar os merlões dos panos oeste e norte.

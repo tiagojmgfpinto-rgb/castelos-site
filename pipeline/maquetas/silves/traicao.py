@@ -15,6 +15,7 @@ from formas import Face, aduelas_arco, arco_redondo, caixa, face_n, linha_redond
 
 Z_BAIXO, Z_ALTO, Z_TIJOLO, Z_SOLEIRA = 53.86, 55.12, 55.36, 51.46
 LARG_VAO, Z_ARRANQUE, RECUO = 1.65, 53.58, 0.75
+ESP_PANO = 2.3
 LARG_FORA, Z_FECHO_FORA, Z_SOL_FORA, RECUO_FORA = 1.25, 53.02, 51.30, 0.55
 N_DEG, MEIA_L, ESP_MURO = 12, 0.80, 0.48
 N_PANO = np.array([-0.8321, 0.5547])            # normal do pano para fora
@@ -75,7 +76,9 @@ _LADO_ALTO = shapely.Polygon(np.vstack([TIJOLO, [(-10, 31.7), (-10, 62), (-28.15
 def buraco():
     """Onde o chão é o desta obra: escada, bordo dos muros dela, muro de tijolo e a faixa de trás."""
     vala = VALA.buffer(ESP_MURO - 0.12, join_style="mitre").difference(_ATRAS)      # à cabeça da escada o chão encosta ao primeiro degrau
-    return shapely.union_all([vala, _TRAS.intersection(_LADO_ALTO).buffer(-0.01)])
+    c, t, n = PORTA + N_PANO * ESP_PANO, _T * (LARG_FORA / 2 + 0.05), N_PANO
+    nicho = shapely.Polygon([c + t - n * 0.01, c - t - n * 0.01, c - t - n * (RECUO_FORA + 0.2), c + t - n * (RECUO_FORA + 0.2)])      # o arco de fora
+    return shapely.union_all([vala, nicho, _TRAS.intersection(_LADO_ALTO).buffer(-0.01)])
 
 
 def terreno(X, Y, Z):

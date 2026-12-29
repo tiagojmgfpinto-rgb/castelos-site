@@ -385,7 +385,8 @@ material("degrau", (0.44, 0.43, 0.42), 0.9)           # degraus de pedra cinzent
 material("cha_cobertura", (0.64, 0.50, 0.47), 0.9)    # cobertura plana rosa-acastanhada da casa de chá (ortofoto 2025)
 material("cha_madeira", (0.47, 0.35, 0.26), 0.8)      # platibanda, montantes e pontão de madeira
 material("toldo", (0.86, 0.83, 0.77), 0.9)
-material("degrau_rua", (0.60, 0.565, 0.51), 0.92)       # cordão dos degraus da rua da Porta do Sol (Street View, 2014)
+material("terra_fossa", (0.36, 0.25, 0.19), 1.0)       # fundo da fossa: terra escura e folhas (Street View, 2014)
+material("degrau_rua", (0.76, 0.72, 0.65), 0.92)       # cordão dos degraus da rua da Porta do Sol (Street View, 2014)
 material("penumbra", (0.20, 0.145, 0.115), 1.0)       # corredores e fundos dos vãos: grés à sombra
 _f = TXT.pedra_lisa(px(256), (0.54, 0.35, 0.245), semente=83)[0]
 material("fundo_vao", (1, 1, 1), 1.0, imagem("fundo_vao", _f), escala=2.0 / 1.5)   # fundo e ombreiras das janelas dos merlões e dos vãos em arco: a mesma pedra (046)
@@ -1407,7 +1408,7 @@ def escavacoes():
             ang = np.linspace(-0.35, math.pi + 0.35, 15)
             cont = [(sc + rr * math.cos(0.35), z0 + 0.12)] + [(sc + rr * math.cos(a), zs_ + rr * math.sin(a)) for a in ang] + \
                    [(sc - rr * math.cos(0.35), z0 + 0.12)]
-            m.face([P(s_, z_, d1 + 0.004) for s_, z_ in cont], "estuque_sombra")
+            m.face([P(s_, z_, d1 + 0.018) for s_, z_ in cont], "estuque_sombra")
         # colunelo e capitel entre os arcos
         m.barra(P(0, z0 + 0.12, d1 + 0.05), P(0, zs_ - 0.08, d1 + 0.05), 0.045, "branco", k=8)
         m.face([P(-0.08, zs_ - 0.08, d1 + 0.11), P(0.08, zs_ - 0.08, d1 + 0.11), P(0.08, zs_ + 0.02, d1 + 0.11),
@@ -1434,7 +1435,7 @@ def escavacoes():
 
     info_p = {}
     for nome_p, d_ in PASSADICOS.items():
-        ss, P_, zs = perfil_passadico(d_["eixo"])
+        ss, P_, zs = perfil_passadico(d_["eixo"], d_.get("cotas"))
         L = float(ss[-1])
         w = d_["larg"] / 2
         for k in range(len(ss) - 1):
@@ -2148,7 +2149,8 @@ def _escavacoes():
     # 24 nov.: os muros passam a ser retas tiradas das cristas (muros_lineares.py), não manchas
     from muros_lineares import segmentos, fundir
     segs = fundir(segmentos(sub, rel, float(xs[0]), float(ys[0]), SP, dentro & ~ed & ~verde & zona_esc))
-    muro &= zona_esc
+    segs = [g for g in segs if not shapely.intersects(shapely.LineString([g[0], g[1]]), SV.SEM_MUROS)]
+    muro &= zona_esc & ~shapely.contains_xy(SV.SEM_MUROS, GX, GY)
     lab, k = ndi.label(muro)
     if k:
         tam = ndi.sum(muro, lab, range(1, k + 1))
@@ -2196,17 +2198,20 @@ PASSADICOS = {
     "B": dict(eixo=[(15.6, -27.6), (21.6, -31.2)], larg=1.6, abre=(True, True)),
     "C": dict(eixo=[(22.4, -30.6), (26.3, -22.0)], larg=1.7, abre=(True, True)),
     "D": dict(eixo=[(28.2, -22.2), (28.8, -12.0)], larg=1.7, abre=(True, False)),
-    "E": dict(eixo=[(26.05, 0.75), (26.05, -6.3)], larg=1.15, abre=(False, False), guarda=True),      # ao lado da fossa (Street View, 2014; nuvem: 52,2 a 51,3 m)
+    "E": dict(eixo=[(26.05, 0.75), (26.05, -6.3)], larg=1.15, abre=(False, False), guarda=True, cotas=SV.Z_PASSADICO),      # ao lado da fossa (Street View, 2014; nuvem: 52,2 a 51,3 m)
 }
 
 
-def perfil_passadico(eixo):
+def perfil_passadico(eixo, cotas=None):
     """Pontos do eixo de 0,13 em 0,13 m e cota do tabuado (superfície LiDAR filtrada ao longo do eixo)."""
     ex = np.array(eixo, float)
     sc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ex, axis=0), axis=1))])
     ss = np.arange(0, float(sc[-1]) + 1e-6, 0.13)
     P_ = np.stack([np.interp(ss, sc, ex[:, 0]), np.interp(ss, sc, ex[:, 1])], 1)
     zs = np.array([float(SUP[int(round((y - SY0) / SP)), int(round((x - SX0) / SP))]) for x, y in P_])
+    if cotas:                       # (y, cota) lidos na nuvem, onde a superfície apanha a guarda
+        c = np.array(cotas)[::-1]
+        return ss, P_, np.interp(P_[:, 1], c[:, 0], c[:, 1])
     zs = ndi.uniform_filter1d(ndi.median_filter(zs, 31, mode="nearest"), 15, mode="nearest")
     return ss, P_, zs
 
@@ -2215,7 +2220,7 @@ def perfil_passadico(eixo):
 # cada lado (a malha do terreno é de 1 m) o chão fica pelo menos 8 cm abaixo da tábua (antes a borda ondulada da
 # terra tapava metade de A)
 for _d in PASSADICOS.values():
-    _ss, _P, _zs = perfil_passadico(_d["eixo"])
+    _ss, _P, _zs = perfil_passadico(_d["eixo"], _d.get("cotas"))
     _r = _d["larg"] / 2 + 1.0
     _n = int(math.ceil(_r / SP))
     for (_x, _y), _z in zip(_P, _zs):
@@ -2312,6 +2317,7 @@ for _g, _z in JAR.niveis():
     _ZI = np.where(_l, _z(_TX, _TY) if callable(_z) else _z, _ZI)
 _ZI = TRA.terreno(_TX, _TY, _ZI)     # Porta da Traição: chão de baixo e terreiro norte, com o salto no muro de tijolo
 _ZE = SE.terreno(_TX, _TY, _ZE)      # escadarias da Sé: o chão desce por baixo dos degraus
+_ZI = SV.terreno_dentro(_TX, _TY, _ZI)
 _ZE = SV.terreno(_TX, _TY, _ZE)      # escadaria da rua da Porta do Sol
 TZ = np.where(_DENTRO, _ZI, _ZE)
 
@@ -2363,6 +2369,8 @@ def construir_terreno():
     junta("calcada", shapely.box(-58, -84, -26, -58).difference(eixo))         # largo do castelo (023)
     junta("praca", SE.praca())                                                # praça a norte da Sé (se16)
     junta("canteiro", SE.canteiros())                                         # sebes da praça
+    for g in SV.RUA:
+        junta("calcada", g)
     junta("calcada_se", SE.calcada().difference(eixo))                        # adro e ruas à volta da Sé, em calçada miúda
     junta("erva", SE.talude().intersection(disco).difference(eixo))            # encosta por cima do muro branco da rua da Sé
     junta("calcada", TOR_PL.buffer(38).intersection(disco))                    # largo e ruas à volta da Porta da Cidade, de parede a parede
@@ -2543,6 +2551,10 @@ def construir_arvores():
         return float(np.clip(v, 1.7 * r_ + 1.2, 2.6 * r_ + 3.0))
     perto += [dict(x=x, y=y, z=chao_final(x, y), h=alt(x, y, r_), raio=r_, tipo="folhosa") for x, y, r_ in JAR.FOLHOSAS]
     perto += [dict(x=x, y=y, z=chao_final(x, y), h=a, raio=0.75, tipo="conifera") for x, y, a in JAR.CIPRESTES]
+    for q in perto:                                        # a copa cobre a fossa, mas o tronco fica fora dela e do passadiço
+        if SV.SEM_MUROS.buffer(0.5).contains(shapely.Point(q["x"], q["y"])):
+            q["x"] = SV.SEM_MUROS.bounds[2] + 0.8 if q["x"] > 26.6 else SV.SEM_MUROS.bounds[0] - 0.8
+            q["z"] = chao_final(q["x"], q["y"])
     obra = Obra()
     r1 = arvores.plantar(perto, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_recinto", semente=5, tronco_frac=0.27)
     # as de fora, vistas de longe: a mesma árvore com tufos de menos faces
@@ -2599,7 +2611,7 @@ construir_terreno()
 _solo = [o for o in bpy.data.objects if o.type == "MESH" and o.name.lower().startswith(("terreno", "chao_"))]
 MEDIDAS["cerca_faces_enterradas_tiradas"] = CERCA.limpar_enterradas([o for o in GRUPOS["Muralha_vila"].children if o.name.startswith(("cerca_poente", "cerca_vila", "torre_sudoeste", "torre_oeste_1", "torres_vila"))], _solo)
 MEDIDAS["traicao"] = TRA.construir(Malha, GRUPOS["Muralhas"], MEDIDAS.pop("_face_traicao"), chao_final, patine_muro, MEDIDAS.pop("_face_traicao_fora"))
-MEDIDAS["street_view"] = SV.construir(Malha, GRUPOS["Envolvente"], GRUPOS["Interior"], chao_final)
+MEDIDAS["street_view"] = SV.construir(Malha, GRUPOS["Envolvente"], GRUPOS["Interior"])
 print("vila…")
 construir_envolvente()
 print("árvores…")

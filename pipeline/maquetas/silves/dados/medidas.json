@@ -352,7 +352,7 @@
   ]
  },
  "escavacoes": {
-  "muros": 77,
+  "muros": 74,
   "passadicos": 5,
   "passadicos_info": {
    "A": {
@@ -391,7 +391,7 @@
     "comprimento_m": 7.0,
     "largura_m": 1.15,
     "cota": [
-     51.52,
+     51.21,
      52.24
     ]
    },
@@ -403,7 +403,7 @@
     ]
    }
   },
-  "comprimento_muros_m": 245.0,
+  "comprimento_muros_m": 236.3,
   "janela_geminada": {
    "centro": [
     27.1,
@@ -635,11 +635,11 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 96994
+   "faces": 97058
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 186013,
+ "terreno_triangulos": 187265,
  "cerca_faces_enterradas_tiradas": 8920,
  "traicao": {
   "soleira": 51.46,
@@ -665,24 +665,24 @@
   }
  },
  "edificios_vila": 549,
- "arvores": 445,
+ "arvores": 446,
  "arvores_info": {
   "recinto": {
-   "plantadas": 60,
-   "retiradas": 2,
-   "encolhidas": 14,
-   "triangulos": 23154
+   "plantadas": 61,
+   "retiradas": 1,
+   "encolhidas": 15,
+   "triangulos": 24018
   },
   "vila": {
    "plantadas": 371,
    "retiradas": 1,
-   "encolhidas": 14,
+   "encolhidas": 15,
    "triangulos": 74094
   },
   "arbustos": {
    "plantadas": 34,
    "retiradas": 6,
-   "encolhidas": 14,
+   "encolhidas": 15,
    "triangulos": 5916
   },
   "praca": {

@@ -188,3 +188,9 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Um muro de suporte baixo precisa de um degrau no terreno: com o relevo da nuvem, o chão sobe pela face de baixo. `verificar_chao.py` de Montalegre mede-o.
 - Conferir se cada elemento da versão antiga existe mesmo: a porta do sul e o balcão poente da 0.8 não existem.
 - Ondular as fiadas para parecerem antigas lê-se como parede torta: c. 3 cm chega.
+
+### Silves 0.6 (29 dez. 2026)
+
+- O Street View em aberto dá a altitude da câmara no endereço e bate certo com o LiDAR: chega a posição e a altitude para pôr a vitrina no mesmo ponto.
+- Uma janela vista por dentro pode não aparecer por fora. Confirmar nas duas faces antes de a anunciar como falta.
+- A nuvem apanha guardas de passadiços como se fossem muros: excluir o corredor antes de extrair as ruínas.
