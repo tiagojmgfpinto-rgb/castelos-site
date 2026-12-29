@@ -7,7 +7,8 @@ Sem argumento mede o GLB publicado (o Draco descodifica-se para uma pasta tempor
 1. Raios verticais numa grelha de 0,25 m dentro da base redonda: o que bate primeiro na base, ou em nada, é um buraco; o que bate
    nas costas de uma face é uma peça aberta por cima.
 2. Túnel da poterna a 1,1 m da soleira: livre de lado a lado.
-3. Topos: o chão não está por cima do capeamento da barbacã nem do adarve.
+3. Topos: o chão não está por cima do capeamento da barbacã, do adarve, do passadiço, das lajes nem dos muretes; e, com raios de
+   cima a cada 5 cm na planta do passadiço, dos degraus, da soleira, da rampa e das rodas, nunca se vê terreno.
 4. Pé dos muros: rente às faces da barbacã, da cerca e das torres o chão está acima do fundo da peça (sem ar por baixo).
 Sai com código 1 se alguma conta não for zero.
 """
@@ -27,6 +28,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path[:0] = [str(AQUI), str(AQUI.parent / "moncao")]
 PUBLICADO = AQUI.parents[2] / "public" / "maquetas" / "montalegre" / "montalegre.glb"
 PASSO, ACIMA = 0.25, 0.03
+PISADOS = ("passadico_tabuas", "rodas_soleira", "rodas_pavimento", "rampa_lajes", "rodas_topo", "murete_topo", "alicerces_topo", "barbaca_ruina_topo", "muro_baixo_topo", "murete_arco")
 
 
 def _ler():
@@ -111,7 +113,7 @@ def main():
     solo = junta([p for p in pecas if p[0].startswith("Chao_")])
     r, Q = np.random.default_rng(18), []
     for (_, V, F), mt in zip(pecas, mats):
-        if mt in ("barbaca_capeamento", "cerca_adarve"):
+        if mt in ("barbaca_capeamento", "cerca_adarve") or mt in PISADOS:
             nz = np.cross(V[F][:, 1] - V[F][:, 0], V[F][:, 2] - V[F][:, 0])
             k = nz[:, 2] > 0.7 * np.linalg.norm(nz, axis=1)
             q, ar = V[F][k], np.linalg.norm(nz[k], axis=1) / 2
@@ -124,6 +126,23 @@ def main():
     ac = np.nonzero(exc > ACIMA)[0]
     print(f"topos: {len(Q)} pontos, {len(ac)} com chão por cima", [(round(float(exc[i]), 2), *Q[i, :2].round(1)) for i in ac[np.argsort(-exc[ac])][:6]])
     mau += len(ac)
+    # raios de cima na planta do passadiço, dos degraus, da soleira, da rampa e das rodas: o primeiro que se vê nunca é o terreno
+    from pecas import norte
+    verde = np.array([n.startswith("Chao_") for n in nomes])
+    pts, zp = [], []
+    for g, fz in norte.pisos():
+        x0, y0, x1, y1 = g.bounds
+        GX, GY = np.meshgrid(np.arange(x0, x1, 0.05) + 0.007, np.arange(y0, y1, 0.05) + 0.011)
+        k = shapely.contains_xy(g.buffer(-0.04), GX, GY)
+        pts.append(np.column_stack([GX[k], GY[k]]))
+        zp.append(np.asarray(fz(GX[k], GY[k]), float))
+    pts = np.vstack(pts)
+    zp = np.concatenate(zp)
+    t = m.ray.intersects_first(np.column_stack([pts, np.full(len(pts), 1100.0)]), np.tile([0.0, 0.0, -1.0], (len(pts), 1)))
+    hz = queda(solo, pts)
+    v = verde[C[t]] & (t >= 0) & (np.nan_to_num(hz, nan=-9) > zp - 0.05)       # pelas frestas das tábuas vê-se o chão, mais abaixo
+    print(f"passadiço, lajes e rodas: {len(pts)} raios, {int(v.sum())} com terreno por cima", pts[v][:6].round(2).tolist())
+    mau += int(v.sum())
     muros = junta([p for p in pecas if p[0].startswith(("barbaca", "cerca", "torre_", "ruina", "corredor_muro", "roda_"))])
     ar = []
     linhas = {"barbacã": (shapely.LineString(PL.BARBACA), (0.75,)), **{k: (v.exterior, (0.4,)) for k, v in PL.TORRES.items()},

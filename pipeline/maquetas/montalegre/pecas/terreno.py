@@ -38,6 +38,10 @@ def _retoques():
         Z[d] = np.minimum(Z[d], norte.Z_MIOLO[k] - 0.12)
     d = shapely.contains_xy(shapely.Polygon(PL.RAMPA).buffer(-0.1), X, Y)
     Z[d] -= 0.3
+    # passadiço, soleira, rampa e rodas: o terreno passa sempre por baixo (pelo menos 12 cm nos nós da grelha)
+    for g, fz in norte.pisos():
+        k = shapely.contains_xy(g.buffer(0.45), X, Y)
+        Z[k] = np.minimum(Z[k], fz(X[k], Y[k]) - 0.14)
     # barbacã: o degrau do relevo fica todo dentro da espessura do muro. De cada lado, junto ao muro, o chão continua o que está
     # mais longe, para não subir pela face nem furar o capeamento
     from scipy.spatial import cKDTree
