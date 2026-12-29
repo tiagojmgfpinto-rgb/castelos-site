@@ -1,6 +1,7 @@
 {
+ "solo_orto": "chao_solo",
  "ruas": {
-  "lancis_m": 859,
+  "lancis_m": 818,
   "tracos_eixo": 37,
   "passadeiras": 1,
   "eixos": [
@@ -47,350 +48,311 @@
   "asfalto_rodados": true
  },
  "chao": {
-  "praca": {
-   "area_m2": 996.2,
-   "triangulos": 1697
-  },
-  "rocha": {
-   "area_m2": 388.2,
-   "triangulos": 4223
-  },
-  "lajeado": {
-   "area_m2": 3047.7,
-   "triangulos": 8185
+  "asfalto": {
+   "area_m2": 18705.7,
+   "triangulos": 44591
   },
   "calcada": {
-   "area_m2": 1628.5,
-   "triangulos": 3553
+   "area_m2": 2976.4,
+   "triangulos": 7527
+  },
+  "lajeado": {
+   "area_m2": 2129.9,
+   "triangulos": 7947
   },
   "saibro": {
-   "area_m2": 7431.8,
-   "triangulos": 20718
+   "area_m2": 7753.4,
+   "triangulos": 25397
   },
-  "asfalto": {
-   "area_m2": 18986.6,
-   "triangulos": 33323
+  "rocha": {
+   "area_m2": 663.7,
+   "triangulos": 2598
   },
   "relva": {
-   "area_m2": 53043.3,
-   "triangulos": 191751
+   "area_m2": 46869.2,
+   "triangulos": 108719
+  },
+  "erva": {
+   "area_m2": 6424.0,
+   "triangulos": 17182
   }
  },
- "muralha_nascente": {
-  "topo": [
-   249.3,
-   250.5
-  ],
-  "altura_exterior": [
-   10.5,
-   11.9
-  ],
-  "acima_do_chao_interior": [
-   6.5,
-   8.3
-  ],
-  "adarve": [
-   248.0,
-   249.2
-  ],
-  "adarve_mediano": 248.3,
-  "merloes_a_vista": 15,
-  "passo_merloes": 1.5,
-  "merloes_por_troco": [
-   [
-    "torre_sul",
-    "porta_principal_s",
-    15
-   ]
+ "menagem_hera": {
+  "tufos": 338,
+  "y": [
+   56.4,
+   63.6
   ]
+ },
+ "torre_menagem": {
+  "topo": 268.7,
+  "terraco": 266.3,
+  "parapeito": 266.7,
+  "pe": 241.6,
+  "merloes_por_face": [
+   7,
+   8,
+   8,
+   8
+  ],
+  "frestas": 10
+ },
+ "torre_nordeste": {
+  "topo": 256.7,
+  "terraco": 254.1,
+  "parapeito": 254.9,
+  "pe": 237.1,
+  "merloes_por_face": [
+   6,
+   6,
+   6,
+   5
+  ],
+  "frestas": 1
+ },
+ "arco_torre_sul": {
+  "vao": 3.3,
+  "fecho": 242.4,
+  "soleira": 238.2,
+  "fundo": 2.2,
+  "entaipado": [
+   2.0,
+   2.5
+  ]
+ },
+ "torre_sul": {
+  "topo": 257.0,
+  "terraco": 254.1,
+  "parapeito": 255.2,
+  "pe": 237.8,
+  "merloes_por_face": [
+   5,
+   5,
+   5,
+   5
+  ],
+  "frestas": 3
+ },
+ "torre_sudoeste": {
+  "topo": 257.8,
+  "terraco": 254.8,
+  "parapeito": 255.6,
+  "pe": 238.3,
+  "merloes_por_face": [
+   4,
+   4,
+   4,
+   0
+  ],
+  "frestas": 0
+ },
+ "torre_noroeste": {
+  "topo": 256.4,
+  "terraco": 253.5,
+  "parapeito": 254.6,
+  "pe": 234.8,
+  "merloes_por_face": [
+   4,
+   4,
+   4,
+   0
+  ],
+  "frestas": 0
+ },
+ "porta_traicao_n": {
+  "topo": 252.1,
+  "terraco": 249.3,
+  "parapeito": 250.4,
+  "pe": 236.1,
+  "merloes_por_face": [
+   4,
+   4,
+   4,
+   0
+  ],
+  "frestas": 0
+ },
+ "porta_traicao_s": {
+  "topo": 252.1,
+  "terraco": 249.3,
+  "parapeito": 250.3,
+  "pe": 237.0,
+  "merloes_por_face": [
+   4,
+   4,
+   4,
+   0
+  ],
+  "frestas": 0
+ },
+ "porta_principal_n": {
+  "topo": 252.7,
+  "terraco": 249.4,
+  "parapeito": 251.1,
+  "pe": 239.5,
+  "merloes_por_face": [
+   3,
+   4,
+   3,
+   0
+  ],
+  "frestas": 0
+ },
+ "porta_principal_s": {
+  "topo": 252.7,
+  "terraco": 249.4,
+  "parapeito": 251.0,
+  "pe": 239.1,
+  "merloes_por_face": [
+   3,
+   4,
+   3,
+   0
+  ],
+  "frestas": 0
+ },
+ "muralha_nascente": {
+  "adarve_mediano": 248.3,
+  "merloes": 14
  },
  "muralha_nascente_norte": {
-  "topo": [
-   250.2,
-   250.3
-  ],
-  "altura_exterior": [
-   10.3,
-   11.1
-  ],
-  "acima_do_chao_interior": [
-   8.6,
-   10.7
-  ],
-  "adarve": [
-   248.5,
-   249.0
-  ],
-  "adarve_mediano": 248.7,
-  "merloes_a_vista": 6,
-  "passo_merloes": 1.8,
-  "merloes_por_troco": [
-   [
-    "porta_principal_n",
-    null,
-    6
-   ]
-  ]
- },
- "alcacova_topo_foto": {
-  "x": [
-   27.2,
-   42.8
-  ],
-  "cota": [
-   254.9,
-   256.6
-  ]
- },
- "alcacova_vaos": {
-  "grandes": 2,
-  "geminados": 3,
-  "simples": 2,
-  "recuo_m": 0.4
- },
- "alcacova_chamine": {
-  "topo": 258.1
- },
- "alcacova": {
-  "topo": [
-   254.9,
-   257.9
-  ],
-  "altura_exterior": [
-   16.0,
-   19.0
-  ],
-  "acima_do_chao_interior": [
-   12.9,
-   14.9
-  ],
-  "adarve": [
-   254.2,
-   257.1
-  ],
-  "adarve_mediano": 254.7
+  "adarve_mediano": 248.1,
+  "merloes": 7
  },
  "muralha_noroeste": {
-  "topo": [
-   250.4,
-   250.4
-  ],
-  "altura_exterior": [
-   14.5,
-   15.7
-  ],
-  "acima_do_chao_interior": [
-   8.9,
-   12.4
-  ],
   "adarve": [
-   249.1,
-   249.1
+   248.2,
+   250.2
   ],
-  "adarve_mediano": 249.1,
-  "merloes_a_vista": 6,
-  "passo_merloes": 1.8,
-  "merloes_por_troco": [
-   [
-    "torre_noroeste",
-    null,
-    6
-   ]
+  "merloes": [
+   4,
+   1
   ]
  },
  "muralha_sudoeste": {
-  "topo": [
-   250.1,
-   250.8
-  ],
-  "altura_exterior": [
-   9.2,
-   11.7
-  ],
-  "acima_do_chao_interior": [
-   7.7,
-   9.2
-  ],
   "adarve": [
-   248.4,
-   248.8
+   248.6,
+   251.0
   ],
-  "adarve_mediano": 248.7,
-  "merloes_a_vista": 10,
-  "passo_merloes": 1.4,
-  "merloes_por_troco": [
-   [
-    "porta_traicao_s",
-    "torre_sudoeste",
-    10
-   ]
-  ]
+  "merloes": 9
  },
  "muralha_sul": {
-  "topo": [
-   250.0,
-   252.2
-  ],
-  "altura_exterior": [
-   11.3,
-   13.3
-  ],
-  "acima_do_chao_interior": [
-   7.9,
-   11.3
-  ],
+  "adarve_mediano": 248.4,
   "adarve": [
-   248.5,
-   250.9
+   248.4,
+   251.0
   ],
-  "adarve_mediano": 248.8,
-  "merloes_a_vista": 14,
-  "passo_merloes": 1.4,
-  "merloes_por_troco": [
-   [
-    "torre_sudoeste",
-    "torre_sul",
-    14
-   ]
+  "merloes": 12
+ },
+ "alcacova": {
+  "topo": [
+   255.0,
+   255.4
+  ],
+  "vaos": 7,
+  "chamine": 257.8,
+  "espessura": [
+   2.0,
+   0.8
   ]
  },
- "torre_nordeste": {
-  "topo": 256.2,
-  "pe": 237.1,
-  "altura_exterior": 19.1,
-  "cume_telhado": 256.1
+ "porta_principal": {
+  "soleira": 241.6,
+  "vertice": 244.4,
+  "largura": 1.9
  },
- "torre_sul": {
-  "topo": 256.9,
-  "pe": 237.6,
-  "altura_exterior": 19.2,
-  "cume_telhado": 256.1
- },
- "torre_sudoeste": {
-  "topo": 257.6,
-  "pe": 238.1,
-  "altura_exterior": 19.5
- },
- "torre_noroeste": {
-  "topo": 255.7,
-  "pe": 234.6,
-  "altura_exterior": 21.1
- },
- "porta_principal_n": {
-  "topo": 251.8,
-  "pe": 239.4,
-  "altura_exterior": 12.4
- },
- "porta_principal_s": {
-  "topo": 252.3,
-  "pe": 239.1,
-  "altura_exterior": 13.2
- },
- "porta_traicao_n": {
-  "topo": 251.5,
-  "pe": 236.0,
-  "altura_exterior": 15.5
- },
- "porta_traicao_s": {
-  "topo": 251.7,
-  "pe": 236.9,
-  "altura_exterior": 14.7
- },
- "portas_torres_adarve": 8,
- "menagem_talude": {
-  "degraus": 3,
-  "altura_m": 0.3,
-  "avanco_m": 0.4
- },
- "menagem_seteiras_parapeito": 4,
- "menagem_frestas": {
-  "por_face": 3,
-  "recuo_m": 0.4,
-  "largura_m": 0.1,
-  "altura_m": 1.2,
-  "centro_acima_do_pe_m": [
-   20.6,
-   14.8,
-   6.3
-  ]
- },
- "menagem_hera": {
-  "tufos": 111,
-  "cunhal": [
-   39.4,
-   80.1
+ "porta_traicao": {
+  "soleira": 239.6,
+  "topo": [
+   242.3,
+   242.6
   ],
-  "de_m": 9.8,
-  "ate_m": 24.5
+  "largura": 2.2,
+  "degraus": 10,
+  "chao_frente": 237.4
  },
- "torre_menagem": {
-  "topo_ameias": 268.3,
-  "cume": 268.4,
-  "pe": 241.2,
-  "chao": 242.4,
-  "altura": 26.0,
-  "altura_ameias": 25.9,
-  "planta": [
-   12.9,
-   15.0
+ "muro_torre_sul": {
+  "espessura": 2.8,
+  "comprimento": 6.2,
+  "patamares": [
+   243.7,
+   243.2,
+   242.7
   ]
  },
  "passadico": {
-  "comprimento": 6.8,
-  "cota": 249.1,
-  "terraco": 248.7
+  "comprimento": 5.5,
+  "cota": 248.2,
+  "largura": 1.2
  },
- "porta_principal": {
-  "soleira": 241.5,
-  "chao_fora": 239.5,
-  "degraus": 6
- },
- "escadas_adarve": {
-  "muralha_nascente": {
-   "degraus": 19,
-   "comprimento": 5.1,
-   "chega_ao_adarve": true
-  },
-  "muralha_nascente_norte": {
-   "degraus": 25,
-   "comprimento": 6.8,
-   "chega_ao_adarve": true
-  }
- },
- "traicao_merlao": {
-  "centro": [
-   23.0,
-   90.7
-  ],
-  "z": [
-   249.8,
-   251.5
+ "escadas_patio": {
+  "sul_m": 7.6,
+  "norte_m": 9.6,
+  "cotas": [
+   242.9,
+   248.1
   ]
  },
- "porta_traicao": {
-  "soleira": 239.5,
-  "topo_arco": 242.0,
-  "largura_vao": 2.2,
-  "topo_parede": 249.8,
-  "chao_frente": 237.1,
-  "degraus": 9,
-  "espelho_degrau": 0.2,
-  "topo_escada": 239.3,
-  "degrau_soleira": 0.1,
-  "lapide": [
-   3.3,
-   1.5,
-   239.7
+ "merloes_castelo": {
+  "torre_menagem": [
+   7,
+   8,
+   8,
+   8
   ],
-  "nicho": [
-   1.4,
-   1.8,
-   236.5
+  "torre_nordeste": [
+   6,
+   6,
+   6,
+   5
   ],
-  "recuo_s": 5.1,
-  "recuo_n": 4.6,
-  "vao_entre_torres": 2.9,
-  "chao_dentro": 240.6
+  "torre_sul": [
+   5,
+   5,
+   5,
+   5
+  ],
+  "torre_sudoeste": [
+   4,
+   4,
+   4,
+   0
+  ],
+  "torre_noroeste": [
+   4,
+   4,
+   4,
+   0
+  ],
+  "porta_traicao_n": [
+   4,
+   4,
+   4,
+   0
+  ],
+  "porta_traicao_s": [
+   4,
+   4,
+   4,
+   0
+  ],
+  "porta_principal_n": [
+   3,
+   4,
+   3,
+   0
+  ],
+  "porta_principal_s": [
+   3,
+   4,
+   3,
+   0
+  ],
+  "muralha_nascente": 14,
+  "muralha_nascente_norte": 7,
+  "muralha_noroeste": 5,
+  "muralha_sudoeste": 9,
+  "muralha_sul": 12
  },
  "muro_arco": {
   "comprimento": 26.8,
@@ -405,16 +367,81 @@
   "espessura_troco_norte": 2.6,
   "crista_troco_norte": 239.5
  },
- "arco_entaipado_torre_sul": {
-  "centro": [
-   57.1,
-   60.6
-  ],
-  "soleira": 238.3
- },
  "penedos": {
-  "n": 21,
-  "escada_torre_sul_degraus": 9
+  "blocos": 18,
+  "lajes": 5,
+  "triangulos": 67406,
+  "topos": {
+   "alto_arco": {
+    "topo": 243.5
+   },
+   "pano_s_atras": {
+    "topo": 244.2
+   },
+   "pano_s_frente": {
+    "topo": 240.8
+   },
+   "pano_s_oeste": {
+    "topo": 241.2
+   },
+   "patio_pano_s": {
+    "topo": 244.0
+   },
+   "norte_menagem": {
+    "topo": 243.3
+   },
+   "alcacova_poente": {
+    "topo": 242.9
+   },
+   "alcacova_nascente": {
+    "topo": 243.5
+   },
+   "alcacova_baixo_a": {
+    "topo": 238.6
+   },
+   "alcacova_baixo_b": {
+    "topo": 239.7
+   },
+   "alcacova_baixo_c": {
+    "topo": 240.0
+   },
+   "alcacova_canto": {
+    "topo": 239.5
+   },
+   "alcacova_solto": {
+    "topo": 239.2
+   },
+   "poente_norte": {
+    "topo": 242.4
+   },
+   "poente_sul": {
+    "topo": 241.5
+   },
+   "traicao": {
+    "topo": 243.4
+   },
+   "pe_pano_so": {
+    "topo": 244.3
+   },
+   "pe_pano_so_sul": {
+    "topo": 244.4
+   },
+   "laje_grande_patio": {
+    "topo": 244.0
+   },
+   "laje_passadico": {
+    "topo": 243.4
+   },
+   "laje_inclinada_so": {
+    "topo": 242.0
+   },
+   "laje_traicao": {
+    "topo": 238.7
+   },
+   "laje_relvado_s": {
+    "topo": 238.5
+   }
+  }
  },
  "paco": {
   "fachadas": {
@@ -481,10 +508,10 @@
   "chao": 231.8
  },
  "estatua": {
-  "chao": 219.2,
+  "chao": 220.2,
   "topo": 226.2,
-  "altura_total": 7.0,
-  "pedestal": 3.8
+  "altura_total": 6.0,
+  "pedestal": 3.2
  },
  "estatua_terreiro": {
   "terreiro": 220.2,
@@ -501,9 +528,9 @@
   "cobertura_plana_concavas": 7
  },
  "vegetacao": {
-  "arvores": 578,
-  "encolhidas": 26,
-  "retiradas": 12,
+  "arvores": 577,
+  "encolhidas": 24,
+  "retiradas": 13,
   "tiradas_da_estrada": 16,
   "a_atravessar_obra": 0
  },
