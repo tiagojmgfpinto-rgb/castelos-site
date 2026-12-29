@@ -29,18 +29,18 @@ def _frente_porta(T, A):
     fundo = 177.6 + 0.95 * np.clip(S, 0, 4.0) + 2.2 * (largo[::-1] - 0.5)
     rampa = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))  # noqa: E731
     branco = rampa((lim - S) / 1.5 + 0.5) * rampa((Z - fundo) / 2.2 + 0.5)
-    parte = np.clip(0.05 + 0.92 * branco, 0, 1)
+    parte = np.clip(0.05 + 0.93 * branco, 0, 1)
     f = ordem(0.20 * largo + 0.34 * medio + 0.46 * miudo)
     liq = np.clip((f - (1 - parte)) / 0.10, 0, 1)[..., None]
     # pedra nua: escura e quente em cima à direita, mais clara e dourada em baixo; escorrências escuras a prumo
     alto = rampa((Z - 180.4) / 2.6 + 0.5)[..., None]
     pedra = np.array([0.77, 0.715, 0.675]) * (1 - alto) + np.array([0.67, 0.615, 0.59]) * alto
-    pedra = pedra * (1 + 0.38 * branco[..., None])
+    pedra = pedra * (1 + 0.60 * branco[..., None])
     esc = ordem(np.repeat(fbm(194, 24)[:1], n, 0) * 0.75 + 0.25 * medio)
     pedra = pedra * (1 - 0.24 * np.clip((esc - 0.62) / 0.2, 0, 1))[..., None] * (0.90 + 0.2 * medio)[..., None]
     grao = np.tile((T / GRAO)[::2, ::2], (4, 4, 1))
     cor = pedra * grao ** 0.8
-    cor = cor * (1 - 0.94 * liq) + np.array([1.0, 1.0, 0.99]) * 0.94 * liq
+    cor = cor * (1 - 0.97 * liq) + np.array([0.975, 0.99, 1.0]) * 0.97 * liq
     return np.clip(cor, 0, 1), np.tile(A[::2, ::2], (4, 4) + (1,) * (A.ndim - 2))
 
 
@@ -56,7 +56,7 @@ def criar():
     escuro = _fbm_periodico(1024, 93, base=12)
     b = np.clip((escuro - np.quantile(escuro, 0.80)) / 0.05, 0, 1)[..., None] * 0.35
     L = np.clip(T * (1 - b) * (1 - a) + np.array([1.0, 1.0, 0.985]) * a, 0, 1)
-    material("granito_liquen", (1, 1, 1), 0.95, imagem("granito_liquen", L), normal=nm, forca=0.5, vcor=True)
+    material("liquen_env", (1, 1, 1), 0.95, imagem("liquen_env", L), normal=nm, forca=0.5, vcor=True)
     L, AL = _frente_porta(T, A)
     material("granito_pb", (1, 1, 1), 0.95, imagem("granito_pb", L), normal=imagem("granito_pb_n", normais(AL, PB_LADO)), forca=0.5, vcor=True)
     R, B = textura_foto("rock_01", n=1024, metros=3.2, cor=(0.74, 0.725, 0.70), contraste=1.7, variacao=0.2, liquen=0.12, semente=63)

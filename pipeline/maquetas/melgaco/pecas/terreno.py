@@ -301,11 +301,17 @@ def lancis(ctx, cl, Z):
         lin.append(g.exterior)
     for li in lin:
         co = shapely.get_coordinates(shapely.segmentize(li.simplify(0.06), 0.8))
+        co = co[np.concatenate([[True], np.linalg.norm(np.diff(co, axis=0), axis=1) > 0.10])]     # sem lascas nos cantos
         t = unit(np.gradient(co, axis=0))
         n = np.stack([-t[:, 1], t[:, 0]], 1)
         e, d = co - n * larg / 2, co + n * larg / 2
         zt = np.maximum(bilinear(Z, *e.T), bilinear(Z, *d.T)) + alt
         for i in range(len(co) - 1):
+            q = np.array([e[i], e[i + 1], d[i + 1], d[i]])
+            a, b = np.roll(q, -1, 0) - q, np.roll(q, -2, 0) - np.roll(q, -1, 0)
+            c = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+            if np.abs(np.sign(c).sum()) < 4:
+                continue        # canto apertado: os lados cruzavam-se
             bloco(m, [(*e[i], zt[i] - 0.4), (*e[i + 1], zt[i + 1] - 0.4), (*d[i + 1], zt[i + 1] - 0.4), (*d[i], zt[i] - 0.4),
                       (*e[i], zt[i]), (*e[i + 1], zt[i + 1]), (*d[i + 1], zt[i + 1]), (*d[i], zt[i])], "lisa_env", (0.62, 0.61, 0.57))
         total += li.length

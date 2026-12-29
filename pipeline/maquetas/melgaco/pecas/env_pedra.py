@@ -35,6 +35,15 @@ class Tubo:
         return self.Q.pos(self.sc + x, z, -S)
 
 
+def de_canto(P):
+    """Roda a lista de pontos (n, 3) para começar num canto convexo: quem olhar só para os três primeiros pontos acerta no
+    sentido da face, mesmo numa pedra em L cortada por um arco. Devolve os índices."""
+    A, B, C = P, np.roll(P, -1, 0), np.roll(P, -2, 0)
+    c = np.cross(B - A, C - A)
+    n = np.cross(P - P[0], B - P[0]).sum(0)
+    return np.roll(np.arange(len(P)), -int(np.argmax(c @ n)))
+
+
 def _emite(m, Q, P, mat, cor, rng, rel, ch, prof=None, metros=2.4, incl=0.012):
     """Uma pedra: P = contorno (s, z). Frente ligeiramente torta, aresta chanfrada até à junta; prof = pedra de corpo inteiro."""
     P = np.asarray(P, float)
@@ -53,17 +62,18 @@ def _emite(m, Q, P, mat, cor, rng, rel, ch, prof=None, metros=2.4, incl=0.012):
     for i in range(1, n - 1):
         N += np.cross(A[i] - A[0], A[i + 1] - A[0])
     vira = N @ nf < 0
-    desv = np.zeros(2) if mat in ("granito_liquen", "granito_pb") else rng.random(2) * metros
+    desv = np.zeros(2) if mat in ("liquen_env", "granito_pb") else rng.random(2) * metros
     if mat == "granito_pb":     # uma só imagem para a frente toda
         metros = PB_LADO
     uvA, uvB = (f + desv) / metros, (P + desv) / metros
     cor = np.asarray(cor, float)
     ordem = tuple(range(n)) if not vira else tuple(range(n))[::-1]
+    ordem = tuple(np.array(ordem)[de_canto(A[list(ordem)])])
     # normais: a frente quase plana, com a orla virada para fora (aresta gasta)
     fora = unit(np.vstack([A[i] - A.mean(0) for i in range(n)]))
     m.juntar(A, unit(nf * 0.94 + fora * 0.20), uvA, cor * 1.0, [ordem], mat)
     m.juntar(np.vstack([A, B]), np.vstack([unit(nf * 0.8 + fora * 0.6), unit(nf * 0.25 + fora)]), np.vstack([uvA, uvB]),
-             np.vstack([np.tile(cor * 0.92, (n, 1)), np.tile(cor * 0.70, (n, 1))]),
+             np.vstack([np.tile(cor * 0.96, (n, 1)), np.tile(cor * 0.70, (n, 1))]),
              [((i, i + n, (i + 1) % n + n, (i + 1) % n) if not vira else ((i + 1) % n, (i + 1) % n + n, i + n, i)) for i in range(n)], mat)
     if prof:   # pedra do coroamento: lados, topo e tardoz à vista
         T = Q.pos(P[:, 0], P[:, 1], np.full(n, -prof + rng.uniform(-0.05, 0.05)))
@@ -77,7 +87,8 @@ def _emite(m, Q, P, mat, cor, rng, rel, ch, prof=None, metros=2.4, incl=0.012):
             if nn @ (q.mean(0) - ct) < 0:
                 q = q[::-1]
             m.plana(q, cor * 0.95, mat, metros=metros, desvio=desv)
-        q = T if np.cross(T[1] - T[0], T[2] - T[0]) @ nf < 0 else T[::-1]
+        q = T[list(ordem)][::-1]
+        q = q[de_canto(q)]
         m.plana(q, cor * 0.8, mat, metros=metros, desvio=desv)
 
 
@@ -146,7 +157,8 @@ def pano(m, Q, s0, s1, zb, zt, cor, rng, mat="granito_env", fiada=(0.32, 0.42), 
                 P3 = Q.pos(c[:, 0], c[:, 1], np.full(len(c), -FUNDO + 0.004))
                 nf = Q.pos(a, zz, 0.5) - Q.pos(a, zz, 0.0)
                 nn = sum(np.cross(P3[i] - P3[0], P3[i + 1] - P3[0]) for i in range(1, len(P3) - 1))
-                m.plana(P3 if nn @ nf > 0 else P3[::-1], (0.62, 0.60, 0.56), junta_mat)
+                P3 = P3 if nn @ nf > 0 else P3[::-1]
+                m.plana(P3[de_canto(P3)], (0.62, 0.60, 0.56), junta_mat)
     return lambda x: np.interp(x, am, topo)
 
 
@@ -200,7 +212,7 @@ def caixa(m, c, t, comp, larg, z0, z1, mat, cor, chanfro=0.0):
     bloco(m, [(*q, z0) for q in b] + [(*q, z1) for q in b2], mat, cor)
 
 
-def nucleo(m, QA, sA, QB, sB, zt, esp, mat="topo_env", cor=(0.8, 0.78, 0.74), semente=5, nd=5, folga=0.36):
+def nucleo(m, QA, sA, QB, sB, zt, esp, mat="topo_env", cor=(0.8, 0.78, 0.74), semente=5, nd=5, folga=0.0):
     """O miolo do topo entre as duas faces: terra e pedra miúda, em patamares que seguem os degraus do coroamento."""
     n = len(sA)
     u = np.linspace(0, 1, nd)
@@ -210,7 +222,7 @@ def nucleo(m, QA, sA, QB, sB, zt, esp, mat="topo_env", cor=(0.8, 0.78, 0.74), se
         b = QB.pos(sB[i], 0.0, -folga)[:2]
         for j in range(nd):
             q = a + (b - a) * u[j]
-            P[i, j] = (*q, zt[i] - 0.10 + 0.22 * (fbm3(q[0], q[1], 0, 0.9, semente) - 0.5))
+            P[i, j] = (*q, zt[i] - 0.13 + 0.20 * (fbm3(q[0], q[1], 0, 0.9, semente) - 0.5))
     V = P.reshape(-1, 3)
     F = []
     for i in range(n - 1):

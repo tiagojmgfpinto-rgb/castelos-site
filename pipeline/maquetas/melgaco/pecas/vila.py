@@ -93,7 +93,7 @@ def cor_muralha(Q, dentro=False):
         esc = degrau(ruido3(x, y, z * 0.25, 1.6, 415), 0.62, 0.80)
         c = c * (1 - (0.20 if dentro else 0.34) * esc)
         liq = not dentro and float(degrau(g + 0.25 * (ruido3(x, y, z, 1.1, 417) - 0.5), 0.44, 0.56)) > 0.45
-        return np.clip(c / GRAO, 0, 1), ("granito_liquen" if liq else None)
+        return np.clip(c / GRAO, 0, 1), ("liquen_env" if liq else None)
     return f
 
 
@@ -109,7 +109,7 @@ def cor_sombra(k, base=(0.60, 0.56, 0.51)):
     return f
 
 
-MATERIAIS = ["granito_env", "granito_pb", "granito_liquen", "junta_env", "topo_env", "lisa_env", "ferro_env", "corten_env", "inscricao_env"]
+MATERIAIS = ["granito_env", "granito_pb", "liquen_env", "junta_env", "topo_env", "lisa_env", "ferro_env", "corten_env", "inscricao_env"]
 
 
 def tunel(m, Q, sc, r, za, zs, d0, d1, cor, rng):
@@ -159,7 +159,13 @@ def muralha(ctx):
         v = vao_arco(sc, PN_R, PN_ZA, PN_ZS, extra=rad)
         vaos = [v]
         cor = cor_muralha(Q, nome == "D")
-        reais[nome] = pano(m, Q, 0.0, Q.L, zb(Q), zt(ss), cor, rng, vaos=vaos, fiada=(0.27, 0.37) if nome == "D" else (0.33, 0.45), comp=(0.35, 0.85) if nome == "D" else (0.45, 1.05), rel=0.03, falhas=0.10)
+        alto = zt(ss)
+        if nome == "F":     # por fora, o pano chega acima das mísulas (65)
+            mf = PN["matacao_fora"]
+            sa, sb = sorted(QF.de_xy((x_, mf["y"])) for x_ in mf["x"])
+            baixo = alto
+            alto = lambda s: np.where((s > sa - 0.4) & (s < sb + 0.4), np.maximum(baixo(s), mf["cota_topo"] + 0.05), baixo(s))  # noqa: E731
+        reais[nome] = pano(m, Q, 0.0, Q.L, zb(Q), alto, cor, rng, vaos=vaos, fiada=(0.27, 0.37) if nome == "D" else (0.33, 0.45), comp=(0.35, 0.85) if nome == "D" else (0.45, 1.05), rel=0.03, falhas=0.10)
         aduelas(m, Q, sc, PN_ZA, PN_R, rad, 11, cor, rng, rel=0.02)
     # miolo do topo
     k = np.linspace(0, len(sF) - 1, 4 * len(sF))
@@ -185,10 +191,10 @@ def muralha(ctx):
     mf = PN["matacao_fora"]
     s_m = [QF.de_xy((x_, mf["y"])) for x_ in np.linspace(mf["x"][0], mf["x"][1], mf["misulas"])]
     for s_ in s_m:      # pedras curtas e boleadas, rentes ao topo (65)
-        z1, sal = min(mf["cota_topo"], float(reais["F"](s_)) + 0.05), mf["saliencia"]
+        z1, sal = mf["cota_topo"], mf["saliencia"]
         z0 = z1 - (mf["cota_topo"] - mf["cota_pe"])
         arco = [(-0.5, z0)] + [(sal * math.sin(a), z1 - 0.12 - (z1 - 0.12 - z0) * math.cos(a)) for a in np.linspace(0, math.pi / 2, 7)] + [(sal - 0.02, z1), (-0.5, z1)]
-        _extrude(m, QF, s_, 0.42, arco, np.array([0.66, 0.65, 0.61]) * (1 + rng.normal(0, 0.05)) / GRAO, "granito_liquen")
+        _extrude(m, QF, s_, 0.42, arco, np.array([0.66, 0.65, 0.61]) * (1 + rng.normal(0, 0.05)) / GRAO, "liquen_env")
     ctx.anotar("muralha", topo_inicio=round(float(topo[1]), 2), topo_fim=round(float(topo[-1]), 2), comprimento=round(float(QF.L), 1))
     ctx.anotar("porta_carvalho", vao=[PN["largura"], PN["altura"]], soleira=PN_ZS, centro=[-48.4, 30.7], topo=PN["topo_pano"]["sobre_arco"])
     return m.objeto("muralha", ctx.MATS, "muralha", ctx.GRUPOS["Muralha_vila"])
@@ -199,7 +205,7 @@ def misula(m, Q, s, larg, z0, zm, ponta, sal_baixo, sal, rng, tom, grosso=0.27):
     cor = np.array([1.0, 0.99, 0.97]) * tom * (1 + rng.normal(0, 0.04)) / GRAO
     # pedra de baixo: quarto de roda
     arco = [(-0.35, z0)] + [((sal_baixo + 0.07) * math.sin(a), zm - (zm - z0) * math.cos(a) ** 0.8) for a in np.linspace(0, math.pi / 2, 6)] + [(-0.35, zm)]
-    _extrude(m, Q, s, larg * 0.98, arco, cor * 0.9, "granito_liquen" if rng.random() < 0.5 else "granito_env")
+    _extrude(m, Q, s, larg * 0.98, arco, cor * 0.9, "liquen_env" if rng.random() < 0.5 else "granito_env")
     # pedra comprida
     c, sn = math.cos(math.radians(25)), math.sin(math.radians(25))
     L = (sal + 0.05) / c
@@ -207,7 +213,7 @@ def misula(m, Q, s, larg, z0, zm, ponta, sal_baixo, sal, rng, tom, grosso=0.27):
     top0, top1 = p0 - np.array([c, sn]) * 0.45, np.array([sal, ponta])
     g = np.array([sn, -c]) * grosso
     P = [top0 + g, top1 + g + np.array([-0.03, 0.0]), top1 + g * 0.25 + np.array([0.02, 0]), top1, top0]
-    _extrude(m, Q, s, larg, P, cor * 1.05, "granito_liquen" if rng.random() < 0.6 else "granito_env")
+    _extrude(m, Q, s, larg, P, cor * 1.05, "liquen_env" if rng.random() < 0.6 else "granito_env")
 
 
 def _extrude(m, Q, s, larg, perfil, cor, mat):
@@ -294,7 +300,7 @@ def porta_baixo(ctx):
         niv += list(np.linspace(niv[-1], alvo, k + 1)[1:])
     pano(m, Q, 0.0, L, pe, zt, cor_porta, rng, vaos=[vao, *imp, painel], niveis=niv, comp=(0.5, 1.0), rel=0.018, coroa=0.55)
     aduelas(m, Q, PB_CU, PB_ZA, PB_R, rad, PB["aduelas"]["numero"], lambda s, z, r: (np.clip(np.array([0.68, 0.65, 0.61]) * (1 + r.normal(0, 0.05)) / GRAO, 0, 1),
-            "granito_liquen" if (s < 4.9 and r.random() < 0.4) else None), rng, rel=0.012, sal=0.012)
+            "liquen_env" if (s < 4.9 and r.random() < 0.4) else None), rng, rel=0.012, sal=0.012)
     # filete saliente (guarda-pó) à volta das aduelas
     aduelas(m, Q, PB_CU, PB_ZA, PB_R + rad, fil["largura"], 9, lambda s, z, r: (np.array([0.62, 0.61, 0.57]) / GRAO, None), rng, rel=0.006, sal=fil["saliencia"], ch=0.03)
     r0, r1 = PB_R + rad, PB_R + rad + fil["largura"]

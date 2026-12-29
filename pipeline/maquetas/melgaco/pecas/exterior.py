@@ -16,7 +16,7 @@ EXT = MED["l_exterior"]
 def cor_muro(tom=0.60, quente=1.0, liquen=0.35):
     def f(s, z, rng):
         c = np.array([1.0, 0.975 * quente, 0.94 * quente]) * tom * (1 + rng.normal(0, 0.07))
-        return np.clip(c / GRAO, 0, 1), ("granito_liquen" if rng.random() < liquen else None)
+        return np.clip(c / GRAO, 0, 1), ("liquen_env" if rng.random() < liquen else None)
     return f
 
 
@@ -93,7 +93,7 @@ def degraus(m, a, b, larg, n, rng):
             c = np.array([0.60, 0.585, 0.555]) * (1 + rng.normal(0, 0.05)) / GRAO
             q = [a[:2] + t * s + w * o for s, o in ((s0, x + 0.005), (s1, x + 0.005), (s1, e - 0.005), (s0, e - 0.005))]
             q2 = [k + t * (0.02 if i_ in (0, 3) else 0) for i_, k in enumerate(q)]
-            bloco(m, [(*k, z - h - 0.35) for k in q] + [(*k, z + j[0]) for k in q2], "granito_liquen" if rng.random() < 0.25 else "granito_env", c, desvio=rng.random(2))
+            bloco(m, [(*k, z - h - 0.35) for k in q] + [(*k, z + j[0]) for k in q2], "liquen_env" if rng.random() < 0.25 else "granito_env", c, desvio=rng.random(2))
             x = e
 
 
@@ -108,7 +108,7 @@ def _lado(nome, sg, folga=0.25, ext=(0.0, 0.0)):
 
 def escadarias(ctx):
     rng = np.random.default_rng(82)
-    m = Malha(["granito_env", "granito_liquen", "junta_env", "topo_env"])
+    m = Malha(["granito_env", "liquen_env", "junta_env", "topo_env"])
     for nome, (a, b, larg, n) in ep.LANCOS.items():
         meio = (np.asarray(a[:2]) + np.asarray(b[:2])) / 2
         if not ep.DISCO.buffer(-0.6).contains(shapely.Point(meio)):
@@ -161,7 +161,7 @@ def escadarias(ctx):
 
 
 def lago(ctx):
-    m = Malha(["agua_env", "granito_env", "granito_liquen", "lisa_env"])
+    m = Malha(["agua_env", "granito_env", "liquen_env", "lisa_env"])
     g = ep.LAGO
     zc = EXT["lago"]["cota_agua"]
     for t in shapely.get_parts(shapely.constrained_delaunay_triangles(g.buffer(0.1))):
@@ -191,7 +191,7 @@ def lago(ctx):
 def largo_porta_baixo(ctx):
     """Canteiro de pedra (floreira) ao pé da muralha à esquerda da porta e a floreira solta do passeio (68, 72, 73)."""
     rng = np.random.default_rng(68)
-    m = Malha(["granito_env", "granito_liquen", "junta_env", "topo_env", "lisa_env"])
+    m = Malha(["granito_env", "liquen_env", "junta_env", "topo_env", "lisa_env"])
     C = cor_muro(0.60, 0.98, 0.5)
 
     def muro(pts, z, esp=0.42):
@@ -247,7 +247,7 @@ def objetos(ctx):
 def largo_porta_norte(ctx):
     """Muro de pedra miúda encostado à esquerda do arco, entre a casa térrea e a porta (85), e os degraus curvos à direita."""
     rng = np.random.default_rng(85)
-    m = Malha(["granito_env", "granito_liquen", "junta_env", "topo_env"])
+    m = Malha(["granito_env", "liquen_env", "junta_env", "topo_env"])
     C = lambda s, z, r: (np.clip(np.array([0.43, 0.41, 0.375]) * (1 + r.normal(0, 0.12)) / GRAO, 0, 1), None)  # noqa: E731
     p = np.array([(-49.98, 29.3), (-49.95, 28.2), (-49.9, 26.9)])
     murete(ctx, m, p, 0.45, [188.0, 188.0, 187.8], rng, C, capa=False, fiada=(0.10, 0.20), comp=(0.12, 0.34), rel=0.05)

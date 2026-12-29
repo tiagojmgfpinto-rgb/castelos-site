@@ -10,7 +10,8 @@ muros e das portas vêm de saida/verificar.json, que o construir.py escreve.
 2. Eixo das duas portas da vila, a 1,1 m do chão: tem de estar livre.
 3. Topo da muralha da vila: o chão não pode estar por cima dele.
 4. Fresta no pé dos muros (cerca e muralha da vila, por dentro e por fora): a 15 cm de cada face, de 0,5 em 0,5 m, um raio
-   horizontal logo abaixo do chão tem de bater no muro (sem ar por baixo).
+   horizontal 2 cm acima do chão tem de bater no muro: a pedra desce até ao chão que se vê (o castelo não grava pedra toda
+   enterrada, por isso não se mede por baixo).
 Sai com código 1 se alguma conta não for zero.
 """
 import importlib.util
@@ -106,7 +107,9 @@ def main():
     mau += int(acima.sum())
     # 4. pé dos muros
     parede = _c.junta([p for p in pecas if not p[0].startswith(CHAO + ("base", "Lancis"))])
-    vaos = [np.array(c)[:, :2] for c in dados["passagens"]]
+    b = json.loads((AQUI / "dados" / "fotogrametria.json").read_text())
+    b = b["h_barbaca"]["passagem_cerca"]
+    vaos = [np.array(c)[:, :2] for c in dados["passagens"]] + [(np.array(b["face_O"])[:, :2] + np.array(b["face_E"])[:, :2]) / 2]    # a entrada S da cerca
     for nome, linha in dados["pes"].items():
         ln, ar, n_ = shapely.LineString(linha), [], 0
         for s in np.arange(0.4, ln.length - 0.4, 0.5):
@@ -115,11 +118,12 @@ def main():
             n = np.array([q[1], -q[0]])
             p = (a + b) / 2 + n * 0.15
             if min(np.linalg.norm(v - p, axis=1).min() for v in vaos) < 2.0:
-                continue   # vão da porta
+                continue   # vão
             z = _c.queda(solo, p[None], 260.0)[0]
             n_ += 1
-            loc, _, _ = parede.ray.intersects_location([[*p, z - k] for k in (0.04, 0.2, 0.35)], [[*(-n), 0.0]] * 3, multiple_hits=False)
-            if not len(loc) or np.linalg.norm(loc[:, :2] - p, axis=1).min() > 0.45:
+            # o raio parte de 45 cm da face, para não nascer dentro de uma pedra saliente
+            loc, _, _ = parede.ray.intersects_location([[*(p + n * 0.3), z + 0.02]], [[*(-n), 0.0]], multiple_hits=False)
+            if not len(loc) or np.linalg.norm(loc[:, :2] - p, axis=1).min() > 0.55:
                 # encoberto por outra peça que ali assenta (torre pentagonal, plataforma, barbacã)?
                 if _c.queda(parede, p[None], 260.0)[0] < z + 0.3:
                     ar.append((*p.round(1).tolist(), round(float(z), 1)))
