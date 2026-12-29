@@ -100,7 +100,7 @@ def topo_tosco(zona):
         n = np.array([-d[1], d[0]])
         L, a = float(np.hypot(*(p1 - p0))), math.atan2(d[1], d[0])
         if not monte:
-            s, alto = 0.0, r.uniform(0.0, 0.07)
+            s, alto = 0.0, r.uniform(0.05, 0.14)
             skew = r.normal(0, 0.06)
             while s < L - 0.12:
                 c = min(r.choice([r.uniform(0.28, 0.5), r.uniform(0.5, 0.95)]), L - s)
@@ -117,11 +117,11 @@ def topo_tosco(zona):
             for k in range(max(1, int(larg / passo))):
                 u = (dente if not monte else 0) + larg * (k + r.uniform(0.2, 0.8)) / max(1, int(larg / passo))
                 q = p0 + d * (s + r.uniform(-0.08, 0.08)) + n * u
-                if r.random() > (0.42 if not monte else 0.12):
+                if r.random() > (0.60 if not monte else 0.12):
                     tam = r.uniform(0.16, 0.34) if not monte else r.choice([r.uniform(0.26, 0.42), r.uniform(0.42, 0.75)])
-                    dz = r.uniform(-0.13, -0.05) if not monte else r.uniform(-0.12, 0.03)
-                    ang = a + r.normal(0, 0.30) + (math.pi / 2 if r.random() < 0.3 else 0) if monte else r.uniform(0, math.pi)
-                    pedra_(q, ang, tam * r.uniform(0.9, 1.6), tam, ztopo(*q) + dz, baixo=0.45, irr=0.07)
+                    dz = r.uniform(-0.15, -0.08) if not monte else r.uniform(-0.12, 0.02)
+                    ang = a + r.normal(0, 0.16) + (math.pi / 2 if r.random() < 0.3 else 0)
+                    pedra_(q, ang, tam * r.uniform(0.9, 1.6), tam, ztopo(*q) + dz, baixo=0.45, irr=0.05)
             s += passo * r.uniform(0.9, 1.35)
         az += math.degrees((dente + folga) / 17.0)
     t.objeto("cerca_topo", "cerca", GRUPOS["Muralhas"])

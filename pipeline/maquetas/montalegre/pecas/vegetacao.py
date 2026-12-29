@@ -65,7 +65,7 @@ def construir():
     for x, y, h in CIPRESTES:
         lista.append(dict(x=x, y=y, z=cota(x, y), h=h, raio=0.85, tipo="conifera"))
     for x, y, h, r in FOLHOSAS:
-        fora = PL.RAIO - 0.6 - math.hypot(x - PL.CENTRO[0], y - PL.CENTRO[1])
+        fora = PL.RAIO - 1.1 - math.hypot(x - PL.CENTRO[0], y - PL.CENTRO[1])
         r = min(r * 1.2, fora)
         if r > 1.4:
             nuas.append((x, y, cota(x, y), h, r))

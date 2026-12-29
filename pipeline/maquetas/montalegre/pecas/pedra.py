@@ -264,14 +264,14 @@ def torre(n=2048, metros=8.0):
     """Menagem e torres: fiadas de 0,35 a 0,54 m, silhares de 0,3 a 1,2 m; cada pedra com o seu tom e a sua saliência, juntas
     tortas que ora fecham ora abrem, cantos comidos."""
     cel, k = fiadas(n, metros, (0.35, 0.54), (0.30, 1.20), 41, calcos=0.22)
-    return assentar(cel, k, n, metros, COR, 41, desvio=0.175, junta=0.011, raio=0.055, onda=0.085, junta_cor=(0.44, 0.425, 0.395), branco=0.10, miudo=0.08,
+    return assentar(cel, k, n, metros, COR, 41, desvio=0.175, junta=0.011, raio=0.055, onda=0.032, junta_cor=(0.44, 0.425, 0.395), branco=0.10, miudo=0.08,
                     preto=0.07, amarelo=0.015, ferrugem=0.09, manchas=0.07, aresta=0.13, vj=0.95, saida=0.16)
 
 
 def miuda(n=2048, metros=7.0):
     """Cerca e torres S e SO: pedra mais miúda e irregular, junta mais funda e escura."""
     cel, k = fiadas(n, metros, (0.35, 0.50), (0.30, 0.95), 57, calcos=0.30)
-    return assentar(cel, k, n, metros, COR, 57, desvio=0.18, junta=0.014, raio=0.065, onda=0.095, junta_cor=(0.41, 0.395, 0.36), branco=0.10, miudo=0.07,
+    return assentar(cel, k, n, metros, COR, 57, desvio=0.18, junta=0.014, raio=0.065, onda=0.042, junta_cor=(0.41, 0.395, 0.36), branco=0.10, miudo=0.07,
                     preto=0.09, amarelo=0.018, ferrugem=0.07, manchas=0.07, aresta=0.14, vj=0.9, saida=0.16)
 
 
@@ -364,6 +364,8 @@ def chao_relva(n=1024, metros=8.0):
 def chao_encosta(n=1024, metros=8.0):
     from kit.solo import textura_erva_fina
     t, a = textura_erva_fina(n=n, metros=metros)
+    larga = ndi.gaussian_filter(t.mean(2), 0.45 * n / metros, mode="wrap")      # sem as manchas largas, que em fila liam-se como pintas
+    t = t * (larga.mean() / larga)[..., None]
     return np.clip(t / t.reshape(-1, 3).mean(0) * 0.66, 0, 1), a
 
 
