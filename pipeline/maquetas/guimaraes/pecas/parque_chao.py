@@ -20,6 +20,7 @@ from kit.materiais import MATS, material
 from kit.texturas import fbm, imagem
 
 from . import parque_dados as D
+from . import parque_igreja
 
 RELVA = (0.408, 0.555, 0.215)      # albedo afinado na vitrina para a M12 (#688241)
 TERRA = (0.56, 0.47, 0.36)         # terra à vista no desgaste
@@ -66,7 +67,8 @@ def frente_recinto():
     meio = np.array(f.parallel_offset(0.25, "left", join_style="mitre").coords)
     if np.linalg.norm(meio[0] - D.cena(D.FACE_EXEDRA[0])) > np.linalg.norm(meio[-1] - D.cena(D.FACE_EXEDRA[0])):
         meio = meio[::-1]
-    fora = D.cena([(-60, 45), (-90, 45), (-92, 16)])
+    # a frente continua ao longo do muro da rampa, para um lado, e do muro da rua, para o outro
+    fora = D.cena([*D.MUROS["rampa"][1:], (-48, 45), (-90, 45), (-92, 0), (-78.6, 0), *D.MUROS["rua"][-2:-1]])
     return shapely.make_valid(shapely.Polygon(np.vstack([meio, fora]))), shapely.LineString(meio)
 
 
@@ -104,7 +106,7 @@ def classes_parque(cl, penedos):
     calcada = calcada.union(sob_platanos)
     # passeio ao pé do muro da rua (ortofoto: faixa clara entre a rua e o muro)
     passeio = old.get("saibro", vazio).union(old.get("relva", vazio)).intersection(shapely.Polygon(D.cena([(-84, 17.5), (-78.6, 17), (-78.6, -34), (-84, -34)])))
-    ordem = [("praca", praca), ("rocha", rocha), ("lajeado", old.get("lajeado", vazio).union(lajes_novas).union(passeio)), ("calcada", calcada),
+    ordem = [("praca", praca), ("rocha", rocha), ("lajeado", old.get("lajeado", vazio).difference(parque_igreja.corpo().buffer(9)).union(lajes_novas).union(passeio).union(parque_igreja.planta_adro().buffer(-0.25))), ("calcada", calcada),
              ("saibro", saibro), ("asfalto", asfalto)]
     out, feito = {}, vazio
     for n, g in ordem:
@@ -155,21 +157,44 @@ def textura_praca(n=1024, painel=(2.55, 2.05), banda=0.48):
     return t3 / t3.reshape(-1, 3).mean(0), alt, U, V
 
 
+METROS_RELVA = 5.0
+
+
+def textura_relva(n=1536, semente=28):
+    """Relva de parque aparada (011, 013, 028): folhas de 2 a 6 cm em três verdes e alguma palha, com tufos de 10 a 30 cm que fazem
+    sombra uns aos outros. Sem manchas largas (repetir-se-iam). Devolve a imagem sRGB, com a média de RELVA × GANHO, e a altura."""
+    r = np.random.default_rng(semente)
+    m = n / METROS_RELVA
+    tufo = 0.6 * chao_blender.pfbm(n, 26, semente, 3) + 0.4 * chao_blender.pfbm(n, 60, semente + 1, 2)
+    tufo = (tufo - tufo.mean()) / tufo.std()
+    gy = np.roll(tufo, 3, 0) - np.roll(tufo, -3, 0)
+    sombra = np.clip(1 + 0.15 * tufo + 0.55 * gy / (3 * gy.std()), 0.50, 1.5)
+    verdes = np.array([[0.36, 0.52, 0.17], [0.45, 0.60, 0.21], [0.30, 0.45, 0.16], [0.62, 0.64, 0.33]])
+    t = np.tile(np.array([0.27, 0.34, 0.14]), (n, n, 1)) * (0.9 + 0.2 * r.random((n, n)))[..., None]
+    alt = 0.15 * np.ones((n, n))
+    for c, (num, comp) in enumerate(((n * n // 11, (0.018, 0.045)), (n * n // 16, (0.025, 0.065)))):
+        idf, al = solo._tracos(n, num, (comp[0] * m, comp[1] * m), math.pi / 2, 0.95, r)
+        tem = idf >= 0
+        qual = r.choice(4, num, p=(0.42, 0.28, 0.20, 0.10))[np.maximum(idf, 0)]
+        tom = r.lognormal(0, 0.13, num)[np.maximum(idf, 0)] * (0.72 + 0.45 * al)
+        t = np.where(tem[..., None], verdes[qual] * tom[..., None], t)
+        alt = np.where(tem, 0.35 + 0.25 * c + 0.3 * al, alt)
+    t = np.clip(t * sombra[..., None], 0, 1) ** 2.2
+    cor = np.array(RELVA) ** 2.2 * GANHO
+    t = t / t.reshape(-1, 3).mean(0) * cor
+    for _ in range(4):
+        t = np.clip(t, 0, 1)
+        t = t * (cor / t.reshape(-1, 3).mean(0))
+    return np.clip(t, 0, 1) ** (1 / 2.2), alt * 0.6 + 0.12 * tufo
+
+
 def materiais(cor_praca=(0.60, 0.585, 0.55)):
     t, a, U, V = textura_praca()
     MATS["chao_praca"] = material("chao_praca", (1, 1, 1), 0.93, imagem("chao_praca", np.clip(t * np.array(cor_praca), 0, 1)), vcor=True,
                                   normal=imagem("chao_praca_n", normais(a, 3.0)), forca=0.7)
-    # relva: folhas finas, sem manchas largas na imagem (repetir-se-iam de 6 em 6 m)
-    te, he = solo.textura_erva_fina(1024, 6.0, 19)
-    te = np.asarray(te, float)
-    te = te / ndi.gaussian_filter(te, (30, 30, 0), mode="wrap")
-    lum = te.mean(-1, keepdims=True)
-    te = 1 + (lum - 1) * 0.75 + (te - lum) * 0.5
-    cor = np.array(RELVA) ** 2.2 * GANHO
-    img = np.clip(np.clip(te, 0.35, 1.8) ** 1.6 * cor, 0, 1)
-    img = np.clip(img * (cor / img.reshape(-1, 3).mean(0)), 0, 1) ** (1 / 2.2)
-    mt = material("chao_solo", (1, 1, 1), 0.97, imagem("chao_solo", img), vcor=True, normal=imagem("chao_solo_n", normais(np.asarray(he, float), 2.0)), forca=0.5)
-    mt["metros"] = 6.0
+    img, he = textura_relva()
+    mt = material("chao_solo", (1, 1, 1), 0.97, imagem("chao_solo", img), vcor=True, normal=imagem("chao_solo_n", normais(he, 5.0)), forca=0.8)
+    mt["metros"] = METROS_RELVA
     return U, V
 
 
@@ -287,7 +312,7 @@ def construir(classes, MDT, lxs, veg, raio, grupo, paleta):
     me.materials.append(MATS["chao_solo"])
     lv = np.empty(len(me.loops), np.int32)
     me.loops.foreach_get("vertex_index", lv)
-    me.uv_layers[0].data.foreach_set("uv", (pecas["relva"][0][lv, :2] / 6.0).astype(np.float32).ravel())
+    me.uv_layers[0].data.foreach_set("uv", (pecas["relva"][0][lv, :2] / METROS_RELVA).astype(np.float32).ravel())
     pintar_relva(obs["relva"], classes, densidade_copas(veg, lxs[1] - lxs[0]), lxs)
     uv_praca(obs["praca"], U, V_)
     return pecas, obs, relevo

@@ -51,7 +51,7 @@ class Malha:
         self.V, self.F, self.M, self.UV, self.S = [], [], [], [], []
         self.C = {}                                       # cor por vértice (linear), só onde se dá
 
-    def face(self, pts, mat, n=None, uv=None, liso=False):
+    def face(self, pts, mat, n=None, uv=None, liso=False, cor=None):
         P = np.asarray(pts, float)
         nf = np.zeros(3)
         for i in range(1, len(P) - 1):
@@ -71,6 +71,8 @@ class Malha:
         k = self.uvm.get(mat, 3.0)
         b = len(self.V)
         self.V.extend(P.tolist())
+        if cor is not None:
+            self.C[b] = np.tile(np.asarray(cor, float), (len(P), 1))
         self.F.append(list(range(b, b + len(P))))
         self.M.append(self.mats.index(mat))
         self.UV.extend((np.asarray(uv, float) / k).tolist())
