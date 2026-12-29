@@ -312,7 +312,15 @@ class Malha:
         uv = uv.reshape(-1, 2).astype(float)
         uv = np.where((dada[pol] == 1)[:, None], uv, np.stack([u, v], 1))
         met = np.array([MT.METROS.get(m, 1.0) for m in self.mats])[mi][pol]
-        lay.foreach_set("uv", (uv / met[:, None]).astype(np.float32).ravel())
+        uv = uv / met[:, None]
+        # a compressão arredonda as UV à escala da maior: tiram-se repetições inteiras (a textura repete, nada muda) às cotas de
+        # mil metros e ao deslocamento das pedras soltas, senão as faces pequenas saem às riscas
+        mf = met[ini]
+        so = solta & (dada == 0)
+        uv -= np.stack([np.where(so, np.floor(tom * 137.0 / mf), 0), np.where(so, np.floor(tom * 71.0 / mf), 0)], 1)[pol]
+        alta = np.add.reduceat(uv[:, 1] * met, ini) / lt > 500
+        uv[:, 1] -= np.where(alta, np.round(1010.0 / mf), 0)[pol]
+        lay.foreach_set("uv", uv.astype(np.float32).ravel())
         cor = np.ones((nl, 4))
         alto = P[:, 2] - cota(P[:, 0], P[:, 1]) if chao else None
         for i, m in enumerate(self.mats):

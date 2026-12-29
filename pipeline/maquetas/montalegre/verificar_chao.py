@@ -9,6 +9,7 @@ Sem argumento mede o GLB publicado (o Draco descodifica-se para uma pasta tempor
 2. Túnel da poterna a 1,1 m da soleira: livre de lado a lado.
 3. Topos: o chão não está por cima do capeamento da barbacã, do adarve, do passadiço, das lajes nem dos muretes; e, com raios de
    cima a cada 5 cm na planta do passadiço, dos degraus, da soleira, da rampa e das rodas, nunca se vê terreno.
+   Do lado do vale do muro tosco de baixo, o chão não sobe pela face.
 4. Pé dos muros: rente às faces da barbacã, da cerca e das torres o chão está acima do fundo da peça (sem ar por baixo).
 Sai com código 1 se alguma conta não for zero.
 """
@@ -143,6 +144,18 @@ def main():
     v = verde[C[t]] & (t >= 0) & (np.nan_to_num(hz, nan=-9) > zp - 0.05)       # pelas frestas das tábuas vê-se o chão, mais abaixo
     print(f"passadiço, lajes e rodas: {len(pts)} raios, {int(v.sum())} com terreno por cima", pts[v][:6].round(2).tolist())
     mau += int(v.sum())
+    # muro tosco de baixo: do lado do vale o chão encosta ao pé, não sobe pela face
+    sobe = []
+    for ln in (PL.MURO_BAIXO_E, PL.MURO_BAIXO_SE):
+        l = shapely.LineString(ln)
+        for k in np.arange(0.5, l.length - 0.5, 0.25):
+            a, b = (np.array(l.interpolate(k + d).coords[0]) for d in (-0.2, 0.2))
+            n = np.array([a[1] - b[1], b[0] - a[0]]) / np.linalg.norm(b - a)
+            h = queda(solo, np.array([(a + b) / 2 + n * d for d in (0.5, 2.2)]))
+            if h[0] - h[1] > 0.7:
+                sobe.append([*((a + b) / 2).round(1).tolist(), round(float(h[0] - h[1]), 2)])
+    print(f"muro de baixo: {len(sobe)} pontos com o chão a subir pela face", sobe[:6])
+    mau += len(sobe)
     muros = junta([p for p in pecas if p[0].startswith(("barbaca", "cerca", "torre_", "ruina", "corredor_muro", "roda_"))])
     ar = []
     linhas = {"barbacã": (shapely.LineString(PL.BARBACA), (0.75,)), **{k: (v.exterior, (0.4,)) for k, v in PL.TORRES.items()},

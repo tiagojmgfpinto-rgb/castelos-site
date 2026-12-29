@@ -56,6 +56,15 @@ def _retoques():
         d_, i = cKDTree(np.column_stack([X[fonte], Y[fonte]])).query(np.column_stack([X[alvo], Y[alvo]]), k=5)
         w = 1 / (d_ + 0.2) ** 2
         Z[alvo] = (Z[fonte][i] * w).sum(1) / w.sum(1)
+    # muro tosco de baixo: do lado do vale o relevo só desce depois do muro e saía-lhe pela face; ali o chão continua o de mais longe
+    for ln in (PL.MURO_BAIXO_E, PL.MURO_BAIXO_SE):
+        l = shapely.LineString(ln)
+        dl = shapely.distance(l, q)
+        vale = shapely.contains(l.buffer(6.0, single_sided=True, join_style="mitre"), q)
+        fonte, alvo = vale & (dl >= 1.9) & (dl < 5.0), vale & (dl < 1.9)
+        d_, i = cKDTree(np.column_stack([X[fonte], Y[fonte]])).query(np.column_stack([X[alvo], Y[alvo]]), k=6)
+        w = 1 / (d_ + 0.2) ** 2
+        Z[alvo] = np.minimum(Z[alvo], (Z[fonte][i] * w).sum(1) / w.sum(1) + 0.05)
     f, prof, z = cerca.POT["f"], cerca.POT["prof"], cerca.POT["z"]
     dx, dy = X - f.o[0], Y - f.o[1]
     s, q = dx * f.t[0] + dy * f.t[1], dx * f.n[0] + dy * f.n[1]
