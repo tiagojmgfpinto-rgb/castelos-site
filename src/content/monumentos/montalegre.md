@@ -30,7 +30,7 @@ fichaTecnica:
   tipologia: "Castelo de planta oval com quatro torres ligadas por uma cerca à volta da praça de armas, com barbacã a nascente e a sul"
   estilo: "Arquitetura militar gótica"
   conservacao: "Bom. Restaurado a partir dos anos 1980; núcleo museológico nos anos 1990; hoje entra-se por um corredor de aço corten e um passadiço de madeira"
-  materiais: "Granito: cantaria em fiadas regulares nas torres e alvenaria na cerca; telhados de telha por dentro dos parapeitos das torres; aço corten na escada da torre e no corredor de entrada"
+  materiais: "Granito: cantaria em fiadas de altura desigual nas torres e na cerca, alvenaria poligonal na barbacã; telhados de telha por dentro dos parapeitos das torres; aço corten na escada da torre e no corredor de entrada"
   protecao: "Monumento Nacional (Decreto de 16-06-1910)"
   usoAtual: "Cultural (castelo visitável e núcleo museológico); sob gestão da Câmara Municipal desde 2021"
 oQueVer:
@@ -43,9 +43,9 @@ oQueVer:
   - nome: "A cerca e a cisterna"
     texto: "A muralha, de c. 2,5 m de espessura, liga as quatro torres à volta da praça de armas. O adarve sobe de nascente para sul e a poente tem guarda de ferro. No meio do pátio de terra batida fica a cisterna quadrada."
   - nome: "A entrada de aço corten"
-    texto: "Do lado noroeste, onde a muralha está arruinada, entra-se hoje por um corredor coberto de aço corten, assente no muro antigo. Chega-se lá por um passadiço de madeira que atravessa o relvado de norte, entre dois muros baixos em ferradura."
+    texto: "Do lado noroeste, onde a muralha está arruinada, entra-se hoje por um corredor coberto de aço corten, assente no muro antigo. Chega-se lá por um passadiço de madeira que atravessa o relvado de norte, entre duas ruínas redondas e baixas."
   - nome: "A barbacã"
-    texto: "A nascente e a sul o patamar do castelo é contido por um muro de suporte, com um caminho lajeado por cima e uma vedação de madeira, de onde se vê o planalto do Barroso e a serra do Larouco."
+    texto: "A nascente e a sul o patamar do castelo é contido por um muro de suporte, refeito em alvenaria poligonal clara e rematado por lajes largas e lisas, de onde se vê o planalto do Barroso e a serra do Larouco."
 cronologia:
   - ano: "1273"
     texto: "D. Afonso III dá foral a Montalegre a 9 de junho e faz da vila a cabeça das Terras de Barroso; o castelo terá começado por esta altura."
@@ -92,7 +92,7 @@ imagens:
     autor: "Fotografia cedida ao castelos.site"
     licenca: "Utilização autorizada"
   - ficheiro: "imagens/montalegre/drone-nascente.jpg"
-    legenda: "O castelo visto de drone a nascente: a torre de sueste à esquerda, a cerca com a poterna na base, a torre de menagem com a escada de aço e, por baixo, a barbacã com o caminho e a vedação de madeira."
+    legenda: "O castelo visto de drone a nascente: a torre de sueste à esquerda, a cerca com a poterna na base, a torre de menagem com a escada de aço e, por baixo, a barbacã."
     autor: "Fotografia cedida ao castelos.site"
     licenca: "Utilização autorizada"
   - ficheiro: "imagens/montalegre/do-alto-da-torre-sueste.jpg"
@@ -112,7 +112,7 @@ imagens:
     autor: "Fotografia cedida ao castelos.site"
     licenca: "Utilização autorizada"
   - ficheiro: "imagens/montalegre/ortofotomapa-2021.jpg"
-    legenda: "O castelo visto na vertical, numa área de 110 × 110 m com o norte para cima: a torre de menagem a norte, a cerca oval com o pátio e a cisterna, as três torres do sul e o caminho da barbacã a nascente."
+    legenda: "O castelo visto na vertical, numa área de 110 × 110 m com o norte para cima: a torre de menagem a norte, a cerca oval com o pátio e a cisterna, as três torres do sul e a barbacã a nascente."
     autor: "Direção-Geral do Território, Ortofotomapa 2021 (25 cm)"
     licenca: "CC BY 4.0"
     url: "https://cdd.dgterritorio.gov.pt"
@@ -134,13 +134,17 @@ maquetas:
     validada: false
     provisoria: true
     fontes:
-      - titulo: "DGT — LiDAR 2024 (MDT, MDS 50 cm e nuvem de pontos, folha 228540) e Ortofotomapa 2021"
+      - titulo: "DGT — LiDAR 2024 (MDT, MDS 50 cm e nuvem de pontos, folha 228540) e Ortofotomapas de 2021 e 2025"
         url: "https://cdd.dgterritorio.gov.pt"
       - titulo: "Município de Montalegre — MunWebGis, ortofotomapa de 2011"
         url: "https://sig.cm-montalegre.pt/MunWebGis/Viewer.aspx?serviceName=pdm"
       - titulo: "Wikipédia — Castelo de Montalegre"
         url: "https://pt.wikipedia.org/wiki/Castelo_de_Montalegre"
       - titulo: "OpenStreetMap (ODbL), via Overture Maps"
+      - titulo: "Joseolgon — fotografias de drone de 14 de março de 2020 (Wikimedia Commons, CC BY-SA 4.0)"
+        url: "https://commons.wikimedia.org/wiki/Category:Castelo_de_Montalegre"
+      - titulo: "Poly Haven — Rock 01, de Rob Tuytel (CC0)"
+        url: "https://polyhaven.com/a/rock_01"
 fontes:
   - titulo: "Wikipédia — Castelo de Montalegre"
     url: "https://pt.wikipedia.org/wiki/Castelo_de_Montalegre"

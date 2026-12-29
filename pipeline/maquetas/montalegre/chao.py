@@ -34,17 +34,21 @@ PATIO_TERRA = [(-10.6, -3.0), (-7.0, -6.6), (-3.0, -8.4), (2.5, -9.2), (6.2, -9.
 def desfeito(pol, zona, largura, semente, passo=0.2, manchas=1.0, tam=1.1):
     """Bordo roído e manchas nítidas de uma classe na outra, como a relva a entrar na terra: o sinal da distância ao traçado mais
     ruído, passado outra vez a polígonos."""
-    from kit import chao
     from kit.texturas import fbm
     x0, y0, x1, y1 = zona.bounds
     xs, ys = np.arange(x0, x1, passo), np.arange(y0, y1, passo)
     X, Y = np.meshgrid(xs, ys)
     d = shapely.distance(pol.exterior, shapely.points(X, Y)) * np.where(shapely.contains_xy(pol, X, Y), 1, -1)
-    n = (fbm(X.ravel(), Y.ravel(), tam, semente, 4) - 0.5).reshape(X.shape) * 2
+    n = (fbm(X.ravel(), Y.ravel(), tam, semente, 3) - 0.5).reshape(X.shape) * 2
     g = (fbm(X.ravel(), Y.ravel(), tam * 4, semente + 9, 2) - 0.5).reshape(X.shape) * 2
     f = np.clip(d / largura, -1.6, 1.0) + manchas * (2.6 * n + 0.9 * g)
-    rot = np.where(shapely.contains_xy(zona, X, Y) & (f > 0), 0, -1)
-    return chao.raster_para_poligonos(rot, x0, y0, passo, ["t"], area_min=0.10, simplificar=0.05, alisar=0.06).get("t", shapely.Polygon()).intersection(zona)
+    f = np.pad(np.where(shapely.contains_xy(zona.buffer(passo), X, Y), f, -1.0), 1, constant_values=-1.0)   # linha de nível zero: bordo curvo, sem degraus de píxel
+    import contourpy
+    xs, ys = x0 + passo * np.arange(-1, len(xs) + 1), y0 + passo * np.arange(-1, len(ys) + 1)
+    pts, cod = contourpy.contour_generator(xs, ys, f, fill_type="OuterOffset").filled(0.0, 99.0)
+    ps = [shapely.Polygon(p[o[0]:o[1]], [p[i:j] for i, j in zip(o[1:-1], o[2:])]).buffer(0) for p, o in zip(pts, cod)]
+    ps = [shapely.Polygon(q.exterior, [i for i in q.interiors if shapely.Polygon(i).area > 0.2]) for p in ps for q in shapely.get_parts(p) if q.area > 0.2]
+    return shapely.union_all(ps).buffer(-0.03).buffer(0.03).simplify(0.03).intersection(zona)
 
 
 def classes():

@@ -121,7 +121,7 @@ def telhado(m, T, recuo, zb, zc, mat, cume="telha_cumeeira"):
         for t in range(nt):
             f0 = len(m.f)
             u, v = p + (q - p) * (t / nt), p + (q - p) * min((t + 1.08) / nt, 1.0)
-            for qd in cumeeira(u + [0, 0, 0.035], v + [0, 0, 0.015], r=0.115, k=4, folga=0.02):
+            for qd in cumeeira(u + [0, 0, 0.035], v + [0, 0, 0.015], r=0.085, k=4, folga=0.02):
                 m.face(qd, cume)
             m.tom(f0, float(np.exp(r.normal(0, 0.10))))
 

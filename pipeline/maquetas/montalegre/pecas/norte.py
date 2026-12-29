@@ -92,12 +92,11 @@ def construir():
             p0, p1 = a + d * L * i / k + n * s * (w - 0.06), a + d * L * j / k + n * s * (w - 0.06)
             t.prisma([p0 - n * 0.05, p1 - n * 0.05, p1 + n * 0.05, p0 + n * 0.05], [zs[i] - 0.3, zs[j] - 0.3, zs[j] - 0.3, zs[i] - 0.3],
                      [zs[i] + 0.05, zs[j] + 0.05, zs[j] + 0.05, zs[i] + 0.05], "passadico_tabuas")
-    # soleira de lajes entre as rodas, do fim das tábuas à roda poente
-    # balizadores baixos de corten, de um lado e do outro (foto 27)
-    for i, s in enumerate(np.arange(1.2, L - 0.5, 3.4)):
-        sg = 1 if i % 2 else -1
-        p = a + d * s + n * sg * (w + 0.12)
+    # balizadores baixos e escuros na relva, só do lado nascente (foto 04)
+    lado = 1.0 if n[0] > 0 else -1.0
+    for s in np.arange(1.5, L - 1.5, 4.2):
+        p = a + d * s + n * lado * (w + 1.0)
         z = cota(*p)
-        t.prisma([p + d * x * 0.05 + n * y * 0.05 for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], z - 0.2, z + 0.62, "balizador")
+        t.prisma([p + d * x * 0.045 + n * y * 0.045 for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], z - 0.2, z + 0.42, "balizador")
     t.objeto("passadico", "passadico", GRUPOS["Muralhas"])
     MEDIDAS["passadico"] = {"comprimento": round(L, 1), "largura": PL.PASSADICO_LARG}

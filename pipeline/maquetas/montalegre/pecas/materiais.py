@@ -29,7 +29,7 @@ _E = {
     "se_adarve": ("grao", "8d8880"), "s_pedra": ("miuda", "aeacab"), "s_parapeito": ("grao", "b2aeaa"), "s_aduelas": ("grao", "b0aaa1"), "s_ombreiras": ("clara", "cfcac0"),
     "s_salientes": ("grao", "8f8a84"), "so_pedra": ("miuda", "a8a4a0"), "so_parapeito": ("grao", "b0aca7"), "so_aduelas": ("grao", "b0aaa1"), "so_salientes": ("grao", "8f8a84"),
     "torres_intradorso": ("grao", "77726c"), "gravilha": ("terra", "b39a80"), "rufo_corten": ("ferrugem", "8a5038"),
-    "telha_menagem": ("telha", "e2703f"), "telha_se": ("telha", "e2703f"), "telha_s": ("telha", "df6e3f"), "telha_so": ("telha", "dc6b3c"), "telha_cumeeira": ("clara", "dcb7a2"),
+    "telha_menagem": ("telha", "e2703f"), "telha_se": ("telha", "e2703f"), "telha_s": ("telha", "df6e3f"), "telha_so": ("telha", "dc6b3c"), "telha_cumeeira": ("clara", "e2ccbb"),
     # cerca
     "cerca_pedra": ("miuda", "9a9484"), "cerca_topo_tosco": ("grao", "97917f"), "cerca_topo_vazio": ("seca", "7c7565"), "cerca_adarve": ("grao", "a19a8d"), "cerca_aduelas": ("grao", "a8a194"),
     "cerca_intradorso": ("grao", "6d685e"), "ruina_pedra": ("miuda", "918b7c"), "ruina_degraus": ("grao", "9a9485"), "ruina_escada": ("grao", "a39c90"), "ruina_guarda_pedra": ("miuda", "a09a8d"),
@@ -37,14 +37,14 @@ _E = {
     "corten": ("ferrugem", "a56645"), "corten_montantes": ("ferrugem", "8f5539"), "corten_escada": ("ferrugem", "a56645"), "corten_escuro": ("ferrugem", "7a4630"),
     "corredor_muro": ("seca", "8f897b"), "corredor_chao": ("terra", "b7b0a4"),
     # barbacã
-    "barbaca_pedra": ("poligonal", "a49f97"), "barbaca_capeamento": ("clara", "eae4da"), "barbaca_ruina": ("grao", "8a8578"), "muro_baixo": ("grao", "6f6a60"),
+    "barbaca_pedra": ("poligonal", "98938b"), "barbaca_capeamento": ("clara", "eae4da"), "barbaca_ruina": ("grao", "8a8578"), "muro_baixo": ("grao", "6f6a60"),
     # norte
     "rodas_pedra": ("seca", "8f8a80"), "rodas_topo": ("grao", "a29c91"), "rodas_pavimento": ("lajes", "bdb9b2"), "murete_pedra": ("grao", "918b80"), "rampa_lajes": ("lajes", "cfccc6"),
-    "passadico_tabuas": ("madeira", "b0a6a2"), "balizador": ("ferrugem", "6a4634"), "murete_caminho": ("seca", "9a958b"),
+    "passadico_tabuas": ("madeira", "b0a6a2"), "balizador": ("ferrugem", "3a322c"), "murete_caminho": ("seca", "9a958b"),
     # pátio
     "alicerces_pedra": ("grao", "b2a892"), "pilares_pedra": ("grao", "a49d90"), "cisterna_pedra": ("seca", "7f8268"), "murete_arco": ("grao", "a59e90"),
     # chão
-    "chao_relva": ("relva", "566e30"), "chao_encosta": ("encosta", "7f7d52"), "chao_terra": ("terra", "9a8d75"), "chao_trilho": ("terra", "b3a68e"), "chao_calcada": ("calcada", "cfc8bd"),
+    "chao_relva": ("relva", "566e30"), "chao_encosta": ("encosta", "6f7043"), "chao_terra": ("terra", "9a8d75"), "chao_trilho": ("terra", "b3a68e"), "chao_calcada": ("calcada", "cfc8bd"),
     "chao_lajes": ("lajes", "d6d0c6"), "rodas_relva": ("relva", "667540"),
 }
 _LISOS = {"zinco": "5a5e63", "mastro": "d0d0cc", "ferro": "6e6056", "cisterna_grade": "5b4a3e", "cisterna_fundo": "3d4434", "vao_fundo": "1b1917", "porta_madeira": "5f3428", "base": "4d463d",
@@ -120,7 +120,7 @@ def _fbm(x, y, t, sem):
     return (fbm(np.asarray(x, float), np.asarray(y, float), t, sem) - 0.5) * 2
 
 
-VARIA = {"torre": 0.10, "miuda": 0.12, "poligonal": 0.09, "seca": 0.10, "grao": 0.10, "relva": 0.10, "encosta": 0.16, "terra": 0.08, "calcada": 0.05, "lajes": 0.04}
+VARIA = {"torre": 0.10, "miuda": 0.12, "poligonal": 0.09, "seca": 0.10, "grao": 0.10, "relva": 0.10, "encosta": 0.11, "terra": 0.08, "calcada": 0.05, "lajes": 0.04}
 # pátina em escorridos: elemento -> (quanto escurece no escorrido, quanto escurece em geral)
 PATINA = {"menagem_pedra_norte": (0.66, 0.30), "menagem_pedra_poente": (0.34, 0.02), "menagem_pedra": (0.24, 0.0), "se_pedra": (0.18, 0.0),
           "s_pedra": (0.20, 0.0), "so_pedra": (0.20, 0.0)}

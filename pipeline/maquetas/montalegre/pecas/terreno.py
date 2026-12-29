@@ -38,10 +38,20 @@ def _retoques():
         Z[d] = np.minimum(Z[d], norte.Z_MIOLO[k] - 0.12)
     d = shapely.contains_xy(shapely.Polygon(PL.RAMPA).buffer(-0.1), X, Y)
     Z[d] -= 0.3
-    # sob a barbacã o degrau do relevo fica na metade de dentro do muro, para o chão não furar o capeamento
-    d = shapely.contains_xy(PL.BARBACA_POL.difference(shapely.LineString(PL.BARBACA).buffer(-0.02)), X, Y) & (shapely.distance(shapely.LineString(PL.BARBACA), shapely.points(X, Y)) < 0.8)
-    baixo = ndi.minimum_filter(Z, size=5)
-    Z[d] = baixo[d]
+    # barbacã: o degrau do relevo fica todo dentro da espessura do muro. De cada lado, junto ao muro, o chão continua o que está
+    # mais longe, para não subir pela face nem furar o capeamento
+    from scipy.spatial import cKDTree
+    l = shapely.LineString(PL.BARBACA)
+    q = shapely.points(X, Y)
+    dl = shapely.distance(l, q)
+    lado = lambda s: shapely.contains(l.buffer(s * 5.0, single_sided=True, join_style="mitre"), q)  # noqa: E731
+    dentro, fora = lado(-1), lado(1)
+    for zona, perto, longe in ((fora | (dentro & (dl < 0.62)), 1.25, fora), (dentro & (dl >= 0.62), 1.5, dentro)):
+        fonte = longe & (dl >= perto) & (dl < 4.5)
+        alvo = zona & (dl < perto) & ~fonte
+        d_, i = cKDTree(np.column_stack([X[fonte], Y[fonte]])).query(np.column_stack([X[alvo], Y[alvo]]), k=5)
+        w = 1 / (d_ + 0.2) ** 2
+        Z[alvo] = (Z[fonte][i] * w).sum(1) / w.sum(1)
     f, prof, z = cerca.POT["f"], cerca.POT["prof"], cerca.POT["z"]
     dx, dy = X - f.o[0], Y - f.o[1]
     s, q = dx * f.t[0] + dy * f.t[1], dx * f.n[0] + dy * f.n[1]

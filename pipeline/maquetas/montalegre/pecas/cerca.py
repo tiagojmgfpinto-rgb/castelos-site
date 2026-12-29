@@ -77,7 +77,7 @@ def pano():
     topo_tosco(PL.CERCA.buffer(0).difference(tor).difference(corte2).intersection(PL.setor(27.0, AZ_TOSCO).buffer(0.01)))
 
 
-AZ_MONTE = 108.0       # daqui para a torre sueste já não há fiadas: é um amontoado (foto 19)
+AZ_MONTE = 114.0       # daqui para a torre sueste já não há fiadas: é um amontoado (foto 19)
 
 
 def topo_tosco(zona):
@@ -118,9 +118,10 @@ def topo_tosco(zona):
                 u = (dente if not monte else 0) + larg * (k + r.uniform(0.2, 0.8)) / max(1, int(larg / passo))
                 q = p0 + d * (s + r.uniform(-0.08, 0.08)) + n * u
                 if r.random() > (0.42 if not monte else 0.12):
-                    tam = r.uniform(0.16, 0.34) if not monte else r.choice([r.uniform(0.2, 0.36), r.uniform(0.36, 0.72)])
-                    dz = r.uniform(-0.20, -0.08) if not monte else r.uniform(-0.10, 0.15)
-                    pedra_(q, r.uniform(0, math.pi), tam * r.uniform(0.9, 1.5), tam, ztopo(*q) + dz, baixo=0.45, irr=0.10)
+                    tam = r.uniform(0.16, 0.34) if not monte else r.choice([r.uniform(0.26, 0.42), r.uniform(0.42, 0.75)])
+                    dz = r.uniform(-0.20, -0.08) if not monte else r.uniform(-0.12, 0.10)
+                    ang = a + r.normal(0, 0.30) + (math.pi / 2 if r.random() < 0.3 else 0) if monte else r.uniform(0, math.pi)
+                    pedra_(q, ang, tam * r.uniform(0.9, 1.6), tam, ztopo(*q) + dz, baixo=0.45, irr=0.10)
             s += passo * r.uniform(0.9, 1.35)
         az += math.degrees((dente + folga) / 17.0)
     t.objeto("cerca_topo", "cerca", GRUPOS["Muralhas"])
@@ -201,7 +202,7 @@ def ruina():
     for i in range(14):
         lanco(ti[i], ti[i + 1], 0.14, 1.0, Z_PATAMAR + (zf - Z_PATAMAR) * (i + 1) / 14)
     lanco(T_DESC, 1.0, 0.14, 1.0, zf)
-    m.objeto("ruina_poente", "cerca", GRUPOS["Muralhas"], linha=PL.RUINA_FORA, chao=True, planos=[(("ruina_pedra",), (0, 0, 0), (0, 0, 1), 1.1, 1008.5, 1021)])
+    m.objeto("ruina_poente", "cerca", GRUPOS["Muralhas"], linha=[(-23.0, -30.0), *PL.RUINA_FORA, (-18.6, -7.8)], chao=True, planos=[(("ruina_pedra",), (0, 0, 0), (0, 0, 1), 1.1, 1008.5, 1021)])
     g = Malha([])
     pts = [(*pt(t, 0.93), Z_ESC0 + (Z_PATAMAR - Z_ESC0) * float(np.clip((t - T_ESC0) / (T_ESC1 - T_ESC0), 0, 1))) for t in np.linspace(0.06, 0.56, 9)]
     pts = [p for p in pts if not PL.TORRES["so"].buffer(0.1).contains(shapely.Point(p[:2]))]
