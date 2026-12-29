@@ -12,7 +12,6 @@ import shapely
 
 from . import env_planta as ep
 from . import vila
-from .afloramentos import FORA
 from .comum import MED, unit
 
 
@@ -132,7 +131,7 @@ def construir(ctx):
     pisos = shapely.union_all([ctx.classes[c] for c in ("calcada", "lajeado", "guia", "escadas", "asfalto") if c in ctx.classes])
     lancos = shapely.union_all([ep.lanco(n, 0.6) for n in ep.LANCOS] + [p for p, _ in ep.PATAMARES.values()])
     muros = shapely.union_all([ctx.cerca, *[shapely.LineString(q).buffer(0.25) for q, _ in ep.SUPORTES.values()], vila.planta(), getattr(ctx, "casas", shapely.Polygon())])
-    ocupado = shapely.union_all([pisos.buffer(0.1), lancos, muros.buffer(0.35)] + [shapely.Polygon(q[1]).buffer(-0.35) for q in FORA])
+    ocupado = shapely.union_all([pisos.buffer(0.1), lancos, muros.buffer(0.35)] + [ctx.penedos.buffer(-0.25)])
     n = {}
 
     def plantar(nome, g, tipo, passo, h, larg, sem, folga=0.35):
@@ -155,6 +154,12 @@ def construir(ctx):
     verde = ctx.classes["mato"].difference(shapely.union_all([N, NE, E, ep.CANTEIRO_NE, ep.CANTEIRO_PB, ep.CANT_COMPRIDO])).difference(ctx.cerca)
     plantar("Quintais", verde, "arbusto", 2.3, (0.8, 1.7), (1.4, 1.9), 908, 0.5)
     plantar("Sebe_N", shapely.Polygon([(-28.2, 36.4), (-27.2, 33.0), (-18, 33.4), (-12, 35.2), (-12.8, 41.6), (-15.0, 39.4), (-17, 37.9), (-22, 38.3), (-26, 37.8), (-28.1, 38.4)]), "arbusto", 1.15, (1.0, 1.8), (1.5, 1.8), 915, 0.5)
+    # no pé e entre os blocos dos penedos, a tapá-los a meio (66, 77)
+    orla = ctx.penedos.buffer(0.75).difference(ctx.penedos.buffer(-0.1)).intersection(ctx.classes["mato"])
+    plantar("Pe_penedos", orla.difference(shapely.box(-100, 0, -70, 34)), "arbusto", 1.0, (0.7, 1.4), (1.2, 1.6), 916, 0.35)
+    encosta = shapely.box(-6, 27, 15, 43).intersection(ctx.classes["mato"]).difference(ctx.penedos.buffer(0.5))
+    plantar("Encosta_N", encosta, "arbusto", 0.52, (1.0, 2.0), (1.5, 2.1), 918, 0.35)
+    plantar("Pe_penedos_O", orla.intersection(shapely.box(-100, 0, -70, 34)), "alfazema", 1.7, (0.5, 0.9), (1.0, 1.3), 917, 0.35)
     # ao pé da muralha da vila, por fora (68, 73) e no canteiro da Porta de Baixo
     F, _, _ = vila.linhas()
     pe = shapely.LineString(F[12:-6]).buffer(1.5, single_sided=False).difference(vila.planta(0.35))
