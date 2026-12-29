@@ -23,28 +23,28 @@
    "triangulos": 12736
   },
   "asfalto": {
-   "area_m2": 57816.0,
-   "triangulos": 38269
+   "area_m2": 58907.9,
+   "triangulos": 39231
   },
   "calcada": {
-   "area_m2": 144180.7,
-   "triangulos": 86331
+   "area_m2": 144692.1,
+   "triangulos": 87885
   },
   "lajeado": {
    "area_m2": 2663.0,
-   "triangulos": 1921
+   "triangulos": 1919
   },
   "saibro": {
-   "area_m2": 6319.3,
-   "triangulos": 4955
+   "area_m2": 6409.4,
+   "triangulos": 5681
   },
   "terra": {
-   "area_m2": 3879.4,
-   "triangulos": 3330
+   "area_m2": 3641.1,
+   "triangulos": 3392
   },
   "relva": {
-   "area_m2": 383681.8,
-   "triangulos": 380371
+   "area_m2": 382107.6,
+   "triangulos": 380025
   },
   "mosaico": {
    "area_m2": 1243.1,
@@ -53,21 +53,25 @@
   "adro": {
    "area_m2": 332.5,
    "triangulos": 82
+  },
+  "marcas": {
+   "area_m2": 119.2,
+   "triangulos": 416
   }
  },
  "terreno": {
-  "vertices": 302338,
-  "triangulos": 528510,
+  "vertices": 304999,
+  "triangulos": 531882,
   "area_ha": 67.9
  },
  "passadico": 306.3,
  "porta_rosal": {
-  "faces": 4362,
+  "faces": 4600,
   "soleira": 30.9,
   "topo_muralha": 40.3
  },
  "porta_salvaterra": {
-  "faces": 2867,
+  "faces": 3473,
   "soleira": 33.0,
   "topo_muralha": 39.0
  },
@@ -98,12 +102,12 @@
   "sem_apoio": 82
  },
  "vegetacao": {
-  "arvores": 2169,
-  "triangulos": 499390,
+  "arvores": 2168,
+  "triangulos": 499322,
   "retiradas": 31,
   "galiza_pela_ortofoto": 170,
   "silvas_do_rio": 167,
-  "persistentes": 1226,
+  "persistentes": 1225,
   "caducas": 338,
   "mata": 620,
   "laranja": 8,

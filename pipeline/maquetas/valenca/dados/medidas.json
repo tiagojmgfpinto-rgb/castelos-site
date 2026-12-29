@@ -68,14 +68,6 @@
    "baixou": 0.3,
    "max": 1.3
   },
-  "e008": {
-   "aresta": [
-    -1.8,
-    -0.9
-   ],
-   "baixou": 0.4,
-   "max": 2.9
-  },
   "e009": {
    "aresta": [
     -1.4,
@@ -308,14 +300,6 @@
    "baixou": 0.9,
    "max": 1.1
   },
-  "e048": {
-   "aresta": [
-    -0.9,
-    -0.6
-   ],
-   "baixou": 0.1,
-   "max": 0.3
-  },
   "e050": {
    "aresta": [
     -2.0,
@@ -363,14 +347,6 @@
    ],
    "baixou": 0.0,
    "max": 0.0
-  },
-  "e056": {
-   "aresta": [
-    -2.0,
-    -0.4
-   ],
-   "baixou": 0.1,
-   "max": 0.4
   },
   "e057": {
    "aresta": [
@@ -907,14 +883,30 @@
    ],
    "baixou": 0.1,
    "max": 0.8
+  },
+  "e008p": {
+   "aresta": [
+    -1.0,
+    -0.4
+   ],
+   "baixou": 0.2,
+   "max": 2.9
+  },
+  "e008": {
+   "aresta": [
+    -1.9,
+    -0.9
+   ],
+   "baixou": 0.5,
+   "max": 1.1
   }
  },
  "escarpas": {
-  "panos": 112,
-  "comprimento": 8707.7,
-  "altura_p50": 5.5,
-  "altura_p90": 11.2,
-  "altura_max": 18.6
+  "panos": 115,
+  "comprimento": 8739.5,
+  "altura_p50": 5.1,
+  "altura_p90": 10.6,
+  "altura_max": 16.1
  },
  "igreja_anjos": {
   "triangulos": 8271
@@ -929,10 +921,10 @@
   "triangulos": 7234
  },
  "capela_encontro": {
-  "triangulos": 1099
+  "triangulos": 13867
  },
  "estatua": {
-  "triangulos": 568
+  "triangulos": 29383
  },
  "ancoras": {
   "igreja_anjos": [
@@ -956,14 +948,14 @@
    207.4
   ],
   "capela_encontro": [
-   23.6,
-   83.6,
+   23.7,
+   84.6,
    280.9
   ],
   "estatua": [
-   31.9,
-   80.3,
-   215.0
+   34.4,
+   78.6,
+   215.4
   ],
   "porta_coroada": [
    -2.9,
@@ -971,9 +963,9 @@
    326.8
   ],
   "porta_revelim": [
-   -13.0,
-   80.9,
-   391.1
+   -12.5,
+   81.0,
+   392.0
   ],
   "porta_meio": [
    73.2,
@@ -981,9 +973,9 @@
    78.5
   ],
   "portas_sol": [
-   154.8,
+   154.7,
    70.2,
-   35.1
+   35.2
   ],
   "porta_gaviarra": [
    54.6,
@@ -1007,7 +999,7 @@
   ]
  },
  "terreno": {
-  "triangulos": 640465,
+  "triangulos": 659045,
   "area_ha": 60.8,
   "buracos": 13
  },
@@ -1017,64 +1009,76 @@
    "triangulos": 512
   },
   "lajeado": {
-   "area_m2": 823.1,
-   "triangulos": 1038
+   "area_m2": 818.1,
+   "triangulos": 974
   },
   "calcada": {
-   "area_m2": 95194.9,
-   "triangulos": 55889
+   "area_m2": 94757.0,
+   "triangulos": 56890
   },
   "asfalto": {
-   "area_m2": 37046.1,
-   "triangulos": 15169
+   "area_m2": 37046.2,
+   "triangulos": 15101
   },
   "balastro": {
    "area_m2": 1296.3,
    "triangulos": 723
   },
   "saibro": {
-   "area_m2": 11792.1,
-   "triangulos": 3217
+   "area_m2": 11850.7,
+   "triangulos": 3323
   },
   "relva": {
-   "area_m2": 41000.9,
-   "triangulos": 40695
+   "area_m2": 40927.3,
+   "triangulos": 40380
   },
   "terra": {
-   "area_m2": 11796.2,
-   "triangulos": 7645
+   "area_m2": 11794.2,
+   "triangulos": 7771
   },
   "mato": {
-   "area_m2": 97347.5,
-   "triangulos": 50374
+   "area_m2": 97347.3,
+   "triangulos": 52508
   },
   "erva": {
-   "area_m2": 312333.4,
-   "triangulos": 391319
+   "area_m2": 312369.2,
+   "triangulos": 405198
   },
   "canhoneira1": {
-   "area_m2": 381.2,
-   "triangulos": 5948
+   "area_m2": 379.9,
+   "triangulos": 6045
   },
   "canhoneira0": {
-   "area_m2": 2355.6,
-   "triangulos": 20758
+   "area_m2": 2499.1,
+   "triangulos": 21540
   },
   "plataforma": {
    "area_m2": 617.5,
-   "triangulos": 2402
+   "triangulos": 2378
   },
   "passeio": {
-   "area_m2": 93.5,
-   "triangulos": 737
+   "area_m2": 95.5,
+   "triangulos": 741
+  },
+  "patio": {
+   "area_m2": 169.5,
+   "triangulos": 714
+  },
+  "patio_cubos": {
+   "area_m2": 71.2,
+   "triangulos": 211
+  },
+  "patio_faixa": {
+   "area_m2": 21.6,
+   "triangulos": 284
   },
   "terraco": {
    "area_m2": 399.3,
    "triangulos": 993
   },
   "faixa": {
-   "area_m2": 5904.8,
-   "triangulos": 43046
+   "area_m2": 5922.4,
+   "triangulos": 42759
   }
  },
  "guarda_caminho_m": 1233,
@@ -1107,29 +1111,29 @@
   },
   "revelim_fora": {
    "eixo": [
-    -11.7,
-    -389.6
+    -11.2,
+    -390.5
    ],
    "normal": [
     -0.7,
     -0.8
    ],
-   "soleira": 69.9,
-   "vao": 2.5,
+   "soleira": 70.0,
+   "vao": 2.2,
    "fecho": 3.4
   },
   "revelim_dentro": {
    "eixo": [
     -1.2,
-    -378.9
+    -378.5
    ],
    "normal": [
-    0.7,
+    0.6,
     0.8
    ],
    "soleira": 71.3,
-   "vao": 2.5,
-   "fecho": 3.4
+   "vao": 2.1,
+   "fecho": 3.6
   },
   "meio_fora": {
    "eixo": [
@@ -1146,29 +1150,29 @@
   },
   "meio_dentro": {
    "eixo": [
-    79.0,
+    78.2,
     -62.2
    ],
    "normal": [
     0.4,
     0.9
    ],
-   "soleira": 71.2,
-   "vao": 2.8,
+   "soleira": 71.3,
+   "vao": 2.3,
    "fecho": 3.9
   },
   "sol_fora": {
    "eixo": [
-    153.0,
-    -34.1
+    152.9,
+    -34.2
    ],
    "normal": [
     0.9,
     -0.5
    ],
    "soleira": 59.2,
-   "vao": 3.0,
-   "fecho": 4.0
+   "vao": 2.8,
+   "fecho": 3.7
   },
   "sol_dentro": {
    "eixo": [
@@ -1237,7 +1241,7 @@
   },
   "revelim_gaviarra_dentro": {
    "eixo": [
-    117.1,
+    116.9,
     319.0
    ],
    "normal": [
@@ -1245,8 +1249,8 @@
     -0.0
    ],
    "soleira": 46.1,
-   "vao": 1.9,
-   "fecho": 2.5
+   "vao": 2.0,
+   "fecho": 3.7
   }
  },
  "terraco_coroada": {
@@ -2123,7 +2127,7 @@
   [
    -5.3,
    -324.9,
-   4.0
+   3.5
   ],
   [
    0.8,
@@ -2133,17 +2137,17 @@
   [
    -1.6,
    -324.2,
-   3.8
+   3.4
   ],
   [
    12.0,
    -356.9,
-   1.8
+   2.7
   ],
   [
    72.0,
    -75.1,
-   3.6
+   3.3
   ],
   [
    61.4,
@@ -2153,67 +2157,67 @@
   [
    75.8,
    -76.5,
-   3.5
+   2.9
   ],
   [
    67.4,
    -103.5,
-   4.1
+   4.0
   ],
   [
-   -12.3,
-   -387.3,
-   1.1
+   -11.5,
+   -388.3,
+   1.4
   ],
   [
-   -19.8,
-   -395.7,
+   -19.5,
+   -395.9,
    1.6
   ],
   [
-   -9.3,
-   -389.9,
-   2.4
+   -9.0,
+   -390.5,
+   1.6
   ],
   [
-   -15.7,
-   -397.9,
-   1.8
+   -16.3,
+   -399.4,
+   2.0
   ],
   [
    156.5,
    80.0,
-   9.6
+   6.9
   ],
   [
    -33.9,
    293.6,
-   8.5
+   8.4
   ],
   [
    157.3,
    79.0,
-   6.9
+   3.9
   ],
   [
    -64.8,
    244.9,
-   8.0
+   4.1
   ],
   [
    -104.8,
    -252.1,
-   3.2
+   2.7
   ],
   [
    11.6,
    -79.2,
-   3.6
+   3.4
   ],
   [
    133.5,
    343.3,
-   7.9
+   5.5
   ],
   [
    91.0,
@@ -2228,7 +2232,7 @@
   [
    156.4,
    80.5,
-   11.6
+   9.5
   ],
   [
    -63.7,
@@ -2238,12 +2242,12 @@
   [
    -77.7,
    296.5,
-   1.6
+   3.3
   ],
   [
-   -19.8,
-   -395.7,
-   1.6
+   -19.5,
+   -395.9,
+   1.8
   ],
   [
    -24.2,
@@ -2251,14 +2255,19 @@
    2.2
   ],
   [
+   81.6,
+   -64.2,
+   6.0
+  ],
+  [
    -50.4,
    98.3,
-   1.2
+   2.2
   ],
   [
    125.4,
    364.6,
-   2.7
+   2.8
   ],
   [
    -32.3,
@@ -2268,17 +2277,17 @@
   [
    -45.3,
    -332.6,
-   1.6
+   2.1
   ],
   [
    39.0,
    -315.6,
-   2.7
+   1.9
   ],
   [
    -33.7,
    293.6,
-   8.6
+   8.4
   ],
   [
    -143.4,
@@ -2308,37 +2317,37 @@
   [
    -160.8,
    -341.8,
-   3.5
+   3.9
   ],
   [
    -134.8,
    -288.2,
-   4.6
+   4.8
   ],
   [
    -157.3,
    -358.3,
-   4.0
+   4.2
   ],
   [
    -142.0,
    -359.2,
-   4.2
+   4.0
   ],
   [
    -43.2,
    -86.0,
-   2.2
+   2.1
   ],
   [
    -179.4,
    -280.7,
-   4.6
+   5.0
   ],
   [
    -185.3,
    -288.9,
-   4.3
+   4.4
   ],
   [
    8.6,
@@ -2348,7 +2357,7 @@
   [
    -165.9,
    -358.4,
-   0.6
+   1.0
   ],
   [
    91.0,
@@ -2358,7 +2367,7 @@
   [
    -160.8,
    -341.8,
-   3.5
+   3.8
   ],
   [
    -143.4,
@@ -2368,37 +2377,32 @@
   [
    21.3,
    -412.1,
-   2.4
-  ],
-  [
-   -15.7,
-   -397.9,
-   1.8
+   2.5
   ],
   [
    -185.3,
    -288.9,
-   4.2
+   4.4
   ],
   [
    39.0,
    -315.6,
-   2.7
+   1.9
   ],
   [
    -179.4,
    -280.7,
-   4.5
+   4.9
   ],
   [
    -45.3,
    -332.4,
-   1.6
+   2.1
   ],
   [
    -104.8,
    -252.1,
-   3.2
+   2.7
   ],
   [
    -121.4,
@@ -2408,12 +2412,12 @@
   [
    -6.7,
    158.3,
-   0.8
+   2.2
   ],
   [
    -43.2,
    -86.0,
-   2.2
+   2.1
   ],
   [
    -32.2,
@@ -2423,27 +2427,27 @@
   [
    -142.1,
    -359.2,
-   4.2
+   4.0
   ],
   [
    -6.7,
    158.2,
-   0.9
+   2.2
   ],
   [
    125.4,
    364.6,
-   2.7
+   2.8
   ],
   [
    -134.8,
    -288.2,
-   4.6
+   4.8
   ],
   [
    -157.3,
    -358.3,
-   4.0
+   4.2
   ],
   [
    -24.1,
@@ -2458,7 +2462,7 @@
   [
    67.4,
    -103.5,
-   4.1
+   4.0
   ],
   [
    0.8,
@@ -2468,7 +2472,7 @@
   [
    -64.8,
    244.9,
-   8.0
+   4.1
   ],
   [
    54.0,
@@ -2478,12 +2482,12 @@
   [
    73.7,
    314.0,
-   1.1
+   1.0
   ],
   [
    50.3,
    324.4,
-   0.4
+   0.9
   ],
   [
    53.8,
@@ -2498,17 +2502,37 @@
   [
    50.3,
    324.4,
-   0.4
+   0.9
   ],
   [
    1.5,
    333.5,
-   9.8
+   3.8
+  ],
+  [
+   13.3,
+   -378.1,
+   1.6
+  ],
+  [
+   81.6,
+   -64.2,
+   6.0
+  ],
+  [
+   128.4,
+   293.3,
+   7.7
+  ],
+  [
+   128.1,
+   293.4,
+   7.7
   ],
   [
    49.2,
    323.6,
-   8.2
+   8.6
   ]
  ],
  "guaritas_fr": {
@@ -2864,28 +2888,28 @@
   "medidos": 571,
   "recusas": {
    "fora": 6,
-   "evitar": 37,
-   "escarpa": 15
+   "evitar": 38,
+   "escarpa": 14
   }
  },
  "vegetacao": {
   "retiradas": {
    "obra": 0,
-   "muro": 27,
-   "baixa": 14,
+   "muro": 29,
+   "baixa": 10,
    "bordo": 0
   },
-  "folhosa": 620,
+  "folhosa": 622,
   "platano": 381,
   "pinheiro": 311,
   "oliveira": 3,
   "mata": 1465,
-  "arvores": 2780,
-  "triangulos": 541890
+  "arvores": 2782,
+  "triangulos": 542189
  },
  "forro": {
-  "faces": 258,
-  "area_m2": 163.1
+  "faces": 300,
+  "area_m2": 191.8
  },
  "escarpas_subidas": {
   "e004": {
@@ -3003,6 +3027,19 @@
    ],
    "uso": "tábuas escuras (portões, portas e soalhos de madeira)"
   },
+  "dry_ground_rocks": {
+   "titulo": "Dry Ground Rocks",
+   "autores": [
+    "Rob Tuytel"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/dry_ground_rocks",
+   "metros": [
+    4.0,
+    4.0
+   ],
+   "uso": "terra seca com pedrinhas (chão de terra batida)"
+  },
   "rock_01": {
    "titulo": "Rock 01",
    "autores": [
@@ -3041,50 +3078,66 @@
     2.0
    ],
    "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
+  },
+  "withered_grass": {
+   "titulo": "Withered Grass",
+   "autores": [
+    "Charlotte Baglioni"
+   ],
+   "licenca": "CC0 1.0 (domínio público)",
+   "pagina": "https://polyhaven.com/a/withered_grass",
+   "metros": [
+    2.0,
+    2.0
+   ],
+   "uso": "erva seca de verão: grão da palha e da relva do chão natural de Valença"
   }
  },
  "triangulos_por_objeto": {
-  "arvores_folhosa": 161056,
-  "arvores_mata": 163592,
-  "arvores_oliveira": 780,
-  "arvores_pinheiro": 74486,
+  "arvores_folhosa": 161576,
+  "arvores_mata": 163593,
+  "arvores_oliveira": 540,
+  "arvores_pinheiro": 74484,
   "arvores_platano": 114176,
-  "arvores_troncos": 27800,
+  "arvores_troncos": 27820,
   "Base": 4320,
   "Calcada_Coroada": 1600,
-  "Calcada_Meio": 935,
+  "Calcada_Meio": 1079,
   "Caminho_coberto": 5148,
-  "Canhoneiras": 19268,
+  "Canhoneiras": 19604,
   "Capela_Bom_Jesus": 7234,
-  "Capela_Senhor_do_Encontro": 1099,
+  "Capela_Senhor_do_Encontro": 13867,
   "Casamatas_Sol": 2532,
   "Casario": 11387,
   "Chao_agua": 512,
-  "Chao_asfalto": 15169,
+  "Chao_asfalto": 15101,
   "Chao_balastro": 723,
-  "Chao_calcada": 55889,
-  "Chao_lajeado": 1038,
-  "Chao_passeio": 737,
-  "Chao_plataforma": 2402,
-  "Chao_saibro": 3217,
-  "Chao_solo": 557494,
+  "Chao_calcada": 56890,
+  "Chao_lajeado": 974,
+  "Chao_passeio": 741,
+  "Chao_patio": 714,
+  "Chao_patio_cubos": 211,
+  "Chao_patio_faixa": 284,
+  "Chao_plataforma": 2378,
+  "Chao_saibro": 3323,
+  "Chao_solo": 573929,
   "Chao_terraco": 993,
-  "Cunhais": 25912,
-  "Escarpas": 296920,
-  "Escarpas_forro": 258,
-  "Escarpas_remates": 3120,
-  "Estatua_Sao_Teotonio": 568,
+  "Cunhais": 25432,
+  "Escarpas": 369658,
+  "Escarpas_forro": 300,
+  "Escarpas_remates": 3280,
+  "Estatua_Sao_Teotonio": 29383,
   "Guaritas": 21624,
   "Igreja_Misericordia": 7426,
   "Igreja_Santa_Maria_dos_Anjos": 8271,
   "Igreja_Santo_Estevao": 15857,
-  "Ponte_Revelim": 192,
+  "Ponte_Revelim": 270,
   "Porta_Coroada": 10618,
   "Porta_Gaviarra": 6999,
-  "Porta_Meio": 7282,
-  "Porta_Revelim_Coroada": 1442,
+  "Porta_Meio": 7754,
+  "Porta_Revelim_Coroada": 12375,
   "Portal_Gaviarra": 460,
-  "Portal_Revelim_Gaviarra": 923,
-  "Portas_Sol": 1612
+  "Portal_Revelim_Gaviarra": 1133,
+  "Portas_Sol": 6103
  }
 }

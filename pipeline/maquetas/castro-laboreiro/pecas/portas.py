@@ -166,10 +166,11 @@ def soleira(m, r, A, prof, z, larg_extra=0.12, alt=0.24):
     m.prisma(q, z - alt - 0.5, z, CANTARIA, (0.97, 0.96, 0.93))
 
 
-def folhas(m, A, B, recuo, abre, cor, mats=(0, 1), verde=0.25):
+def folhas(m, A, B, recuo, abre, cor, mats=(0, 1), verde=0.25, beiras=False):
     """Duas folhas de tábuas gastas com cinco travessas de ferro pintadas de verde, com pregos (fotos 27 e 64). A folha
     roda na ombreira, para dentro. recuo: distância da face de fora; abre: ângulo de cada folha (esquerda, direita), em
-    graus; verde: parte da tinta verde antiga que ainda se vê na madeira."""
+    graus; verde: parte da tinta verde antiga que ainda se vê na madeira; beiras: réguas das duas
+    beiras ainda pintadas (Porta da Traição, fotos T7 e T8 do Tiago)."""
     o, t, b = A
     r = np.random.default_rng(641)
     d = (B[0] - A[0]) / np.linalg.norm(B[0] - A[0])  # para dentro
@@ -195,6 +196,11 @@ def folhas(m, A, B, recuo, abre, cor, mats=(0, 1), verde=0.25):
                 tinta = np.array([0.76, 0.92, 0.90]) if r.random() < verde else np.ones(3)
                 cima = [zt[0], zt[1], zt[1], zt[0]] if k == len(cortes) - 2 else cortes[k + 1]
                 m.prisma(q, cortes[k], cima, mats[0], tuple(tm * tinta * np.array(cor)), fundo=k == 0)
+        if beiras:
+            for x0, x1 in ((0.012, 0.095), (meia - 0.095, meia - 0.012)):
+                zt = [float(np.interp(-w + x, arco[:, 0], arco[:, 1])) - 0.01 for x in (x0, x1)]
+                q = [eixo + u * x0 + v * 0.036, eixo + u * x1 + v * 0.036, eixo + u * x1 - v * 0.036, eixo + u * x0 - v * 0.036]
+                m.prisma(q, pe, [zt[0], zt[1], zt[1], zt[0]], mats[1], fundo=True)
         for f in (0.10, 0.36, 0.62, 0.88, 1.12):
             z = b["sole"] + (b["nasc"] - b["sole"]) * f
             alcance, ini = meia, 0.0

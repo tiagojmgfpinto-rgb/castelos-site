@@ -118,19 +118,151 @@ def colcha(tid, nx, ny, mp, metros, lado=0.95, borda=0.24, semente=5, cand=600):
     return O[..., :3].astype(float), O[..., 3].astype(float)
 
 
-def alvenaria(nx=2048, ny=1024, mx=9.0, my=4.5, metros=2.1, croma=0.30, contraste=1.05, erva=0.06, liquen=8.0, semente=71):
+def tufos(j, mp, alvo, semente):
+    """Tufos de erva e musgo pousados nas juntas, até taparem `alvo` delas (L06: 5 a 10 %): cada um tem 4 a 14 cm, o bordo desfeito em
+    fios, e nenhum chega às juntas direitas onde as bandas trocam de sítio."""
+    r = np.random.default_rng(semente)
+    ny, nx = j.shape
+    M, js = np.zeros((ny, nx)), j > 0.5
+    P = np.argwhere(js)
+    z = P[:, 0] / mp % BANDA
+    P = P[(z > 0.12) & (z < BANDA - 0.12)]
+    lugar = ruido_p(ny, nx, 5, 9, semente + 1, 2)
+    P = P[r.random(len(P)) < np.clip((lugar[P[:, 0], P[:, 1]] - 0.40) * 4, 0.05, 1)]
+    fio = ruido_p(ny, nx, int(ny / mp * 22), int(nx / mp * 60), semente + 2, 2)
+    k = int(0.11 * mp)
+    yy, xx = np.mgrid[-k:k + 1, -k:k + 1] / mp
+    for _ in range(4000):
+        if (M[js] > 0.4).mean() >= alvo:
+            break
+        for y, x in P[r.integers(len(P), size=6)]:
+            a, b = r.uniform(0.020, 0.070), r.uniform(0.014, 0.034)
+            s = np.ix_((np.arange(-k, k + 1) + y) % ny, (np.arange(-k, k + 1) + x) % nx)
+            d = np.hypot(xx / a, (yy - 0.25 * b) / b) + (fio[s] - 0.5) * 1.5
+            M[s] = np.maximum(M[s], np.clip((1 - d) / 0.25, 0, 1) * r.uniform(0.6, 1.0))
+    return M
+
+
+JUNTAS = (75, 157, 200, 267, 328, 400)        # juntas de assentamento da rustic_stone_wall (em 450 px), lidas na fotografia
+
+
+def _fiadas_foto(tid, metros, mp):
+    """As fiadas da fotografia, uma a uma: segue-se cada junta de assentamento (caminho mais fundo do relevo) e endireita-se.
+    Devolve [(altura em metros, tira (h, n, 4))], com a cor linear e o relevo, contínuas na horizontal."""
+    fotos.USADAS.add(tid)
+    n = int(round(metros * mp))
+    c = np.asarray(Image.open(fotos.PASTA / f"{tid}_cor.jpg").convert("RGB").resize((n, n), Image.LANCZOS), np.float32) / 255
+    h = np.asarray(Image.open(fotos.PASTA / f"{tid}_relevo.png").convert("L").resize((n, n), Image.LANCZOS), np.float32)
+    A = np.dstack([c ** 2.2, (h - h.min()) / np.ptp(h)])
+    f = ndi.gaussian_filter(A[..., 3], 1.5, mode="wrap")
+    f = f - ndi.gaussian_filter(f, 0.12 * mp, mode="wrap")
+    larg, C = int(0.045 * mp), []
+    for y in JUNTAS:
+        y0 = int(y / 450 * n)
+        D = np.tile(f[(np.arange(-larg, larg + 1) + y0) % n], (1, 2)).T.copy()               # (2n, 2 larg + 1)
+        E = D.copy()
+        for i in range(1, len(D)):
+            a = np.pad(D[i - 1], 1, constant_values=1e9)
+            D[i] += np.minimum(np.minimum(a[:-2], a[1:-1]) + [0.01] * E.shape[1], np.minimum(a[1:-1], a[2:] + 0.01))
+        k = np.empty(len(D), int)
+        k[-1] = D[-1].argmin()
+        for i in range(len(D) - 2, -1, -1):
+            lo = max(k[i + 1] - 1, 0)
+            k[i] = lo + D[i, lo:k[i + 1] + 2].argmin()
+        C.append(y0 - larg + ndi.uniform_filter1d(k[n // 2:n // 2 + n][(np.arange(n) - n // 2) % n].astype(float), 5, mode="wrap"))
+    out = []
+    for a, b in zip(C, C[1:]):
+        nh = int(round((b - a).mean()))
+        t = (np.arange(nh) + 0.5) / nh
+        yy = a + t[:, None] * (b - a)
+        xx = np.broadcast_to(np.arange(n, dtype=float), yy.shape)
+        out.append((nh / mp, np.dstack([ndi.map_coordinates(A[..., q], [yy, xx], order=1, mode="grid-wrap") for q in range(4)])))
+    return out
+
+
+def fiadas(tid, nx, ny, mp, metros, meia, semente=5):
+    """Pano de fiadas direitas: cada fiada junta troços de 0,8 a 1,7 m das fiadas da fotografia (direitas ou espelhadas), cosidos pelo
+    caminho de menor diferença, num toro ny x nx. Há sempre uma junta a direito em cada múltiplo de `meia` metros: aí o pano pode
+    trocar de sítio na imagem sem se ver (escarpas.varrer). Devolve (cor linear, relevo)."""
+    r = np.random.default_rng(semente)
+    F = _fiadas_foto(tid, metros, mp)
+    F = F + [(h, t[:, ::-1]) for h, t in F]
+    O = np.zeros((ny, nx, 4), np.float32)
+    nm = int(round(meia * mp))
+    w = int(0.16 * mp)
+    pes = np.array([1.5, 1.5, 1.5, 0.35], np.float32)
+
+    def corte(E):
+        D = E.copy()
+        for i in range(1, len(D)):
+            a = np.pad(D[i - 1], 1, constant_values=1e9)
+            D[i] += np.minimum(np.minimum(a[:-2], a[1:-1]), a[2:])
+        k = np.empty(len(D), int)
+        k[-1] = D[-1].argmin()
+        for i in range(len(D) - 2, -1, -1):
+            lo = max(k[i + 1] - 1, 0)
+            k[i] = lo + D[i, lo:k[i + 1] + 2].argmin()
+        return k
+    for m in range(ny // nm):
+        hs = r.choice([h for h, _ in F], 40) * r.uniform(0.9, 1.1, 40)
+        k = int(np.abs(np.cumsum(hs) - meia).argmin()) + 1
+        ys = np.concatenate([[0], np.cumsum(hs[:k] * meia / hs[:k].sum())]) + m * meia
+        ys = (ys * mp).round().astype(int)
+        for y0, y1 in zip(ys, ys[1:]):
+            h = (y1 - y0) / mp
+            T = [ndi.zoom(t, (((y1 - y0) + 0.01) / t.shape[0], 1, 1), order=1) for ht, t in F if 0.78 < h / ht < 1.28]
+            n = T[0].shape[1]
+            L = np.zeros((y1 - y0, nx + w, 4), np.float32)
+            x, ult = 0, None
+            while x < nx:
+                q = int(r.uniform(0.8, 1.7) * mp)
+                if nx - x - q < 0.7 * mp:
+                    q = nx - x
+                fim = x + q >= nx
+                melhor = None
+                for _ in range(1 if ult is None else 260):
+                    i, o = int(r.integers(len(T))), int(r.integers(n))
+                    N = T[i][:, (np.arange(q + w) + o) % n]
+                    e = 0.0
+                    if ult is not None:
+                        e = float((((N[::3, :w:2] - L[::3, x:x + w:2]) * pes) ** 2).sum())
+                        if fim:
+                            e += float((((N[::3, -w::2] - L[::3, :w:2]) * pes) ** 2).sum())
+                    if melhor is None or e < melhor[0]:
+                        melhor = (e, N)
+                N = melhor[1].copy()
+                J = np.arange(w)
+                if ult is not None:
+                    K = J >= corte((((N[:, :w] - L[:, x:x + w]) * pes) ** 2).sum(-1))[:, None]
+                    N[:, :w] = np.where(K[..., None], N[:, :w], L[:, x:x + w])
+                L[:, x:x + q + w] = N
+                if fim:
+                    K = J >= corte((((N[:, -w:] - L[:, :w]) * pes) ** 2).sum(-1))[:, None]
+                    L[:, :w] = np.where(K[..., None], L[:, :w], N[:, -w:])
+                x, ult = x + q, True
+            O[y0:y1] = L[:, :nx]
+    return O[..., :3].astype(float), O[..., 3].astype(float)
+
+
+BANDA = 2.25           # metros entre juntas a direito na imagem da alvenaria
+
+
+def alvenaria(nx=2048, ny=1024, mx=9.0, my=4.5, metros=1.9, croma=0.22, contraste=1.05, erva=0.075, liquen=8.0, semente=71):
     """Alvenaria das escarpas a partir da fotografia rustic_stone_wall da Poly Haven (CC0): blocos toscamente aparelhados de
-    20-60 x 20-30 cm em fiadas irregulares, juntas finas de terra, pouco relevo; a cor puxada ao granito queimado das fotos.
-    Devolve (cor sRGB, relevo) de média neutra."""
+    30-60 x 20-35 cm em fiadas direitas de altura irregular, juntas finas de terra, pouco relevo; a cor puxada ao granito queimado
+    das fotos. Devolve (cor sRGB, relevo) de média neutra."""
     mp = nx / mx
-    C, h = colcha("rustic_stone_wall", nx, ny, mp, metros, semente=semente)
-    # fiadas menos direitas: a imagem ondula até 8 cm, em ondas de 0,5 a 1 m
-    wx, wy = (ruido_p(ny, nx, int(my * 1.6), int(mx * 1.3), semente + k, 1) - 0.5 for k in (21, 22))
+    C, h = fiadas("rustic_stone_wall", nx, ny, mp, metros, BANDA, semente)
+    # as fiadas intermédias não são régua: até 1,5 cm, em ondas de 2 m; nas juntas dos múltiplos de BANDA nada mexe
     iy, ix = np.mgrid[0:ny, 0:nx].astype(float)
-    onde = [(iy + wy * 0.17 * mp) % ny, (ix + wx * 0.15 * mp) % nx]
+    pr = np.sin(np.pi * (iy + 0.5) / mp / BANDA) ** 2
+    onde = [np.clip(iy + (ruido_p(ny, nx, 3, 5, semente + 21, 2) - 0.5) * 0.06 * mp * pr, 0, ny - 1), (ix + (ruido_p(ny, nx, 9, 14, semente + 22, 1) - 0.5) * 0.03 * mp) % nx]
     C = np.dstack([ndi.map_coordinates(C[..., k], onde, order=1, mode="grid-wrap") for k in range(3)])
     h = ndi.map_coordinates(h, onde, order=1, mode="grid-wrap")
     L = C @ LUM
+    # as nódoas escuras e as lascas claras de cada pedra da fotografia reconheciam-se de umas para as outras: ficam a um terço
+    nodoa = np.clip(ndi.gaussian_filter(L, 0.035 * mp, mode="wrap") / ndi.gaussian_filter(L, 0.16 * mp, mode="wrap"), 0.4, 2.0) ** 0.7
+    C, L = C / nodoa[..., None], L / nodoa
     local = ndi.gaussian_filter(L, 0.30 * mp, mode="wrap")
     tom = np.clip(L / local, 0.3, 1.9) ** contraste * np.clip(local / L.mean(), 0.6, 1.5) ** 0.6
     q = C / np.maximum(L[..., None], 1e-4)
@@ -144,15 +276,15 @@ def alvenaria(nx=2048, ny=1024, mx=9.0, my=4.5, metros=2.1, croma=0.30, contrast
     g = _granito(mp)[0]
     T *= np.clip(np.tile(g, (ny // g.shape[0] + 1, nx // g.shape[1] + 1))[:ny, :nx], 0.4, 1.7)[..., None] ** 0.55       # grão do granito
     hh = h - ndi.gaussian_filter(h, 0.22 * mp, mode="wrap")
-    j = np.clip((np.quantile(hh, 0.14) - hh) / (0.6 * hh.std()), 0, 1)                  # juntas: o fundo do relevo da fotografia
+    j = np.clip((np.quantile(hh, 0.115) - hh) / (0.6 * hh.std()), 0, 1)                  # juntas: o fundo do relevo da fotografia
     med = T.reshape(-1, 3).mean(0)
     arg = 0.60 + 1.40 * ruido_p(ny, nx, int(my * 3), int(mx * 3), semente + 5, 4)          # argamassa de terra, lavada aqui e ali
     sombra = np.clip(ndi.gaussian_filter(j, 1.6, mode="wrap") * 1.6 - j, 0, 1)                       # o fio de sombra à volta de cada pedra
     T *= (1 - 0.45 * sombra)[..., None]
     T = T * (1 - 0.72 * j[..., None]) + med * np.array([1.16, 1.02, 0.80]) * (arg * 0.72 * j)[..., None]
-    mg = np.clip((ruido_p(ny, nx, int(my * 1.5), int(mx * 1.5), semente + 11, 4) - (0.70 - erva)) / 0.10, 0, 1) * np.clip(ndi.gaussian_filter(j, 1.3, mode="wrap") * 2.2, 0, 1)
-    vd = med * np.array([0.72, 0.74, 0.30]) * (0.6 + 0.8 * ruido_p(ny, nx, int(my * 14), int(mx * 14), semente + 12, 2))[..., None]
-    T = T * (1 - 0.75 * mg[..., None]) + vd * 0.75 * mg[..., None]
+    mg = tufos(j, mp, erva, semente + 11)
+    vd = med * np.array([0.92, 1.12, 0.40]) * (0.45 + 1.1 * ruido_p(ny, nx, int(my * 45), int(mx * 60), semente + 12, 1))[..., None]
+    T = T * (1 - 0.85 * mg[..., None]) + vd * 0.85 * mg[..., None]
     zona = np.clip((ruido_p(ny, nx, int(my * 1.2), int(mx * 1.2), semente + 8, 3) - 0.46) * 5.0, 0.03, 1)
     m = pintas(ny, nx, mp, liquen * 2.4, (0.010, 0.060), semente + 9, zona) * (1 - 0.7 * j) * np.clip(0.4 + 0.8 * tom, 0, 1)
     T = T * (1 - 0.78 * m[..., None]) + med * np.array([2.5, 2.6, 2.75]) * 0.78 * m[..., None] * np.clip(tom, 0.7, 1.3)[..., None]
@@ -323,9 +455,9 @@ def ruido(x, y, cel, semente):
     return (q(0, 0) * (1 - a) + q(1, 0) * a) * (1 - b) + (q(0, 1) * (1 - a) + q(1, 1) * a) * b
 
 
-def tons_pano(p, s, abaixo, pe, tipo):
+def tons_pano(p, s, abaixo, pe, tipo, agua=1.0, norte=1.0):
     """Fator linear (0-1, média c. 0,72) de cada vértice de um pano: p (n,3), s = metros ao longo do pano, abaixo = metros
-    abaixo do cordão (negativo no parapeito), pe = metros acima do pé, tipo = "face" | "topo"."""
+    abaixo do cordão (negativo no parapeito), pe = metros acima do pé, tipo = "face" | "topo" | "cordao"."""
     x, y, z = np.asarray(p, float).T
     l_ = 0.72 * (1 + 0.55 * (ruido(x, y, 31, 5) - 0.5) + 0.55 * (ruido(x + z, y - z, 7.5, 6) - 0.5) + 0.20 * (ruido(s, z * 2.2, 2.3, 7) - 0.5))
     quente = (ruido(x, y, 23, 8) - 0.5) * 0.9 + (ruido(s, z, 5.0, 9) - 0.5) * 0.7
@@ -334,7 +466,7 @@ def tons_pano(p, s, abaixo, pe, tipo):
         # escorrência escura sob o cordão: largura, força e comprimento irregulares
         f = np.clip((ruido(s, s * 0, 1.8, 10) - 0.44) * 4.0, 0, 1) * (0.50 + 0.50 * ruido(s, s * 0, 13.0, 12))
         L = 2.0 + 8.0 * ruido(s, s * 0, 2.3, 11) ** 1.3
-        q = 0.62 * f * np.clip(1.15 - np.maximum(abaixo, 0) / L, 0, 1)
+        q = 0.62 * agua * f * np.clip(1.15 - np.maximum(abaixo, 0) / L, 0, 1)
         c *= (1 - q)[:, None] * (1 - q[:, None] * np.array([0.05, 0.0, -0.05]))
         # humidade e musgo no pé
         m = np.clip(1 - np.maximum(pe, 0) / (0.7 + 2.2 * ruido(s, s * 0, 4.0, 13)), 0, 1) * (0.35 + 0.65 * ruido(s, s * 0, 6.0, 14))
@@ -343,10 +475,13 @@ def tons_pano(p, s, abaixo, pe, tipo):
         t = np.stack([np.gradient(x), np.gradient(y)], 1)
         n = np.clip(-t[:, 0] / np.maximum(np.hypot(*t.T), 1e-9), 0, 1)           # exterior à direita do traçado
         n = np.maximum(n, np.clip(1 - (np.hypot(x - 45, y - 328) - 26) / 14, 0, 1))     # e na entrada funda da Gaviarra
-        g = np.clip((ruido(s, z * 1.6, 3.4, 18) - 0.40) * 3.2, 0, 1) * (0.45 + 0.55 * np.clip(1 - np.maximum(abaixo, 0) / 9, 0, 1)) * n
+        g = np.clip((ruido(s, z * 1.6, 3.4, 18) - 0.40) * 3.2, 0, 1) * (0.45 + 0.55 * np.clip(1 - np.maximum(abaixo, 0) / 9, 0, 1)) * n * norte
         c *= 1 - g[:, None] * np.array([0.38, 0.40, 0.74])
     else:
         t = np.clip((ruido(s, s * 0, 2.1, 15) - 0.38) * 2.6, 0, 1) * (0.4 + 0.6 * ruido(x, y, 17, 16))
         c = c * (1 + 0.42 * t[:, None])
         c = c * (1 - 0.18 * np.clip((ruido(s, s * 0 + 9, 2.7, 17) - 0.5) * 3, 0, 1))[:, None]
+        if tipo == "cordao":                          # musgo e erva rala em cima do cordão, em troços de 1 a 3 m (L06)
+            g = np.clip((ruido(s + x, y, 2.6, 19) - 0.60) * 5, 0, 1) * (0.5 + 0.5 * ruido(s, x, 1.1, 20))
+            c = c * (1 - g[:, None] * np.array([0.46, 0.36, 0.72]))
     return np.clip(c, 0.05, 1.0)

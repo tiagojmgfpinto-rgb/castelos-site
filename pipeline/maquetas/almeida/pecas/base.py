@@ -26,6 +26,7 @@ class Contexto:
 
 K = Contexto()
 EDICOES, BURACOS, CHAO, EXATOS, DENSOS, PONTOS = [], [], [], [], [], []
+VAZADOS = []    # chão das passagens que furam as pontes
 DIREITOS = []   # pavimentos das peças que ficam como estão, mesmo inclinados (rampas)
 PASSAGENS = []  # eixos (x, y, z do chão) dos túneis, para o verificar_chao.py
 CORTES = []  # polígonos onde as escarpas do tracar.py saem, porque a peça tem o seu próprio pano
@@ -473,6 +474,13 @@ def degrau(faixa, baixo=None, zb=None, alto=None, za=None):
         EXATOS.append((alto.buffer(0.02), lambda x, y, z: np.maximum(z, za(x, y) if callable(za) else za)))
 
 
+def vazar(poly, z):
+    """Chão de uma passagem por baixo de uma peça: tapa os buracos do terreno que lá caiam e põe-no liso à cota z.
+    Aplica-se por cima de todas as outras cotas exatas."""
+    VAZADOS.append((poly, z))
+    DENSOS.append(poly.buffer(0.6))
+
+
 def degrau_muro(linha, zb, za, lado=1, larg=0.17, faixa=1.5):
     """degrau() ao longo do eixo de um muro; lado = 1 se o fosso fica à esquerda da linha."""
     ln = shapely.LineString(linha)
@@ -552,15 +560,71 @@ def faixa_lajes(m, linha, zf, larg=0.9, comp=1.4, sobe=0.012):
         m.prisma(c, [v - 0.25 for v in z], [v + sobe for v in z], LIS)
 
 
-def ponte(m, esq, dir_, ztab, zbase, guarda=0.85, esp=0.5, chao=CLC, faixa=0.9, folga=0.0, segue=(), zsegue=None):
+def vao_ponte(m, g, A, B, zbase, ztab, loc, t0, t1, nasc, flecha, mat=ALV):
+    """Muros de uma ponte maciça furada por uma passagem: ombreiras, tímpanos por cima do vão, intradorso e, nas duas
+    faces, o arco de aduelas (ou a verga direita, com flecha 0)."""
+    def muro(p, q, za, zb):
+        d = un(np.subtract(q, p))
+        m.fixas[len(m.f)] = (d[1], -d[0], 0)
+        m.face([(*p, za), (*q, za), (*q, float(ztab(*q)) if zb is None else zb), (*p, float(ztab(*p)) if zb is None else zb)], ALV if zb is None else mat)
+    for a in aneis(g.difference(loc.poly([(-9, t0), (9, t0), (9, t1), (-9, t1)]))):
+        for p, q in zip(a, np.roll(a, -1, 0)):
+            na_ombreira = all(min(abs(loc.st(*c)[1] - t) for t in (t0, t1)) < 0.01 for c in (p, q))
+            muro(p, q, zbase, nasc if na_ombreira else None)
+    corte = lambda linha, t: np.array(shapely.LineString(linha).intersection(loc.poly([(-9, t), (9, t), (9, t + 1e-4)]).exterior.intersection(
+        shapely.LineString(loc.pts([(-9, t), (9, t)])))).centroid.coords[0])
+    a0, a1, b0, b1 = corte(A, t0), corte(A, t1), corte(B, t0), corte(B, t1)
+    larg = t1 - t0
+    f_ = np.linspace(0.0, 1.0, 13 if flecha else 2)
+    if flecha:
+        R = (larg ** 2 / 4 + flecha ** 2) / (2 * flecha)
+        z_ = nasc + np.sqrt(np.maximum(R ** 2 - ((f_ - 0.5) * larg) ** 2, 0)) - (R - flecha)
+    else:
+        z_ = np.full(2, nasc)
+    for i in range(len(f_) - 1):
+        q = [(*(p0 + (p1 - p0) * f_[k]), z_[k]) for p0, p1, k in ((a0, a1, i), (a0, a1, i + 1), (b0, b1, i + 1), (b0, b1, i))]
+        m.fixas[len(m.f)] = (0, 0, -1)
+        m.face(q, mat)
+    meio = (a0 + a1 + b0 + b1) / 4
+    for p0, p1 in ((a0, a1), (b0, b1)):
+        f, L = Face.entre(m, p0, p1)
+        if f.n @ (meio - f.o) > 0:
+            p0, p1 = p1, p0
+            f, L = Face.entre(m, p0, p1)
+        zt = [float(ztab(*p0)), float(ztab(*p1))]
+        f.parede(shapely.Polygon([(s * L, z) for s, z in zip(f_, z_)] + [(L, zt[1]), (0, zt[0])]), (), ALV)
+        if not flecha:
+            f.bloco(-0.28, L + 0.28, nasc, nasc + 0.34, -0.2, 0.035, ADU)
+            continue
+        esc, n, e = L / larg, 9, 0.42          # aduelas radiais, com juntas de 12 mm
+        ang = math.asin(larg / 2 / R)
+        zc = nasc - (R - flecha)
+        for k in range(n):
+            t_ = np.linspace(-ang + 2 * ang * k / n + 0.006 / R, -ang + 2 * ang * (k + 1) / n - 0.006 / R, 3)
+            pt = lambda r, t: ((larg / 2 + r * math.sin(t)) * esc, zc + r * math.cos(t))
+            f.extrudir(shapely.Polygon([pt(R, t) for t in t_] + [pt(R + e, t) for t in t_[::-1]]), -0.1, 0.035, ADU)
+        for lado in (0, 1):                    # silhares das ombreiras, alternados
+            z0, k = zbase, 0
+            while z0 < nasc - 0.1:
+                z1, w = min(z0 + 0.46, nasc), (0.62 if k % 2 else 0.36)
+                s0, s1 = (-w, 0.0) if lado == 0 else (L, L + w)
+                f.bloco(s0, s1, z0 + 0.006, z1 - 0.006, -0.1, 0.03, ADU)
+                z0, k = z1, k + 1
+
+
+def ponte(m, esq, dir_, ztab, zbase, guarda=0.85, esp=0.5, chao=CLC, faixa=0.9, folga=0.0, segue=(), zsegue=None, passagem=None):
     """Ponte ou calçada maciça: esq e dir_ são os eixos das duas guardas (listas de (x, y)), ztab(x, y) a cota do
-    tabuleiro. Muros a prumo até zbase, sem arcos; guardas de granito de topo arredondado; faixa central de lajes."""
+    tabuleiro. Muros a prumo até zbase; guardas de granito de topo arredondado; faixa central de lajes. `passagem` =
+    dict(loc, t0, t1, nasc, flecha): vão que atravessa o maciço de t0 a t1, com nascença a essa cota (flecha 0 = verga)."""
     esq, dir_ = np.asarray(esq, float), np.asarray(dir_, float)
     e_ = (esp / 2 - 0.025) * (-1 if shapely.LinearRing([esq[0], esq[-1], dir_[0]]).is_ccw else 1)   # para fora do tabuleiro
     A, B = K.desvio(esq, e_), K.desvio(dir_, -e_)
     g = shapely.Polygon(np.vstack([A, B[::-1]]))
     g = shapely.polygons(shapely.get_coordinates(shapely.segmentize(g.exterior, 3.0)))
-    lados(m, g, zbase, ztab, ALV)
+    if passagem is None:
+        lados(m, g, zbase, ztab, ALV)
+    else:
+        vao_ponte(m, g, A, B, zbase, ztab, **passagem)
     tampo(m, g, ztab, chao)
     for q in (esq, dir_):
         q = K.densificar(q, 3.0)

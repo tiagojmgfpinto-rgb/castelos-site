@@ -16,7 +16,7 @@ from kit.geometria import angulos, unit
 
 from . import base as b
 from . import campo, pedra
-from .base import K, ALV, CAP, COD, CUN, PAR, MIN, SOL
+from .base import K, ALV, CAP, COD, CUN, PAR, MIN, SOL, SIL, ERJ
 
 DADOS = Path(__file__).resolve().parents[1] / "dados"
 PARAPEITO = 1.1            # altura do parapeito de alvenaria acima do cordão (fotografias)
@@ -126,7 +126,35 @@ def acertar(D):
     e33 = D["e033"]
     rec = nova("x", [(-4.51, -303.28), (-15.0, -303.2), (-18.41, -302.57)], [80.06, 80.0, 79.76], [74.12, 74.12, 74.5], aresta=[-0.1, -0.1, -0.5])
     D["e033"] = junta("e033", troco(e33, 0, 4), rec, troco(e33, 6, 7))
-    NOVAS.update({"gS", "gN", "e024"})
+    revelim_coroada(D)
+    # Porta do Meio, face da vila (V14; medidas.md, 2): pano a prumo sem cordão, de 11,9 m, capeado a 78,15; o canto poente volta para
+    # trás e morre na encosta. Era o pano corrido da 0.7, com talude, cordão e o parapeito 0,7 m mais baixo
+    e35 = D["e035"]
+    D["e035"] = troco(e35, 0, 6)
+    for k, v in (("linha", [81.75, -63.86]), ("topo", 77.41), ("pe", 71.2), ("aresta", -0.4), ("fim", 1.0)):
+        D["e035"][k].append(v)
+    q = b.Loc((78.71, -62.47), (0.3762, 0.9265))
+    D["meioN"] = nova("meioN", [q.p(-2.98, 0), q.p(8.92, 0), q.p(9.0, -3.3)], [78.15, 78.15, 77.6], [71.2, 71.2, 74.8], aresta=0.0, fim=0.0, talude=0.0)
+    # Revelim da Coroada, porta de fora: cordão a 74,7 e crista a 76,3 (NO) e 75,6 (SE), de face a t -2,1 em 71 e -2,7 em 75 (nuvem)
+    D["e000r"]["ajuste"] = dict(o=(-12.8, -390.9), n=(-0.661, -0.751), s=[-7.0, -2.0, 4.0, 7.5], zc=[74.6] * 4, topo=[76.3, 76.3, 75.65, 75.6], t=[-2.72] * 4, bt=0.15)
+    # Portas do Sol: toda a cortina é de silharia, com uma banqueta a 64,65 na porta (nuvem, V03 e V13)
+    S = [-27.9, -14.0, 0.0, 10.0, 36.4]
+    D["e005"]["banqueta"] = dict(o=(152.4, -33.7), n=(0.866, -0.5), s=S, z=[65.6, 65.05, 64.65, 64.1, 62.8])
+    # Revelim da Gaviarra, por dentro (Street View, set. 2017): os panos do pátio são lisos até ao capeamento, sem cordão
+    e8 = m("e008")
+    D["e008p"] = troco(e8, 0, 4, id="e008p", sem_cordao=True)
+    D["e008"] = troco(e8, 3, len(e8["linha"]))
+    NOVAS.update({"gS", "gN", "e024", "meioN"})
+
+
+def revelim_coroada(D):
+    """Pátio do revelim da Coroada (V16; medidas.md, 4), pelas arestas lidas na nuvem: pano da porta e muros poente, nascente, norte, do
+    espigão e solto, a prumo e capeados. A 0.7 tinha-os partidos em ombros e em degraus, e faltavam o solto e o do espigão."""
+    D["e048"] = nova("e048", [(6.0, -375.2), (7.0, -381.35), (5.15, -384.15), (-7.35, -373.5), (-7.05, -372.95), (2.1, -362.2)], [73.3, 75.05, 76.6, 76.6, 75.6, 72.85],
+                     [71.5, 71.5, 71.35, 71.4, 71.45, 72.0], aresta=0.0, fim=0.0, talude=0.03)
+    D["e056"] = nova("e056", [(10.9, -360.7), (20.15, -361.84), (20.6, -361.9), (13.1, -377.9), (9.0, -388.4)], [73.05, 75.45, 76.0, 76.1, 76.15], [72.25, 72.5, 72.5, 72.3, 75.4], aresta=0.0, fim=0.0, talude=0.03)
+    D["solto"] = nova("solto", [(13.25, -377.75), (10.9, -377.0), (10.3, -374.0)], [74.4, 73.95, 72.75], [72.25, 72.25, 72.2], aresta=0.0, fim=0.0, talude=0.0)
+    NOVAS.update({"e048", "e056", "solto"})
 
 
 def coser(novas, velhas, dmax=4.5):
@@ -234,8 +262,58 @@ def preparar():
 
 # ---------------------------------------------------------------- geometria de um pano
 
-def varrer(m, linha, perfil, mats, fechar=True, zc=None):
+def _bandas(P, uv, cor, sem):
+    """Parte uma face pelas juntas direitas da imagem da alvenaria (de pedra.BANDA em pedra.BANDA): cada banda de cada pano vai buscar
+    outro sítio da imagem, direita ou espelhada, e a emenda cai sempre numa junta. Devolve [(pontos, uv, cor)]."""
+    H = pedra.BANDA
+    v0 = np.random.default_rng(sem).uniform(0, H)
+    q = np.column_stack([np.asarray(P, float), np.asarray(uv, float), np.asarray(cor, float)])
+    q[:, 4] += v0
+    out = []
+    for k in range(int(np.floor(q[:, 4].min() / H + 1e-4)), int(np.ceil(q[:, 4].max() / H - 1e-4))):
+        r = q
+        for lim, sg in ((k * H, 1), ((k + 1) * H, -1)):
+            d = (r[:, 4] - lim) * sg
+            d[np.abs(d) < 2e-4] = 0
+            t = []
+            for i in range(len(r)):
+                j = (i + 1) % len(r)
+                if d[i] >= 0:
+                    t.append(r[i])
+                if d[i] * d[j] < 0:
+                    t.append(r[i] + (r[j] - r[i]) * d[i] / (d[i] - d[j]))
+            r = np.array(t)
+            if len(r) < 3:
+                break
+        if len(r) < 3:
+            continue
+        g = np.random.default_rng((sem, k + 1000))
+        of, lado, b_ = g.uniform(0, 9), g.choice([-1, 1]), int(g.integers(2))
+        out.append((r[:, :3], np.column_stack([lado * r[:, 3] + of, r[:, 4] - k * H + b_ * H]), r[:, 5:]))
+    return out
+
+
+SILHARES = []          # quadriláteros de silharia: (cantos, u à esquerda, u à direita, cor dos cantos), para a pedra da porta continuar a do pano
+# panos com tom próprio: (fator da cor, força da escorrência, força do musgo). A face da vila do Meio é de um granito cinzento-arroxeado (V14)
+TONS = {"meioN": ((1.30, 1.47, 2.4), 0.5, 0.15)}
+
+
+LONGE = np.array([0.92, 0.86, 0.77])      # a silharia do Sol longe do arco, a caminho do tom da alvenaria vizinha (V03); junto dele fica cinzenta (V13)
+
+
+def cor_banqueta(c, s, longe):
+    """Banqueta das Portas do Sol: pedra, com erva seca só em troços soltos (menos de metade do comprimento), sem risca corrida."""
+    from .acabamento import ACABADOS, ERVA, hexa
+    pd = np.array(hexa(ACABADOS["silharia"][1])) ** 2.2 / np.array(hexa(ERVA)) ** 2.2
+    g = np.clip((pedra.ruido(s, s * 0, 2.6, 51) - 0.55) * 5, 0, 1) * (0.35 + 0.65 * pedra.ruido(s, s * 0, 1.1, 52))
+    print(f"  banqueta do Sol: erva em {100 * float((g > 0.25).mean()):.0f} % do comprimento")
+    return c * 0.86 * longe * pd * (1 - g)[:, None] + 0.72 * (0.8 + 0.35 * pedra.ruido(s, s * 0, 1.7, 53))[:, None] * g[:, None]
+
+
+def varrer(m, linha, perfil, mats, fechar=True, zc=None, lancos=1, tom=None, arco=None):
     """Varre um perfil [(afastamento para fora, cota)] ao longo do traçado (o exterior fica à direita), com UV corrido."""
+    sem = int(abs(float(linha[0][0]) * 977 + float(linha[0][1]) * 3571 + float(linha[-1][0]) * 131)) % 2 ** 31
+    cordao = {i + 3 for i, x in enumerate(mats) if x == COD and i >= 2}          # os nós de cima do cordão (a face ganha três)
     n = len(linha)
     cols = [np.column_stack([K.desvio(linha, -np.broadcast_to(np.asarray(o, float), (n,))), np.broadcast_to(np.asarray(z, float), (n,))]) for o, z in perfil]
     u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(linha, axis=0), axis=1))]) + float(linha[0][0]) * 0.37
@@ -256,7 +334,14 @@ def varrer(m, linha, perfil, mats, fechar=True, zc=None):
             off.insert(1 + q, o0 + (o1 - o0) * t)
         perfil = [(o, None) for o in off]
         mats = [mats[0]] * 3 + list(mats)
-        cc = [pedra.tons_pano(c, u, zc - c[:, 2], c[:, 2] - pe, "face" if i < 5 else "topo") for i, c in enumerate(cols)]
+        cc = [pedra.tons_pano(c, u, zc - c[:, 2], c[:, 2] - pe, "face" if i < 4 + lancos else "cordao" if i in cordao else "topo", **({"agua": tom[1], "norte": tom[2]} if tom else {})) for i, c in enumerate(cols)]
+        if tom:
+            cc = [np.clip(c * np.array(tom[0]), 0.05, 2.0) if i < 4 + lancos else c for i, c in enumerate(cc)]
+        if arco:
+            sa = np.abs(b.Loc(arco["o"], arco["n"]).st(np.asarray(linha)[:, 0], np.asarray(linha)[:, 1])[0])
+            longe = 1 + (LONGE - 1) * (np.clip((sa - 6.0) / 8.0, 0, 1) ** 2 * (3 - 2 * np.clip((sa - 6.0) / 8.0, 0, 1)))[:, None]
+            cc = [c * longe if i < 4 + lancos else c for i, c in enumerate(cc)]
+            erva = cor_banqueta(cc[mats.index(ERJ)] / longe, u, longe)
     for k in range(len(cols) - 1):
         A, B = cols[k], cols[k + 1]
         larg = np.linalg.norm(B - A, axis=1)
@@ -270,10 +355,22 @@ def varrer(m, linha, perfil, mats, fechar=True, zc=None):
             do = float(np.median(np.broadcast_to(np.asarray(perfil[k + 1][0], float) - np.asarray(perfil[k][0], float), (n,))))
             dz = float(np.median(B[:, 2] - A[:, 2]))
             q = np.array([t[1] * dz, -t[0] * dz, -do * np.hypot(*t)])
+            if zc is not None and mats[k] == ALV:
+                for P_, uv_, cor_ in _bandas([A[i], A[i + 1], B[i + 1], B[i]], [(u[i], va[i]), (u[i + 1], va[i + 1]), (u[i + 1], vb[i + 1]), (u[i], vb[i])],
+                                             [cc[k][i], cc[k][i + 1], cc[k + 1][i + 1], cc[k + 1][i]], sem):
+                    if np.linalg.norm(q) > 1e-9:
+                        m.fixas[len(m.f)] = tuple(q / np.linalg.norm(q))
+                    m.cor[len(m.f)] = cor_
+                    m.face(P_, ALV, uv=uv_)
+                continue
             if np.linalg.norm(q) > 1e-9:
                 m.fixas[len(m.f)] = tuple(q / np.linalg.norm(q))
             if zc is not None:
                 m.cor[len(m.f)] = [cc[k][i], cc[k][i + 1], cc[k + 1][i + 1], cc[k + 1][i]]
+                if arco and mats[k] == ERJ:
+                    m.cor[len(m.f)] = [erva[i], erva[i + 1], erva[i + 1], erva[i]]
+                if mats[k] == SIL:
+                    SILHARES.append((np.array([A[i], A[i + 1], B[i + 1], B[i]]), u[i], u[i + 1], np.array(m.cor[len(m.f)])))
             m.face([A[i], A[i + 1], B[i + 1], B[i]], mats[k], uv=[(u[i], va[i]), (u[i + 1], va[i + 1]), (u[i + 1], vb[i + 1]), (u[i], vb[i])])
     if fechar:
         m.face([c[0] for c in cols], mats[0])
@@ -325,7 +422,7 @@ def _nos(lin, arrs, novos):
 
 AFINS = {}
 SUBIDAS = {}              # panos que subiram até ao terrapleno da nuvem (motivo no autoexame)
-MANUAIS = {"gS", "gN", "e024", "e033"}       # refeitos à mão em acertar()
+MANUAIS = {"gS", "gN", "e024", "e033", "meioN", "e048", "e056", "solto"}       # refeitos à mão em acertar()
 
 
 def afinar(eid, lin, topo, a, pe):
@@ -432,9 +529,52 @@ def _meio(lin):
     return out
 
 
+def pe_nuvem(eid, lin, pf, pe0, topo):
+    """O pé do pano ao longo do traçado, lido na nuvem 0,9 a 2,1 m à frente da face e alisado (mediana de 5 m e média pesada de
+    2,2 m): a direito, sem os degraus dos vértices nem as ondas dos merlões vizinhos. Onde o chão à frente é uma encosta ou outra obra,
+    vale menos e não sobe mais de 0,6 m acima do pé da 0.7. Devolve (s, cota, declive para fora)."""
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    ss = np.unique(np.concatenate([np.arange(0, s[-1], 0.5), [s[-1]]]))
+    k = np.clip(np.searchsorted(s, ss, side="right") - 1, 0, len(s) - 2)
+    t = (lin[k + 1] - lin[k]) / np.maximum(np.linalg.norm(lin[k + 1] - lin[k], axis=1), 1e-9)[:, None]
+    n = np.column_stack([t[:, 1], -t[:, 0]])
+    q = np.column_stack([np.interp(ss, s, lin[:, i]) for i in (0, 1)])
+    f, p0, tp = (np.interp(ss, s, v) for v in (pf, pe0, topo))
+    Z = np.array([K.cota(*(q + n * (f + o)[:, None]).T) for o in (0.9, 1.3, 1.7, 2.1)])
+    z, g = np.median(Z, axis=0), (Z[3] - Z[0]) / 1.2
+    w = np.exp(-(g * 1.2) ** 2)
+    arv, ids = _ARV
+    for o in (0.9, 2.1):
+        dd, j = arv.query(q + n * (f + o)[:, None], k=8, distance_upper_bound=1.6)
+        w[((dd < 1.6) & (ids[np.minimum(j, len(ids) - 1)] != eid)).any(1)] = 0.01
+    fia = w > 0.35
+    z = np.clip(z, p0 - 3.0, np.minimum(np.where(fia, p0 + 3.6, p0 + 0.6), tp - 0.9))
+    P = np.abs(ss[:, None] - ss[None, :])
+    med = np.empty(len(ss))
+    for i in range(len(ss)):
+        v = np.nonzero(P[i] <= 2.5)[0]
+        v = v[np.argsort(z[v])]
+        c = np.cumsum(w[v] + 1e-3)
+        med[i] = z[v[np.searchsorted(c, c[-1] / 2)]]
+    G = np.exp(-0.5 * (P / 2.2) ** 2) * (w + 1e-3)
+    z = G @ med / G.sum(1)
+    # onde a linha larga (reta local de 6 m de desvio) fica a menos de meio metro da leitura, vale ela: na falsa-braga da Coroada
+    # (e032, n011) sobravam ondas de 0,4 m a cada 8 m, que são ruído de uma faixa de 3 m entre dois muros
+    W = np.exp(-0.5 * (P / 6.0) ** 2) * (w + 1e-3)
+    dx = ss[None, :] - ss[:, None]
+    s0, s1, s2 = W.sum(1), (W * dx).sum(1), (W * dx ** 2).sum(1)
+    t0, t1 = W @ med, (W * dx) @ med
+    zl = (s2 * t0 - s1 * t1) / np.maximum(s0 * s2 - s1 ** 2, 1e-9)
+    k = np.clip((np.abs(zl - z) - 0.45) / 0.45, 0, 1)
+    k = np.array([k[P[i] < 5].max() for i in range(len(ss))])                  # a passagem de uma à outra faz-se em 5 m
+    k = (G @ k) / G.sum(1)
+    return ss, zl + (z - zl) * k, np.clip(G @ g / G.sum(1), -0.5, 0.3)
+
+
 def escarpa(e, m, mq):
     from . import canhoneiras
     lin = np.array(e["linha"], float)
+    s07, pe07 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))]), np.array(e["pe"], float)
     cord = np.array([np.nan if v is None else v for v in e.get("cordao", [None] * len(lin))], float)
     topo, pe, fim = (np.array(e[k], float) for k in ("topo", "pe", "fim"))
     a = np.clip(np.array(e["aresta"], float), -2.0, 1.0)
@@ -446,6 +586,9 @@ def escarpa(e, m, mq):
         seg = float(np.linalg.norm(lin[i + 1] - lin[i]))
         if abs(topo[i + 1] - topo[i]) > 2.5 and seg > 1.6:
             ins.append((i, i + 1 if topo[i + 1] > topo[i] else i, seg))
+    prumo = "talude" in e
+    if prumo:
+        ins = []
     for i, al, seg in reversed(ins):
         bx = i if al == i + 1 else i + 1
         q = lin[al] + (lin[bx] - lin[al]) * 0.8 / seg
@@ -464,6 +607,17 @@ def escarpa(e, m, mq):
     lin, arrs, _ = _nos(lin, arrs, canhoneiras.vertices(lin))
     lin, arrs, zbot, sole, bocas, livre = _vaos(lin, arrs)
     topo, pe, a, fim, zc = arrs
+    aj, bq = e.get("ajuste"), e.get("banqueta")
+    if aj or bq:                    # cotas e aresta dadas junto a uma porta (medidas.md), por cima das da nuvem larga
+        o_ = aj or bq
+        sl, tl = b.Loc(o_["o"], o_["n"]).st(lin[:, 0], lin[:, 1])
+        dentro_ = (np.abs(tl) < 3.0) & (sl >= o_["s"][0]) & (sl <= o_["s"][-1])
+    if aj:
+        g = lambda k, v: np.where(dentro_, np.interp(sl, aj["s"], aj[k]), v)  # noqa: E731
+        topo, zc, a = g("topo", topo), g("zc", zc), np.where(dentro_, np.interp(sl, aj["s"], aj["t"]) - tl, a)
+    if bq:
+        zq = np.interp(sl, bq["s"], bq["z"])
+        a = np.where(dentro_, -0.75 - 0.125 * (zc - 0.17 - zq - 0.35) - tl, a)
     md = _meio(lin)
     # nós extra dos dois lados dos cunhais agudos, onde a capa e o maciço deixam de caber até à bissetriz
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
@@ -476,14 +630,26 @@ def escarpa(e, m, mq):
     nr = np.column_stack([tg[:, 1], -tg[:, 0]])
     h = np.maximum(topo - pe, 0.5)
     bt = np.clip((fim - a) / h, 0.10, 0.25)          # talude: o MDT de 50 cm alarga a faixa da escarpa
+    if prumo:
+        bt = np.full(len(lin), float(e["talude"]))
+    if aj:
+        bt = np.where(dentro_, aj["bt"], bt)
     dl = espaco_livre(lin, e["id"])
     estreito = np.isfinite(dl)
-    a = np.where(estreito, np.maximum(a, -(dl / 2 - 0.6)), a)
+    a = np.where(estreito & (not prumo), np.maximum(a, -(dl / 2 - 0.6)), a)
     # o pé segue a nuvem 1,6 m à frente da face (até 0,6 m acima e 3 m abaixo do traçado): sem frestas por baixo do pano
     pf = a + bt * (zc - pe)
+    if bq:
+        pf = np.where(dentro_, 0.70 - tl, pf)
     fr = lin + nr * (pf + 1.4)[:, None]
     pn = np.clip(K.cota(fr[:, 0], fr[:, 1]), pe - 3.0, pe + 0.6)
     pn = np.where(np.isfinite(sole), sole, pn)
+    # e nos panos traçados à máquina, alisado ao longo do pano (sem ondas nem covas)
+    liso = e["id"] not in MANUAIS and not e["id"].startswith("e015")
+    sn = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin, axis=0), axis=1))])
+    if liso:
+        pp = pe_nuvem(e["id"], lin, pf, np.interp(sn, s07, pe07), topo)
+        pn = np.where(np.isfinite(sole), sole, np.interp(sn, pp[0], pp[1]))
     # o fundo da face vai abaixo do ponto mais baixo do chão até 2,4 m à frente (no Socorro o fosso cai 8 m mesmo ao pé)
     baixo = np.min([K.cota(*(lin + nr * (pf + t)[:, None]).T) for t in (0.6, 1.4, 2.4)], axis=0)
     zf = np.maximum(np.minimum(np.minimum(pe, pn), np.clip(baixo, pe - 9.0, None)) - 1.0, zbot)
@@ -515,12 +681,24 @@ def escarpa(e, m, mq):
         rc = 0.0
         perfil = [(a + bt * (topo - 0.2 - zf), zf), (a, topo - 0.2), (a + 0.04, topo - 0.2), (a + 0.04, topo)]
         mats = [ALV, CAP, CAP]
+        if prumo:                                      # capeamento quase à face
+            perfil[2:] = [(a + 0.02, topo - 0.2), (a + 0.02, topo)]
         if e["id"] in ("gS", "gN"):                    # pedra solta até ao cimo, sem capa lavrada (V10)
             perfil[2:] = [(a, topo)]
             mats = [SOL, SOL]
     perfil += [(oc, topo), (oc, np.where(livre, np.maximum(zb, zbot), zb))]
     mats += [SOL if e['id'] in ('gS', 'gN') else CAP, MIN]
-    varrer(m, lin, perfil, mats, zc=zcv if com else topo)
+    lancos = 1
+    if bq:                          # silharia em dois lanços: até à banqueta e dela para cima, recuada 0,65 m (fora da cortina, a face é uma só)
+        cima = a + bt * (zcv - rc - zf)
+        reta = lambda z: a + (cima - a) * (zcv - rc - z) / np.maximum(zcv - rc - zf, 0.1)  # noqa: E731
+        f_ = lambda z: np.where(z <= 60.8, 0.70, 0.70 - 0.202 * (z - 60.8)) - tl  # noqa: E731
+        no = lambda t, z: (np.where(dentro_, t, reta(z)), z)  # noqa: E731
+        z1, z2 = np.maximum(60.8, zf + 0.01), np.maximum(zq, zf + 0.05)
+        perfil[:1] = [no(f_(zf), zf), no(f_(z1), z1), no(f_(z2), z2), no(-0.72 - tl, z2 + 0.22)]
+        mats[:1] = [SIL, SIL, ERJ, SIL]
+        lancos = 4
+    varrer(m, lin, perfil, mats, zc=zcv if com else topo, lancos=lancos, tom=TONS.get(e["id"]), arco=bq)
     for ch in bocas:
         k = PANO_BOCA[ch]
         i = k["i"]
@@ -538,12 +716,12 @@ def escarpa(e, m, mq):
     n_ /= np.maximum(np.linalg.norm(n_, axis=1), 1e-9)[:, None]
     fimd = np.zeros(len(ss), bool)
     fimd[[0, -1]] = True
-    FAIXAS.append(dict(id=e["id"], xy=np.column_stack([f(lin[:, 0]), f(lin[:, 1])]), nr=n_, a=f(a), pf=f(a + bt * (zc - pn)), topo=f(topo_), pe=f(pn), zc=f(zc),
+    FAIXAS.append(dict(id=e["id"], xy=np.column_stack([f(lin[:, 0]), f(lin[:, 1])]), nr=n_, a=f(a), pf=f(np.where(dentro_, 0.70 - tl, a + bt * (zc - pn)) if bq else a + bt * (zc - pn)), topo=f(topo_), pe=np.interp(ss, pp[0], pp[1]) if liso else f(pn), gp=np.interp(ss, pp[0], pp[2]) if liso else ss * 0, liso=np.full(len(ss), liso) & np.isnan(np.interp(ss, sn, sole)), zc=f(zc),
                        oc=f(oc), fim=fimd, alto=alto, s=ss, cordao=com))
     # cunhais: silhares alternados assentes na face, 4 cm salientes
     ang = angulos(lin)
     for i in np.nonzero(ang > 20)[0]:
-        if topo_[i] - pn[i] < 3.0:
+        if topo_[i] - pn[i] < 3.0 or prumo:
             continue
         t1, t2 = unit(lin[i] - lin[i - 1]), unit(lin[i + 1] - lin[i])
         n1, n2 = np.array([t1[1], -t1[0]]), np.array([t2[1], -t2[0]])
@@ -588,7 +766,7 @@ def construir():
         f[[0, -1]] = True
         k = np.ones(len(q))
         FAIXAS.append(dict(id=eid, xy=q, nr=np.column_stack([t[:, 1], -t[:, 0]]) * lado, a=k * 0, pf=k * 0.3, topo=k * topo, pe=z, zc=k * topo, oc=k * 0,
-                           fim=f, alto=False, s=s, cordao=False, muro=True))
+                           fim=f, alto=False, s=s, cordao=False, muro=True, gp=k * 0, liso=k < 0))
     al = np.concatenate([d["topo"] - d["pe"] for d in FAIXAS])
     comp = float(sum(np.linalg.norm(np.diff(np.array(e["linha"]), axis=0), axis=1).sum() for e in ESC))
     K.MEDIDAS["escarpas_afinadas"] = AFINS

@@ -137,3 +137,69 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Ao mexer no coroamento, ver logo de perto os sítios onde o muro muda de largura e os panos que não se queria mudar (a primeira tentativa entortou pedras no muro entre recintos).
 - As plantas por instâncias (`EXT_mesh_gpu_instancing`) abrem bem no visor do site e poupam peso; ficam no elemento «vegetacao», que não conta para tapar as placas.
 - O mato junto à orla precisa do mesmo limite de raio que o resto: 15 pés saíam da peana e o `tecnico.py` reprovou.
+
+### Almeida 0.10 (28 dez. 2026)
+
+- Um polígono do OSM com nome e etiqueta de edifício pode ser o contorno de uma obra: a «casa» que atravessava o parapeito do revelim norte era o próprio revelim. Comparar cada edifício isolado com o MDS (altura acima do MDT) antes de o extrudir.
+- O MDT de 50 cm alisa as valas com menos de 1 m: a alvenaria que as forra fica acima da terra e lê-se como pedra solta. Medir o perfil ao lado da vala, repor a terra e cortar a vala dentro da grossura da pedra.
+- «Sem fotografia, fica maciço» acertou na ponte mas não no arco. A fotografia do Tiago resolveu em minutos o que a pesquisa não encontrou: dizer-lhe cedo e com precisão que fotografia falta.
+- Uma fotografia pedida para uma coisa mostra outras: a das canhoneiras tinha a porta do passadiço na ponte de São Francisco.
+
+### São Sebastião de Angra 1.1 (muralha do mar, 28 dez. 2026, nota 10,0)
+
+- Uma face sem fotografia saiu errada mesmo com nota 10: a muralha do mar era um pano único e tinha nervuras, panos rebocados e uma base de betão. As condições não a cobriam. Pedir logo ao Tiago as fotografias das faces em falta e dizer na entrega quais são.
+- A nuvem já tinha a resposta: perfis horizontais do pano, a várias cotas e metro a metro, mostram ressaltos de 0,5 m que o traçado em planta esconde. Fazer isto em todas as faces sem fotografia.
+- O que só a nuvem mostra, sem fotografia que o confirme (sete recuos a meia altura), fica anotado no código e fora da maqueta.
+
+### Castro Laboreiro 1.1 (28 dez. 2026, Porta da Traição)
+
+- A nota só mede o que está nas condições: uma zona nova pode ter 10,0 e trazer defeitos (chapa no ar, prumos a atravessá-la). Pedir ao revisor a lista de defeitos dessa zona, além da nota.
+- Quando a nuvem e as fotografias não concordam (o corrimão estava a 1,15 m na nuvem e a 0,6 m em duas fotografias), medir a altura por duas câmaras e ficar com o que as fotografias mostram.
+- Penedos em bloco: três cotas de topo quase em linha fazem o plano disparar e nasce um pico. Dar pontos bem afastados nas duas direções.
+
+### Monção 1.1 (28 dez. 2026, Porta de Salvaterra por dentro, nota 10,0)
+
+- Um `material()` com um nome já usado noutro módulo troca a cor dos dois sítios: o vidro novo da Porta do Rosal escureceu a rosácea da Matriz. Procurar o nome em todas as peças antes de o criar e ver as diferenças em todas as vistas, não só nas mexidas.
+- Riscas na relva: o ruído em quadrícula (`pfbm`) e o grão de 1 px, que o WebP a 72 parte em blocos, leem-se como riscas. Usar ruído gaussiano sem direção, a várias escalas a partir de 1 px, e experimentar primeiro num recorte comprimido, sem reconstruir.
+- Folhas de vidro, letras e caixilhos precisam de 2 cm entre camadas; com milímetros o `tecnico.py` acusa z-fighting.
+- Correr de novo o `tracado.py` mexe em segmentos que ninguém pediu: comparar o `muralhas.json` com o publicado e ficar só com o que se queria mudar.
+
+### Silves 0.5 (28 dez. 2026, Porta da Traição)
+
+- Conferir a posição de um vão novo na lámina, em píxeis, logo no rascunho: a composição parecia certa e a porta estava meio metro ao lado.
+- Um muro que remata um salto do terreno precisa de vértices onde a cota do chão muda: com o topo interpolado só nas pontas, o chão passou-lhe por cima.
+- Uma fotografia nova de um corpo já modelado serve para o conferir: as duas janelas do anexo da Sé estavam na face errada.
+- Com a pasta do projeto cheia, a volta falha a meio (ENOSPC): correr com `REFS=/tmp/refs` e copiar para lá só o que é pequeno.
+
+### Valença 0.9 (29 dez. 2026, com as fotografias do Tiago, nota 9,0)
+
+- Identificar cada fotografia enviada antes de a usar, contra os drones e a nuvem: duas das nove eram de outra porta (a do Meio vinha como «Portas do Sol», a de fora do revelim como «Porta do Meio»). O que as separa são os pormenores: número de escudos, terraço, o que se vê pelo arco.
+- Peça nova pede ver o que está à frente dela: as copas da nuvem tapavam a fachada da capela acabada de fazer.
+- Quando a nuvem e a fotografia não concordam numa forma já aprovada (as bolas da Porta da Coroada), fica a forma aprovada e diz-se nas limitações.
+- Depois dos retoques da revisão, correr de novo o `tecnico.py`: recuar o forro de um túnel para trás das aduelas separou-o da boca, e o túnel passou a contar como peça enterrada.
+- `tecnico.py`, `verificar_chao.py` e `verificar_agulhas.py` só valem no GLB bruto; no comprimido rebentam ou acusam falsos defeitos.
+- Um commit por peça: o limite de uso cortou o trabalho várias vezes e nada se perdeu.
+
+### Montalegre 1.0 (28 e 29 dez. 2026, nota 7,5 na revisão 2)
+
+- A compressão Draco arredonda as UV à escala da maior do material. Com v = altitude (mais de 1000 m), ou com deslocamentos grandes por pedra, as faces pequenas saem às riscas ou em ziguezague no GLB publicado e estão certas no bruto. Tirar repetições inteiras às UV antes de exportar e usar `--quantize-texcoord 14`.
+- Medir a altura de uma porta pelo vão inteiro: a condição G07 contou só o que se vê acima da guarda (1,7 m em vez de 2,5 m), ficou congelada e custou meio ponto a uma porta que bate com a fotografia. Pôr na condição de onde se mediu.
+- As caixas de amostra de um material que a versão antiga não tem confirmam-se no fim da volta 1, antes da revisão 1.
+- Um muro de suporte baixo precisa de um degrau no terreno: com o relevo da nuvem, o chão sobe pela face de baixo. `verificar_chao.py` de Montalegre mede-o.
+- Conferir se cada elemento da versão antiga existe mesmo: a porta do sul e o balcão poente da 0.8 não existem.
+- Ondular as fiadas para parecerem antigas lê-se como parede torta: c. 3 cm chega.
+
+### Montalegre 1.1 (29 dez. 2026, nota 10,0 na revisão 2)
+
+- O Street View chega a mais sítios do que as ruas: há fotosferas de visitantes dentro dos castelos. No Google Maps, com a camada do Street View ligada, clicar nos círculos azuis; ver sempre a data de cada uma (aqui de 2017 a 2020, e as ruas até 2026) e preferir a fonte mais recente. As ruas abrem também no Chromium do contentor (ver Valença 0.9.1).
+- As fotosferas têm erro de GPS de vários metros: servem para comparar peças lado a lado, não para contornos.
+- Pedras atravessadas no topo de um muro, com 10 a 20 cm de saliência, leem-se como merlões vistas do chão. Conferir o topo com a nuvem e de baixo, não só na vista aérea.
+- Relva rala sobre terra faz-se em textura com tufos de 5 a 25 cm; em polígonos lê-se como camuflado.
+- Um vão novo pede três testes: passagem livre a várias alturas e de lado a lado, 2,5 m para cada lado, e piso sempre por cima do chão.
+
+### Valença 0.9.1 (29 dez. 2026, com o Street View)
+
+- O Street View abre no Chromium do contentor, sem conta: `google.com/maps/@?api=1&map_action=pano&viewpoint=lat,lon&heading=..&pitch=..&fov=..`. Só há imagem quando a página mostra a data da captura; experimentar pontos de 20 em 20 m. Procurar aqui antes de pedir fotografias ao Tiago.
+- Um pano plano mede-se com quatro cantos conhecidos na nuvem (homografia): deu o vão, a porta pequena e a fresta com erro de poucos centímetros nas soleiras. Confirmar que o canto de baixo é a parede e não o limite da sombra.
+- Peças assentes num pano em talude: medir a face no GLB com raios, em vez de a deduzir dos parâmetros do pano.
+- O `tecnico.py` sorteia os pontos do z-fighting: uma falha de 5 pontos em peças que não mudaram pode desaparecer na passagem seguinte. Correr três vezes antes de concluir.

@@ -2,8 +2,8 @@
  "monumento": "silves",
  "titulo": "Castelo e Muralha de Silves",
  "variante": "estado-atual",
- "versao": "0.4",
- "data": "2026-12-23",
+ "versao": "0.5",
+ "data": "2026-12-28",
  "origem": {
   "lat": 37.191034,
   "lon": -8.437765,
@@ -53,7 +53,7 @@
   "Os braços das duas albarrãs têm o arco por baixo, como nas fotografias, mas a largura do braço (3,0–3,2 m) e a altura do arco são estimadas.",
   "A cerca da vila vem da nuvem do LiDAR, troço a troço, conferida com fotografias só a poente e na encosta norte. As torres do norte, uma das do poente e a do sul não têm fotografia de perto: a forma é a da nuvem e o acabamento é por analogia. O troço junto à quinta torre do norte é incerto. Nada foi conferido no Street View.",
   "A Sé está modelada só por fora. A fachada sul das naves não tem fotografia de frente e ficou lisa, só com o volume do LiDAR; a fachada norte está em parte tapada por árvores nas fotografias.",
-  "Faltam a Cisterna dos Cães e a Porta da Traição. As árvores fora do recinto vêm do LiDAR, sem a espécie; as do jardim estão no sítio da ortofoto, com a forma aproximada. A vila está em volumes cinzentos tirados do LiDAR, sem telhados."
+  "Falta a Cisterna dos Cães. A Porta da Traição só tem fotografia do lado de dentro: por fora o vão não está desenhado. As árvores fora do recinto vêm do LiDAR, sem a espécie; as do jardim estão no sítio da ortofoto, com a forma aproximada. A vila está em volumes cinzentos tirados do LiDAR, sem telhados."
  ],
  "distancia": 190,
  "distanciaMinima": 10,
@@ -280,6 +280,25 @@
     -50.0,
     62.0,
     20.0
+   ]
+  },
+  {
+   "id": "traicao",
+   "nome": "Porta da Traição",
+   "grupo": "Muralhas",
+   "estado": "estado-atual",
+   "confianca": "média",
+   "descricao": "Postigo em arco de volta perfeita no pano norte da alcáçova, junto à torre do norte. Desce-se até ele por uma escada funda entre dois muros de pedra; a porta é de tábuas e, ao lado, um muro de tijolo segura o terreiro mais alto. Está feita pela fotografia do lado de dentro; por fora não há fotografia e a face da muralha ficou sem o vão.",
+   "medidas": "Vão de c. 1,6 m de largura e 2,9 m ao fecho; soleira a 51,46 m, 2,4 m abaixo do chão junto à muralha (LiDAR); largura e altura do vão pela fotografia.",
+   "fontes": [
+    "lidar",
+    "fotos"
+   ],
+   "resumo": "Postigo ao fundo de uma escada, a norte",
+   "ancora": [
+    -29.5,
+    55.2,
+    -51.4
    ]
   },
   {

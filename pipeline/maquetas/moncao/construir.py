@@ -40,7 +40,7 @@ from kit.fotos import textura_foto, fontes_fotos  # noqa: E402
 from kit.silhares import textura_silhares  # noqa: E402
 from kit import chao, solo  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # para as peças (pecas/)
-from pecas import arvoredo, base as pb, muralhas, natural, pracas, solo_natural  # noqa: E402
+from pecas import arvoredo, avenida, base as pb, muralhas, natural, pracas, solo_natural  # noqa: E402
 from pecas import arq, pedra, guaritas as pecas_guaritas, igrejas as pecas_igrejas, portas as pecas_portas, en202 as pecas_en202  # noqa: E402
 from kit.arquitetura import altura_telhado, barra, telhado_4aguas, telhado_generico  # noqa: E402
 
@@ -499,17 +499,18 @@ def construir_terreno():
     dominio = CONTORNO.difference(pecas_portas.recortes())
     classes = natural.sem_ladeiras(classes, Z, LXS, LYS, ESC_DADOS)
     classes = solo.alisar(classes, CONTORNO)
+    classes = avenida.marcar(classes, dominio)
     pecas = chao.malhas_adaptativas(classes, LXS, LYS, Z, dominio, pontos_extra=np.unique(np.round(np.vstack([muralhas.NOS_CAPA, pecas_portas.nos_passagem(LXS, LYS)]), 3), axis=0))
     ang, met = solo_natural.mosaico(512 if RASCUNHO else 1024)
     solo_natural.adro(512 if RASCUNHO else 1024)
-    obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta={**PALETA_CHAO, "mosaico": {"cor": (1, 1, 1), "metros": met}, "adro": {"cor": (1, 1, 1), "metros": 7.0}})
+    obs = solo.objetos(pecas, pai=GRUPOS["Terreno"], paleta={**PALETA_CHAO, "mosaico": {"cor": (1, 1, 1), "metros": met}, "marcas": {"cor": (0.90, 0.89, 0.86), "textura": "asfalto", "metros": 4.0, "px": 512, "px_normal": 256}, "adro": {"cor": (1, 1, 1), "metros": 7.0}})
     solo_natural.rodar_lajes(obs["lajeado"], natural.LAJEADOS, 3.6)
     solo_natural.rodar_uv(obs["adro"], math.radians(62), 7.0)
     solo_natural.rodar_uv(obs["mosaico"], ang, met)
-    relvado = shapely.union_all([natural.TERRAPLENOS, natural.ESPORAO, natural.ILHA_ROSAL, *pracas.RELVADOS, *pracas.CANT_RELVA])
+    relvado = shapely.union_all([natural.TERRAPLENOS, natural.ESPORAO, natural.ILHA_ROSAL, *pracas.RELVADOS, *pracas.CANT_RELVA, *avenida.GOTAS, *avenida.VERDES, natural.CANTEIRO_SAL])
     casas = [shapely.Polygon(geom(f)) for f in F["edificios"] if f["geometria"]["type"] == "Polygon"]
     solo_natural.vestir(obs["relva"], classes, relvado, casas, 2048 if RASCUNHO else 4096)
-    for n in ("asfalto", "calcada", "saibro", "terra", "lajeado", "mosaico", "adro"):
+    for n in ("asfalto", "calcada", "saibro", "terra", "lajeado", "mosaico", "adro", "marcas"):
         if n in obs:
             obs[n]["elemento"] = "caminhos"
     MEDIDAS["chao"] = {n: {"area_m2": round(float(classes[n].intersection(dominio).area), 1),
@@ -724,7 +725,7 @@ def livre(poly, folga=1.5, so_fora=False):
     return True
 
 
-# a casa que se vê pelo vão de Salvaterra: volume cinzento como as outras (G23); a planta do OSM está 1,2 m a sul da ortofoto
+# a casa que se vê pelo vão de Salvaterra: volume cinzento como as outras (G23); na nuvem o beirado cai em cima da planta do OSM (a ortofoto inclina o telhado para norte)
 DESLOCADAS = {"0ded5a76"}
 # correnteza a poente da EN202 (foto 49 e nuvem): beirado da frente a 33,6, recuo de 2,3 m e corpo de cima até 36,6
 CORRENTEZA = {"2211f1e9", "0888461a", "3033047e", "f54f84ec", "9bebc8c5"}
@@ -759,7 +760,7 @@ for f in F["edificios"]:
         SEM_APOIO.append([round(float(v), 1) for v in poly.mean(0)])
         continue
     if f["id"][:8] in DESLOCADAS:
-        n_med += casa(m, poly + np.array([-0.15, 1.2]), 6.0)[1]
+        n_med += casa(m, poly + np.array([0.0, -0.1]), 6.0)[1]
         pegadas.append(poly)
         continue
     if f["id"][:8] in CORRENTEZA:

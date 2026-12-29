@@ -15,17 +15,18 @@ from scipy.spatial import cKDTree
 from PIL import Image
 from scipy import ndimage as ndi
 
-from kit import fotos, solo
+from kit import fotos
 from kit.geometria import normais
 from kit.materiais import MATS, material
 from kit.texturas import imagem
 
 from . import base as b
-from . import pedra
+from . import pedra, silhar
 from .base import K
 
 AQUI = Path(__file__).resolve().parents[1]
 CACHE = AQUI / "saida" / "cache"
+FOTOS_LOCAIS = json.loads((AQUI / "dados" / "withered_grass.json").read_text())       # fotos só desta maqueta, fora do kit (créditos)
 MEIO = 470.0                 # solo.jpg cobre x e y de -470 a 470
 hexa = lambda c: tuple(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))  # noqa: E731
 
@@ -36,7 +37,7 @@ def guardar(chave, faz):
     f = CACHE / f"{hashlib.md5(json.dumps(chave, sort_keys=True, default=str).encode()).hexdigest()[:16]}.npz"
     if f.exists():
         d = np.load(f)
-        fotos.USADAS.update(d["fotos"].tolist())
+        fotos.USADAS.update(set(d["fotos"].tolist()) - set(FOTOS_LOCAIS))
         return d["cor"].astype(np.float32) / 255, d["rel"].astype(np.float32) / 65535
     antes = set(fotos.USADAS)
     fotos.USADAS.clear()
@@ -63,13 +64,18 @@ IMAGENS = {     # nome: (função, metros em u e v, força do relevo, argumentos
     "lavrada": (pedra.lavrada, (4.0, 4.0), 3.0, {}),
     "lisa": (pedra.lavrada, (3.0, 3.0), 3.0, dict(n=512, m=3.0, fiadas=False, liquen=16.0, sujo=0.55, semente=95)),
     "lajedo": (pedra.lajedo, (4.0, 4.0), 3.0, {}),
+    "silhar": (silhar.corrida, (silhar.MX, silhar.MY), 3.0, {}),
     "passeio": (pedra.lajedo, (3.6, 3.6), 2.5, dict(n=512, m=3.6, fiada=0.45, comp=(0.7, 1.3), erva=0.0, junta=0.010, desvio=0.07, semente=137)),
 }
+ERVA = "#6e6548"               # erva seca da banqueta do Sol: a palha M07 com a luz do visor descontada
 ACABADOS = {
     "alvenaria": ("alvenaria", "#6b6052", 0.95), "parapeito": ("alvenaria", "#716759", 0.95), "muro_interior": ("alvenaria", "#6c6152", 0.95),
     "guarda": ("alvenaria", "#7b7267", 0.95), "canhoneira": ("alvenaria", "#8a8174", 0.95), "solta": ("solta", "#6e6458", 0.95),
     "cantaria": ("lisa", "#a08a66", 0.92), "aduela": ("lisa", "#a38c67", 0.92), "relevo": ("lisa", "#aa9a7c", 0.93), "relevo_fundo": ("lisa", "#7c6a50", 0.95),
     "cordao": ("lavrada", "#8f887c", 0.93), "capa": ("lavrada", "#8b857a", 0.93), "cunhal": ("lavrada", "#857d72", 0.93), "guarita": ("lisa", "#c0bcb3", 0.92),
+    # peças novas da 0.9, de granito cinzento (medidas.md, 7); as portas aprovadas ficam com a cantaria ocre
+    "silharia": ("silhar", "#726f6c", 0.95), "silharia_arco": ("silhar_arco", "#726f6c", 0.95), "erva_junta": ("lisa", ERVA, 0.97), "cantaria_cinza": ("lisa", "#9a9384", 0.93), "relevo_cinza": ("lisa", "#a59f92", 0.93),
+    "junta_escura": ("lisa", "#4b463e", 0.95), "aduela_escura": ("lisa", "#62594d", 0.95), "tijolo": ("lisa", "#6b594a", 0.95), "relevo_sombra": ("lisa", "#7b7366", 0.95),
     "tunel": ("lavrada", "#6d6353", 0.95), "laje": ("lavrada", "#9b958c", 0.93),
 }
 MEDIAS, FEITOS = {}, {}
@@ -79,21 +85,36 @@ def materiais():
     """Um material por elemento (G18); a cor de cada um vai na cor por vértice (tinta x variação), a imagem é partilhada."""
     div = 1
     for nome, (faz, _, forca, kw) in IMAGENS.items():
-        t, a = guardar([nome, hashlib.md5((AQUI / "pecas" / "pedra.py").read_text().split("# ------", 1)[0].encode()).hexdigest(), kw], lambda faz=faz, kw=kw: faz(**kw))
+        t, a = guardar([nome, hashlib.md5((AQUI / "pecas" / "pedra.py").read_text().split("# ------", 1)[0].encode()).hexdigest(), kw] + ([(AQUI / "pecas" / "silhar.py").read_text()] if nome == "silhar" else []), lambda faz=faz, kw=kw: faz(**kw))
         MEDIAS[nome] = (t.astype(float) ** 2.2).reshape(-1, 3).mean(0)
         nm = imagem(f"{nome}_normal", normais(a, forca)[::div, ::div])
         nm.colorspace_settings.name = "Non-Color"
         FEITOS[nome] = imagem(nome, t[::div, ::div]), nm
     for nome, (img, _, rug) in ACABADOS.items():
+        if img == "silhar_arco":
+            continue                     # faz-se com a porta (silhar_arco), quando já se sabe onde a imagem corrida cai no pano
         material(nome, (1, 1, 1), rug, FEITOS[img][0], vcor=True, normal=FEITOS[img][1])
     material("calcada", hexa("#8b837a"), 0.95)
     cubos()
     material("sombra", (0.07, 0.065, 0.06), 1.0)
     material("ferro", (0.16, 0.17, 0.18), 0.5)
     material("madeira_verde", (0.16, 0.33, 0.26), 0.7)
+    material("folha_verde", (0.17, 0.275, 0.25), 0.75)
+    material("hera", (0.13, 0.19, 0.07), 0.9)
     material("madeira_azul", hexa("#4f7f88"), 0.7)
     material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
     material("base", (0.33, 0.26, 0.20), 0.95)
+
+
+def silhar_arco(u0, zn, r):
+    """Imagem e material do arco das Portas do Sol, com a cor e o relevo na escala da silharia corrida."""
+    t, a = silhar.arco(u0, zn, r)
+    a = a / np.ptp(silhar.corrida()[1])             # o `guardar` põe o relevo da corrida entre 0 e 1
+    nm = imagem("silhar_arco_normal", normais(a, IMAGENS["silhar"][2]))
+    nm.colorspace_settings.name = "Non-Color"
+    IMAGENS["silhar_arco"] = (silhar.arco, (silhar.W, silhar.Z1 - silhar.Z0), IMAGENS["silhar"][2], {})
+    MEDIAS["silhar_arco"], FEITOS["silhar_arco"] = MEDIAS["silhar"], (imagem("silhar_arco", t), nm)
+    material("silharia_arco", (1, 1, 1), ACABADOS["silharia_arco"][2], FEITOS["silhar_arco"][0], vcor=True, normal=nm)
 
 
 def cubos():
@@ -104,11 +125,12 @@ def cubos():
         n = 1024
         c = np.asarray(Image.open(fotos.PASTA / "square_cobblestone_cor.jpg").convert("RGB").resize((n, n), Image.LANCZOS), float) / 255
         r = np.asarray(Image.open(fotos.PASTA / "square_cobblestone_relevo.png").convert("L").resize((n, n), Image.LANCZOS), float) / 255
+        r = r - ndi.gaussian_filter(r, (n / 14, 0), mode="wrap").mean(1, keepdims=True) + r.mean()       # a última fiada estava afundada: via-se uma barra escura de 2 em 2 m
         T = (c ** 2.2) @ np.array([0.2126, 0.7152, 0.0722])
         T = T / ndi.gaussian_filter(T, n / 14, mode="wrap") * (0.55 + 0.45 * np.clip((r - np.quantile(r, 0.08)) / np.ptp(np.quantile(r, [0.08, 0.5])), 0, 1.2))
         T = np.clip(T / ndi.gaussian_filter(T, n / 14, mode="wrap"), 0.25, 1.7)
         return np.clip(T[..., None] * 0.5, 0, 1).repeat(3, -1) ** (1 / 2.2), r
-    t, a = guardar(["cubos", 2], faz)
+    t, a = guardar(["cubos", 3], faz)
     m = float((t.astype(float) ** 2.2).mean())
     nm = imagem("calcada_n", normais(a, 6.0))
     nm.colorspace_settings.name = "Non-Color"
@@ -117,7 +139,17 @@ def cubos():
     mt["metros"] = 2.0
 
 
-LAJES = {"terraco": ("lajedo", "#a3a099"), "plataforma": ("lajedo", "#a9a69a"), "passeio": ("passeio", "#a69e93")}
+LAJES = {"terraco": ("lajedo", "#a3a099"), "plataforma": ("lajedo", "#a9a69a"), "passeio": ("passeio", "#a69e93"), "patio": ("passeio", "#a69e93"), "patio_faixa": ("passeio", "#a69e93"),
+         "patio_cubos": ("cubos", None)}
+
+
+def na_linha(ln, q):
+    """(distância ao longo da linha, afastamento) de cada ponto."""
+    s = shapely.line_locate_point(ln, shapely.points(q))
+    e = np.array(shapely.get_coordinates(shapely.line_interpolate_point(ln, np.clip(s + 0.3, 0, ln.length)))) - shapely.get_coordinates(shapely.line_interpolate_point(ln, np.clip(s - 0.3, 0, ln.length)))
+    e /= np.linalg.norm(e, axis=1)[:, None]
+    r = q - shapely.get_coordinates(shapely.line_interpolate_point(ln, s))
+    return np.column_stack([s, -r[:, 0] * e[:, 1] + r[:, 1] * e[:, 0]])
 
 
 def lajes(pecas):
@@ -134,17 +166,29 @@ def lajes(pecas):
             P = canhoneiras.PECAS
             k = np.argmin(np.linalg.norm(c[:, None, :2] - np.array([p.p(-2.1, 0) for p in P])[None], axis=2), axis=1)
             t, o = np.array([p.d for p in P])[k], np.array([p.o for p in P])[k]
+        elif nome == "patio":                     # lajes a direito, no esquadro da porta de dentro do revelim
+            t, o = np.tile([0.6606, 0.7507], (len(F), 1)), np.tile([-1.28, -378.6], (len(F), 1))
         q = V[F].reshape(-1, 3)[:, :2]
+        if nome == "patio_faixa":                 # cada tira é uma só fiada de lajes, a seguir a sua linha
+            uv = np.zeros((len(q), 2))
+            perto = np.repeat(np.argmin([shapely.distance(shapely.points(c[:, :2]), x) for x, _ in caminhos.PATIO], axis=0), 3)
+            for i_, (ln, w) in enumerate(caminhos.PATIO):
+                k_ = perto == i_
+                uv[k_] = na_linha(ln, q[k_]) * [1, 0.21 / w] + [0.7 * i_, 0.225 + 0.45 * i_]
+        if nome == "patio_cubos":                 # fiadas atravessadas à rua, a virar com ela
+            uv = na_linha(caminhos.PATIO[0][0], q)[:, ::-1]
         if nome == "passeio":
-            ln = caminhos.PASSEIO[0]
-            L = np.array(ln.coords)
-            s = shapely.line_locate_point(ln, shapely.points(q))
-            e = np.array(shapely.get_coordinates(shapely.line_interpolate_point(ln, np.clip(s + 0.3, 0, ln.length)))) - shapely.get_coordinates(shapely.line_interpolate_point(ln, np.clip(s - 0.3, 0, ln.length)))
-            e /= np.linalg.norm(e, axis=1)[:, None]
-            r = q - shapely.get_coordinates(shapely.line_interpolate_point(ln, s))
-            uv = np.column_stack([s, -r[:, 0] * e[:, 1] + r[:, 1] * e[:, 0]])
-            del L
-        else:
+            # cada triângulo segue o eixo mais próximo (calçada do Meio, pátio do revelim, face da vila do Meio)
+            uv = np.zeros((len(q), 2))
+            perto = np.repeat(np.argmin([shapely.distance(shapely.points(c[:, :2]), x) for x in caminhos.PASSEIO], axis=0), 3)
+        for i_, ln in enumerate(caminhos.PASSEIO if nome == "passeio" else ()):
+            k_ = perto == i_
+            if not k_.any():
+                continue
+            q_, q = q, q[k_]
+            uv[k_] = na_linha(ln, q)
+            q = q_
+        if nome in ("terraco", "plataforma", "patio"):
             t, r = np.repeat(t, 3, 0), q - np.repeat(o, 3, 0)
             uv = np.column_stack([(r * t).sum(1), -r[:, 0] * t[:, 1] + r[:, 1] * t[:, 0]])
         me = bpy.data.meshes.new(f"chao_{nome}")
@@ -152,17 +196,71 @@ def lajes(pecas):
         me.loops.add(F.size), me.loops.foreach_set("vertex_index", F.astype(np.int32).ravel())
         me.polygons.add(len(F)), me.polygons.foreach_set("loop_start", (np.arange(len(F)) * 3).astype(np.int32))
         me.update(calc_edges=True)
-        me.uv_layers.new(name="UVMap").data.foreach_set("uv", (uv / IMAGENS[img][1]).astype(np.float32).ravel())
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", (uv / (IMAGENS[img][1] if img != "cubos" else 2.0)).astype(np.float32).ravel())
         v = 0.80 * (1 + 0.22 * (pedra.ruido(V[:, 0], V[:, 1], 3.5, 31) - 0.5) + 0.2 * (pedra.ruido(V[:, 0], V[:, 1], 1.3, 32) - 0.5))
-        cor = np.clip(np.array(hexa(tinta)) ** 2.2 / MEDIAS[img] / 0.80 * v[:, None], 0, 1)
+        if img == "cubos":                        # a cor é a da calçada, com a mesma variação larga
+            cor = np.repeat((0.95 + 0.10 * pedra.ruido(V[:, 0], V[:, 1], 6.0, 33))[:, None] ** 2.2, 3, 1)
+        else:
+            cor = np.clip(np.array(hexa(tinta)) ** 2.2 / MEDIAS[img] / 0.80 * v[:, None], 0, 1)
         ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
         ca.data.foreach_set("color", np.hstack([cor, np.ones((len(V), 1))]).astype(np.float32).ravel())
         me.color_attributes.active_color = ca
-        me.materials.append(material(f"chao_{nome}", (1, 1, 1), 0.95, FEITOS[img][0], vcor=True, normal=FEITOS[img][1]))
+        mt = {"patio": "chao_passeio", "patio_faixa": "chao_passeio", "patio_cubos": "chao_calcada"}.get(nome, f"chao_{nome}")       # o pátio partilha os materiais
+        me.materials.append(K.MATS[mt] if mt in K.MATS else material(mt, (1, 1, 1), 0.95, FEITOS[img][0], vcor=True, normal=FEITOS[img][1]))
         me.shade_smooth()
         ob = bpy.data.objects.new(f"Chao_{nome}", me)
         bpy.context.scene.collection.objects.link(ob)
         ob.parent, ob["elemento"] = K.GRUPOS["Terreno"], "caminhos"
+
+
+def _ler_foto(tid, n):
+    """(cor linear, relevo) de uma fotografia do kit ou da erva seca da Poly Haven guardada em dados/ (só serve Valença)."""
+    d = AQUI / "dados" if tid in FOTOS_LOCAIS else fotos.PASTA
+    if tid not in FOTOS_LOCAIS:
+        fotos.USADAS.add(tid)
+    c = np.asarray(Image.open(d / f"{tid}_cor.jpg").convert("RGB").resize((n, n), Image.LANCZOS), float) / 255
+    r = np.asarray(Image.open(d / f"{tid}_relevo.png").convert("L").resize((n, n), Image.LANCZOS), float) / 255
+    return c ** 2.2, r
+
+
+# grão de perto do chão natural (L10): fotografias da Poly Haven repetidas de 2 em 2 ou de 4 em 4 m por cima da cor de solo.jpg
+GRAOS = {"chao_palha": ("withered_grass", 2.0, 2.2), "chao_terra": ("dry_ground_rocks", 4.0, 3.0)}
+AO_MEDIO = 0.60
+GANHO = 1.15           # o que a oclusão do grão tira à luz do céu, reposto na cor (M07 e M08 medidas na vitrina)
+
+
+def grao(nome, cor):
+    """Material do chão natural: a cor da classe é a de solo.jpg (uma imagem para toda a base); o grão entra pelo relevo e pela
+    oclusão da mesma fotografia, com escala própria (KHR_texture_transform), sem manchas largas para não se ver repetir."""
+    tid, metros, forca = GRAOS[nome]
+    n = 256 if nome == "chao_terra" else 512           # a terra é pouca
+
+    def faz():
+        c, r = _ler_foto(tid, n)
+        L = c @ pedra.LUM
+        L = L / ndi.gaussian_filter(L, n / 14, mode="wrap")
+        r = r - ndi.gaussian_filter(r, n / 14, mode="wrap")
+        L = np.clip(L, np.quantile(L, 0.01), np.quantile(L, 0.99))
+        return np.repeat(np.clip(L / L.mean() * AO_MEDIO, 0, 1)[..., None], 3, -1), np.clip(r, *np.quantile(r, [0.005, 0.995])) + 0.10 * L
+    t, a = guardar(["grao3", tid, metros] + [n] * (n != 512), faz)
+    nm, ao = imagem(f"{nome}_n", normais(a, forca)), imagem(f"{nome}_ao", t)
+    mt = material(nome, (1, 1, 1), 0.97, cor, normal=nm)
+    nt = mt.node_tree
+    ao.colorspace_settings.name = "Non-Color"
+    uv, mp = nt.nodes.new("ShaderNodeUVMap"), nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (2 * MEIO / metros, 2 * MEIO / metros, 1)
+    nt.links.new(uv.outputs["UV"], mp.inputs["Vector"])
+    for no in [x for x in nt.nodes if x.type == "TEX_IMAGE" and x.image == nm]:
+        nt.links.new(mp.outputs["Vector"], no.inputs["Vector"])
+    g = bpy.data.node_groups.get("glTF Material Output")
+    if g is None:
+        g = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    gn, ti = nt.nodes.new("ShaderNodeGroup"), nt.nodes.new("ShaderNodeTexImage")
+    gn.node_tree, ti.image = g, ao
+    nt.links.new(mp.outputs["Vector"], ti.inputs["Vector"])
+    nt.links.new(ti.outputs["Color"], gn.inputs["Occlusion"])
+    return mt
 
 
 def _solo_img():
@@ -170,12 +268,12 @@ def _solo_img():
 
     def faz():
         t = np.asarray(Image.open(AQUI / "dados" / "solo.jpg").convert("RGB").resize((n, n), Image.BICUBIC), np.float32) / 255
-        e = np.asarray(solo.textura_erva_fina(512, 8.0, 19)[0], np.float32)
-        g = e.mean(-1) / e.mean()
+        e = _ler_foto("withered_grass", 128)[0] @ pedra.LUM
+        g = np.tile(e / ndi.gaussian_filter(e, 9, mode="wrap"), (4, 4)).astype(np.float32)          # 2 m por fotografia, 8 m por quadro
         px = n / (2 * MEIO)
         i = (np.arange(n) / px / 8.0 * 512).astype(int) % 512
         return np.clip(t * (1 + (g[np.ix_(i, i)][..., None] - 1) * 0.28), 0, 1), np.zeros((8, 8))
-    return guardar(["solo3", n, (AQUI / "dados" / "solo.jpg").stat().st_mtime], faz)[0]
+    return guardar(["solo4", n, (AQUI / "dados" / "solo.jpg").stat().st_mtime], faz)[0]
 
 
 def coser_nos(P, F, tol=0.012, dz=0.12):
@@ -210,10 +308,11 @@ def coser_nos(P, F, tol=0.012, dz=0.12):
     return F, orig
 
 
-def solo_natural(pecas, cortes=()):
+def solo_natural(pecas, cortes=(), terras=()):
     """As classes naturais num só objeto: `chao_solo` (planta) e `chao_encosta` nas faces a mais de 40° do lado de fora das
     muralhas, com a UV ao longo da encosta."""
     V, F, n0 = [], [], 0
+    terra = np.concatenate([np.full(len(f), i in terras) for i, (_, f) in enumerate(pecas)])
     liso = []                    # os rasgos das canhoneiras e as faixas escondidas levam sempre o solo: sem riscas de outra cor
     for i, (v, f) in enumerate(pecas):
         liso.append(np.full(len(f), i in cortes))
@@ -232,13 +331,13 @@ def solo_natural(pecas, cortes=()):
     um = o[np.unique(g[o], return_index=True)[1]]
     P, F = P[um], g[F]
     bom = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
-    F, liso = F[bom], liso[bom]
+    F, liso, terra = F[bom], liso[bom], terra[bom]
     nf = len(F)
     F, orig = coser_nos(P, F)
-    liso = liso[orig]
+    liso, terra = liso[orig], terra[orig]
     um = np.sort(np.unique(np.sort(F, 1), axis=0, return_index=True)[1])          # triângulos repetidos ou desfeitos pela união
     um = um[(F[um, 0] != F[um, 1]) & (F[um, 1] != F[um, 2]) & (F[um, 0] != F[um, 2])]
-    F, liso = F[um], liso[um]
+    F, liso, terra = F[um], liso[um], terra[um]
     print(f"  chão natural: {len(F) - nf} juntas em T cosidas")
     me = bpy.data.meshes.new("chao_solo")
     me.vertices.add(len(P))
@@ -261,18 +360,20 @@ def solo_natural(pecas, cortes=()):
         a = np.linalg.norm(np.cross(q[k, 1] - q[k, 0], q[k, 2] - q[k, 0]), axis=1) / 2
         ing[k[np.bincount(g, a)[g] < 6.0]] = False
     t = _solo_img()
-    material("chao_solo", (1, 1, 1), 0.97, imagem("chao_solo", t[::-1]))
-    te = guardar(["encosta", 512], lambda: solo.textura_erva_fina(512, 8.0, 19))[0]
+    cor = imagem("chao_solo", np.clip((t[::-1].astype(float) ** 2.2) * GANHO, 0, 1) ** (1 / 2.2))
+    grao("chao_palha", cor), grao("chao_terra", cor)
+    te = guardar(["encosta4", 512], lambda: (np.clip(_ler_foto("withered_grass", 512)[0] ** (1 / 2.2), 0, 1), np.zeros((8, 8))))[0]
     k = np.array(hexa("#837858")) / te.reshape(-1, 3).mean(0)
     material("chao_encosta", (1, 1, 1), 0.98, imagem("chao_encosta", np.clip(te * k, 0, 1)))
-    me.materials.append(MATS["chao_solo"]), me.materials.append(MATS["chao_encosta"])
-    me.polygons.foreach_set("material_index", ing.astype(np.int32))
+    for x in ("chao_palha", "chao_encosta", "chao_terra"):
+        me.materials.append(MATS[x])
+    me.polygons.foreach_set("material_index", np.where(ing, 1, np.where(terra, 2, 0)).astype(np.int32))
     me.polygons.foreach_set("use_smooth", (~ing).tolist())
     p, n3 = q.reshape(-1, 3), np.repeat(nr, 3, 0)
     uv = (p[:, :2] + MEIO) / (2 * MEIO)
     h = np.maximum(np.hypot(n3[:, 0], n3[:, 1]), 1e-6)
     i = np.repeat(ing, 3)
-    uv[i] = np.column_stack([(p[:, 0] * -n3[:, 1] + p[:, 1] * n3[:, 0]) / h, p[:, 2] / h])[i] / 8.0
+    uv[i] = np.column_stack([(p[:, 0] * -n3[:, 1] + p[:, 1] * n3[:, 0]) / h, p[:, 2] / h])[i] / 2.0
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.astype(np.float32).ravel())
     ob = bpy.data.objects.new("Chao_solo", me)
     bpy.context.scene.collection.objects.link(ob)
