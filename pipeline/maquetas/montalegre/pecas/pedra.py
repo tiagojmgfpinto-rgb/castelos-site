@@ -375,6 +375,20 @@ def chao_terra(n=1024, metros=6.0):
     return np.clip(t / t.reshape(-1, 3).mean(0) * 0.74, 0, 1), a
 
 
+def chao_rala(n=1536, metros=6.0):
+    """Terra clara com relva rala: tufos de 5 a 25 cm de bordo desfiado, metade do chão, sem manchas grandes (s04 a s06, foto 10)."""
+    from kit.solo import textura_relva_fina, textura_saibro_fino
+    r = np.random.default_rng(77)
+    b = lambda m: (lambda g: (g - g.mean()) / g.std())(ndi.gaussian_filter(r.normal(size=(n, n)), m * n / metros, mode="wrap"))  # noqa: E731
+    q = b(0.055) + 0.55 * b(0.022) + 0.45 * b(0.009) + 0.30 * b(0.22)
+    k = np.clip((q - np.quantile(q, 0.52)) / 0.55 + 0.35, 0, 1)[..., None]
+    te, at = textura_saibro_fino(n=n, metros=metros)
+    re_, ar = textura_relva_fina(n=n, metros=metros)
+    lin = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])  # noqa: E731
+    t = te / te.reshape(-1, 3).mean(0) * lin("ab9d82") * (1 - k) + re_ / re_.reshape(-1, 3).mean(0) * lin("76794c") * k
+    return np.clip(t, 0, 1), at * (1 - k[..., 0]) * 0.6 + (0.45 + 0.55 * ar) * k[..., 0]
+
+
 def chao_calcada(n=1024, metros=4.0):
     from kit.solo import textura_calcada_fiadas
     t, a = textura_calcada_fiadas(n=n, metros=metros)

@@ -26,6 +26,13 @@ def _tom_chao(n, V):
         w = np.clip(w * (1 + 0.9 * MT._fbm(x, y, 2.6, 31)) + 0.10 * np.clip(MT._fbm(x, y, 7.0, 33), 0, 1), 0, 1)[:, None]
         seco = MT._lin(MT.SECO) / MT.MEDIAS["relva"]
         c = c * (1 - w) + seco * w
+    if n == "patio_relva":                       # mais verde onde a relva é mais cerrada e ao pé dos muros, mais pelada nos outros sítios
+        p = shapely.points(x, y)
+        w = 0.35 * np.clip(1 - shapely.distance(PL.PATIO.exterior, p) / 2.5, 0, 1)
+        for o, raio, q in CH.DENSA:
+            w = w + 1.5 * q * np.exp(-((x - o[0]) ** 2 + (y - o[1]) ** 2) / raio ** 2)
+        w = np.clip(w + 0.12 * MT._fbm(x, y, 3.0, 35), 0, 0.75)[:, None]
+        c = c * (1 - w) + c * np.array([0.72, 0.86, 0.60]) * w
     return np.clip(c, 0, 1)
 
 

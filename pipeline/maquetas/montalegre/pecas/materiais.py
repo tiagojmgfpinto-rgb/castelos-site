@@ -13,7 +13,7 @@ from pecas import pedra
 # textura: (função de pedra.py, metros por repetição, força do relevo, px do mapa de normais)
 TEX = {"torre": (pedra.torre, 8.0, 5.0, 1024), "miuda": (pedra.miuda, 7.0, 5.5, 1024), "poligonal": (pedra.poligonal, 7.0, 3.6, 768), "seca": (pedra.seca, 4.0, 4.5, 512), "tosca": (pedra.tosca, 5.0, 5.0, 512),
        "grao": (pedra.grao, 3.0, 3.0, 512), "clara": (pedra.clara, 3.0, 1.2, 256), "ferrugem": (pedra.ferrugem, 2.0, 1.5, 256), "madeira": (pedra.madeira, 2.0, 2.0, 256), "telha": (pedra.telha, 4.0, 9.0, 1024),
-       "relva": (pedra.chao_relva, 8.0, 1.2, 512), "encosta": (pedra.chao_encosta, 8.0, 1.6, 512), "terra": (pedra.chao_terra, 6.0, 3.0, 512),
+       "relva": (pedra.chao_relva, 8.0, 1.2, 512), "encosta": (pedra.chao_encosta, 8.0, 1.6, 512), "terra": (pedra.chao_terra, 6.0, 3.0, 512), "rala": (pedra.chao_rala, 6.0, 2.0, 768),
        "calcada": (pedra.chao_calcada, 4.0, 3.0, 512), "lajes": (pedra.chao_lajes, 3.6, 3.0, 512), "brita": (pedra.brita, 1.5, 4.0, 256)}
 RUG = {"ferrugem": 0.85, "telha": 0.85}
 
@@ -44,7 +44,7 @@ _E = {
     # pátio
     "alicerces_pedra": ("seca", "a89f8b"), "alicerces_topo": ("grao", "b2a892"), "cisterna_escada": ("grao", "b9b2a4"), "penedo": ("grao", "8f8a7e"), "pilares_pedra": ("clara", "a29c91"), "cisterna_pedra": ("seca", "7f8268"), "cisterna_aro": ("clara", "b7b3aa"), "cercadura_madeira": ("madeira", "8d7a64"), "caixa_tampa": ("ferrugem", "4a3228"), "murete_arco": ("grao", "a59e90"),
     # chão
-    "chao_relva": ("relva", "566e30"), "chao_encosta": ("encosta", "6f7043"), "chao_terra": ("terra", "a09378"), "chao_trilho": ("terra", "b3a68e"), "chao_patio_relva": ("relva", "787c4e"), "chao_patio_carreiro": ("terra", "b8aa91"), "chao_calcada": ("calcada", "cfc8bd"),
+    "chao_relva": ("relva", "566e30"), "chao_encosta": ("encosta", "6f7043"), "chao_terra": ("terra", "a09378"), "chao_trilho": ("terra", "b3a68e"), "chao_patio_relva": ("rala", "918b69"), "chao_patio_carreiro": ("terra", "b8aa91"), "chao_calcada": ("calcada", "cfc8bd"),
     "chao_lajes": ("lajes", "d6d0c6"), "rodas_relva": ("relva", "667540"),
 }
 _LISOS = {"caixa_vidro": "c3cccd", "caixa_vidro_escuro": "8e8b85", "grelha": "a59c92", "tubo": "b9b2a6", "zinco": "5a5e63", "mastro": "d0d0cc", "ferro": "6e6056", "cisterna_grade": "5b4a3e", "cisterna_fundo": "3d4434", "vao_fundo": "1b1917", "porta_madeira": "5f3428", "base": "4d463d",
@@ -120,7 +120,7 @@ def _fbm(x, y, t, sem):
     return (fbm(np.asarray(x, float), np.asarray(y, float), t, sem) - 0.5) * 2
 
 
-VARIA = {"torre": 0.10, "miuda": 0.12, "poligonal": 0.09, "seca": 0.10, "tosca": 0.12, "grao": 0.10, "relva": 0.10, "encosta": 0.11, "terra": 0.08, "calcada": 0.05, "lajes": 0.04}
+VARIA = {"torre": 0.10, "miuda": 0.12, "poligonal": 0.09, "seca": 0.10, "tosca": 0.12, "grao": 0.10, "relva": 0.10, "encosta": 0.11, "terra": 0.08, "rala": 0.08, "calcada": 0.05, "lajes": 0.04}
 # pátina em escorridos: elemento -> (quanto escurece no escorrido, quanto escurece em geral)
 PATINA = {"menagem_pedra_norte": (0.66, 0.30), "menagem_pedra_poente": (0.16, 0.0), "menagem_pedra": (0.24, 0.0), "se_pedra": (0.18, 0.0),
           "s_pedra": (0.20, 0.0), "so_pedra": (0.20, 0.0)}
