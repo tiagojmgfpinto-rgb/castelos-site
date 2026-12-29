@@ -635,11 +635,11 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 97058
+   "faces": 96262
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 187265,
+ "terreno_triangulos": 187483,
  "cerca_faces_enterradas_tiradas": 8920,
  "traicao": {
   "soleira": 51.46,

@@ -36,6 +36,10 @@ SUPORTE = np.array([(-65.7, -163.2), (-65.6, -166.4), (-63.5, -166.6), (-62.9, -
 TOPO_SUPORTE = [33.8, 33.9, 33.95, 33.6, 33.35, 31.9, 31.6]
 _LS = shapely.LineString(SUPORTE)
 _MEIO = np.array(_LS.offset_curve(0.2, join_style="mitre", mitre_limit=10).coords)      # onde o chão salta
+# os degraus acabam no muro
+ESC_PL = max(shapely.get_parts(ESC_PL.difference(shapely.Polygon(np.vstack([SUPORTE, (SUPORTE + (6.0, 2.0))[::-1]])).buffer(0))), key=lambda g: g.area)
+RUA.append(ESC_PL.buffer(1.5))
+S1 = S0 + N * PASSO
 # terraço por trás do muro: a nuvem dá o chão à cota do topo (a grelha vinha a subir desde a rua)
 _TERRACO = shapely.Polygon(np.vstack([_MEIO, (_MEIO + (2.6, 0.9))[::-1]])).buffer(0)
 _RUA = shapely.Polygon(np.vstack([_MEIO, [(-61.0, -178.0), (-66.0, -173.0), (-68.0, -166.0), (-67.5, -163.2)]])).buffer(0)
@@ -69,7 +73,9 @@ def terreno(X, Y, Z):
     Z = np.where(shapely.contains_xy(_RUA, X, Y) & (Y < -165.9), np.minimum(Z, 31.25 + np.minimum(Y + 167.0, 0) * 0.185), Z)
     k = shapely.contains_xy(_TERRACO, X, Y) & ~shapely.contains_xy(_RUA, X, Y)
     Z = np.where(k, np.maximum(Z, np.interp(-Y, -SUPORTE[:, 1], TOPO_SUPORTE) - 0.12), Z)
-    k = shapely.contains_xy(ESC_PL.buffer(0.1, join_style="mitre"), X, Y)
+    cabeca = shapely.contains_xy(ESC_PL.buffer(1.2), X, Y) & (s > S1 - 0.6) & (s < S1 + 1.0)
+    Z = np.where(cabeca, np.maximum(Z, Z_PE + N * ESPELHO - 0.02), Z)
+    k = shapely.contains_xy(ESC_PL.buffer(0.1, join_style="mitre"), X, Y) & (s < S1 - 0.5)
     return np.where(k, np.minimum(Z, Z_PE + (s - S0) / PASSO * ESPELHO - 0.28), Z)
 
 
@@ -91,6 +97,12 @@ def suporte(m):
         for p, sg in ((e, 1), (d, -1)):
             face_n(m, [(*p[i], 28.8), (*p[i + 1], 28.8), (*p[i + 1], z[i + 1]), (*p[i], z[i])], n * sg, "cinza_viz")
         face_n(m, [(*d[i], z[i]), (*d[i + 1], z[i + 1]), (*e[i + 1], z[i + 1]), (*e[i], z[i])], (0, 0, 1), "cinza_viz")
+    # a grelha do chão fecha em dentes contra o muro: uma tira de calçada, 10 cm abaixo do topo, tapa a junta
+    a, b = (np.array(_LS.offset_curve(q, join_style="mitre", mitre_limit=10).coords) for q in (0.55, 1.45))
+    for i in range(len(z) - 1):
+        q = [(*a[i], z[i] - 0.10), (*a[i + 1], z[i + 1] - 0.10), (*b[i + 1], z[i + 1] - 0.10), (*b[i], z[i] - 0.10)]
+        face_n(m, q, (0, 0, 1), "calcada")
+        face_n(m, [q[3], q[2], (*b[i + 1], z[i + 1] - 0.6), (*b[i], z[i] - 0.6)], np.append(b[i] - a[i], 0), "calcada")
     for i, k in ((0, 1), (-1, -2)):
         face_n(m, [(*d[i], 28.8), (*e[i], 28.8), (*e[i], z[i]), (*d[i], z[i])], np.append(SUPORTE[i] - SUPORTE[k], 0), "cinza_viz")
 
@@ -124,9 +136,9 @@ def construir(Malha, pai_rua, pai_fossa):
     m = Malha(["degrau_rua", "calcada"])
     escadaria(m)
     m.objeto("escadaria_porta_sol", None, pai_rua, uv=2.0, recalc=False)
-    m = Malha(["cinza_viz"])
+    m = Malha(["cinza_viz", "calcada"])
     suporte(m)
-    m.objeto("muro_suporte_porta_sol", None, pai_rua, uv=None, recalc=False)
+    m.objeto("muro_suporte_porta_sol", None, pai_rua, uv=2.0, recalc=False)
     m = Malha(["chao_terreiro", "terra_fossa"])
     fossa(m)
     m.objeto("fossa_escavacoes", "escavacoes", pai_fossa, uv=2.0, recalc=False)
