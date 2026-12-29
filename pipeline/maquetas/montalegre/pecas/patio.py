@@ -14,17 +14,17 @@ def construir():
         for p in shapely.get_parts(g):
             a = math.atan2(pts[-1][1] - pts[0][1], pts[-1][0] - pts[0][0])
             empedrado(m, p, lambda x, y: cota(x, y) - 0.35, lambda x, y: cota(x, y) + r.uniform(h0, h1), 0.48, "alicerces_pedra", jz=0.04, falta=0.05, r=r, junta=0.02, ang=a)
-    m.objeto("alicerces", "ruinas", GRUPOS["Muralhas"], uv=2.0)
+    m.objeto("alicerces", "ruinas", GRUPOS["Muralhas"])
     p = Malha([])
     for c in PL.PILARES:
         z = cota(*c)
         bloco(p, c, 0.3, 0.55, 0.55, z - 0.3, z + 0.28, "pilares_pedra", r=r)
         bloco(p, c, 0.3, 0.42, 0.42, z + 0.27, z + 1.05, "pilares_pedra", r=r, irr=0.03)
-    p.objeto("pilaretes", "ruinas", GRUPOS["Muralhas"], uv=2.0)
+    p.objeto("pilaretes", "ruinas", GRUPOS["Muralhas"])
     q = Malha([])
     l = shapely.LineString(PL.MURETE_ARCO)
     empedrado(q, l.buffer(0.2, cap_style="flat"), lambda x, y: cota(x, y) - 0.3, lambda x, y: cota(x, y) + 0.2, 0.5, "murete_arco", jz=0.03, r=r)
-    q.objeto("murete_arco", "patio", GRUPOS["Muralhas"], uv=2.0)
+    q.objeto("murete_arco", "patio", GRUPOS["Muralhas"])
     # cisterna: paredes de pedra, fundo e escada, e a grade quadrada de ferro por cima
     k = Malha([])
     fora = CIST.buffer(0.35, join_style="mitre")
@@ -36,7 +36,7 @@ def construir():
     for i in range(9):   # escada de pedra encostada a uma parede
         o = c0 + e1 * (0.05 + 0.38 * i)
         k.prisma([o, o + e1 * 0.4, o + e1 * 0.4 + e2 * 0.8, o + e2 * 0.8], Z_BOCA - 3.45, Z_BOCA - 0.4 - 0.32 * i, "cisterna_pedra")
-    k.objeto("cisterna", "cisterna", GRUPOS["Muralhas"], uv=2.0)
+    k.objeto("cisterna", "cisterna", GRUPOS["Muralhas"])
     g = Malha([])
     zg = Z_BOCA + 0.12
     q_ = [c0, c1, b[2], c3]

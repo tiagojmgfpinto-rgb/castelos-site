@@ -18,8 +18,8 @@ import comum as C  # noqa: E402
 import perfil as PF  # noqa: E402
 from pecas import planta as PL  # noqa: E402
 from kit.geometria import ccw, orientar, amostra  # noqa: E402
-from kit.cena import cor_vertices, uv_mundo  # noqa: E402,F401
 from kit.materiais import MATS  # noqa: E402
+from pecas import materiais as MT  # noqa: E402
 from kit.arquitetura import painel  # noqa: E402
 
 RAPIDO = "--rapido" in sys.argv
@@ -59,6 +59,13 @@ def _relevo():
     z = z[tuple(k)]
     zm = ndi.median_filter(z, size=3)
     z = np.where(livre & (np.abs(zm - z) < 0.6), 0.5 * z + 0.5 * zm, zm)
+    # vincos do relevo (sobretudo a sudoeste, entre a cerca e o caminho): média só com células livres, a mais de 1 m da obra
+    w = livre.astype(float)
+    dl = ndi.distance_transform_edt(~obra) * p
+    so = np.clip((-8.0 - X) / 8.0, 0, 1) * np.clip((-22.0 - Y) / 8.0, 0, 1)
+    for sig, f in ((1.6, np.clip((dl - 1.0) / 1.5, 0, 1)), (4.0, so * np.clip((dl - 1.5) / 3.0, 0, 1))):
+        m = ndi.gaussian_filter(z * w, sig) / np.maximum(ndi.gaussian_filter(w, sig), 1e-3)
+        z = z * (1 - f) + m * f
     return xs, ys, z
 
 
@@ -81,13 +88,18 @@ class Malha:
     todas as normais para fora: não se recalculam no fim."""
 
     def __init__(self, mats):
-        self.v, self.f, self.m, self.uv = [], [], [], {}
+        self.v, self.f, self.m, self.uv, self.tons = [], [], [], {}, {}
         self.mats = list(mats)
 
     def i(self, nome):
         if nome not in self.mats:
             self.mats.append(nome)
         return self.mats.index(nome)
+
+    def tom(self, f0, t):
+        """As faces desde f0 são uma pedra solta: tom próprio t (e outro bocado da textura)."""
+        for i in range(f0, len(self.f)):
+            self.tons[i] = t
 
     def face(self, pts, mat=0, uv=None):
         if isinstance(mat, str):
@@ -99,9 +111,10 @@ class Malha:
         self.f.append(list(range(b, b + len(pts))))
         self.m.append(mat)
 
-    def poli(self, pts, ref, mat=0):
-        """Face com a normal para o lado de ref."""
-        self.face(orientar(pts, np.asarray(ref, float)), mat)
+    def poli(self, pts, ref, mat=0, uvf=None):
+        """Face com a normal para o lado de ref; uvf(ponto) dá a UV em metros."""
+        q = orientar(pts, np.asarray(ref, float))
+        self.face(q, mat, None if uvf is None else [uvf(np.asarray(p, float)) for p in q])
 
     def prisma(self, base, z0, z1, mat=0, topo=True, fundo=False, mat_topo=None):
         n = len(base)
@@ -190,7 +203,11 @@ class Malha:
             for tr in shapely.constrained_delaunay_triangles(pol).geoms:
                 self.poli([f.p(s, d, z) for d, z in np.array(tr.exterior.coords)[:3]], ref, mat)
 
-    def objeto(self, nome, elemento, pai, uv=1.0, liso=False, vcor=None):
+    def objeto(self, nome, elemento, pai, uv=1.0, liso=False, linha=None, planos=(), chao=False):
+        """Malha no Blender. UV em metros da textura de cada material (MT.METROS): as faces a pique seguem a direção da face, ou o
+        comprimento ao longo de `linha` (muros em curva), com v = cota; as horizontais vão em planta, na direção da linha ou do
+        mundo. `planos`: (materiais, ponto, normal, passo, de, até) corta as faces em grelha para a cor por vértice ter pormenor.
+        chao=True escurece o pé dos muros."""
         me = bpy.data.meshes.new(nome)
         me.from_pydata(self.v, [], self.f)
         me.update()
@@ -199,26 +216,92 @@ class Malha:
         me.polygons.foreach_set("material_index", self.m)
         ob = bpy.data.objects.new(nome, me)
         bpy.context.scene.collection.objects.link(ob)
+        tons = np.ones(len(self.f), np.float32)
+        for k, t in self.tons.items():
+            tons[k] = t
+        dada = np.zeros(len(self.f), np.int32)
+        dada[list(self.uv)] = 1
+        me.attributes.new("tom", "FLOAT", "FACE").data.foreach_set("value", tons)
+        me.attributes.new("dada", "INT", "FACE").data.foreach_set("value", dada)
         if uv:
-            uv_mundo(ob, uv)
-            lay = me.uv_layers.active.data
+            lay = me.uv_layers.new(name="UVMap").data
             for k, q in self.uv.items():
                 ini = me.polygons[k].loop_start
                 for j, (a, b) in enumerate(q):
-                    lay[ini + j].uv = (a / uv, b / uv)
+                    lay[ini + j].uv = (a, b)
         bm = bmesh.new()
         bm.from_mesh(me)
+        for mats, co, no, passo, d0, d1 in planos:
+            ids = {self.mats.index(x) for x in mats if x in self.mats}
+            co, no = np.asarray(co, float), unit(no)
+            for d in np.arange(d0, d1, passo):
+                fs = [f for f in bm.faces if f.material_index in ids]
+                g = list({e for f in fs for e in f.edges}) + fs + list({v for f in fs for v in f.verts})
+                bmesh.ops.bisect_plane(bm, geom=g, plane_co=tuple(co + no * d), plane_no=tuple(no), dist=1e-4)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001)
         bm.to_mesh(me)
         bm.free()
         if liso:
             me.shade_smooth()
+        if uv:
+            self._pintar(me, linha, chao)
+        for a in ("tom", "dada"):
+            me.attributes.remove(me.attributes[a])
         if elemento:
             ob["elemento"] = elemento
         ob.parent = pai
-        if vcor is not None:
-            cor_vertices(me, vcor)
         return ob
+
+    def _pintar(self, me, linha, chao):
+        nl, nf = len(me.loops), len(me.polygons)
+        get = lambda col, k, n, d: (lambda a: (col.foreach_get(k, a), a)[1])(np.empty(n, d))  # noqa: E731
+        co = get(me.vertices, "co", len(me.vertices) * 3, np.float32).reshape(-1, 3).astype(float)
+        vi, lt = get(me.loops, "vertex_index", nl, np.int32), get(me.polygons, "loop_total", nf, np.int32)
+        nr = get(me.polygons, "normal", nf * 3, np.float32).reshape(-1, 3).astype(float)
+        mi = get(me.polygons, "material_index", nf, np.int32)
+        tom, dada = get(me.attributes["tom"].data, "value", nf, np.float32).astype(float), get(me.attributes["dada"].data, "value", nf, np.int32)
+        pol = np.repeat(np.arange(nf), lt)
+        ini = np.concatenate([[0], np.cumsum(lt)[:-1]])
+        P, N = co[vi], nr[pol]
+        C = np.add.reduceat(P, ini, axis=0) / lt[:, None]
+        hz = np.abs(nr[:, 2]) > 0.72
+        h = np.maximum(np.hypot(nr[:, 0], nr[:, 1]), 1e-6)
+        t = np.stack([-nr[:, 1] / h, nr[:, 0] / h], 1)
+        u = (P[:, :2] * t[pol]).sum(1) + 3.7 * np.round(np.arctan2(t[pol, 1], t[pol, 0]), 1)
+        v = P[:, 2].copy()
+        u, v = np.where(hz[pol], P[:, 0], u), np.where(hz[pol], P[:, 1], v)
+        if linha is not None:
+            L = shapely.LineString(linha) if not isinstance(linha, shapely.LineString) else linha
+            along = shapely.line_locate_point(L, shapely.points(P[:, :2]))
+            sc = shapely.line_locate_point(L, shapely.points(C[:, :2]))
+            if L.is_closed:                       # a face que passa a costura do anel fica contínua
+                along = along + L.length * np.round((sc[pol] - along) / L.length)
+            a, b = (shapely.get_coordinates(shapely.line_interpolate_point(L, np.clip(sc + d, 0, L.length))) for d in (-0.15, 0.15))
+            tg = (b - a) / np.maximum(np.hypot(*(b - a).T), 1e-6)[:, None]
+            ao_longo = (np.abs((tg * t).sum(1)) > 0.75) | hz
+            lado = tg[:, 0] * (C[:, 1] - a[:, 1]) - tg[:, 1] * (C[:, 0] - a[:, 0])
+            dist = shapely.distance(L, shapely.points(P[:, :2])) * np.sign(lado)[pol]
+            u = np.where(ao_longo[pol], along, u)
+            v = np.where(hz[pol], dist, v)
+        solta = tom != 1.0                        # cada pedra solta mostra outro bocado de textura
+        u, v = u + np.where(solta, tom * 137.0, 0)[pol], v + np.where(solta, tom * 71.0, 0)[pol]
+        lay = me.uv_layers.active.data
+        uv = np.empty(nl * 2, np.float32)
+        lay.foreach_get("uv", uv)
+        uv = uv.reshape(-1, 2).astype(float)
+        uv = np.where((dada[pol] == 1)[:, None], uv, np.stack([u, v], 1))
+        met = np.array([MT.METROS.get(m, 1.0) for m in self.mats])[mi][pol]
+        lay.foreach_set("uv", (uv / met[:, None]).astype(np.float32).ravel())
+        cor = np.ones((nl, 4))
+        alto = P[:, 2] - cota(P[:, 0], P[:, 1]) if chao else None
+        for i, m in enumerate(self.mats):
+            k = mi[pol] == i
+            if k.any():
+                c = MT.cor(m, P[k], N[k], tom[pol][k], None if alto is None else alto[k])
+                if c is not None:
+                    cor[k, :3] = c
+        at = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+        at.data.foreach_set("color", np.clip(cor, 0, 1).astype(np.float32).ravel())
 
 
 class Plano:
@@ -297,6 +380,7 @@ def bloco(m, c, ang, comp, larg, z0, z1, mat, r=None, irr=0.05, topo=0.93):
     """Bloco de pedra anguloso: base retangular rodada, topo mais pequeno e torto."""
     r = rng if r is None else r
     ca, sa = math.cos(ang), math.sin(ang)
+    f0 = len(m.f)
     b, t = [], []
     for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
         du, dv = u * comp / 2 + r.normal(0, irr * comp / 2), v * larg / 2 + r.normal(0, irr * larg / 2)
@@ -309,6 +393,7 @@ def bloco(m, c, ang, comp, larg, z0, z1, mat, r=None, irr=0.05, topo=0.93):
         m.face([b[i], t[j], t[i]], mat)
     m.face([t[0], t[1], t[2]], mat)
     m.face([t[0], t[2], t[3]], mat)
+    m.tom(f0, float(np.exp(r.normal(-0.02, 0.13))))
 
 
 def empedrado(m, pol, z0, z1, tam, mat, jz=0.08, falta=0.0, r=None, junta=0.012, along=1.0, ang=0.0, cota_falta=None):
@@ -340,7 +425,9 @@ def empedrado(m, pol, z0, z1, tam, mat, jz=0.08, falta=0.0, r=None, junta=0.012,
             zt = float(fz1(cx, cy)) + r.normal(0, jz)
             gx, gy = r.normal(0, 0.06, 2)
             bb = [min(float(fz0(*p)), zt - 0.03) for p in b]
+            f0 = len(m.f)
             m.prisma(b, bb, [zt + gx * (p[0] - cx) + gy * (p[1] - cy) for p in b], mat)
+            m.tom(f0, float(np.exp(r.normal(-0.02, 0.13))))
             n += 1
     return n
 

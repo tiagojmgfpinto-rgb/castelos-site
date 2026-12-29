@@ -46,13 +46,13 @@ def sueste():
     m = Malha([])
     _, sp, zq = porta_pequena()
     fd = lambda s, z, h=1.1: dict(tipo="fenda", s=s, z=z - h / 2, h=h)  # noqa: E731
-    V = {"-u": [dict(tipo="porta", s=-0.4, z=1020.02, h=1.95, w=0.95, folha=0.35, larg=0.5, n=9), dict(tipo="porta", s=sp, z=zq, h=1.9, w=0.95, larg=0.3), fd(-1.95, 1024.1), fd(1.6, 1024.1)],
+    V = {"-u": [dict(tipo="porta_misulas", s=-0.4, z=1020.02, h=2.0, w=1.0, folha=0.35), dict(tipo="porta", s=sp, z=zq, h=1.9, w=0.95, larg=0.3), fd(-1.95, 1024.1), fd(1.6, 1024.1)],
          "+u": [fd(-1.7, 1023.75), fd(2.2, 1023.75), fd(0.5, 1019.4)],
          "+v": [fd(-0.2, 1023.9), fd(0.3, 1020.0)], "-v": [fd(-0.15, 1023.95), fd(0.0, 1019.55)]}
     corpo(m, T, 1008.8, zs, V, {"*": "se_pedra"}, "se_aduelas", "torres_intradorso")
     fs = T.faces()
     f = fs["-u"][0]
-    aduelas_q(m, f, -0.4, 2.1, 1022.0, 1022.95, 0.45, 0.02, "se_aduelas", n=9)   # arco de descarga em leque
+    leque(m, f, -0.4, 1022.06, 0.40, 1.02, "se_aduelas")   # arco de descarga em leque
     for s in (-3.8, 3.4):
         saliente(m, f, s, 1027.2, "se_salientes", gargula=True)
     pano_interior(m, T, esp, 1027.4, zs, "se_pedra")
@@ -63,15 +63,19 @@ def sueste():
         a, b = -meia + wc, meia - wc
         for j in range(5):
             merlao_ogiva(m, g, a + (b - a) * (j + 0.5 + (j - 2) * 0.09) / 5, w, esp, zs, zp)
-    m.objeto("torre_se", "torre_se", GRUPOS["Torres"], uv=3.0)
+    m.objeto("torre_se", "torre_se", GRUPOS["Torres"], planos=grelha_torre(T, ("se_pedra",), 1.1, 1.1, 1009, zs), chao=True)
     t = Malha([])
     anel(t, T, esp, 1.4, 1027.5, "gravilha")
     pano_interior(t, T, 1.27, 1027.45, 1027.68, "rufo_corten", fora=True)
     anel(t, T, 1.27, 1.37, 1027.68, "rufo_corten")
     telhado(t, T, 1.33, 1027.62, 1029.4, "telha_se")
-    p = Plano(T.W(1.9, 0.9), T.ev, T.eu)
-    t.caixa_face(p, -0.35, 0.35, -0.45, 0.45, 1028.2, 1028.72, "zinco")
-    t.objeto("telhado_se", "torre_se", GRUPOS["Torres"], uv=1.0)
+    # alçapão de corten, deitado na água de sul (foto 11)
+    za = lambda u: 1027.62 + 1.78 * (T.mu - 1.33 - abs(u)) / (T.mu - 1.33)  # noqa: E731
+    q = [(1.45, 0.5), (2.35, 0.5), (2.35, 1.2), (1.45, 1.2)]
+    t.prisma([T.W(*v) for v in q], [za(v[0]) - 0.1 for v in q], [za(v[0]) + 0.17 for v in q], "rufo_corten")
+    q = [(1.40, 0.45), (2.42, 0.45), (2.42, 1.25), (1.40, 1.25)]
+    t.prisma([T.W(*v) for v in q], [za(v[0]) + 0.17 for v in q], [za(v[0]) + 0.21 for v in q], "corten", fundo=True)
+    t.objeto("telhado_se", "torre_se", GRUPOS["Torres"])
 
 
 def lisa(nome, zs, esp, za, faixa, zc, vaos, extra):
@@ -81,14 +85,14 @@ def lisa(nome, zs, esp, za, faixa, zc, vaos, extra):
     pano_interior(m, T, esp, za, zs, nome + "_pedra")
     anel(m, T, 0.0, esp, zs, nome + "_parapeito")
     extra(m, T)
-    m.objeto("torre_" + nome, "torre_" + nome, GRUPOS["Torres"], uv=3.0)
+    m.objeto("torre_" + nome, "torre_" + nome, GRUPOS["Torres"], planos=grelha_torre(T, (nome + "_pedra",), 1.1, 1.1, 1008, zs), chao=True)
     t = Malha([])
     r = esp + faixa
     anel(t, T, esp, r + 0.06, za, "gravilha")
     pano_interior(t, T, r - 0.06, za - 0.02, za + 0.13, "rufo_corten", fora=True)
     anel(t, T, r - 0.06, r + 0.04, za + 0.13, "rufo_corten")
     telhado(t, T, r, za + 0.08, zc, "telha_" + nome)
-    t.objeto("telhado_" + nome, "torre_" + nome, GRUPOS["Torres"], uv=1.0)
+    t.objeto("telhado_" + nome, "torre_" + nome, GRUPOS["Torres"])
 
 
 def _extra_s(m, T):

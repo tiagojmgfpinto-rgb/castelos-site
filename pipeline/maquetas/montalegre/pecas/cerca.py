@@ -3,6 +3,7 @@ em degraus com a escada de pedra. Cotas pelo perfil da nuvem; sem porta entre as
 from pecas.torre_comum import *  # noqa: F401,F403
 from pecas.torres import porta_pequena
 
+LINHA = [PL.fora(a) for a in np.arange(20.0, 275.1, 2.5)]     # a textura corre ao longo do muro
 AZ_TOSCO = 150.0       # até aqui o topo é tosco (nuvem e fotografias 11 e 19); depois é adarve pisado
 AZ_POT = 136.4
 POT = {}
@@ -57,7 +58,7 @@ def pano():
     liso = pedra.difference(PL.setor(27.0, AZ_TOSCO).buffer(0.01))
     # adarve pisado: o topo do muro com beiras de pedra
     prisma_z(m, shapely.segmentize(liso, 1.5), zpe, ztopo, "cerca_pedra", "cerca_adarve")
-    prisma_z(m, shapely.segmentize(tosco, 1.0), zpe, lambda x, y: ztopo(x, y) - 0.3, "cerca_pedra")
+    prisma_z(m, shapely.segmentize(tosco, 1.0), zpe, lambda x, y: ztopo(x, y) - 0.24, "cerca_pedra", "cerca_topo_vazio")
     c = quebrado(0.0, w, zp, zp + h - 0.95, zp + h)
     fr = _bloco_porta(m, f, 1.5, prof, c, zp)
     for g in (f, fr):
@@ -72,33 +73,57 @@ def pano():
         m.poli([fq.p(s, 0, zs - 1), fq.p(s, -d, zs - 1), fq.p(s, -d, za), fq.p(s, 0, za)], (*(fq.t * s), 0), "cerca_pedra")
     aduelas_q(m, fq, 0.0, 0.95, zs + 1.9 - 0.68, zs + 1.9, 0.3, 0.03, "cerca_aduelas", n=7)
     m.caixa_face(fq, -0.75, 0.75, 0.0, 0.6, zs - 0.6, zs, "cerca_aduelas")   # degrau
-    m.objeto("cerca", "cerca", GRUPOS["Muralhas"], uv=3.0)
-    # topo tosco: fiadas de blocos desiguais, com degraus onde a cota sobe para a torre sueste
-    t = Malha([])
-    zona = PL.CERCA.buffer(0).difference(tor).difference(corte2).intersection(PL.setor(27.0, AZ_TOSCO).buffer(0.01))
-    r = np.random.default_rng(7)
-    # fiadas atravessadas de blocos, de lado a lado do muro, em dentes: cada uma com a sua cota (foto 19)
-    a0, k = 27.0, 0
-    while a0 < AZ_TOSCO:
-        a1 = min(a0 + math.degrees(r.uniform(0.55, 0.85) / 16.5), AZ_TOSCO)
-        am = (a0 + a1) / 2
-        p0, p1 = np.array(PL.dentro(am, 0.02)), np.array(PL.fora(am, -0.02))
+    m.objeto("cerca", "cerca", GRUPOS["Muralhas"], linha=LINHA, planos=[(("cerca_pedra",), (0, 0, 0), (0, 0, 1), 1.1, 1008.5, 1024)], chao=True)
+    topo_tosco(PL.CERCA.buffer(0).difference(tor).difference(corte2).intersection(PL.setor(27.0, AZ_TOSCO).buffer(0.01)))
+
+
+AZ_MONTE = 108.0       # daqui para a torre sueste já não há fiadas: é um amontoado (foto 19)
+
+
+def topo_tosco(zona):
+    """Coroamento da cerca nascente (foto 19): de quando em quando uma fiada de pedras atravessada, saliente, e entre elas os
+    vazios com pedra miúda mais baixa; faltam pedras e os cantos estão partidos. Perto da torre sueste é um amontoado."""
+    t, r = Malha([]), np.random.default_rng(7)
+    cola = zona.buffer(0.06)
+    M = "cerca_topo_tosco"
+
+    def pedra_(q, a, c, l, z, baixo=0.7, irr=0.15):
+        if cola.contains(shapely.Point(q)):
+            bloco(t, q, a, c, l, z - baixo, z, M, r=r, irr=irr, topo=r.uniform(0.72, 0.94))
+    az = 27.3
+    while az < AZ_TOSCO:
+        monte = az > AZ_MONTE
+        dente, folga = r.uniform(0.30, 0.52), r.uniform(0.38, 0.80)
+        am = az + math.degrees(dente / 2 / 17.0)
+        p0, p1 = np.array(PL.dentro(am, 0.04)), np.array(PL.fora(am, -0.04))
         d = unit(p1 - p0)
-        L = float(np.hypot(*(p1 - p0)))
-        prof_ = math.radians(a1 - a0) * 17.5
-        dz = (0.05 if k % 2 else -0.05) + r.normal(0, 0.035)
-        s = 0.0
-        while s < L - 0.15:
-            c = min(r.uniform(0.45, 1.0), L - s)
-            if L - s - c < 0.3:
-                c = L - s
-            q = p0 + d * (s + c / 2)
-            if zona.contains(shapely.Point(q)) and r.random() > 0.04:
-                z = ztopo(*q)
-                bloco(t, q, math.atan2(d[1], d[0]), c - 0.03, prof_ * r.uniform(0.78, 0.95), z - 0.75, z + dz + r.normal(0, 0.05), "cerca_topo_tosco", r=r, irr=0.07, topo=0.9)
-            s += c
-        a0, k = a1, k + 1
-    t.objeto("cerca_topo", "cerca", GRUPOS["Muralhas"], uv=3.0)
+        n = np.array([-d[1], d[0]])
+        L, a = float(np.hypot(*(p1 - p0))), math.atan2(d[1], d[0])
+        if not monte:
+            s, alto = 0.0, r.uniform(0.02, 0.13)
+            skew = r.normal(0, 0.10)
+            while s < L - 0.12:
+                c = min(r.choice([r.uniform(0.28, 0.5), r.uniform(0.5, 0.95)]), L - s)
+                if L - s - c < 0.22:
+                    c = L - s
+                q = p0 + d * (s + c / 2) + n * (skew * (s / L - 0.5) + r.normal(0, 0.035))
+                if r.random() > 0.10:
+                    pedra_(q, a + r.normal(0, 0.10), c * r.uniform(0.93, 1.03), dente * r.uniform(0.75, 1.15), ztopo(*q) + alto + r.normal(0, 0.045))
+                s += c
+        # entre fiadas, e no amontoado, pedra miúda desarrumada
+        larg = folga if not monte else dente + folga
+        s, passo = 0.1, (0.24 if not monte else 0.34)
+        while s < L:
+            for k in range(max(1, int(larg / passo))):
+                u = (dente if not monte else 0) + larg * (k + r.uniform(0.2, 0.8)) / max(1, int(larg / passo))
+                q = p0 + d * (s + r.uniform(-0.08, 0.08)) + n * u
+                if r.random() > (0.42 if not monte else 0.12):
+                    tam = r.uniform(0.16, 0.34) if not monte else r.choice([r.uniform(0.2, 0.36), r.uniform(0.36, 0.72)])
+                    dz = r.uniform(-0.20, -0.07) if not monte else r.uniform(-0.12, 0.20)
+                    pedra_(q, r.uniform(0, math.pi), tam * r.uniform(0.9, 1.5), tam, ztopo(*q) + dz, baixo=0.45, irr=0.20)
+            s += passo * r.uniform(0.9, 1.35)
+        az += math.degrees((dente + folga) / 17.0)
+    t.objeto("cerca_topo", "cerca", GRUPOS["Muralhas"])
 
 
 def guardas():
@@ -176,7 +201,7 @@ def ruina():
     for i in range(14):
         lanco(ti[i], ti[i + 1], 0.14, 1.0, Z_PATAMAR + (zf - Z_PATAMAR) * (i + 1) / 14)
     lanco(T_DESC, 1.0, 0.14, 1.0, zf)
-    m.objeto("ruina_poente", "cerca", GRUPOS["Muralhas"], uv=3.0)
+    m.objeto("ruina_poente", "cerca", GRUPOS["Muralhas"], linha=PL.RUINA_FORA, chao=True, planos=[(("ruina_pedra",), (0, 0, 0), (0, 0, 1), 1.1, 1008.5, 1021)])
     g = Malha([])
     pts = [(*pt(t, 0.93), Z_ESC0 + (Z_PATAMAR - Z_ESC0) * float(np.clip((t - T_ESC0) / (T_ESC1 - T_ESC0), 0, 1))) for t in np.linspace(0.06, 0.56, 9)]
     pts = [p for p in pts if not PL.TORRES["so"].buffer(0.1).contains(shapely.Point(p[:2]))]

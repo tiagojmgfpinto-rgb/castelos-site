@@ -103,8 +103,8 @@ def construir():
     prisma_z(b, muro, lambda x, y: cota(x, y) - 0.7, lambda x, y: max(cota(x, y) + 0.12, Z_CHAO_S + 0.06), "corredor_muro")
     prisma_z(b, shapely.segmentize(chao1, 1.0), lambda x, y: cota(x, y) - 0.6, lambda x, y: max(cota(x, y) + 0.06, Z_CHAO_S), "corredor_muro", "corredor_chao")
     prisma_z(b, dentro.difference(lado).difference(ruina), lambda x, y: cota(x, y) - 0.6, lambda x, y: max(cota(x, y) + 0.05, Z_CHAO_S), "corredor_muro", "corredor_chao")
-    b.objeto("corredor_muro", "corredor", GRUPOS["Muralhas"], uv=2.0)
-    e.objeto("corredor_corten", "corredor", GRUPOS["Muralhas"], uv=2.0)
+    b.objeto("corredor_muro", "corredor", GRUPOS["Muralhas"])
+    e.objeto("corredor_corten", "corredor", GRUPOS["Muralhas"])
     for nome, m in chapas.items():
-        m.objeto("corredor_chapa_" + nome, "corredor", GRUPOS["Muralhas"], uv=0.4)
+        m.objeto("corredor_chapa_" + nome, "corredor", GRUPOS["Muralhas"])
     MEDIDAS["corredor"] = {"cobertura": Z_COB, "piso": Z_CHAO_S, "porta": [round(float(v), 2) for v in f.o]}

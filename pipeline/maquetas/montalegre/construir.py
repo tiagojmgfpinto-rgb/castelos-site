@@ -40,11 +40,13 @@ def main():
     t0 = time.time()
     B.abrir_cena()
     materiais.criar()
-    from pecas import barbaca, cerca, corten, menagem, norte, patio, terreno, torres
-    for p in (menagem, torres, cerca, corten, barbaca, norte, patio, terreno):   # o terreno usa a soleira da poterna
+    from pecas import barbaca, cerca, corten, envolvente, menagem, norte, patio, terreno, torres, vegetacao
+    for p in (menagem, torres, cerca, corten, barbaca, norte, patio, terreno, envolvente, vegetacao):   # o terreno usa a soleira da poterna
         p.construir()
         print(p.__name__, round(time.time() - t0, 1), "s", flush=True)
     ancoras()
+    from kit.fotos import fontes_fotos
+    B.MEDIDAS["texturas_foto"] = fontes_fotos()
     (AQUI / "dados" / "medidas.json").write_text(json.dumps(B.MEDIDAS, ensure_ascii=False, indent=1))
     saida = AQUI / "saida"
     saida.mkdir(exist_ok=True)

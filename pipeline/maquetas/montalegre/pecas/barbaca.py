@@ -39,13 +39,13 @@ def construir():
         n = (*(topo[i] - topo[k]), 0)
         m.poli([(*pe[i], zp[i]), (*dentro[i], min(zd[i], zf[i])), (*dentro[i], zf[i]), (*topo[i], zf[i])], n, "barbaca_pedra")
         m.poli([(*cf[i], zf[i]), (*cd[i], zf[i]), (*cd[i], zt[i]), (*cf[i], zt[i])], n, "barbaca_capeamento")
-    m.objeto("barbaca", "barbaca", GRUPOS["Muralhas"], uv=2.5)
+    m.objeto("barbaca", "barbaca", GRUPOS["Muralhas"], linha=PL.BARBACA, planos=[(("barbaca_pedra",), (0, 0, 0), (0, 0, 1), 1.0, 1003.5, 1015)], chao=True)
     r = np.random.default_rng(5)
     q = Malha([])
     g = shapely.LineString(PL.BARBACA_RUINA).buffer(0.4, cap_style="flat")
     t = shapely.LineString(PL.BARBACA_RUINA)
     empedrado(q, g, lambda x, y: cota(x, y) - 0.5, lambda x, y: cota(x, y) + 1.0 - 0.5 * t.project(shapely.Point(x, y), normalized=True), 0.42, "barbaca_ruina", jz=0.1, r=r)
-    q.objeto("barbaca_ruina", "barbaca", GRUPOS["Muralhas"], uv=2.0)
+    q.objeto("barbaca_ruina", "barbaca", GRUPOS["Muralhas"])
     # muro tosco de baixo: segura a encosta, do lado de cima quase à face da relva
     b = Malha([])
     for linha_, mu in zip((PL.MURO_BAIXO_E, PL.MURO_BAIXO_SE), PL.MURO_BAIXO):
@@ -57,4 +57,4 @@ def construir():
         mu = mu.intersection(PL.DISCO.buffer(-0.5))
         a = math.atan2(linha_[-1][1] - linha_[0][1], linha_[-1][0] - linha_[0][0])
         empedrado(b, mu, lambda x, y: cota(x, y) - 1.6, zt_, 0.6, "muro_baixo", jz=0.09, r=r, junta=0.01, ang=a)
-    b.objeto("muro_baixo", "barbaca", GRUPOS["Muralhas"], uv=2.0)
+    b.objeto("muro_baixo", "barbaca", GRUPOS["Muralhas"])

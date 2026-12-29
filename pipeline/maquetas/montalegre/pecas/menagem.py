@@ -101,19 +101,26 @@ def guarita(m, iu, iv, R=1.12, esp=0.24):
         m.face([P(a, R, Z_PISO), P(b, R, Z_PISO), P(b, R, Z_PAR), P(a, R, Z_PAR)], G)
         m.face([P(b, R - esp, Z_PISO), P(a, R - esp, Z_PISO), P(a, R - esp, Z_PAR), P(b, R - esp, Z_PAR)], G)
         m.face([P(a, R, Z_PAR), P(b, R, Z_PAR), P(b, R - esp, Z_PAR), P(a, R - esp, Z_PAR)], G)
-        m.face([P(b, R, Z_PISO), P(a, R, Z_PISO), P(a, R - esp, Z_PISO), P(b, R - esp, Z_PISO)], G)
-        m.poli([P(a, R - esp, Z_PISO + 0.03), P(b, R - esp, Z_PISO + 0.03), (*c, Z_PISO + 0.03)], (0, 0, 1), "menagem_adarve")
-        m.poli([P(a, R - esp, Z_PISO + 0.02), P(b, R - esp, Z_PISO + 0.02), (*c, Z_PISO + 0.02)], (0, 0, -1), "vao_fundo")
+        m.poli([P(a, R - esp, Z_PISO + 0.31), P(b, R - esp, Z_PISO + 0.31), (*c, Z_PISO + 0.31)], (0, 0, 1), "menagem_adarve")
+        m.poli([P(a, R - esp, Z_PISO + 0.29), P(b, R - esp, Z_PISO + 0.29), (*c, Z_PISO + 0.29)], (0, 0, -1), "vao_fundo")
     for a in pontas:
         t = 0.30 / R
         q = [P(a - t, R, 0)[:2], P(a + t, R, 0)[:2], P(a + t, R - esp, 0)[:2], P(a - t, R - esp, 0)[:2]]
         m.prisma(q, Z_PAR, Z_PAR + 0.35, G, topo=False)
         m.piramide(q, Z_PAR + 0.35, Z_BP - 0.05, G)
-    for da in (-1.15, 0.0, 1.15):
-        a = a0 + da
-        d = np.array([math.cos(a), math.sin(a)])
-        f = Plano(c, np.array([-d[1], d[0]]), d)
-        misula(m, f, 0.0, Z_PISO, 0.36, R, "menagem_misulas", alt=(Z_PISO - Z_MIS) / 3)
+    # três mísulas com vão escuro entre elas: a do cunhal na diagonal e uma em cada face (foto 24); por cima, laje curva
+    alt = (Z_PISO - Z_MIS) / 3
+    misula(m, Plano(c, np.array([-dg[1], dg[0]]), dg), 0.0, Z_PISO, 0.34, R - 0.04, "menagem_misulas", alt=alt)
+    for f, _ in T.faces().values():
+        s = float((cn - f.o) @ f.t)
+        if abs((cn - f.o) @ f.n) < 1e-6:
+            misula(m, f, s - math.copysign(0.86, s), Z_PISO, 0.32, 0.74, "menagem_misulas", alt=alt)
+    for a, b in zip(ang[:-1], ang[1:]):
+        re, ri, z0, z1 = R + 0.07, R - 0.42, Z_PISO, Z_PISO + 0.2
+        m.face([P(a, re, z0), P(b, re, z0), P(b, re, z1), P(a, re, z1)], "menagem_misulas")
+        m.face([P(b, re, z0 - 0.0), P(a, re, z0 - 0.0), P(a, ri, z0 - 0.0), P(b, ri, z0 - 0.0)], "menagem_misulas")
+        m.face([P(a, re, z1), P(b, re, z1), P(b, R - 0.01, z1 + 0.05), P(a, R - 0.01, z1 + 0.05)], "menagem_misulas")
+        m.face([P(b, ri, z0), P(a, ri, z0), P(a, ri, z0 + 0.3), P(b, ri, z0 + 0.3)], "vao_fundo")
 
 
 def embasamento(m):
@@ -166,14 +173,15 @@ def escada():
     m.caixa_face(f, sw, s_topo - 0.05, dg - 0.06, dg, Z_PLAT + 0.985, Z_PLAT + 1.0, 1, fundo=True)
     # sapata de pedra ao pé (V09)
     m.caixa_face(f, s_pe - 0.35, s_pe + 0.3, d0 - 0.05, d1 + 0.15, z_pe - 0.5, z_pe + 0.02, "menagem_patamar")
-    m.objeto("escada_aco", "escada_torre", GRUPOS["Torre"], uv=1.0)
+    m.objeto("escada_aco", "escada_torre", GRUPOS["Torre"])
     MEDIDAS["escada_torre"] = {"degraus": n, "pe": round(z_pe, 2), "patamar": Z_PLAT, "espelho": round(e, 3)}
 
 
 def cobertura():
     m = Malha([])
     # passadiço de ripado à volta, telhado, casota de zinco com porta a sul, mastro
-    anel(m, T, 0.62, 1.95, Z_ADARVE, "menagem_ripado")
+    anel(m, T, 0.62, 1.95, Z_ADARVE - 0.03, "vao_fundo")
+    ripado(m, T, 0.62, 1.93, Z_ADARVE - 0.02, "menagem_ripado")
     telhado(m, T, 1.95, Z_ADARVE + 0.1, 1039.6, "telha_menagem")
     q = [T.W(-1.75, -4.35), T.W(-0.25, -4.35), T.W(-0.25, -1.0), T.W(-1.75, -1.0)]
     m.prisma(q, Z_ADARVE, 1040.05, "zinco")
@@ -184,7 +192,7 @@ def cobertura():
         for s in np.arange(0.25, L, 0.42):
             p = a + (b - a) * s / L
             m.barra((*p, Z_ADARVE + 0.3), (*p, 1040.05), 0.02, "zinco", k=4)
-    m.objeto("torre_telhado", "torre", GRUPOS["Torre"], uv=1.0)
+    m.objeto("torre_telhado", "torre", GRUPOS["Torre"])
     b = Malha(["mastro", "bandeira_verde", "bandeira_vermelha", "bandeira_amarela"])
     p, d = T.W(-0.55, -4.1), unit(T.eu)
     b.cilindro(p, 0.045, 1040.0, 1043.8, 0, k=8)
@@ -202,7 +210,7 @@ def cobertura():
 
 def construir():
     m = Malha([])
-    corpo(m, T, 1011.2, Z_SILL, VAOS, {"*": "menagem_pedra", "+v": "menagem_pedra_norte"}, "menagem_aduelas", "menagem_intradorso")
+    corpo(m, T, 1011.2, Z_SILL, VAOS, {"*": "menagem_pedra", "+v": "menagem_pedra_norte", "-u": "menagem_pedra_poente"}, "menagem_aduelas", "menagem_intradorso")
     embasamento(m)
     coroamento(m)
     fs = T.faces()
@@ -217,7 +225,9 @@ def construir():
     for n, l in GARGULAS.items():
         for x, h in l:
             saliente(m, fs[n][0], X(x), H(h), "menagem_salientes", gargula=True)
-    m.objeto("torre_menagem", "torre", GRUPOS["Torre"], uv=3.0)
+    m.objeto("torre_menagem", "torre", GRUPOS["Torre"], chao=True,
+             planos=grelha_torre(T, ("menagem_pedra",), 1.2, 1.2, 1012, Z_SILL) + grelha_torre(T, ("menagem_embasamento",), 1.2, 1.5, 1011, Z_RESS)
+             + grelha_torre(T, ("menagem_pedra_norte", "menagem_pedra_poente"), 0.22, 0.8, 1012, Z_SILL))
     cobertura()
     escada()
     MEDIDAS["torre"] = {"lado_u": 2 * T.mu, "lado_v": 2 * T.mv, "adarve": Z_ADARVE, "pontas": Z_PONTA, "merloes_por_face": 9, "balcoes": 3, "guaritas": 4, "porta": Z_PLAT}
