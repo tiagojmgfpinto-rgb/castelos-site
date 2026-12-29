@@ -69,17 +69,18 @@ def _retoques():
     dx, dy = X - f.o[0], Y - f.o[1]
     s, q = dx * f.t[0] + dy * f.t[1], dx * f.n[0] + dy * f.n[1]
     fora = np.maximum(np.maximum(q - 0.3, -prof - 0.3 - q), 0)
-    lim = z - 0.02 + 0.3 * fora + 0.6 * np.maximum(np.abs(s) - 1.0, 0)
-    k = (np.abs(s) < 2.2) & (fora < 3)
+    lim = z - 0.02 + 0.3 * fora + 0.6 * np.maximum(np.abs(s) - np.where(q > -prof / 2, 1.45, 1.0), 0)
+    k = (np.abs(s) < 2.6) & (fora < 3)
     Z[k] = np.minimum(Z[k], lim[k])
-    k = (np.abs(s) < 1.4) & (q < 0.3) & (q > -prof - 0.3)
-    Z[k] = z - 0.02
+    Z[shapely.contains_xy(cerca.POT["piso"].buffer(0.45), X, Y)] = z - 0.02
     return Z
 
 
 def construir():
     Z = _retoques()
     buraco = shapely.Polygon(PL.CISTERNA).buffer(0.2, join_style="mitre")
+    from pecas.patio import planta_caixa
+    buraco = shapely.union_all([buraco] + [shapely.Polygon(planta_caixa(x, y, lado - 0.08, a)) for x, y, lado, a, _ in PL.CAIXAS])
     dom = PL.DISCO.difference(buraco)
     cl = {n: g.difference(buraco) for n, g in CH.ler().items()}
     g = np.arange(-70, 60, 1.3)
@@ -94,7 +95,7 @@ def construir():
         me.materials.append(MATS["chao_" + n])
         ob = bpy.data.objects.new("Chao_" + n, me)
         bpy.context.scene.collection.objects.link(ob)
-        ob["elemento"] = "patio" if n == "terra" else "terreno"
+        ob["elemento"] = "patio" if n in ("terra", "patio_relva", "patio_carreiro") else "terreno"
         ob.parent = GRUPOS["Terreno"]
         lay = me.uv_layers.new(name="UVMap")
         lay.data.foreach_set("uv", (V[F.ravel(), :2] / MT.METROS["chao_" + n]).astype(np.float32).ravel())
