@@ -200,7 +200,7 @@ def caixa(m, c, t, comp, larg, z0, z1, mat, cor, chanfro=0.0):
     bloco(m, [(*q, z0) for q in b] + [(*q, z1) for q in b2], mat, cor)
 
 
-def nucleo(m, QA, sA, QB, sB, zt, esp, mat="topo_env", cor=(0.8, 0.78, 0.74), semente=5, nd=5, folga=0.42):
+def nucleo(m, QA, sA, QB, sB, zt, esp, mat="topo_env", cor=(0.8, 0.78, 0.74), semente=5, nd=5, folga=0.36):
     """O miolo do topo entre as duas faces: terra e pedra miúda, em patamares que seguem os degraus do coroamento."""
     n = len(sA)
     u = np.linspace(0, 1, nd)

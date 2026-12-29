@@ -11,7 +11,7 @@ from scipy.spatial import Delaunay
 from . import env_planta as ep
 from . import vila
 from .comum import Malha, degrau, fbm3, ruido3, unit
-from .env_materiais import GRAO, criar
+from .env_materiais import criar
 from .terreno import bilinear
 
 COR = np.array([0.535, 0.505, 0.48])

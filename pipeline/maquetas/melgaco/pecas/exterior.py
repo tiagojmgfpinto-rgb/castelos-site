@@ -1,16 +1,14 @@
 """Exterior a norte e nascente: escadarias de pedra larga com muros, muros de suporte, lago, canteiros, peças da
 Porta de Baixo (canteiro, guia), mobiliário do pátio e os projetores de aço corten ao pé da cerca."""
-import json
 import math
 
 import numpy as np
 import shapely
 
 from . import env_planta as ep
-from . import vila
 from .comum import MED, Malha, QuadroCurvo, unit
 from .env_materiais import GRAO, criar
-from .env_pedra import bloco, caixa, nucleo, pano
+from .env_pedra import bloco, caixa, pano
 
 EXT = MED["l_exterior"]
 

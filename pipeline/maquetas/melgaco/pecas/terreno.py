@@ -3,7 +3,6 @@
 O chão é uma só malha sem buracos: passa por baixo dos muros, das escadas e das rochas, que são peças próprias pousadas nele.
 Dentro da cisterna e do pátio da barbacã desce, para dar lugar ao que o castelo lá mete."""
 import json
-import math
 
 import bpy
 import numpy as np

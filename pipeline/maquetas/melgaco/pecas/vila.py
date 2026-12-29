@@ -10,7 +10,7 @@ from scipy import ndimage as ndi
 
 from .comum import AQUI, MED, Malha, Quadro, QuadroCurvo, degrau, fbm3, ruido3, unit
 from .env_materiais import GRAO, criar
-from .env_pedra import Tubo, _Desvio, _emite, aduelas, bloco, caixa, nucleo, pano, vao_arco
+from .env_pedra import Tubo, aduelas, bloco, caixa, nucleo, pano, vao_arco
 
 PN, PB = MED["i_porta_norte_vila"], MED["j_porta_de_baixo"]
 PB_A, PB_B = np.array([-94.74, -11.26]), np.array([-98.45, -19.90])
