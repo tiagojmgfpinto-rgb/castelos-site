@@ -5,6 +5,7 @@ import math
 import numpy as np
 import shapely
 from scipy import ndimage as ndi
+from scipy.spatial import Delaunay
 
 from . import env_planta as ep
 from .comum import MED, Malha, QuadroCurvo, unit
@@ -185,12 +186,17 @@ def lago(ctx):
     m = Malha(["agua_env", "granito_env", "liquen_env", "lisa_env"])
     g = ep.LAGO
     zc = EXT["lago"]["cota_agua"]
-    ga, (ax, ay) = g.buffer(0.1), g.representative_point().coords[0]
-    quartos = [ga.intersection(shapely.box(ax + 40 * min(i, 0), ay + 40 * min(j, 0), ax + 40 * max(i, 0), ay + 40 * max(j, 0))) for i in (-1, 1) for j in (-1, 1)]
-    for t in shapely.get_parts(shapely.multipolygons([t for k in quartos for t in shapely.get_parts(shapely.constrained_delaunay_triangles(k))])):
-        c = np.array(t.exterior.coords)[:3]
-        P = np.column_stack([c, np.full(3, zc)])
-        m.plana(P if np.cross(P[1] - P[0], P[2] - P[0])[2] > 0 else P[::-1], (1, 1, 1), "agua_env")
+    # água: malha de 1,2 m sem lascas, com pontos no meio (os do bordo ficam debaixo do lancil)
+    ga = g.buffer(0.1).simplify(0.04)
+    x0, y0, x1, y1 = ga.bounds
+    gx, gy = (q.ravel() for q in np.meshgrid(np.arange(x0, x1, 1.2), np.arange(y0, y1, 1.2)))
+    ok = shapely.contains_xy(ga.buffer(-0.5), gx, gy)
+    pts = np.vstack([shapely.get_coordinates(shapely.segmentize(ga.exterior, 1.0))[:-1], np.column_stack([gx[ok], gy[ok]])])
+    T = Delaunay(pts).simplices
+    a, b, c = (pts[T[:, k]] for k in range(3))
+    dobro = (b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0]
+    T = np.where(dobro[:, None] > 0, T, T[:, ::-1])[(np.abs(dobro) > 0.01) & shapely.contains_xy(ga, *((a + b + c) / 3).T)]
+    m.juntar(np.column_stack([pts, np.full(len(pts), zc)]), (0, 0, 1), pts / 4.0, (1, 1, 1), T.tolist(), "agua_env")
     rng = np.random.default_rng(5)
     q = np.array(shapely.segmentize(g.buffer(0.18, quad_segs=2).simplify(0.05).exterior, 0.9).coords)
     esc = shapely.union_all([ep.lanco("NO1", 0.6)])
