@@ -29,8 +29,8 @@ PALETA = {
     "lajeado": {"cor": (0.565, 0.555, 0.525), "textura": "lajes_retas", "metros": 3.6},
     "guia": {"cor": (0.62, 0.61, 0.58), "textura": "guia", "metros": 3.6},
     "terra": {"cor": (0.80, 0.70, 0.60)},
-    "relva": {"cor": (0.66, 0.62, 0.46)},
-    "erva": {"cor": (0.66, 0.62, 0.46)},
+    "relva": {"cor": (0.80, 0.70, 0.60)},
+    "erva": {"cor": (0.80, 0.70, 0.60)},
     "mato": {"cor": (0.36, 0.41, 0.23)},
     "rocha": {"cor": (0.30, 0.31, 0.28)},
     "asfalto": {"cor": (0.36, 0.36, 0.365)},
@@ -122,6 +122,10 @@ def relevo(ctx):
     Z = Z - 0.05 * np.clip(-_dist(c) / 0.5, 0, 1) * (dr < 0)
     # ruas, largos e passeios não ondulam
     Z = kchao.aplanar(XS, Z, [ctx.classes.get(n) for n in ("calcada", "guia", "lajeado", "asfalto")], sigma=1.2, ys=YS)
+    cru = ndi.gaussian_filter(am(mdt), 1.0)
+    for linha, _ in ep.SUPORTES.values():
+        Z = suportes(Z, cru, linha)
+    antes = Z.copy()
     # norte e nascente: caminho, patamares, terreiro e lago às cotas medidas
     cam = ep.caminho(rout)
     q = np.array(ep.EXT["caminho_ao_pe_da_cerca"]["eixo_cotas"], float)
@@ -137,6 +141,11 @@ def relevo(ctx):
     Z = _patamar(Z, cam, zc, 0.5)
     for g, cota in [ep.TERREIRO, *ep.PATAMARES.values()]:
         Z = _patamar(Z, g, cota, 0.7)
+    for nome_ in ("terreiro", "caminho_N"):         # a orla do patamar não passa para o lado de baixo do muro
+        L = np.array(ep.SUPORTES[nome_][0])
+        t = unit(L[1:] - L[:-1])
+        baixo = shapely.union_all([shapely.Polygon([a, b, b + [-u[1] * 2, u[0] * 2], a + [-u[1] * 2, u[0] * 2]]) for a, b, u in zip(L[:-1], L[1:], t)])
+        Z = np.where(shapely.contains_xy(baixo, X, Y), antes, Z)
     for nome, (a, b, _, _) in ep.LANCOS.items():
         Z = _patamar(Z, ep.lanco(nome, 0.25), _rampa(a, b) - 0.45, 0.35)
     for g, cota in ep.PATAMARES.values():   # o patamar manda sobre a ponta dos lanços
@@ -170,7 +179,43 @@ def relevo(ctx):
     pas = shapely.Polygon([*MED["h_barbaca"]["passagem_cerca"]["face_O"], *MED["h_barbaca"]["passagem_cerca"]["face_E"][::-1]]).buffer(0.2)
     w = np.clip(1 - _dist(pas) / 0.5, 0, 1)
     Z = Z * (1 - w) + np.minimum(Z, _rampa((-2.4, -24.9, 188.0), (-3.2, -28.4, 187.1))) * w
+    # postigo NE: o chão desce até à laje da soleira (189,95 por dentro, 189,45 por fora) e abre em leque para o pátio
+    pt = MED["a_postigos"][0]
+    pd, pf = np.array(pt["dentro"]["centro"]), np.array(pt["fora"]["centro"])
+    u = unit(pf - pd)
+    alvo = _rampa((*pd, pt["dentro"]["soleira"] - 0.04), (*pf, pt["fora"]["soleira"] - 0.04))
+    # (o centro da face de fora está na linha do pano: o vão prolonga-se 0,5 m para cada lado)
+    d = _dist(shapely.LineString([pd - u * 0.7, pf + u * 0.6]).buffer(pt["dentro"]["largura"] / 2, cap_style="flat"))
+    w = np.clip(1 - np.maximum(d - 0.1, 0) / 2.4, 0, 1)
+    w = w * w * (3 - 2 * w)
+    ctx.anotar("postigo_ne", chao_antes=round(float(bilinear(Z, *pd)), 2), soleira=pt["dentro"]["soleira"])
+    Z = Z * (1 - w) + np.minimum(Z, alvo) * w
     return Z
+
+
+def suportes(Z, cru, linha, folga=1.3, alcance=3.5):
+    """Degrau a prumo por baixo de um muro de suporte: de cada lado, até `folga` metros, a cota é a que o LiDAR dá a essa
+    distância da linha (mais perto o MDT vem esborratado) e volta ao relevo da maqueta em `alcance`."""
+    L = shapely.LineString(linha)
+    x0, y0, x1, y1 = L.buffer(alcance).bounds
+    i, j = slice(*np.searchsorted(YS, (y0, y1))), slice(*np.searchsorted(XS, (x0, x1)))
+    x, y = X[i, j], Y[i, j]
+    pts = shapely.points(x, y)
+    s = shapely.line_locate_point(L, pts)
+    q = shapely.get_coordinates(shapely.line_interpolate_point(L, s)).reshape(x.shape + (2,))
+    d = shapely.distance(L, pts)
+    e = shapely.get_coordinates(shapely.line_interpolate_point(L, np.minimum(s + 0.4, L.length))) - shapely.get_coordinates(shapely.line_interpolate_point(L, np.maximum(s - 0.4, 0)))
+    e = unit(e).reshape(x.shape + (2,))
+    n = np.stack([e[..., 1], -e[..., 0]], -1)          # para a direita: o lado de cima
+    sg = np.where(((x - q[..., 0]) * n[..., 0] + (y - q[..., 1]) * n[..., 1]) >= 0, 1.0, -1.0)
+    dd = np.maximum(d, folga) * sg
+    v = bilinear(cru, q[..., 0] + n[..., 0] * dd, q[..., 1] + n[..., 1] * dd)
+    # à volta das pontas a linha já não separa nada: morre em meio metro
+    ponta = np.hypot(x - q[..., 0], y - q[..., 1]) - np.abs((x - q[..., 0]) * n[..., 0] + (y - q[..., 1]) * n[..., 1])
+    w = np.clip((alcance - d) / (alcance - folga), 0, 1) * np.clip(1 - ponta / 0.5, 0, 1)
+    out = Z.copy()
+    out[i, j] = Z[i, j] * (1 - w) + v * w
+    return out
 
 
 def bilinear(G, x, y):
@@ -199,6 +244,16 @@ def construir(ctx):
     gx[1::2] += 0.375
     ok = shapely.contains_xy(ctx.recinto.buffer(1.0), gx, gy)
     extra = np.column_stack([gx[ok], gy[ok]])
+    # e de 0,35 em 0,35 m na orla dos carreiros, onde a terra se esbate na erva gasta
+    gx, gy = np.meshgrid(np.arange(-26, 24, 0.36), np.arange(-27, 32, 0.36))
+    gx[1::2] += 0.18
+    ok = shapely.contains_xy(ep.CARREIROS.buffer(1.0).intersection(ctx.recinto.buffer(0.6)), gx, gy)
+    extra = np.vstack([extra, np.column_stack([gx[ok], gy[ok]])])
+    # duas filas rentes a cada muro de suporte: o degrau do chão fica escondido dentro da espessura do muro
+    for linha, _ in ep.SUPORTES.values():
+        for o in (-0.27, 0.27):
+            k = shapely.LineString(linha).offset_curve(o)
+            extra = np.vstack([extra, shapely.get_coordinates(shapely.segmentize(k, 0.4))])
     pecas = kchao.malhas_adaptativas(cl, XS, YS, Z, ep.DISCO, tol=0.05, nivel_max=4, segmento=1.0, alisar=0.6, pontos_extra=extra)
     pal = {k: v for k, v in PALETA.items() if k in cl}
     obs = solo.objetos(pecas, pai=ctx.GRUPOS["Terreno"], paleta=pal)
@@ -212,13 +267,15 @@ def construir(ctx):
     return obs
 
 
-VERDE, SECO = np.array([0.490, 0.470, 0.315]), np.array([0.620, 0.560, 0.395])
+VERDE, SECO = np.array([0.585, 0.515, 0.350]), np.array([0.745, 0.622, 0.480])
+TERRA = np.array(PALETA["terra"]["cor"])
 
 
 def verde_e_gasto(obs, ctx):
-    """Cor da relva e da erva gasta: a mesma função nas duas classes, para o verde passar ao gasto sem linha (orto 2025)."""
+    """Cor da relva, da erva gasta e da terra dos carreiros: a mesma função nas três classes, para o verde passar ao gasto e o
+    gasto à terra sem linha (orto 2025, 36)."""
     dg = None
-    for nome in ("relva", "erva"):
+    for nome in ("relva", "erva", "terra"):
         if nome not in obs:
             continue
         me = obs[nome].data
@@ -229,7 +286,10 @@ def verde_e_gasto(obs, ctx):
         w = 0.75 + dg / 3.0 + 1.9 * (fbm3(x, y, 0, 4.5, 821) - 0.5) + 0.8 * (fbm3(x, y, 0, 1.3, 822) - 0.5)
         w = np.where(shapely.contains_xy(ctx.recinto.buffer(1.0), x, y), degrau(w, 0.0, 1.0), 0.25)
         c = VERDE * (1 - w[:, None]) + SECO * w[:, None]
-        c = c * (0.90 + 0.2 * fbm3(x, y, 0, 2.2, 823))[:, None] / np.array(PALETA[nome]["cor"])
+        c = c * (0.90 + 0.2 * fbm3(x, y, 0, 2.2, 823))[:, None]
+        dt = shapely.distance(ep.CARREIROS.boundary, shapely.points(x, y)) * np.where(shapely.contains_xy(ep.CARREIROS, x, y), 1, -1)
+        t = degrau(dt + 0.9 * (fbm3(x, y, 0, 1.6, 824) - 0.5) + 0.5 * (fbm3(x, y, 0, 0.5, 825) - 0.5), -0.85, 0.50)[:, None]
+        c = (c * (1 - t) + TERRA * t) / np.array(PALETA[nome]["cor"])
         me.color_attributes["Col"].data.foreach_set("color", np.column_stack([np.clip(c, 0, 1) ** 2.2, np.ones(len(x))]).astype(np.float32).ravel())
 
 
@@ -306,7 +366,10 @@ def lancis(ctx, cl, Z):
         n = np.stack([-t[:, 1], t[:, 0]], 1)
         e, d = co - n * larg / 2, co + n * larg / 2
         zt = np.maximum(bilinear(Z, *e.T), bilinear(Z, *d.T)) + alt
+        degrau_ = np.abs(bilinear(Z, *(co - n * 0.3).T) - bilinear(Z, *(co + n * 0.3).T)) > 0.6      # em cima de um muro de suporte não há lancil
         for i in range(len(co) - 1):
+            if degrau_[i] or degrau_[i + 1]:
+                continue
             q = np.array([e[i], e[i + 1], d[i + 1], d[i]])
             a, b = np.roll(q, -1, 0) - q, np.roll(q, -2, 0) - np.roll(q, -1, 0)
             c = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]

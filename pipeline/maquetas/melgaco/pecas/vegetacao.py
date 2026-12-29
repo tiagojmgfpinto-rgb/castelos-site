@@ -44,7 +44,7 @@ def copa_cheia(r, cor, ponta, prop, n, conica=False):
     if conica:
         L = [((0.10 * math.cos(2.4 * k), 0.10 * math.sin(2.4 * k), q * prop), (e, e, 0.42)) for k, (q, e) in
              enumerate([(0.09, 0.72), (0.20, 0.88), (0.32, 0.90), (0.45, 0.80), (0.58, 0.66), (0.71, 0.48), (0.83, 0.32), (0.92, 0.17)])]
-        return _fechar(r, L, cor, ponta, prop, n, (0.05, 0.12), 0.9, 0.5, base * 0.5)
+        return _fechar(r, L, cor, ponta, prop, n, (0.020, 0.078), 1.0, 0.45, base * 0.5)
     c0, e0 = np.array([0, 0, (prop + base) / 2]), np.array([0.70, 0.70, (prop - base) / 2 * 0.86])
     L = [(c0, e0)]
     k = 13
@@ -54,12 +54,14 @@ def copa_cheia(r, cor, ponta, prop, n, conica=False):
         d = np.array([math.sqrt(1 - q * q) * math.cos(a), math.sqrt(1 - q * q) * math.sin(a), q])
         e = r.uniform(0.30, 0.42)
         L.append((c0 + d * (e0 * 0.92 - [0, 0, 0.12]), np.array([e, e, e * 0.9])))
-    return _fechar(r, L, cor, ponta, prop, n, (0.085, 0.15), 0.25, 0.75, base)
+    return _fechar(r, L, cor, ponta, prop, n, (0.036, 0.062), 0.25, 0.85, base)
 
 
 def _fechar(r, L, cor, ponta, prop, n, folha, sobe, desvio, base):
-    a = PL.miolo(r, L, np.array(cor) * 0.9, cor, 2, 0.88, -9)
-    g = PL.junta(a, PL.pelo(r, a, n, cor, ponta, folha, sobe, desvio, 0.6))
+    a = PL.miolo(r, L, np.array(cor) * 0.9, cor, 3, 0.92, -9)
+    # metade das folhas na pele e metade solta um pouco por fora: o contorno desfaz-se em folha miúda, sem picos grandes
+    fora = PL.miolo(r, L, np.array(cor), cor, 2, 0.985, -9)
+    g = PL.junta(a, PL.pelo(r, a, n // 2, cor, ponta, folha, sobe, desvio, 0.7), PL.pelo(r, fora, n - n // 2, cor, ponta, folha, sobe, desvio, 0.6))
     V, F, C, N = (list(q) for q in g)
     j = len(V)
     for z, q in ((-0.05, 0.075), (base + 0.35, 0.05)):       # tronco
@@ -94,14 +96,19 @@ def modelos(MATS):
                 if tipo == "alfazema":
                     n, g = PL.moita(r, 170, c, p, 5, (0.035, 0.42), 1.0)
                 elif tipo == "cipreste":       # tuia em cone largo, de folhagem miúda até ao chão (foto 68)
-                    n, g = copa_cheia(r, c, p, 3.2, 2600, conica=True)
+                    n, g = copa_cheia(r, c, p, 3.2, 11000, conica=True)
                 else:                          # arbusto podado pelo tempo: domo cheio, com raminhos curtos na pele
                     a = PL.miolo(r, PL.lobos_moita(r, 6, 0.55), np.array(c) * 0.9, c, 2, 0.90, 0.0)
-                    n, g = len(a[1]), PL.junta(a, PL.pelo(r, a, 420, c, p, (0.075, 0.15), 0.35, 0.6, 0.75))
-                out[tipo].append(PL._malha(f"env_{tipo}_{i}{j}", *g, (MATS["ramagem"], MATS["folhagem"]), n, 0.95))
+                    n, g = len(a[1]), PL.junta(a, PL.pelo(r, a, 440, c, p, (0.044, 0.105), 0.35, 0.75, 0.75))
+                out[tipo].append(PL._malha(f"Vegetacao_{tipo}_{i}{j}", *g, (MATS["ramagem"], MATS["folhagem"]), n, 0.50))
+    # os do canteiro da Porta de Baixo veem-se de perto (68): folha de 3 cm
+    out["perto"] = []
+    for i, (c, p) in enumerate((CORES["alfazema"][0], CORES["arbusto"][0], CORES["arbusto"][2])):
+        a = PL.miolo(r, PL.lobos_moita(r, 7, 0.55), np.array(c) * 0.9, c, 2, 0.90, 0.0)
+        out["perto"].append(PL._malha(f"Vegetacao_perto_{i}", *PL.junta(a, PL.pelo(r, a, 1150, c, p, (0.027, 0.075), 0.7, 0.6, 0.75)), (MATS["ramagem"], MATS["folhagem"]), len(a[1]), 0.45))
     for q in PROPORCOES:
-        out[q] = [PL._malha(f"env_copa_{int(q * 10)}_{i}", *g, (MATS["ramagem"], MATS["folhagem"]), n, 0.45)
-                  for i, (c, p) in enumerate(COPAS) for n, g in [copa_cheia(r, c, p, q, 1500)]]
+        out[q] = [PL._malha(f"Vegetacao_arvores_{int(q * 10)}_{i}", *g, (MATS["ramagem"], MATS["folhagem"]), n, 0.22)
+                  for i, (c, p) in enumerate(COPAS[:2]) for n, g in [copa_cheia(r, c, p, q, 4800)]]
     return out
 
 
@@ -124,7 +131,7 @@ def construir(ctx):
     dentro = ep.DISCO.buffer(-0.2)
     pisos = shapely.union_all([ctx.classes[c] for c in ("calcada", "lajeado", "guia", "escadas", "asfalto") if c in ctx.classes])
     lancos = shapely.union_all([ep.lanco(n, 0.6) for n in ep.LANCOS] + [p for p, _ in ep.PATAMARES.values()])
-    muros = shapely.union_all([ctx.cerca, vila.planta(), getattr(ctx, "casas", shapely.Polygon())])
+    muros = shapely.union_all([ctx.cerca, *[shapely.LineString(q).buffer(0.25) for q, _ in ep.SUPORTES.values()], vila.planta(), getattr(ctx, "casas", shapely.Polygon())])
     ocupado = shapely.union_all([pisos.buffer(0.1), lancos, muros.buffer(0.35)] + [shapely.Polygon(q[1]).buffer(-0.35) for q in FORA])
     n = {}
 
@@ -138,23 +145,23 @@ def construir(ctx):
     # taludes: arbustos densos, de alturas diferentes, com manchas de outra cor
     N, NE, E = ep.TALUDE_N, ep.TALUDE_NE, ep.TALUDE_E
     poente_n = N.intersection(shapely.box(-14, 30, -2.6, 46))
-    plantar("Talude_N", poente_n, "arbusto", 0.95, (1.1, 2.0), (1.3, 1.7), 901, 0.6)
-    plantar("Talude_N2", N.difference(poente_n), "arbusto", 1.25, (0.6, 1.2), (1.4, 1.9), 902, 0.5)
-    plantar("Talude_NE", NE, "arbusto", 0.95, (1.1, 2.2), (1.3, 1.7), 903, 0.6)
+    plantar("Talude_N", poente_n, "arbusto", 1.15, (1.1, 2.0), (1.5, 1.9), 901, 0.6)
+    plantar("Talude_N2", N.difference(poente_n), "arbusto", 1.35, (0.6, 1.2), (1.5, 2.0), 902, 0.5)
+    plantar("Talude_NE", NE, "arbusto", 1.15, (1.1, 2.2), (1.5, 1.9), 903, 0.6)
     plantar("Talude_E", E, "arbusto", 1.0, (0.8, 1.5), (1.4, 1.8), 904, 0.5)
     plantar("Canteiro_NE", ep.CANTEIRO_NE, "arbusto", 0.9, (1.0, 1.7), (1.3, 1.6), 905, 0.45)
     plantar("Avermelhado", shapely.union_all([NE, ep.CANTEIRO_NE, N]), "avermelhado", 4.2, (0.9, 1.5), (1.0, 1.4), 906, 0.6)
     plantar("Violeta", shapely.union_all([E, shapely.box(-13, 41, 4, 45)]).intersection(ctx.classes["mato"]), "violeta", 3.1, (0.9, 1.6), (1.0, 1.3), 907, 0.6)
     verde = ctx.classes["mato"].difference(shapely.union_all([N, NE, E, ep.CANTEIRO_NE, ep.CANTEIRO_PB, ep.CANT_COMPRIDO])).difference(ctx.cerca)
-    plantar("Quintais", verde, "arbusto", 1.7, (0.7, 1.7), (1.0, 1.4), 908, 0.5)
-    plantar("Sebe_N", shapely.Polygon([(-28.2, 36.4), (-27.2, 33.0), (-18, 33.4), (-12, 35.2), (-12.8, 41.6), (-15.0, 39.4), (-17, 37.9), (-22, 38.3), (-26, 37.8), (-28.1, 38.4)]), "arbusto", 0.95, (1.0, 1.8), (1.2, 1.6), 915, 0.5)
+    plantar("Quintais", verde, "arbusto", 2.3, (0.8, 1.7), (1.4, 1.9), 908, 0.5)
+    plantar("Sebe_N", shapely.Polygon([(-28.2, 36.4), (-27.2, 33.0), (-18, 33.4), (-12, 35.2), (-12.8, 41.6), (-15.0, 39.4), (-17, 37.9), (-22, 38.3), (-26, 37.8), (-28.1, 38.4)]), "arbusto", 1.15, (1.0, 1.8), (1.5, 1.8), 915, 0.5)
     # ao pé da muralha da vila, por fora (68, 73) e no canteiro da Porta de Baixo
     F, _, _ = vila.linhas()
     pe = shapely.LineString(F[12:-6]).buffer(1.5, single_sided=False).difference(vila.planta(0.35))
     plantar("Pe_muralha", pe.difference(shapely.box(-62, 28, -20, 45)), "alfazema", 1.35, (0.45, 0.95), (1.0, 1.3), 909, 0.35)
     pb = shapely.Polygon([(-97.4, -8.9), (-97.9, -7.1), (-96.9, -2.0), (-95.6, 2.6), (-91.8, 3.0), (-91.2, -2.6), (-93.4, -8.8)]).difference(vila.planta(0.4))
-    pts = [(x, y, float(r.uniform(1.2, 1.9)), float(r.uniform(1.1, 1.4))) for x, y in semear(pb, 0.8, r, 0.35)]
-    n["Canteiro_PB"] = PL.plantar("Vegetacao_Canteiro_PB", pts, M["alfazema"] + M["arbusto"][:2], ctx.chao, pai, 910, afunda=0.05)
+    pts = [(x, y, float(r.uniform(1.2, 1.9)), float(r.uniform(1.1, 1.4))) for x, y in semear(pb, 0.95, r, 0.35)]
+    n["Canteiro_PB"] = PL.plantar("Vegetacao_Canteiro_PB", pts, M["perto"], ctx.chao, pai, 910, afunda=0.05)
     # canteiros do parque
     pts = []
     for x, y, rr in ep.CANT_REDONDOS:
@@ -192,6 +199,7 @@ def construir(ctx):
         n["arvores"] += PL.arvores(f"arvores_{i}", deste, M[q], pai, 912 + 7 * i)
     ctx.anotar("vegetacao", arvores=len(lista), triangulos=int(sum(n.values())))
     seca(ctx)
+    seca_matacao(ctx)
 
 
 def seca(ctx):
@@ -228,3 +236,72 @@ def seca(ctx):
                 ramo(q, e, comp * r.uniform(0.6, 0.85), raio * 0.6, nivel - 1)
     ramo(np.array([*base, z0 - 0.2]), np.array([-0.05, 0.25, 1.0]), 2.6, 0.16, 4)
     m.objeto("Vegetacao_seca", ctx.MATS, "vegetacao", ctx.GRUPOS["Vegetacao"])
+
+
+# a árvore seca da fotografia 55, em pixéis da V09: (raio no arranque, raio na ponta, linha). O tronco sai de trás dos arbustos.
+SECA_55 = [(0.17, 0.13, [(1152, 625), (1139, 570), (1117, 542), (1097, 525), (1094, 512), (1110, 500)]),
+           (0.12, 0.085, [(1110, 500), (1120, 485), (1126, 455), (1125, 420), (1125, 390)]),
+           (0.07, 0.015, [(1125, 390), (1128, 372), (1143, 356), (1168, 342), (1200, 320), (1222, 293), (1214, 281), (1207, 275)]),
+           (0.03, 0.010, [(1222, 293), (1229, 285), (1237, 279)]),
+           (0.07, 0.015, [(1125, 390), (1140, 390), (1155, 385), (1185, 389), (1212, 370), (1228, 352), (1238, 336), (1238, 296)]),
+           (0.03, 0.010, [(1155, 385), (1172, 376), (1205, 372)]),
+           (0.04, 0.012, [(1140, 362), (1152, 340), (1157, 315), (1149, 300), (1138, 296)]),
+           (0.09, 0.050, [(1110, 500), (1104, 475), (1097, 445), (1104, 415), (1111, 390)]),
+           (0.05, 0.012, [(1111, 390), (1118, 368), (1125, 350), (1130, 322), (1136, 306)]),
+           (0.04, 0.012, [(1111, 390), (1096, 373), (1087, 365), (1061, 352)]),
+           (0.06, 0.014, [(1118, 490), (1150, 460), (1185, 440), (1200, 405), (1212, 380), (1231, 368)]),
+           (0.07, 0.015, [(1094, 512), (1084, 495), (1065, 470), (1042, 462), (1029, 452)]),
+           (0.05, 0.012, [(1084, 498), (1045, 485), (1027, 467)]),
+           (0.04, 0.012, [(1084, 495), (1090, 475), (1085, 455), (1069, 437)]),
+           (0.05, 0.012, [(1108, 502), (1135, 517), (1150, 531)])]
+
+
+def seca_matacao(ctx):
+    """A árvore seca à frente do matacão E (55). As linhas da V09 levam-se ao plano vertical da copa, achado cruzando seis pontos
+    da 55 com o drone 09 (2025): passa em (27,2; 4,9), quase paralelo ao pano (erro 0,3 a 0,8 m)."""
+    from .comum import Malha
+    cam, alvo, fov, larg, alt = np.array([64.735, -17.646, 183.31]), np.array([4.927, 4.145, 200.098]), 18.96, 1280, 850
+    d = unit(alvo - cam)
+    e = unit(np.cross(d, [0, 0, 1]))
+    c = np.cross(e, d)
+    k = math.tan(math.radians(fov / 2))
+    p0, n = np.array([27.25, 4.9, 195.0]), unit(np.array([1.0, 0.22, 0.0]))
+
+    def ponto(q):
+        v = d + e * (2 * q[0] / larg - 1) * k * larg / alt + c * (1 - 2 * q[1] / alt) * k
+        return cam + v * ((p0 - cam) @ n) / (v @ n)
+    m = Malha(["lisa_env"])
+    r = np.random.default_rng(55)
+    pano = ctx.cerca.buffer(0.22)
+    for j, (r0, r1, px) in enumerate(SECA_55):
+        P = np.array([ponto(q) for q in px])
+        P += np.outer(np.sin(np.linspace(0, 2.2, len(P))) * r.uniform(-0.5, 0.5) * (j > 1), n)      # os ramos saem um pouco do plano
+        if j == 0:
+            pe = P[0] + (P[0] - P[1]) * 0.8
+            pe[2] = float(ctx.chao(*pe[:2])) - 0.25
+            P = np.vstack([pe, P])
+        R = np.linspace(r0, r1, len(P))
+        # curva suave pelos pontos, e nada dentro do pano: o que lá cairia vem para fora pela linha de vista da fotografia
+        Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+        q = np.linspace(0, len(P) - 1, 3 * (len(P) - 1) + 1)
+        i, u = np.minimum(q.astype(int), len(P) - 2), (q - np.minimum(q.astype(int), len(P) - 2))[:, None]
+        a, b, c_, d_ = Q[i], Q[i + 1], Q[i + 2], Q[i + 3]
+        P = 0.5 * (2 * b + (c_ - a) * u + (2 * a - 5 * b + 4 * c_ - d_) * u ** 2 + (3 * b - a - 3 * c_ + d_) * u ** 3)
+        R = np.interp(q, np.arange(len(R)), R)
+        for i in range(len(P)):
+            while pano.contains(shapely.Point(P[i, :2])):
+                P[i] += unit(cam - P[i]) * 0.1
+        t = unit(np.gradient(P, axis=0))
+        s = unit(np.cross(t, n))
+        w = np.cross(t, s)
+        nl = 6 if r0 > 0.08 else 4
+        a = 2 * math.pi * np.arange(nl) / nl
+        A = P[:, None] + (s[:, None] * np.cos(a)[None, :, None] + w[:, None] * np.sin(a)[None, :, None]) * R[:, None, None]
+        for i in range(len(P) - 1):
+            for g in range(nl):
+                h = (g + 1) % nl
+                f = np.array([A[i, g], A[i, h], A[i + 1, h], A[i + 1, g]])
+                if np.cross(f[1] - f[0], f[2] - f[0]) @ (f.mean(0) - (P[i] + P[i + 1]) / 2) < 0:
+                    f = f[::-1]
+                m.plana(f, np.array([0.60, 0.575, 0.54]) * r.uniform(0.88, 1.08), "lisa_env")
+    m.objeto("Vegetacao_seca_matacao", ctx.MATS, "vegetacao", ctx.GRUPOS["Vegetacao"])

@@ -115,11 +115,33 @@ def guias():
 FORA = CAIXA.difference(RECINTO.buffer(1.2))
 CERCA_FORA = RECINTO.buffer(2.6)
 # 1.0: a rua de asfalto a norte do parque (orto 2025: o lancil por onde os carros estacionam)
-RUA_N = shapely.Polygon([(-92, 59.2), (-70, 57.2), (-60, 55.6), (-50, 53.9), (-40, 53.1), (-30, 54.1), (-20, 56.6), (-10, 59.6), (-10, 70), (-92, 70)])
+# a fronteira com o parque é o muro de suporte (LiDAR); o recanto da escada fica do lado da rua
+RUA_N = shapely.Polygon([(-92, 56.6), *ep.SUPORTES["parque_O"][0], *ep.SUPORTES["parque_E"][0], (-8, 59.4), (-8, 70), (-92, 70)])
 PARQUE_N = shapely.Polygon([(-62, 57), (-61, 47.6), (-52, 45.2), (-43, 46.2), (-36.5, 43.6), (-31.5, 43.6), (-28.7, 43.8), (-15, 44.2), (3, 44.0),
                             (6.5, 40.2), (10.5, 37.0), (19, 38.6), (27, 37), (36, 34), (36, 66), (-62, 66)])
 VERDE_NO = shapely.Polygon([(-61, 47.6), (-52, 45.2), (-43, 46.2), (-36.5, 43.6), (-32.4, 43.6), (-31.4, 38.6), (-34, 39.2), (-38.2, 38.4), (-43, 36.6), (-51.8, 38.4), (-61, 38.2)])
 
+
+
+
+def ingreme(decl=0.42):
+    """Onde o LiDAR, já sem os muros de suporte, desce mais de 40 % fora da vila não há calçada: é talude (65, 66, 73, 79)."""
+    lid = np.load(AQUI / "dados" / "lidar.npz")
+    xs, ys, passo = chao.grelha(lid)
+    Z = ndi.gaussian_filter(lid["mdt"] / 100.0, 1.2)
+    gy, gx = np.gradient(Z, passo)
+    m = ndi.binary_opening(np.hypot(gx, gy) > decl, iterations=1)
+    g = chao.raster_para_poligonos(np.where(m, 0, -1), xs[0], ys[0], passo, ["t"], area_min=5.0, alisar=0.5).get("t", shapely.Polygon())
+    zona = FORA_VILA.intersection(shapely.box(-76, 33, -30, 50)).union(shapely.box(5, 20, 40, 50)).difference(shapely.union_all(CASAS + [_casas_lidar()]).buffer(2.0))
+    pisos = shapely.union_all([ep.caminho(RECINTO.buffer(1.5)), ep.TERREIRO[0], ep.LAGO.buffer(0.7), ep.PASSEIO_PB, ep.RUA_PB] + [p for p, _ in ep.PATAMARES.values()]
+                              + [ep.lanco(n, 0.4) for n in ep.LANCOS] + [shapely.LineString(p).buffer(1.6, cap_style="flat") for p, _ in ep.SUPORTES.values()]
+                              + [shapely.Polygon([(-80.7, 31), (-77.25, 33.45), (-75, 35.2), (-72, 35.75), (-66, 36.6), (-60, 36.8), (-58, 33.3), (-66, 33.2), (-72, 32.4), (-78, 29.5)])])
+    # o pé da muralha a poente: penedos e arbustos numa faixa de 4 m (68, 73; LiDAR: sobe 3 m entre o passeio e o pano)
+    pe = shapely.LineString([(e["x"], e["y"]) for e in MUR["vila"] if e]).buffer(5.2).intersection(FORA_VILA).intersection(shapely.box(-97, 6, -77, 30.6))
+    return g.buffer(0.6).buffer(-0.8).intersection(zona).union(pe).difference(pisos)
+
+
+SOBRAS_N = shapely.union_all([shapely.box(-34.5, 31.6, -11, 40.5), shapely.box(-12, 32, 6, 40), shapely.box(6, 22, 30, 36.5), shapely.box(23.5, 11, 28, 16.4)])
 
 CORRECOES = [
     ("calcada", RUAS, "ruas, vielas, largos e escadas do centro histórico: o traçado do OSM com a largura da classe, "
@@ -152,6 +174,8 @@ CORRECOES = [
      "1.0: sebe densa entre o caminho e o lago (foto 65, drone 14)"),
     ("mato", shapely.Polygon([(5.8, 39.8), (9.4, 34.4), (10, 31.6), (13.4, 36), (10.6, 38.8), (7, 41.8)]).intersection(FORA), "1.0: talude N, canto nascente"),
     ("mato", shapely.Polygon([(-98.9, -20.3), (-97.0, -20.6), (-98.8, -26.4), (-101.2, -25.6)]), "1.0: canteiro dos ciprestes (foto 68)"),
+    ("mato", chao.pela_classe(ingreme(), "calcada", "lajeado", "erva", "guia", "rocha"), "1.0: taludes: a calçada só em patamares e rampas suaves"),
+    ("mato", chao.pela_classe(SOBRAS_N.intersection(FORA), "calcada", "lajeado", "erva", "rocha", "guia"), "1.0: o talude abaixo do caminho da cerca (65, 79) e o do canteiro NE"),
     ("asfalto", RUA_N, "1.0: a rua de asfalto a norte do parque"),
     ("asfalto", ep.INFANTIL, "1.0: pavimento escuro do parque infantil"),
     ("mato", shapely.union_all([ep.CANT_COMPRIDO] + [shapely.Point(x, y).buffer(r) for x, y, r in ep.CANT_REDONDOS]), "1.0: canteiros do parque"),

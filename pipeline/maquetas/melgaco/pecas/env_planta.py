@@ -57,7 +57,9 @@ CARREIROS = ondular(shapely.union_all([faixa(_c["C1"]["eixo"], _c["C1"]["largura
                                        # volta da torre: da frente da escada pelo pé da face ENE até à laje R4 (drone 09)
                                        faixa([[4.4, 9.4], [6.6, 4.9], [7.6, 2.4], [7.4, 0.2]], [1.8, 1.1, 0.9, 0.6]),
                                        # do alargamento da entrada para a face S da torre (drone 14, 09)
-                                       faixa([[0.0, -19.4], [2.9, -15.8], [4.3, -12.4], [3.9, -9.8]], [1.6, 1.0, 0.9, 0.6])]), 0.16)
+                                       faixa([[0.0, -19.4], [2.9, -15.8], [4.3, -12.4], [3.9, -9.8]], [1.6, 1.0, 0.9, 0.6]),
+                                       # a terra gasta larga em frente do postigo NE, em leque (V07: lida no chão a 189,9)
+                                       poli([[4.0, 27.6], [5.6, 27.8], [6.9, 26.0], [6.8, 24.0], [5.7, 21.8], [4.4, 20.2], [2.4, 19.6], [0.9, 20.4], [0.6, 22.2], [2.2, 24.4], [3.2, 26.1]])]), 0.30, 0.8)
 # chão gasto, com a erva rala: o ramal de poente, a orla dos carreiros e das lajes (orto 2025, drone 14)
 GASTO = ondular(shapely.union_all([faixa(_c["C4"]["eixo"], _c["C4"]["larguras"]), CARREIROS.buffer(0.7), ROCHA.buffer(0.35),
                                    poli([[-3.5, 9.0], [5.5, 7.5], [6.5, 15.5], [2.0, 19.5], [-3.0, 15.0]])]), 0.3, 1.6, 5)
@@ -69,7 +71,19 @@ LANCOS = {  # nome: (de, para, largura, degraus)
     "NE1": (ESC_NE["lanco1"]["de"], ESC_NE["lanco1"]["para"], 3.5, 13), "NE2": (ESC_NE["lanco2"]["de"], ESC_NE["lanco2"]["para"], 2.6, 10),
     "NE3": (ESC_NE["lanco3"]["de"], ESC_NE["lanco3"]["para"], 3.2, 5),
     "NO1": (ESC_NO["lanco1"]["de"], ESC_NO["lanco1"]["para"], 2.6, 13), "NO2": (ESC_NO["lanco2"]["de"], ESC_NO["lanco2"]["para"], 3.4, 10),
-    "NO3": (ESC_NO["lanco3"]["de"], ESC_NO["lanco3"]["para"], 3.4, 5), "NO4": (ESC_NO["lanco4"]["de"], ESC_NO["lanco4"]["para"], 2.8, 14)}
+    "NO3": (ESC_NO["lanco3"]["de"], ESC_NO["lanco3"]["para"], 3.4, 5), "NO4": (ESC_NO["lanco4"]["de"], ESC_NO["lanco4"]["para"], 2.8, 14),
+    # a que sobe junto à muralha, do passeio de poente para o terreiro (fotografia 81; LiDAR)
+    "O1": ([-80.06, 30.01, 178.7], [-76.58, 32.52, 181.2], 1.7, 14),
+    # a que desce do parque para a rua, encostada ao muro de suporte (LiDAR, orto 2025)
+    "P1": ([-36.2, 52.95, 175.85], [-30.2, 52.95, 179.7], 1.4, 20)}
+
+# muros de suporte: onde o LiDAR dá uma queda a prumo (2 a 5 m em meio metro), o chão faz um degrau por baixo do muro em vez
+# de descer em rampa. O lado de cima fica à direita de quem percorre a linha. (linha, altura do muro acima do chão de cima)
+SUPORTES = {"parque_O": ([(-71, 57.0), (-67.2, 56.3), (-62, 55.45), (-58, 54.95), (-54, 54.2), (-50, 53.7), (-46, 53.15), (-42, 53.15), (-39, 53.4), (-37.0, 53.2), (-36.75, 51.98), (-30.0, 51.98)], 0.12),
+            "parque_E": ([(-30.0, 54.0), (-26, 54.6), (-22, 55.1), (-18, 56.2), (-14, 57.1), (-11.5, 57.9), (-8, 59.2)], 0.12),
+            "terreiro_O": ([(-80.75, 30.95), (-77.25, 33.45), (-76.2, 34.15), (-75.2, 34.7), (-74.2, 35.1), (-73.1, 35.45), (-72, 35.7), (-69, 36.0), (-66, 36.6), (-63, 36.7), (-60, 36.8)], 0.70),
+            "terreiro": ([(-60, 36.8), (-52, 37.2)], None),            # o muro é o do terreiro (exterior.escadarias)
+            "caminho_N": ([(-29.7, 31.7), (-26, 31.7), (-18, 32.5), (-14.5, 33.1)], 0.10)}
 
 
 def lanco(nome, folga=0.0):

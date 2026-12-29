@@ -82,6 +82,22 @@ def corredor_pb(folga=0.0):
 
 # ---------------------------------------------------------------- cor
 
+def cor_porta_norte(Q):
+    """Pano de dentro da porta norte (85): granito cinzento-escuro, cada pedra do seu tom (umas acastanhadas, outras claras),
+    pintas de líquen branco e escorrências escuras."""
+    tons = np.array([[0.350, 0.332, 0.312], [0.385, 0.355, 0.328], [0.315, 0.300, 0.286], [0.420, 0.402, 0.378], [0.415, 0.370, 0.310]]) * 1.02
+
+    def f(s, z, rng):
+        x, y, _ = Q.pos(s, z, 0)
+        c = tons[rng.choice(5, p=[0.36, 0.27, 0.20, 0.13, 0.04])] * (1 + rng.normal(0, 0.09)) * (0.86 + 0.28 * fbm3(x, y, z * 0.8, 3.0, 431))
+        c = c * (1 - 0.28 * degrau(ruido3(x, y, z * 0.25, 1.3, 435), 0.62, 0.80))
+        if x > -44.6 and z < 188.2:       # em baixo à direita: pedra mais clara e partida
+            c = c * 1.15
+        c = c / GRAO * 1.7
+        return c / max(1.0, c.max()), "pintas_env"        # a textura das pintas tem a pedra a meio tom, para o branco sobressair
+    return f
+
+
 def cor_muralha(Q, dentro=False):
     """Por fora, granito cinzento-claro com zonas brancas de líquen (66, 68); por dentro, cinzento-escuro acastanhado, quase
     sem líquen (85). Escorrências escuras a partir do topo."""
@@ -99,7 +115,11 @@ def cor_muralha(Q, dentro=False):
 
 def cor_porta(s, z, rng):
     """Porta de Baixo: a cor e o líquen vêm da imagem da frente (env_materiais._frente_porta); aqui só o tom de cada pedra."""
-    tom = 0.008 if s < 4.5 and z > 179.5 else 0.05
+    tom = 0.05
+    if s < 4.9 and z > 179.5:
+        tom = 0.008
+    if s < 4.9 and z > 179.5 and np.random.default_rng(int(s * 1000 + z * 7919)).random() < 0.16:      # na zona branca há pedras a que o líquen não pegou tão bem (74)
+        tom = 0.16
     return np.full(3, 1 - abs(rng.normal(0, tom))) * np.array([1.0, 1 - 0.02 * rng.random(), 1 - 0.04 * rng.random()]), "granito_pb"
 
 
@@ -109,7 +129,7 @@ def cor_sombra(k, base=(0.60, 0.56, 0.51)):
     return f
 
 
-MATERIAIS = ["granito_env", "granito_pb", "liquen_env", "junta_env", "topo_env", "lisa_env", "ferro_env", "corten_env", "inscricao_env"]
+MATERIAIS = ["granito_env", "granito_pb", "liquen_env", "junta_env", "topo_env", "lisa_env", "ferro_env", "corten_env", "inscricao_env", "pintas_env"]
 
 
 def tunel(m, Q, sc, r, za, zs, d0, d1, cor, rng):
@@ -158,14 +178,26 @@ def muralha(ctx):
     for Q, sc, ss, nome in ((QF, scF, sF, "F"), (QD, scD, sD, "D")):
         v = vao_arco(sc, PN_R, PN_ZA, PN_ZS, extra=rad)
         vaos = [v]
-        cor = cor_muralha(Q, nome == "D")
+        cor = cor_porta_norte(Q) if nome == "D" else cor_muralha(Q)
         alto = zt(ss)
+        extra = {"falhas": 0.10}
+        if nome == "D":     # o topo lido na V03, degrau a degrau, e as pedras partidas em baixo à direita
+            px = np.array([(-53.3, 189.93), (-51.16, 189.93), (-51.12, 190.27), (-49.2, 190.29), (-49.16, 189.98), (-47.1, 189.98), (-45.9, 190.08), (-44.34, 190.20),
+                           (-44.29, 190.64), (-42.4, 190.72), (-42.0, 190.90), (-41.38, 191.13), (-41.3, 191.33), (-39.8, 191.50)])
+            st = np.array([Q.de_xy((x_, np.interp(x_, D[:, 0][::-1], D[:, 1][::-1]) if D[0, 0] > D[-1, 0] else np.interp(x_, D[:, 0], D[:, 1]))) for x_ in px[:, 0]])
+            o_ = np.argsort(st)
+            livre = alto
+            alto = lambda s: np.where((s >= st.min()) & (s <= st.max()), np.interp(s, st[o_], px[o_, 1]), livre(s))  # noqa: E731
+            na_porta = lambda s: st.min() < s < st.max()  # noqa: E731
+            sd = (Q.de_xy((-44.6, 28.95)), Q.de_xy((-41.5, 28.85)))
+            extra = {"falhas": lambda s: 0.0 if na_porta(s) else 0.10, "ajusta": True,
+                     "torto": lambda s, z: 0.022 if min(sd) < s < max(sd) and z < 188.0 else 0.0}
         if nome == "F":     # por fora, o pano chega acima das mísulas (65)
             mf = PN["matacao_fora"]
             sa, sb = sorted(QF.de_xy((x_, mf["y"])) for x_ in mf["x"])
             baixo = alto
             alto = lambda s: np.where((s > sa - 0.4) & (s < sb + 0.4), np.maximum(baixo(s), mf["cota_topo"] + 0.05), baixo(s))  # noqa: E731
-        reais[nome] = pano(m, Q, 0.0, Q.L, zb(Q), alto, cor, rng, vaos=vaos, fiada=(0.27, 0.37) if nome == "D" else (0.33, 0.45), comp=(0.35, 0.85) if nome == "D" else (0.45, 1.05), rel=0.03, falhas=0.10)
+        reais[nome] = pano(m, Q, 0.0, Q.L, zb(Q), alto, cor, rng, vaos=vaos, fiada=(0.31, 0.44) if nome == "D" else (0.33, 0.45), comp=(0.38, 1.0) if nome == "D" else (0.45, 1.05), rel=0.03, **extra)
         aduelas(m, Q, sc, PN_ZA, PN_R, rad, 11, cor, rng, rel=0.02)
     # miolo do topo
     k = np.linspace(0, len(sF) - 1, 4 * len(sF))
@@ -206,13 +238,10 @@ def misula(m, Q, s, larg, z0, zm, ponta, sal_baixo, sal, rng, tom, grosso=0.27):
     # pedra de baixo: quarto de roda
     arco = [(-0.35, z0)] + [((sal_baixo + 0.07) * math.sin(a), zm - (zm - z0) * math.cos(a) ** 0.8) for a in np.linspace(0, math.pi / 2, 6)] + [(-0.35, zm)]
     _extrude(m, Q, s, larg * 0.98, arco, cor * 0.9, "liquen_env" if rng.random() < 0.5 else "granito_env")
-    # pedra comprida
-    c, sn = math.cos(math.radians(25)), math.sin(math.radians(25))
-    L = (sal + 0.05) / c
-    p0 = np.array([sal, ponta]) - np.array([c, sn]) * L          # canto de cima, atrás
-    top0, top1 = p0 - np.array([c, sn]) * 0.45, np.array([sal, ponta])
-    g = np.array([sn, -c]) * grosso
-    P = [top0 + g, top1 + g + np.array([-0.03, 0.0]), top1 + g * 0.25 + np.array([0.02, 0]), top1, top0]
+    # pedra comprida: quase deitada por cima, a adelgaçar por baixo para a ponta arredondada (74, 68)
+    j = rng.uniform(-0.02, 0.02)
+    P = [(-0.45, zm - 0.01), (sal_baixo + 0.02, zm), (sal - 0.03, ponta - 0.14 + j), (sal + 0.02, ponta - 0.08 + j), (sal, ponta - 0.015 + j),
+         (sal - 0.05, ponta + j), (-0.45, ponta - grosso * 0.42)]
     _extrude(m, Q, s, larg, P, cor * 1.05, "liquen_env" if rng.random() < 0.6 else "granito_env")
 
 
@@ -346,10 +375,10 @@ def porta_baixo(ctx):
             n = np.cross(q[1] - q[0], q[2] - q[0])
             fora = (R[0] - P[0]) * (1 if q[0] @ (R[0] - P[0]) > (P[0] + R[0]) @ (R[0] - P[0]) / 2 else -1)
             m.plana(q if n @ fora > 0 else q[::-1], c, "granito_env")
-    # mísulas do matacão
+    # mísulas do matacão; a ponta fica a 184,69 pela V12 e pela V11 (a 184,95 de medidas subia 0,3 m de mais)
     ms = PB["misulas"]
     for u in ms["u"]:
-        misula(m, Q, u, ms["largura"], ms["pe"], ms["topo_pedra_baixa"], ms["ponta"], ms["saliencia_pedra_baixa"], ms["saliencia_ponta"] - 0.08, rng, 0.66)
+        misula(m, Q, u, ms["largura"], ms["pe"], ms["topo_pedra_baixa"] - 0.03, 184.69, ms["saliencia_pedra_baixa"], ms["saliencia_ponta"] - 0.08, rng, 0.66)
     for a_, b_ in zip(ms["u"][:-1], ms["u"][1:]):      # pedra miúda entre elas
         x = a_ + ms["largura"] / 2
         while x < b_ - ms["largura"] / 2 - 0.05:
@@ -379,10 +408,10 @@ def porta_baixo(ctx):
     tunel(m, Q, PB_CU, r2, za2, PB_ZS, 0.95, PB_PROF - 0.03, cor_t, rng)
     anel_ressalto(m, Q, PB_CU, PB_R, PB_ZA, r2, za2, PB_ZS, 0.95, np.array([0.45, 0.42, 0.38]) / GRAO, True)
     # marco informativo escuro à esquerda, com o pé azulado
-    c = Q.pos(1.2, 0, 0.42)[:2]
+    c = Q.pos(1.70, 0, 0.45)[:2]          # V12: o pé lê-se a u 1,70 e a altura é de 1,3 m
     zc = float(ctx.chao(*c))
-    caixa(m, c, Q.t, 0.42, 0.14, zc - 0.2, zc + 0.35, "lisa_env", (0.30, 0.45, 0.50), 0.04)
-    caixa(m, c, Q.t, 0.40, 0.13, zc + 0.35, zc + 1.45, "lisa_env", (0.24, 0.24, 0.25), 0.35)
+    caixa(m, c, Q.t, 0.42, 0.14, zc - 0.2, zc + 0.32, "lisa_env", (0.30, 0.45, 0.50), 0.10)
+    caixa(m, c, Q.t, 0.378, 0.126, zc + 0.32, zc + 1.30, "lisa_env", (0.24, 0.24, 0.25), 0.42)
     ctx.anotar("porta_baixo", chao_fora=PB["chao_fora"], topo=184.6, vao=[2 * PB_R, round(PB_ZA + PB_R - PB_ZS, 2)], altura_fora=7.6)
     return m.objeto("porta_baixo", ctx.MATS, "porta_baixo", ctx.GRUPOS["Muralha_vila"])
 
