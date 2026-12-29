@@ -26,14 +26,16 @@ class Contexto:
 
 K = Contexto()
 EDICOES, BURACOS, CHAO, PONTOS = [], [], [], []
+ENCOSTAR = []      # f(V) -> V sobre os nós da malha do chão já feita: orlas que têm de entrar num pano a prumo
 FIXOS = []      # polígonos de cota imposta: o alisamento do campo não lhes toca (campo.py)
 PORTAO = []
 PASSAGENS = []  # eixos (x, y, z do chão) dos túneis, para o verificar_chao.py
 
 # materiais das peças, por índice (a mesma lista em todos os objetos; os que não se usam não entram no GLB)
 MAT = ["cantaria", "alvenaria", "sombra", "madeira_verde", "ferro", "cordao", "capa", "cunhal", "guarita", "laje", "calcada",
-       "tunel", "aduela", "relevo_fundo", "parapeito", "guarda", "cinza_viz", "madeira_azul", "muro_interior", "relevo", "solta", "canhoneira"]
-CAN, ALV, SOM, MV, FER, COD, CAP, CUN, GTA, LAJ, CLC, TUN, ADU, ARF, PAR, GUA, VIZ, MAZ, MIN, REL, SOL, CNH = range(len(MAT))
+       "tunel", "aduela", "relevo_fundo", "parapeito", "guarda", "cinza_viz", "madeira_azul", "muro_interior", "relevo", "solta", "canhoneira",
+       "silharia", "erva_junta", "cantaria_cinza", "relevo_cinza", "junta_escura", "aduela_escura", "folha_verde", "tijolo", "relevo_sombra", "hera", "silharia_arco"]
+CAN, ALV, SOM, MV, FER, COD, CAP, CUN, GTA, LAJ, CLC, TUN, ADU, ARF, PAR, GUA, VIZ, MAZ, MIN, REL, SOL, CNH, SIL, ERJ, CCZ, RCZ, JUN, ADE, FOL, TIJ, RSB, HER, SAR = range(len(MAT))
 
 
 def ligar(g):
