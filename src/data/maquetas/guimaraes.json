@@ -53,10 +53,10 @@
     }
   },
   "limitacoes": [
-    "Não foi encontrada planta arquitetónica cotada publicada. A planta das quatro torres de canto e da torre de menagem foi tirada do MDS do LiDAR (retângulo das células acima do topo da muralha); as quatro torres das portas e o eixo dos panos foram desenhados sobre o MDS e a ortoimagem, com erro esperado de 0,5 a 1 m. O OpenStreetMap estava desviado c. 1 m para oeste e foi corrigido.",
+    "Não foi encontrada planta arquitetónica cotada publicada. A planta das torres e dos panos do castelo, as cotas dos terraços, adarves e merlões e a posição dos vãos foram medidas numa fotogrametria aberta (Sketchfab), alinhada ao LiDAR da DGT, e conferidas nas fotografias; o erro esperado é de 0,1 a 0,4 m, com um desvio de conjunto até 0,7 m.",
     "Cotas e alturas medidas no LiDAR da DGT de 2025 (50 cm): o topo de cada pano de 2 em 2 m, o das torres e edifícios dentro da sua planta, e o terreno no MDT. Erro esperado de 0,3 a 0,5 m na vertical.",
-    "O LiDAR não distingue merlões e parapeito. O topo medido é o dos merlões, sem as células junto às torres, que apanham o topo delas; o desenho das ameias chanfradas, o parapeito de 1 m e a espessura das muralhas (2,6 m, 2 m na alcáçova) são estimativas a partir das fotografias. A alcáçova não tem merlões; a torre de menagem tem oito por face, contados nas fotografias (seteiras no parapeito e três frestas por face), a torre nordeste seis na face larga e a torre sul cinco nas largas e quatro nas estreitas. O granito do castelo é cinzento-claro e o do Paço e da igreja mais dourado, desenhado silhar a silhar em fiadas de c. 0,45 m.",
-    "As frestas das torres, as seteiras de um merlão em cada três, as portas de volta perfeita das torres para o caminho de ronda e as janelas da alcáçova estão em posição e tamanho esquemáticos. A porta principal tem arco quebrado por fora e de volta perfeita por dentro, e a da Traição arco quebrado (SIPA), com aduelas e ombreiras de cantaria de medidas aproximadas. As duas escadas estreitas e divergentes que sobem ao caminho de ronda junto à porta principal (SIPA) têm o arranque e a largura estimados. O passadiço de madeira da torre de menagem sai da face sudoeste e chega ao terraço por dentro da Porta da Traição, como a faixa medida no LiDAR e a fotografia de drone DJI_0148; as guardas e os esteios são de medidas aproximadas. As guardas metálicas do caminho de ronda e das escadas seguem a fotografia «Castelo de Guimarães 2024», com prumos esquemáticos.",
+    "O desenho das ameias chanfradas segue as fotografias, com os merlões de cada torre e pano contados um a um; só levam vão ou seteira os merlões e as torres em que uma fotografia os mostra. O granito do castelo é cinzento-claro e o do Paço e da igreja mais dourado, desenhado silhar a silhar em fiadas de c. 0,45 m.",
+    "Não têm medida própria o arco entaipado do fundo da torre sul (só a presença é certa) e o contorno da hera da torre de menagem. O passadiço tem nas fotografias duas versões de guarda; está representada a de ripas verticais. Os penedos são blocos simplificados, com a planta e as cotas das curvas de nível da fotogrametria.",
     "O Paço dos Duques tem a planta do OpenStreetMap e as alturas das fachadas medidas. Os dez corpos de telhado e as paredes ameadas entre eles foram lidos no MDS (com o cume de cada um medido), e o claustro tem o beirado da galeria e o encontro do telhado com as alas medidos. A arcaria térrea, a galeria de colunas do andar nobre e a profundidade das quadras (2,5 m) seguem a fotografia do pátio. As 38 chaminés estão nas posições medidas no LiDAR (revistas a 16 nov. contra a fotografia aérea de sul, sem as falsas dos vértices dos telhados), com forma esquemática. As janelas, as arcarias, o portal da capela e a armação de madeira do alpendre seguem as fotografias, com medidas aproximadas; as quatro guaritas cónicas ficam nos cunhais dos corpos de canto que saem das alas (fotografia aérea e MDS), com a forma estimada.",
     "A Igreja de São Miguel tem as cumeeiras e beirados da nave e da capela-mor medidos. O portal de três arquivoltas com tímpano liso e mísulas, a cachorrada, as frestas, os contrafortes, as cruzes e a escadaria seguem as fotografias, com medidas aproximadas.",
     "A estátua de D. Afonso Henriques tem a posição e a altura total medidas (4,9 m com o pedestal). A divisão entre o pedestal (tambor cilíndrico de granito sobre dois degraus) e a figura, e a figura (rochedo, cota de escamas, cinto, antebraços nus, elmo com nasal, barba, manto com pregas, escudo de amêndoa e espada longa de ponta para cima com a bainha na base), seguem as fotografias do Tiago, com proporções e pregas aproximadas.",
@@ -101,7 +101,7 @@
       "estado": "estado-atual",
       "confianca": "alta",
       "descricao": "Torre quadrangular isolada no centro da praça de armas, das obras de D. Dinis. Paramentos em três registos rasgados por frestas, remate de merlões chanfrados e cobertura de telha. A entrada faz-se ao nível do segundo registo, por um passadiço de madeira que vem do caminho de ronda.",
-      "medidas": "Planta c. 13 × 15 m (LiDAR). Topo dos merlões a 268,3 m, 27,1 m acima do pé e c. 26 m acima da praça de armas (SIPA: c. 27 m).",
+      "medidas": "Planta de 12,2 × 12,7 m; terraço a 266,3 m e pontas dos merlões a 268,5–269,2 m, c. 27 m acima do pé; três frestas por face; porta a 248,2 m (fotogrametria e fotografias) (SIPA: c. 27 m).",
       "fontes": [
         "sipa",
         "mm",
@@ -118,7 +118,7 @@
       "grupo": "Torre de menagem",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Ponte de madeira entre o caminho de ronda a oeste e a porta da torre de menagem (SIPA). Percurso e escoras estimados.",
+      "descricao": "Ponte de madeira entre o caminho de ronda a oeste e a porta da torre de menagem (SIPA), assente em duas mísulas de pedra e no topo do pano, com guardas de ripas verticais (fotografias).",
       "fontes": [
         "sipa",
         "fotos"
@@ -130,15 +130,15 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "No centro do pano leste, entre duas torres: portal em arco quebrado inscrito num vão de volta perfeita, precedido por uma escadaria semicircular (SIPA). As torres das portas são de D. João I.",
-      "medidas": "Soleira a 241,5 m, c. 2 m acima do largo exterior; torres de 12 a 13 m acima do pé (LiDAR).",
+      "descricao": "No centro do pano leste, entre duas torres: portal em arco quebrado inscrito num vão de volta perfeita (SIPA), com duas folhas chapeadas, sobre um socalco de cantaria em fiadas recuadas que acompanha a base das torres, com um lanço estreito de degraus (fotografias). As torres das portas são de D. João I.",
+      "medidas": "Soleira a 241,6 m e vértice do arco a 244,4 m, c. 1,9 m de largura; socalco de 239,6 a 241,5 m; torres até 252,7 m (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
         "orto",
         "fotos"
       ],
-      "resumo": "Entrada a leste, com escadaria semicircular",
+      "resumo": "Entrada a leste, sobre um socalco de cantaria",
       "desde": 1300,
       "desdeTexto": "fim do séc. XIII–XIV, obras de D. Dinis; as torres que protegem as portas são de D. João I (1383–1433)"
     },
@@ -148,14 +148,14 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Porta falsa em arco quebrado no extremo norte do pano oeste, protegida por duas torres (SIPA). A Wikipédia troca as portas; segue-se o SIPA, que bate com o LiDAR.",
-      "medidas": "Soleira a c. 238,5 m; torres de 14 a 15 m acima do pé (LiDAR).",
+      "descricao": "Porta falsa no extremo norte do pano oeste, recuada entre duas torres (SIPA), com verga quase reta, duas folhas verdes chapeadas e uma escada de dez degraus (fotografia de 2019). A Wikipédia troca as portas; segue-se o SIPA, que bate com o LiDAR.",
+      "medidas": "Vão de 2,2 m, soleira a 239,6 m e verga a 242,5 m; torres até 252,2 m (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
         "orto"
       ],
-      "resumo": "Porta falsa em arco quebrado, a oeste",
+      "resumo": "Porta falsa entre duas torres, a oeste",
       "desde": 1300,
       "desdeTexto": "fim do séc. XIII–XIV, obras de D. Dinis; as torres que protegem as portas são de D. João I (1383–1433)"
     },
@@ -165,8 +165,8 @@
       "grupo": "Muralhas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Restos da residência adossada à muralha do lado norte, com paredes rasgadas por grandes janelas e chaminés em dois registos (SIPA). É o pano mais alto do recinto. Os vãos do lado do pátio são esquemáticos.",
-      "medidas": "Topo a 255,2–257,9 m, 16,6 a 20,3 m acima do pé exterior e 13,4 a 16,2 m acima da praça (LiDAR).",
+      "descricao": "Restos da residência adossada à muralha do lado norte, com paredes rasgadas por janelas e chaminé em dois registos (SIPA), hoje abertas ao céu. É o pano mais alto do recinto. Por dentro, a lareira sobre mísulas, o adarve com estrado de madeira e a parede transversal em ruína.",
+      "medidas": "Topo a 255,0–255,4 m; chaminé a 257,8 m; parede de 2,0 m de espessura até ao adarve e 0,85 m daí para cima; sete vãos e uma seteira (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
@@ -182,8 +182,8 @@
       "grupo": "Muralhas",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Pano leste entre a porta principal e a torre sul, com adarve e merlões chanfrados.",
-      "medidas": "Topo a 249,3–250,5 m, 10,5 a 11,9 m acima do pé exterior (LiDAR).",
+      "descricao": "Pano leste entre a porta principal e a torre sul, em curva suave, com adarve e merlões chanfrados.",
+      "medidas": "Parapeito a 249,0 m, catorze merlões com pontas a 250,5–250,9 m; adarve a 248,0–248,5 m (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
@@ -200,7 +200,7 @@
       "estado": "estado-atual",
       "confianca": "alta",
       "descricao": "Pano leste entre a porta principal e a torre nordeste.",
-      "medidas": "Topo a 250,2–250,3 m, 10,3 a 11,1 m acima do pé exterior (LiDAR).",
+      "medidas": "Sete merlões com pontas a 250,6–250,7 m; adarve a 248,1 m (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
@@ -216,8 +216,8 @@
       "grupo": "Muralhas",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Pano oeste entre a alcáçova e a Porta da Traição, sobre o afloramento mais alto do lado exterior.",
-      "medidas": "Topo a 250,4 m, 14,5 a 15,7 m acima do pé exterior (LiDAR).",
+      "descricao": "Pano oeste entre a alcáçova e a Porta da Traição, em L, com um cunhal saliente sobre o afloramento mais alto do lado exterior.",
+      "medidas": "Parapeito a 249,5 m, cinco merlões com pontas a 251,0–251,2 m; adarve de 248,6 a 250,2 m (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
@@ -234,7 +234,7 @@
       "estado": "estado-atual",
       "confianca": "alta",
       "descricao": "Pano oeste entre a Porta da Traição e a torre sudoeste.",
-      "medidas": "Topo a 250,8–251,4 m, 11,1 a 12,3 m acima do pé exterior (LiDAR).",
+      "medidas": "Nove merlões com pontas a 251,0–252,4 m; adarve de 248,9 a 251,0 m, com oito degraus (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
@@ -251,7 +251,7 @@
       "estado": "estado-atual",
       "confianca": "alta",
       "descricao": "Pano sul, que fecha a ponta do escudo entre a torre sudoeste e a torre sul.",
-      "medidas": "Topo a 250,0–252,2 m, 11,3 a 13,3 m acima do pé exterior (LiDAR).",
+      "medidas": "Doze merlões com pontas de 252,4 a 250,6 m; adarve de 251,0 a 248,4 m, com dez degraus (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
@@ -268,7 +268,7 @@
       "estado": "estado-atual",
       "confianca": "alta",
       "descricao": "Torre de canto quadrangular com telhado de quatro águas (SIPA, ortoimagem).",
-      "medidas": "19,1 m acima do pé; topo a 256,2 m (LiDAR).",
+      "medidas": "Planta de c. 7,3 × 7,7 m; pontas dos merlões a 256,5–256,7 m (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
@@ -285,8 +285,8 @@
       "grupo": "Torres",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Torre de canto com telhado de quatro águas, rasgada pela antiga porta da muralha, hoje entaipada, em arco de volta perfeita (não representada). Junto a ela há um medalhão de bronze de D. Afonso Henriques num penedo (SIPA). Na maqueta fica a sueste do recinto.",
-      "medidas": "19,2 m acima do pé; topo a 256,9 m (LiDAR).",
+      "descricao": "Torre de canto com telhado de quatro águas. Na face sul abre-se um arco de volta perfeita, com a antiga porta da muralha entaipada ao fundo; para nascente sai um muro grosso em patamares. Junto a ela há um medalhão de bronze de D. Afonso Henriques num penedo (SIPA). Na maqueta fica a sueste do recinto.",
+      "medidas": "Planta de c. 6,9 × 7,8 m; pontas a 256,8–257,0 m; arco de 3,3 m de vão e 2,2 m de fundo; muro de 2,8 m de espessura, topo a 243,7–242,7 m (fotogrametria e fotografias). As medidas do arco entaipado são estimadas.",
       "fontes": [
         "sipa",
         "lidar",
@@ -303,8 +303,8 @@
       "grupo": "Torres",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Torre de canto quadrangular, de terraço com merlões.",
-      "medidas": "19,6 m acima do pé; topo a 257,6 m (LiDAR).",
+      "descricao": "Torre de canto quadrangular, toda do lado de fora do pano, de terraço com merlões, aberto do lado do adarve, com escada de pedra na gola.",
+      "medidas": "Planta de 5,8 × 6,1 m; terraço a 254,8 m e pontas a 257,3–257,8 m (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
@@ -320,8 +320,8 @@
       "grupo": "Torres",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Torre de canto quadrangular no encontro da alcáçova com o pano oeste.",
-      "medidas": "21,1 m acima do pé; topo a 255,7 m (LiDAR).",
+      "descricao": "Torre de canto quadrangular no encontro da alcáçova com o pano oeste, de terraço aberto do lado do adarve, com escada de pedra na gola.",
+      "medidas": "Planta de c. 6,5 × 6,7 m; terraço a 253,5 m e pontas a 256,2–256,4 m (fotogrametria e fotografias).",
       "fontes": [
         "sipa",
         "lidar",
