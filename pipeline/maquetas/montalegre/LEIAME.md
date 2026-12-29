@@ -31,8 +31,8 @@ A capa é uma vista da vitrina (`pipeline/sistema/vitrina`), com a luz do visor.
 
 - Não há porta no pano entre as torres sudoeste e sul (fotografias de 2020; o arco que lá se via era um adereço). A menagem não tem balcão a poente. A torre sueste tem 7 merlões por face.
 - Patamar da menagem a 1018,75 m, medido em duas fotografias com câmara resolvida.
-- 1.1 (Street View e fotosferas): topo da cerca direito da menagem ao azimute 96, com as fiadas atravessadas rentes; poterna de 1,55 m por fora e 2,55 m por dentro, com portão aberto; porta de duas folhas no corten do lado do pátio; caixas de corten (`PL.CAIXAS`, o chão tem um buraco à medida em cada uma); rampa de gravilha.
-- O chão do pátio são três classes: terra, `patio_carreiro` (carreiros nus, traçados na ortofoto de 2025) e `patio_relva` (tufos, `chao.tufos`).
+- 1.1 (Street View e fotosferas): topo da cerca direito da menagem ao azimute 96, com as fiadas atravessadas rentes; poterna de 1,55 m por fora e 2,55 m por dentro, com portão aberto e o piso a subir 0,34 m para o pátio; porta de duas folhas no corten do lado do pátio; caixas de corten (`PL.CAIXAS`, o chão tem um buraco à medida em cada uma); rampa de gravilha.
+- O chão do pátio são três classes: terra, `patio_carreiro` (carreiros nus, traçados na ortofoto de 2025) e `patio_relva` (terra com relva rala, em textura: `pedra.chao_rala`; em polígonos os tufos liam-se como camuflado).
 - A chapa do corredor não pode escurecer muito mais: com `CHAPA` (0,56; 0,295; 0,165) a M06 sai da tolerância.
 - Passadiço pela ortofoto de 2025. O interior do corredor de aço não tem fotografia: só um piso.
 - Condições, câmaras e fotografias de referência: pasta `refs/montalegre` do projeto (não entram no git).

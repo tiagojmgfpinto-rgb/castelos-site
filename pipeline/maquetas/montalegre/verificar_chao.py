@@ -116,6 +116,15 @@ def main():
                 L = np.linalg.norm(p1 - p0)
                 loc = m.ray.intersects_location([p0], [(p1 - p0) / L], multiple_hits=True)[0]
                 bate += [(h, v, *np.round(q, 2).tolist()) for q in loc if np.linalg.norm(q - p0) < L]
+    relva = []
+    for t in np.linspace(0.06, 0.86, 21):                            # o piso fica por cima do chão em toda a largura (a face do pátio é enviesada: a partir daí já é pátio)
+        for v in np.linspace(-0.7, 0.7, 15):
+            q = b0 + (a0 - b0) * t + lado * v
+            loc, _, tri = m.ray.intersects_location([q + [0, 0, 0.6]], [[0, 0, -1]], multiple_hits=False)
+            if len(tri) and nomes[C[tri[0]]].startswith("Chao_"):
+                relva.append((round(float(t), 2), round(float(v), 2)))
+    print("piso da poterna:", len(relva), "pontos com o chão por cima", relva[:6])
+    mau += len(relva)
     print("túnel da poterna:", "livre" if not bate else bate)
     mau += bool(bate)
     solo = junta([p for p in pecas if p[0].startswith("Chao_")])

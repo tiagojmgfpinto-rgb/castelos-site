@@ -80,7 +80,7 @@ def _retoques():
     k = (np.abs(s) < 2.6) & (fora < 3)
     Z[k] = np.minimum(Z[k], lim[k])
     k = shapely.contains_xy(cerca.POT["piso"].buffer(0.45), X, Y)
-    Z[k] = piso[k]
+    Z[k] = piso[k] - 0.09                                  # por baixo do piso da passagem, com folga para a malha do chão
     return Z
 
 
