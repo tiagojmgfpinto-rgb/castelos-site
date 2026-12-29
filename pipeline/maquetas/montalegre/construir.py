@@ -60,7 +60,7 @@ def main():
     print("GLB bruto", round(glb.stat().st_size / 1e6, 2), "MB,", tri, "triângulos")
     if RAPIDO:
         return
-    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(FINAL)], check=True)
+    subprocess.run(["npx", "-y", "@gltf-transform/cli@4.2.1", "draco", str(glb), str(FINAL), "--quantize-position", "16", "--quantization-volume", "scene"], check=True)
     subprocess.run([sys.executable, str(AQUI.parents[1] / "kit" / "webp.py"), str(FINAL)], check=True)
     print("GLB Draco", FINAL, round(FINAL.stat().st_size / 1e3), "kB")
 

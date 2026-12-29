@@ -198,21 +198,21 @@ COR = (0.76, 0.755, 0.745)      # média das texturas de pedra; o tom de cada el
 
 
 def torre(n=2048, metros=8.0):
-    """Menagem e torres: fiadas de 0,35 a 0,50 m, silhares de 0,4 a 1,2 m, junta fina pouco mais escura."""
-    cel, k = fiadas(n, metros, (0.32, 0.50), (0.30, 1.20), 41, calcos=0.16)
+    """Menagem e torres: fiadas de 0,35 a 0,54 m, silhares de 0,3 a 1,2 m, junta fina pouco mais escura."""
+    cel, k = fiadas(n, metros, (0.35, 0.54), (0.30, 1.20), 41, calcos=0.16)
     return assentar(cel, k, n, metros, COR, 41, desvio=0.125, junta=0.010, raio=0.038, onda=0.050, junta_cor=(0.50, 0.485, 0.455), branco=0.09, miudo=0.07,
                     preto=0.06, amarelo=0.012, ferrugem=0.06, manchas=0.05, aresta=0.11)
 
 
 def miuda(n=2048, metros=7.0):
     """Cerca e torres S e SO: pedra mais miúda e irregular, junta mais funda e escura."""
-    cel, k = fiadas(n, metros, (0.30, 0.52), (0.28, 0.95), 57, calcos=0.24)
+    cel, k = fiadas(n, metros, (0.35, 0.50), (0.30, 0.95), 57, calcos=0.24)
     return assentar(cel, k, n, metros, COR, 57, desvio=0.14, junta=0.014, raio=0.055, onda=0.060, junta_cor=(0.44, 0.425, 0.39), branco=0.09, miudo=0.06,
                     preto=0.08, amarelo=0.015, ferrugem=0.05, manchas=0.05, aresta=0.13)
 
 
 def poligonal(n=1536, metros=6.0):
-    """Barbacã nova: pedras poligonais de 0,3 a 0,65 m, sem fiadas, junta de 1 a 2 cm sem argamassa."""
+    """Barbacã nova: pedras poligonais de 0,2 a 0,5 m, sem fiadas, junta de 1 a 2 cm sem argamassa."""
     cel, k = poligonos(n, metros, (0.17, 0.54), 71)
     return assentar(cel, k, n, metros, COR, 71, desvio=0.15, junta=0.012, raio=0.030, onda=0.022, junta_cor=(0.42, 0.405, 0.375), branco=0.04, miudo=0.03,
                     preto=0.02, amarelo=0.004, ferrugem=0.07, manchas=0.03)
