@@ -2,8 +2,8 @@
   "monumento": "moncao",
   "titulo": "Fortaleza de Monção",
   "variante": "estado-atual",
-  "versao": "1.0",
-  "data": "2026-12-24",
+  "versao": "1.1",
+  "data": "2026-12-28",
   "origem": {
     "lat": 42.07785,
     "lon": -8.4802,
@@ -40,7 +40,7 @@
   "limitacoes": [
     "Não foi usada planta cotada. As muralhas foram traçadas à mão, pano a pano, sobre a nuvem de pontos do LiDAR e a ortofoto de 2025 (erro esperado de cerca de meio metro). São 3,4 km de muralha, contando a segunda linha; os muros de socalco e de estrada ficam à parte, sem cordão nem parapeito. Saíram 82 panos da versão anterior que afinal eram muros, taludes ou paredes de casas.",
     "Não há fotografias tiradas do chão das frentes sul, sudeste e nascente. Aí o perfil vem só da nuvem de pontos e da ortofoto, e a pedra é a mesma das outras frentes.",
-    "O interior da Porta de Salvaterra só se conhece pelo que se vê através do arco. A casa do outro lado é um volume cinzento, como o resto do casario, e a passagem está simples de propósito.",
+    "O interior da Porta de Salvaterra segue uma captura do Street View enviada em dezembro de 2026, medida com a nuvem de pontos. A ombreira sul não se vê nela: é igual à outra. As casas do outro lado são volumes cinzentos, como o resto do casario.",
     "As guaritas são 16, e não 24 como na versão anterior. Doze têm a cúpula na nuvem de pontos ou uma fotografia; as outras quatro (duas a nascente, uma a nordeste e uma a sudoeste) assentam só na ortofoto. A forma, de seis lados, segue as fotografias e é igual em todas.",
     "O muro que segura o terrapleno do Rosal do lado da vila é uma estimativa: o desnível está na nuvem, mas as casas tapam a face.",
     "O pinheiro manso que se vê por cima da Porta do Rosal em fotografias mais antigas não entra: já lá não estava em março de 2024, nem na ortofoto e na nuvem de pontos de 2025.",
@@ -141,8 +141,8 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Porta virada a poente, com o nome de Salvaterra do Miño, a vila galega do outro lado do rio. Frontispício de cantaria de granito à frente do pano, com pilastras de silhares almofadados, arco de volta perfeita e um remate em três peças separadas por dois rasgos verticais: dois meios frontões curvos e o bloco das armas.",
-      "medidas": "Soleira a 33,0 m e topo do pano a 39,0 m de altitude (LiDAR); vão de c. 2,15 m (fotografias).",
+      "descricao": "Porta virada a poente, com o nome de Salvaterra do Miño, a vila galega do outro lado do rio. Frontispício de cantaria de granito à frente do pano, com pilastras de silhares almofadados, arco de volta perfeita e um remate em três peças separadas por dois rasgos verticais: dois meios frontões curvos e o bloco das armas. Do lado da vila a passagem abre-se numa boca retangular de verga direita, com ombreiras de cantaria inclinadas para fora, por baixo do caminho de ronda.",
+      "medidas": "Soleira a 33,0 m e topo do pano a 39,0 m de altitude (LiDAR); vão de c. 2,15 m por fora e de c. 3,65 m por dentro (fotografias).",
       "fontes": [
         "lidar",
         "osm",

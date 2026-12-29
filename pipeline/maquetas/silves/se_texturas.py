@@ -5,6 +5,7 @@
 - cal: branca, com manchas leves e picadas; a fachada poente e o fuste da torre são pinturas únicas, com as escorrências e as
   falhas de reboco no sítio;
 - telha de canudo do kit (com relevo): laranja nas naves, parda e com líquen no transepto, na abside e nos corpos baixos."""
+import bpy
 import numpy as np
 from scipy import ndimage as ndi
 
@@ -40,12 +41,15 @@ def _linhas(metros, comp, semente, varia=0.0):
     return out
 
 
-def silhares(n, metros, cor, junta, comp, cores, semente, desvio=0.10, junta_m=0.012, rude=0.35, sujo=0.0, varia=0.0):
+def silhares(n, metros, cor, junta, comp, cores, semente, desvio=0.10, junta_m=0.012, rude=0.35, sujo=0.0, varia=0.0, manchas=0.0):
     """Silhares com a cor sorteada por pedra: cores = [(cor sRGB, peso)]. sujo: manchas escuras largas da humidade."""
     tin = []
     for c, p in cores:
         tin += [tuple(_lin(c) / _lin(cor))] * p
     t, a = TXT._silhares(n, metros, _linhas(metros, comp, semente, varia), cor, junta, junta_m, desvio, semente, gasto=0.014, grao=0.7, tintas=tin, rude=rude)
+    if manchas:                    # zonas onde domina o ocre e zonas onde domina o vermelho (fotografia noturna do Tiago)
+        s = (_passo(_fbm_periodico(n, semente + 47, base=2, oit=4), 0.36, 0.64)[..., None] - 0.5) * manchas
+        t = (np.clip(t, 0, 1) ** 2.2 * (1 + s * np.array([0.55, 0.85, 0.80]))) ** (1 / 2.2)
     if sujo:
         s = _passo(_fbm_periodico(n, semente + 31, base=3, oit=5), 0.52, 0.72)[..., None]
         t = np.clip(t, 0, 1) ** 2.2 * (1 - sujo * s * np.array([0.92, 0.95, 0.95]))
@@ -118,7 +122,14 @@ def calcada_miuda(n=640, metros=5.0, lado=0.10, semente=83):
     return t / t.reshape(-1, 3).mean(0), 0.6 * a
 
 
-def criar(px, quadro_f, quadro_t):
+# face nascente do anexo: placas de reboco caído em baixo e junto ao beirado, e a mancha de humidade ao longo do transepto
+CA = (0.40, 0.33, 0.26)
+FAIXAS_A = [(-13.30, 43.7, 7.6, 0.30, 0.95, CA), (-13.75, 42.6, 6.0, 0.35, 0.30, CZ), (-16.4, 43.7, 3.0, 0.5, 0.12, CZ)]
+FALHAS_A = [(-13.95, 42.75, 0.50, 0.42, 0.62), (-15.35, 43.2, 0.17, 0.15, 0.9), (-18.6, 40.2, 0.45, 0.85, 0.55), (-18.0, 39.1, 0.7, 0.35, 0.5), (-16.9, 39.35, 0.75, 0.55, 0.6),
+            (-16.0, 39.75, 0.55, 0.40, 0.6), (-15.2, 39.75, 0.3, 0.12, 0.5)]
+
+
+def criar(px, quadro_f, quadro_t, quadro_a):
     from kit import solo
     solo.TEXTURAS["calcada_miuda"] = (calcada_miuda, 5.0, 640, 256, 3.0, 0.6)     # a classe calcada_se da PALETA_CHAO usa-a
     def pedra(nome, arr, metros, forca=0.7, relevo=None, vcor=False, pxn=None):
@@ -133,8 +144,8 @@ def criar(px, quadro_f, quadro_t):
     # silhares da cabeceira: os tons das fotografias a 60 % da distância à média, para o xadrez não gritar
     cab = [((0.41, 0.25, 0.20), 5), ((0.46, 0.30, 0.235), 4), ((0.55, 0.42, 0.31), 5), ((0.61, 0.49, 0.36), 4), ((0.51, 0.38, 0.29), 4), ((0.36, 0.23, 0.19), 2)]
     med = np.average([c for c, _ in cab], axis=0, weights=[p for _, p in cab])
-    cab = [(tuple(0.95 * np.array([1.0, 0.97, 0.94]) * (med + 0.6 * (np.array(c) - med))), p) for c, p in cab]
-    pedra("se_gres_cab", silhares(px(1024), 7.68, C["cab"], C["cab_junta"], (0.38, 0.85), cab, 317, 0.05, junta_m=0.010, rude=0.35, sujo=0.45, varia=0.28), 7.68, forca=0.55, vcor=True, pxn=px(384), relevo=1.9)     # o relevo mede-se por píxel: baixa com o tamanho da imagem
+    cab = [(tuple(1.06 * np.array([0.98, 1.0, 0.94]) * (med + 0.85 * (np.array(c) - med))), p) for c, p in cab]
+    pedra("se_gres_cab", silhares(px(1024), 7.68, C["cab"], C["cab_junta"], (0.38, 0.85), cab, 317, 0.05, junta_m=0.010, rude=0.35, sujo=0.35, varia=0.28, manchas=0.8), 7.68, forca=0.55, vcor=True, pxn=px(384), relevo=1.9)     # o relevo mede-se por píxel: baixa com o tamanho da imagem
     pedra("se_gres_cunhal", silhares(px(512), 2.56, C["cunhal"], C["cunhal_junta"], (0.50, 0.95),
                                      [((0.45, 0.23, 0.17), 4), ((0.40, 0.20, 0.16), 2), ((0.52, 0.29, 0.20), 2), ((0.56, 0.37, 0.25), 1)], 323, 0.08, rude=0.35), 2.56, forca=0.55)
     # molduras, colunelos e aduelas: a mesma pedra sem juntas
@@ -155,6 +166,12 @@ def criar(px, quadro_f, quadro_t):
     material("se_cal_velha", (1, 1, 1), 0.95, imagem("se_cal_velha", (_lin(t) * (1 - q) + _lin((0.60, 0.52, 0.38)) * (0.6 + 0.8 * b)[..., None] * q) ** (1 / 2.2)), escala=2.0 / 8.0)
     material("se_cal_fachada", (1, 1, 1), 0.92, imagem("se_cal_fachada", cal_pintada(quadro_f, 60 if px(4) == 4 else 15, C["cal"], FAIXAS_F, FALHAS_F, 351)))
     material("se_cal_torre", (1, 1, 1), 0.92, imagem("se_cal_torre", cal_pintada(quadro_t, 70 if px(4) == 4 else 16, C["cal"], FAIXAS_T, FALHAS_T, 361)))
+    material("se_cal_anexo", (1, 1, 1), 0.92, imagem("se_cal_anexo", cal_pintada(quadro_a, 64 if px(4) == 4 else 15, C["cal"], FAIXAS_A, FALHAS_A, 363)))
+    # a cal virada a norte: branca nas fotografias (se16, se33), porque a praça clara a alumia; no visor não há essa luz refletida
+    material("se_cal_norte", (1, 1, 1), 0.92, imagem("se_cal_norte", cal(px(512), 8.0, C["cal"])), escala=2.0 / 8.0)
+    b = bpy.data.materials["se_cal_norte"].node_tree.nodes["Principled BSDF"]
+    b.inputs["Emission Color"].default_value = (1.0, 0.97, 0.92, 1)
+    b.inputs["Emission Strength"].default_value = 0.20
     # pintura vinho gasta: manchas de tom e lascas claras
     n = px(512)
     a, b = _fbm_periodico(n, 371, base=2, oit=5), _fbm_periodico(n, 372, base=20, oit=3)
@@ -167,5 +184,5 @@ def criar(px, quadro_f, quadro_t):
     v = ndi.gaussian_filter1d(ndi.gaussian_filter1d(np.random.default_rng(381).normal(size=(n, n)), n / 9, axis=0, mode="wrap"), 0.7, axis=1, mode="wrap")
     t = _lin(C["madeira"]) * np.clip(1 + 0.16 * v / v.std(), 0.55, 1.5)[..., None]
     material("se_madeira", (1, 1, 1), 0.75, imagem("se_madeira", np.clip(t, 0, 1) ** (1 / 2.2)), escala=2.0 / 1.2)
-    material_telha("se_telha", C["telha"], semente=391, n=px(512), liquen=0.05, sujidade=0.20, escura=0.03)
-    material_telha("se_telha_velha", C["telha_velha"], semente=391, n=px(512), liquen=0.17, sujidade=0.55, escura=0.12, liquen_cor=(0.55, 0.50, 0.40))
+    material_telha("se_telha", C["telha"], semente=391, n=max(256, px(512)), liquen=0.05, sujidade=0.20, escura=0.03)
+    material_telha("se_telha_velha", C["telha_velha"], semente=391, n=max(256, px(512)), liquen=0.17, sujidade=0.55, escura=0.12, liquen_cor=(0.55, 0.50, 0.40))

@@ -9,6 +9,7 @@ from . import terreno
 from .chao import ESTALEIRO, GARAGEM, ILHA_N, PLANTACAO, RAMPA_G, RELVA_NE, classes
 from .bateria import FORA
 from .geo import *  # noqa: F403
+from . import mar
 from .planta import CENTRO, CONTORNO, DISCO, RAIO
 
 LIVRE = shapely.union_all([CONTORNO.buffer(2.4), FORA.buffer(1.2), ESTALEIRO.buffer(1.6), GARAGEM.buffer(1.2), RAMPA_G.buffer(1.0)])
@@ -36,7 +37,8 @@ def tufo(o, x, y, z, alt, raio, n, mats, rng, larg=.12, erecto=.4):
 
 
 def araucaria(m):
-    """Araucária-de-norfolk única (5,7; 8,2): tronco à vista, 19 andares curtos e fechados, de ramos que sobem na ponta (fotos 08, 17 e 37)."""
+    """Araucária-de-norfolk única (5,7; 8,2): tronco à vista, 19 andares de ramos que sobem na ponta e, entre eles,
+    raminhos curtos que tapam o tronco (fotos 08, 17 e 37)."""
     tr = m("Arvores_araucaria_tronco", "Vegetacao", None, True)
     co = m("Arvores_araucaria_copa", "Vegetacao", None)
     rng = np.random.default_rng(3)
@@ -44,11 +46,14 @@ def araucaria(m):
     H = zt - z0
     tr.revolucao(c, [(.30, z0), (.22, z0 + 1.2), (.15, z0 + H * .5), (.09, z0 + H * .85), (.02, zt)], "tronco", 10)
     N = 19
-    for k in range(N):
+    r_ = rng
+    for k in np.arange(0, N - .6, .5):
         t = k / (N - 1)
+        entre = k % 1 > 0                   # andar de enchimento, curto, junto ao tronco
+        rng = np.random.default_rng(300 + int(k)) if entre else r_
         z = z0 + 1.0 + (H - 2.2) * (1 - (1 - t) ** 1.12)
-        R = 2.75 * (1 - t) ** .95 * (.8 if k == 0 else 1) + .34
-        nr = 8 if k < 12 else 6
+        R = (2.75 * (1 - t) ** .95 * (.8 if k == 0 else 1) + .34) * (.55 if entre else 1)
+        nr = 7 if entre else 8 if k < 12 else 6
         a0 = rng.uniform(0, 6.3)
         for i in range(nr):
             a = a0 + 2 * math.pi * i / nr + rng.uniform(-.13, .13)
@@ -93,7 +98,9 @@ def canas(m):
     ruas = shapely.union_all([c[k] for k in ("asfalto", "passeio", "calcada", "relva", "tinta", "rocha") if k in c]).buffer(.8)
     fora = terreno.dentro(LIVRE) | terreno.dentro(ruas) | (np.hypot(X - CENTRO[0], Y - CENTRO[1]) > RAIO - 2) | (np.hypot(X + 57.4, Y - 6) < 5) | (np.hypot(X + 61.3, Y + 3.4) < 4)
     ok = (D > 1.3) & (ne | oeste) & ~fora & (terreno.Z > 3.2)
-    r = np.random.default_rng(6)
+    pat = mar.patamar_xy(.4)
+    nada = Malha("nada", "Vegetacao")          # o que cai no patamar do mar sorteia-se na mesma, para o resto não mudar de sítio
+    r, r2 = np.random.default_rng(6), np.random.default_rng(66)
     k = 0
     for i in range(0, X.shape[0], 2):
         for j in range((i // 2) % 2, X.shape[1], 2):
@@ -101,7 +108,9 @@ def canas(m):
                 continue
             x, y = X[i, j] + r.uniform(-.4, .4), Y[i, j] + r.uniform(-.4, .4)
             h = min(max(D[i, j] * .8, 1.5), 4.2)
-            tufo(o, x, y, terreno.z(x, y), h, 1.0, 5, ("cana", "cana", "cana_seca") if ne[i, j] else ("cana", "cana", "folha", "cana_seca"), r, .17, .3)
+            tufo(nada if ne[i, j] and pat.contains(Point(x, y)) else o, x, y, terreno.z(x, y), h, 1.0, 5, ("cana_ne", "palha", "cana_ne", "cana_seca") if ne[i, j] else ("cana", "cana", "folha", "cana_seca"), r, .17, .3)
+            if ne[i, j] and not pat.contains(Point(x, y)):          # pé fechado, mais verde e mais baixo (foto do lado do mar)
+                tufo(o, x + r2.uniform(-.5, .5), y + r2.uniform(-.5, .5), terreno.z(x, y), h * .62, 1.0, 6, ("cana_ne", "folha", "palha", "cana_ne"), r2, .20, .4)
             k += 1
     # canavial seco encostado ao muro transversal da bateria (V11)
     for _ in range(26):
@@ -139,7 +148,7 @@ def canteiros(m):
     """Canteiros do largo norte: palmeiras baixas, aloés e arbustos (aérea a 5 cm)."""
     o = m("Vegetacao_canteiros", "Vegetacao", None)
     r = np.random.default_rng(12)
-    for x, y, h, ra, n, mats in ((0, 74, 1.7, 1.5, 22, ("folha", "folha_escura")), (4, 67, 1.6, 1.4, 22, ("folha", "folha_escura")), (17, 64, .9, 1.0, 18, ("aloe",)),
+    for x, y, h, ra, n, mats in ((0, 74, 1.7, 1.5, 22, ("folha", "folha_escura")), (4, 67, 1.6, 1.4, 22, ("folha", "folha_escura")), (17.4, 64.1, .9, 1.0, 18, ("aloe",)), (10.0, 63.1, .8, .8, 20, ("amarelada", "folha")),
                                  (35, 53, 1.1, 1.1, 20, ("aloe", "folha")), (46, 58, 1.0, 1.1, 20, ("aloe",)), (55, 57, 1.5, 1.3, 20, ("folha", "folha_escura")),
                                  (36, 84.5, 2.4, 1.4, 20, ("folha",)), (-9.5, 85, 2.2, 1.3, 20, ("folha",))):
         if DISCO.buffer(-2).contains(Point(x, y)) and (ILHA_N.contains(Point(x, y)) or RELVA_NE.contains(Point(x, y)) or n == 20):
@@ -200,3 +209,4 @@ def construir(m):
     encosta(m)
     canteiros(m)
     ervas(m)
+    mar.vegetacao(m, tufo)

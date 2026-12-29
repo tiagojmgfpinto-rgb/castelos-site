@@ -10,9 +10,10 @@ import numpy as np
 import shapely
 
 from . import base as b
-from .base import K, ALV, CAN, TOS
+from .base import K, CAP, TOS
 
 DADOS = json.loads((Path(__file__).resolve().parents[1] / "dados" / "canhoneiras.json").read_text())
+W = 2.2      # meia largura da faixa de parapeito refeita à volta das ranhuras forradas a pedra (m)
 COMPR = 9.5  # até onde vai o corte para fora da boca (m)
 
 
@@ -28,7 +29,7 @@ class Peca:
         self.d = b.un(c["d"])
         self.w = np.array([-self.d[1], self.d[0]])
         self.zp, self.zt = c["plataforma"], c["parapeito"]
-        self.k = 1.4 if self.tipo == "terra" else 7.0   # talude dos lados do corte (54° na terra)
+        self.k = 1.4 if self.tipo == "terra" else 9.0   # talude dos lados do corte (54° na terra)
         # fundo a 0,3 m da plataforma, com os merlões 1,2 a 1,4 m acima dele (F43, G-207)
         self.zf = max(float(np.clip(self.zp + 0.30, self.zt - 1.40, self.zt - 1.20)), self.zp + 0.08)
         self.alt = max(self.zt - self.zf, 0.5)
@@ -70,8 +71,8 @@ class Peca:
     def lado(self, d):
         """Altura do lado do corte à distância d da aresta do fundo: talude a direito e crista arredondada na terra."""
         d = np.maximum(d, 0)
-        if self.tipo != "terra":
-            return self.k * d
+        if self.tipo != "terra":        # a terra sobe escondida na grossura da alvenaria
+            return self.k * np.maximum(d - 0.05, 0)
         d1, r = 0.62 * self.alt / self.k, 0.62 * self.alt
         e = np.maximum(d - d1, 0)
         return np.where(d < d1, self.k * d, r + r * (1 - np.exp(-e * self.k / r)) + 0.12 * e)
@@ -83,6 +84,32 @@ class Peca:
         w = np.abs(rx * self.w[0] + ry * self.w[1])
         z = self.fundo(u) + self.lado(w - _abre(self.tipo, np.maximum(u, 0)))
         return np.where((u > -0.45) & (u < COMPR), z, np.inf)
+
+    def medir_crista(self, X, Y, Z):
+        """Perfil do parapeito dos dois lados da ranhura (a W m do eixo), antes do corte: o MDT de 50 cm alisa a ranhura
+        e deixava a alvenaria acima da terra, solta na relva (reparo do Tiago, 28 dez. 2026)."""
+        from scipy.interpolate import RegularGridInterpolator
+        f = RegularGridInterpolator((Y[:, 0], X[0]), Z)
+        self.us = np.arange(-1.0, 7.01, 0.5)
+        # o mais alto de cada lado: ao pé dos ângulos a ranhura vizinha cortava o perfil
+        self.perfil = [np.max([[float(f(self.p(u, sg * w)[::-1])[0]) for u in self.us] for w in (1.7, W, 2.7)], 0) for sg in (-1, 1)]
+
+    def crista(self, u, w):
+        w = np.asarray(w, float)
+        f = np.clip((w + 1.4) / 2.8, 0, 1)
+        return np.interp(u, self.us, self.perfil[0]) * (1 - f) + np.interp(u, self.us, self.perfil[1]) * f - 0.6 * np.maximum(np.abs(w) - 1.4, 0)
+
+    def terra(self, u, w):
+        """A crista com a frente rebaixada: atrás do murete a terra fica escondida, e para os lados desce em rampa."""
+        u, a = np.asarray(u, float), np.abs(w)
+        return self.crista(u, w) - np.where(a < 1.75, 0.4 * (u < 0.0), 1.6 * np.maximum(0.45 - u, 0))
+
+    def uw(self, x, y):
+        rx, ry = np.asarray(x) - self.o[0], np.asarray(y) - self.o[1]
+        return rx * self.d[0] + ry * self.d[1], rx * self.w[0] + ry * self.w[1]
+
+    def merlao(self):
+        return shapely.Polygon([self.p(-0.38, -W), self.p(6.5, -W), self.p(6.5, W), self.p(-0.38, W)])
 
     def plataforma(self):
         return shapely.Polygon([self.p(-3.7, -1.9), self.p(-0.4, -1.5), self.p(-0.4, 1.5), self.p(-3.7, 1.9)])
@@ -154,9 +181,13 @@ def preparar():
         plats.append(pl.difference(shapely.union_all(dent)))
         b.EXATOS.append((pl.buffer(0.02), lambda x, y, z, zp=p.zp: np.full(np.shape(x), zp + 0.02)))
         cortes.append(p.soleira())
-        for u in np.arange(-0.2, COMPR + 0.1, 0.7):
+        for u in [0.02, *np.arange(-0.2, COMPR + 0.1, 0.7)] if p.tipo == "pedra" else np.arange(-0.2, COMPR + 0.1, 0.7):
             h = _abre(p.tipo, max(u, 0))
             alt = p.zt - float(p.fundo(u))
+            if p.tipo == "pedra":
+                for w in (0.0, h + 0.04, h + 0.05 + alt / p.k, h + 0.45, h + 0.8, 1.42, W - 0.05):
+                    b.PONTOS += [tuple(p.p(u, w)), tuple(p.p(u, -w))]
+                continue
             for w in (0.0, h + 0.45 * alt / p.k, h + 0.8 * alt / p.k, h + 1.2 * alt / p.k, h + 1.7 * alt / p.k + 0.2):
                 b.PONTOS += [tuple(p.p(u, w)), tuple(p.p(u, -w))]
     for q in DADOS["barbetas"]:
@@ -171,7 +202,26 @@ def preparar():
     fora = shapely.union_all(plats)
     b.EXATOS.append((alcance.difference(fora.buffer(0.03)), lambda x, y, z: np.minimum(z, limite(x, y))))
 
+    pedras = [p for p in PECAS if p.tipo == "pedra"]
+
+    def merloes(x, y, z):
+        melhor = np.full(np.shape(x), np.inf)
+        z = np.array(z, float)
+        for p in pedras:
+            u, w = p.uw(x, y)
+            s = (u > -0.4) & (u < 6.55) & (np.abs(w) < W + 0.02) & (np.abs(w) < melhor)
+            z[s] = np.where(np.abs(w[s]) < 1.4, p.terra(u[s], w[s]), np.maximum(z[s], p.terra(u[s], w[s])))
+            melhor[s] = np.abs(w)[s]
+        return np.minimum(z, limite(x, y))
+    b.EXATOS.append((shapely.union_all([p.merlao() for p in pedras]).difference(fora.buffer(0.03)), merloes))
+
     def grelha(X, Y, Z):
+        for p in pedras:
+            p.medir_crista(X, Y, Z)
+        for p in pedras:
+            u, w = p.uw(X, Y)
+            s = (u > -0.38) & (u < 6.5) & (np.abs(w) < W)
+            Z[s] = np.maximum(Z[s], p.terra(u[s], w[s]))
         for p in PECAS:
             sel = np.hypot(X - p.o[0], Y - p.o[1]) < COMPR + 5
             Z[sel] = np.minimum(Z[sel], p.limite(X[sel], Y[sel]))
@@ -180,10 +230,54 @@ def preparar():
 
 # ---------------------------------------------------------------- pedra
 
+def ranhura(m, p, rng):
+    """Ranhura estreita forrada a pedra (fotografia T13): vala funda no parapeito com as duas faces de blocos grandes e
+    toscos, cujo topo aflora na relva dos merlões, e a frente de alvenaria virada à plataforma."""
+    for sg in (-1, 1):
+        # um bloco por troço, a toda a altura (as fiadas vêm da textura): três fiadas soltas davam lascas e frestas nas
+        # pontas baixas (revisão da 0.10); o topo é contínuo de bloco para bloco
+        us = [-0.4]
+        while us[-1] < 5.4:
+            us.append(us[-1] + rng.uniform(0.65, 1.05))
+        hs = [_abre("pedra", max(u, 0)) for u in us]
+        tp = [float(p.crista(max(u, 0.1), sg * (h + 0.5))) + rng.uniform(-0.05, 0.03) for u, h in zip(us, hs)]
+        tp[0] -= 0.06                            # a boca não fica acima da terra
+        for i, (u0, u1) in enumerate(zip(us, us[1:])):
+            fd = float(p.fundo((u0 + u1) / 2))
+            if i < 2:                            # a boca fica sempre fechada pela pedra
+                tp[i], tp[i + 1] = max(tp[i], fd + 0.3), max(tp[i + 1], fd + 0.3)
+            elif min(tp[i:i + 2]) - fd < 0.22:
+                continue
+            e = rng.uniform(-0.05, 0.03)
+            q = [p.p(u0 + 0.004, sg * (hs[i] + e)), p.p(u1 - 0.004, sg * (hs[i + 1] + e)), p.p(u1 - 0.004, sg * (hs[i + 1] + 0.36)), p.p(u0 + 0.004, sg * (hs[i] + 0.36))]
+            a, t_ = [fd - 0.5] * 4, [tp[i], tp[i + 1], tp[i + 1] - 0.05, tp[i] - 0.05]      # a relva cobre o bordo de fora
+            if sg < 0:
+                q, t_ = q[::-1], t_[::-1]
+            m.prisma(q, a, t_, TOS, mat_topo=CAP)
+    f = b.Face(m, p.p(-0.42, 0), -p.d)
+    h = _abre("pedra", 0)
+    f.bloco(-h, h, p.zp - 0.5, float(p.fundo(-0.35)) - 0.03, -0.45, 0.02, TOS)
+    for sg in (-1, 1):                           # a frente, dos dois lados da boca
+        w0 = h
+        while w0 < 1.75:
+            w1 = w0 + rng.uniform(0.4, 0.65)
+            topo = float(p.crista(0.0, -sg * (w0 + w1) / 2)) + rng.uniform(-0.04, 0.03) - 0.06 - 0.15 * max((w0 + w1) / 2 - 0.9, 0)      # desce para os lados, com a terra; s da face corre ao contrário de w
+            meio = shapely.Point(p.p(-0.5, -sg * (w0 + w1) / 2))
+            qs = [(q_, -sg * w_) for q_ in (-0.55, -0.2, 0.0) for w_ in (w0, (w0 + w1) / 2, w1)]      # sem pedras enterradas
+            chao = max([float(K.cota_t(*p.p(*q_))) for q_ in qs] + [float(p.terra(*q_)) for q_ in qs if abs(q_[1]) > 1.4])
+            if topo - max(p.zp + 0.15, chao) > 0.05 and not any(o is not p and o.plataforma().buffer(0.25).contains(meio) for o in PECAS):
+                d1, s1 = rng.uniform(-0.03, 0.05), w1 - 0.006
+                b.solido(m, shapely.Polygon([f.p(sg * s_, 0, d_)[:2] for s_, d_ in ((w0, -0.42), (s1, -0.42), (s1, d1), (w0, d1))]), p.zp - 0.5, topo, TOS, topo=CAP)
+            w0 = w1
+
+
 def construir():
     m = K.Malha()
     rng = np.random.default_rng(43)
     for p in PECAS:
+        if p.tipo == "pedra":
+            ranhura(m, p, rng)
+            continue
         # murete de alvenaria tosca ao fundo da plataforma (F43), meio enterrado: pedras de alturas desiguais, sempre
         # abaixo do fundo do corte, com a terra por cima
         zt = float(p.fundo(-0.35))
@@ -204,20 +298,6 @@ def construir():
                 continue
             f.bloco(s_, e_, p.zp - 0.5, topo_, -0.45, rng.uniform(-0.05, 0.07), TOS)
             s_ = e_
-        if p.tipo == "terra":
-            continue
-        for sg in (-1, 1):  # faces de alvenaria das ranhuras estreitas
-            for u0, u1 in zip(np.arange(-0.4, 5.0, 1.35), np.arange(-0.4, 5.0, 1.35) + 1.35):
-                h0, h1 = _abre(p.tipo, max(u0, 0)), _abre(p.tipo, u1)
-                q = [p.p(u0, sg * h0), p.p(u1, sg * h1), p.p(u1, sg * (h1 + 0.45)), p.p(u0, sg * (h0 + 0.45))]
-                if sg < 0:
-                    q = q[::-1]
-                fora = [p.p(u, sg * (_abre(p.tipo, max(u, 0)) + 1.0)) for u in (u0, u1)]
-                z0, z1 = (min(p.zt + 0.02, float(K.cota(*c)) + 0.06) for c in fora)
-                zz = [z0, z1, z1, z0] if sg > 0 else [z0, z1, z1, z0][::-1]
-                base = [float(p.fundo(u0)) - 0.6] * 4
-                if min(z0, z1) > float(p.fundo(u0)) + 0.15:
-                    m.prisma(q, base, zz, ALV, mat_topo=TOS)
     # maciço de pedra que remata o parapeito no ângulo do flanco noroeste de São João de Deus (G-207)
     for k, (q0, q1) in enumerate(zip(MACICO, MACICO[1:])):
         q0, q1 = np.array(q0), np.array(q1)

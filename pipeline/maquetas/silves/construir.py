@@ -54,6 +54,7 @@ import recinto as REC  # noqa: E402
 import se as SE  # noqa: E402
 import solo_oliva  # noqa: E402
 import texturas as TXT  # noqa: E402
+import traicao as TRA  # noqa: E402
 from formas import (Face, aduelas_arco, arco_quebrado, arco_redondo, caixa, face_n, janela_fresta, laje, linha_quebrada, linha_redonda,  # noqa: E402
                     merlao, nicho, parede_furada, ret, solto, triangulos, tunel)
 
@@ -390,6 +391,9 @@ material("piso_sombra", (0.36, 0.33, 0.29), 1.0)
 _f = arvores.textura_folhagem("folhosa", n=256, cor=(0.27, 0.36, 0.17), densidade=0.0)[..., :3]
 material("sebe", (1, 1, 1), 0.95, imagem("sebe", _f), escala=2.0 / 1.4)
 _f = arvores.textura_folhagem("folhosa", n=256, cor=(0.33, 0.47, 0.17), densidade=0.0)[..., :3]
+_f = arvores.textura_folhagem("folhosa", n=256, cor=(0.25, 0.36, 0.14), densidade=0.0)[..., :3]
+material("zimbro", (1, 1, 1), 0.95, imagem("zimbro", _f), escala=2.0 / 0.7)
+material("zimbro_ramo", (0.33, 0.44, 0.18), 0.9)          # pontas claras dos ramos (se16)
 material("hera", (1, 1, 1), 0.9, imagem("hera", _f))      # tufos nas faces das torres (c072)
 material("seixo", (0.76, 0.66, 0.55), 0.95)           # caleiras de seixo miúdo no tijolo do jardim (038, 064)
 material("agua_fonte", (0.30, 0.40, 0.40), 0.2)
@@ -398,6 +402,11 @@ _tj, _ta = TXT.tijolo(px(1024), COR_TIJOLO, (0.66, 0.50, 0.40))
 _tj, _tn = imagem("tijolo_jardim", _tj), imagem("tijolo_jardim_n", normais(_ta, 1.76))
 material("tijolo_jardim", (1, 1, 1), 0.92, _tj, normal=_tn, forca=0.6, vcor=True)
 material("tijolo_obra", (1, 1, 1), 0.92, _tj, normal=_tn, forca=0.6, escala=2.0 / 1.76)
+_tj, _ta = TXT.tijolo_grande(px(768), (0.52, 0.25, 0.145), (0.62, 0.41, 0.29))
+material("tijolo_traicao", (1, 1, 1), 0.92, imagem("tijolo_traicao", _tj), normal=imagem("tijolo_traicao_n", normais(_ta[::2, ::2], 2.0)), forca=0.4, escala=2.0 / 2.24)
+material("madeira_traicao", (0.36, 0.225, 0.165), 0.85)     # folha da Porta da Traição
+_f = TXT.pedra_lisa(px(384), (0.57, 0.435, 0.345), semente=87)
+material("degrau_gasto", (1, 1, 1), 0.95, imagem("degrau_gasto", _f[0]), normal=imagem("degrau_gasto_n", normais(_f[1], 1.6)), forca=0.7, escala=2.0 / 1.8)   # degraus e capa de terra da Porta da Traição
 _tt, _ta = TXT.terreiro(px(1024), 9.0, (0.53, 0.375, 0.295), (0.61, 0.47, 0.39))
 material("chao_terreiro", (1, 1, 1), 0.97, imagem("chao_terreiro", _tt), normal=imagem("chao_terreiro_n", normais(_ta[::2, ::2], 3.0)), forca=0.6, vcor=True)
 material("claro", (0.86, 0.82, 0.76), 0.9)            # centro da roda do jardim exterior
@@ -459,7 +468,7 @@ ESP_PAR = 0.5       # espessura do parapeito
 ALT_MERLAO = 1.0    # da soleira das ameias à ponta (LiDAR: topo − adarve 1,9–2,0 m; parapeito c. 1,0 m)
 
 # espessura de cada pano (mediana das estações sem as torres e os corpos encostados, arredondada)
-ESP = {"norte_oeste": 3.0, "norte_diagonal": 3.0, "norte": 3.0, "nordeste": 2.6, "leste": 2.5, "sueste": 2.5,
+ESP = {"norte_oeste": 3.0, "norte_diagonal": 2.3, "norte": 3.0, "nordeste": 2.6, "leste": 2.5, "sueste": 2.5,
        "sul": 2.4, "sul_oeste": 2.6, "oeste": 3.0}
 TORRES = {k: v for k, v in MUR["torres"].items() if v}
 TORRE_PL = {k: shapely.Polygon(v["cantos"]) for k, v in TORRES.items()}
@@ -640,6 +649,13 @@ def pano(m, nome):
     (c, n, ext, sol, topo, ad), s = _inserir([c, n, ext, sol, topo, ad], s, [x for sc in frestas for x in (sc - LF, sc + LF)])
     fica = np.array([not any(sc - LF + 1e-6 < x < sc + LF - 1e-6 for sc in frestas) for x in s])
     c, n, ext, sol, topo, ad, s = (v[fica] for v in (c, n, ext, sol, topo, ad, s))
+    if nome == "norte_diagonal":
+        ad = np.full(len(ad), TRA.Z_ADARVE[0])      # nuvem: plano até aos degraus junto à torre
+    porta = None                   # Porta da Traição: a face de dentro abre-se num troço só, direito, de 2,8 m
+    if nome == "norte_diagonal":
+        sp = float(shapely.LineString(ext).project(shapely.Point(*TRA.PORTA)))
+        porta = (sp - 1.4, sp + 1.4)
+        (c, n, ext, sol, topo, ad), s = _inserir([c, n, ext, sol, topo, ad], s, porta)
     fora_l, dent_l, par_l = ext, ext - n * esp, ext - n * ESP_PAR
     pe_f, pe_d = pe_muro(fora_l + n * 0.4), pe_muro(dent_l - n * 0.4)
     N = len(c)
@@ -674,9 +690,16 @@ def pano(m, nome):
             parede_furada(m, P_, contp, [dentro], "muro")
             janela_fresta(m, F, P_, fora, dentro, 0.0, "muro", "fundo_vao", passante=nome in PASSANTES)
         D_ = Face(dent_l[a], dent_l[b], -nn)
-        PED.parede(m, D_, [(0, pe_d[a]), (D_.L, pe_d[b]), (D_.L, ad[b]), (0, ad[a])], None, "muro", lados=(False, False), malha=(9, 2.2), desloc=(s_d[a], u0 + 2.3))
+        if porta is None or not porta[0] < sm < porta[1]:
+            PED.parede(m, D_, [(0, pe_d[a]), (D_.L, pe_d[b]), (D_.L, ad[b]), (0, ad[a])], None, "muro", lados=(False, False), malha=(9, 2.2), desloc=(s_d[a], u0 + 2.3))
         face_n(m, [(*dent_l[a], ad[a]), (*par_l[a], ad[a]), (*par_l[b], ad[b]), (*dent_l[b], ad[b])], cima, "muro_topo")
         face_n(m, [(*par_l[a], sol[a]), (*fora_l[a], sol[a]), (*fora_l[b], sol[b]), (*par_l[b], sol[b])], cima, "muro_topo")
+    if porta:
+        ia, ib = (int(np.argmin(np.abs(s - q))) for q in porta)
+        FP = TRA.face_do_pano(dent_l[ia], dent_l[ib])
+        cont = [(0, TRA.Z_SOLEIRA - 0.5), (FP.L, TRA.Z_SOLEIRA - 0.5), (FP.L, ad[ib])] + [(float((dent_l[k] - FP.A) @ FP.t), ad[k]) for k in range(ib - 1, ia, -1)] + [(0, ad[ia])]
+        PED.parede(m, FP, cont, [[(FP.L / 2 + q, z) for q, z in TRA.vao()]], "muro", lados=(False, False), malha=(1.4, 2.2), desloc=(s_d[ia], u0 + 2.3))
+        MEDIDAS["_face_traicao"] = FP
     # topos dos troços (junto às torres e nas pontas)
     for i in range(N):
         if not keep[i]:
@@ -700,8 +723,8 @@ def pano(m, nome):
 
 # guardas de ferro: pano norte-oeste, por cima da escada (005, 028, 071), e sul-poente, junto à casa da guarda (013, fb039, c079). Nos outros as
 # fotografias mostram a borda de dentro do adarve sem guarda: norte e diagonal 004, 005 e 028; nordeste 029 e c072; leste 046 e fb041; sueste
-# e sul 038, 016 e fb108; oeste 064
-GUARDAS = ("norte_oeste", "sul_oeste")
+# e sul 038, 016 e fb108; oeste 064. No diagonal a fotografia da Porta da Traição (Tiago, dez. 2026) já mostra a guarda
+GUARDAS = ("norte_oeste", "norte_diagonal", "sul_oeste")
 
 
 def muralhas():
@@ -709,20 +732,26 @@ def muralhas():
     INFO = {}
     for nome in MUR["panos"]:
         INFO[nome] = pano(m, nome)
+        if nome == "norte_diagonal":
+            v = INFO[nome]
+            MEDIDAS["degraus_adarve_norte"] = TRA.degraus_adarve(m, v["dent"], v["dent"] + (v["ext"] - v["dent"]) * (1 - ESP_PAR / ESP[nome]), TORRE_PL["norte"])
     m.objeto("alcacova_panos", "muralhas", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro, recalc=False)
-    g = Malha(["ferro"])
+    g = Malha(["ferro", "aco"])
+    canto = shapely.LineString(INFO["norte_oeste"]["dent"])
     for nome in GUARDAS:
         v = INFO[nome]
         d, ad = v["dent"], v["ad"]
-        pts = [(*(d[i] + unit(v["ext"][i] - d[i]) * 0.12), ad[i]) for i in range(len(d)) if not perto_torre(d[i], 0.6)]
+        pts = [(*(d[i] + unit(v["ext"][i] - d[i]) * 0.12), ad[i] if nome != "norte_diagonal" else TRA.z_adarve(d[i]))
+               for i in range(len(d)) if not perto_torre(d[i], 0.6 if nome != "norte_diagonal" else 0.2)
+               and (nome != "norte_diagonal" or canto.distance(shapely.Point(*d[i])) > 1.5)]      # não passa por cima do outro pano
         trecho = []
         for p in pts + [None]:
             if p is not None and (not trecho or math.dist(p[:2], trecho[-1][:2]) < 1.2):
                 trecho.append(p)
                 continue
             if len(trecho) > 3:
-                guarda(g, trecho[::2] + ([trecho[-1]] if len(trecho) % 2 == 0 else []), "ferro", alt=1.0, passo=1.6,
-                       r=0.02, travessas=(0.5,))
+                guarda(g, trecho[::2] + ([trecho[-1]] if len(trecho) % 2 == 0 else []), "aco" if nome == "norte_diagonal" else "ferro", alt=1.0, passo=1.6,
+                       r=0.013 if nome == "norte_diagonal" else 0.02, travessas=(0.5,))
             trecho = [p] if p is not None else []
     g.objeto("guardas_adarves", "muralhas", GRUPOS["Muralhas"], uv=None, recalc=False)
     MEDIDAS["panos"] = {k: {"adarve_mediana": round(float(np.median(v["ad"])), 2),
@@ -2264,6 +2293,7 @@ _ZI = np.where(_l, 50.58, _ZI)
 for _g, _z in JAR.niveis():
     _l = shapely.contains_xy(_g, _TX, _TY)
     _ZI = np.where(_l, _z(_TX, _TY) if callable(_z) else _z, _ZI)
+_ZI = TRA.terreno(_TX, _TY, _ZI)     # Porta da Traição: chão de baixo e terreiro norte, com o salto no muro de tijolo
 _ZE = SE.terreno(_TX, _TY, _ZE)      # escadarias da Sé: o chão desce por baixo dos degraus
 TZ = np.where(_DENTRO, _ZI, _ZE)
 
@@ -2276,7 +2306,7 @@ def chao_final(x, y):
 def buracos_terreno():
     """Onde o chão é o da construção: casa da guarda, torreão e sala da Porta da Cidade, cisterna e casa de chá."""
     return shapely.union_all([shapely.Polygon(CG.q()).buffer(-0.12), TOR_PL.buffer(-0.15), shapely.Polygon(CISTERNA).buffer(-0.12),
-                              REC.CHA.buffer(0.02), SE.buraco()])
+                              REC.CHA.buffer(0.02), SE.buraco(), TRA.buraco()])
 
 
 RUAS_PL = []       # ruas e caminhos, para as árvores não nascerem neles
@@ -2503,8 +2533,7 @@ def construir_arvores():
     r2 = arvores.plantar(longe, obra=obra, pai=GRUPOS["Vegetacao"], nome="arvores_vila", semente=6)
     arb = [dict(x=x, y=y, z=chao_final(x, y) - 0.45, h=1.55 + 0.35 * math.sin(7 * x + y), raio=0.72 + 0.16 * math.sin(3 * x - y), tipo="folhosa") for x, y in JAR.ARBUSTOS]
     r3 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Interior"], nome="arvores_arbustos", semente=8, tronco_frac=0.2)
-    arb = [dict(x=x, y=y, z=chao_final(x, y) - 1.25, h=h_, raio=r_, tipo="folhosa") for x, y, h_, r_ in SE.arbustos()]
-    r4 = arvores.plantar(arb, obra=obra, pai=GRUPOS["Se"], nome="arvores_praca", semente=9, tronco_frac=0.2)      # sebes da praça a norte da Sé
+    r4 = SE.zimbros(Malha, GRUPOS["Se"], chao_final)      # sebes da praça a norte da Sé
     arvores._ICO[2] = fino
     V, Fc, C = [], [], []
     for x, y, a in JAR.PALMEIRAS:
@@ -2551,6 +2580,7 @@ print("terreno…")
 construir_terreno()
 _solo = [o for o in bpy.data.objects if o.type == "MESH" and o.name.lower().startswith(("terreno", "chao_"))]
 MEDIDAS["cerca_faces_enterradas_tiradas"] = CERCA.limpar_enterradas([o for o in GRUPOS["Muralha_vila"].children if o.name.startswith(("cerca_poente", "cerca_vila", "torre_sudoeste", "torre_oeste_1", "torres_vila"))], _solo)
+MEDIDAS["traicao"] = TRA.construir(Malha, GRUPOS["Muralhas"], MEDIDAS.pop("_face_traicao"), chao_final, patine_muro)
 print("vila…")
 construir_envolvente()
 print("árvores…")
@@ -2578,6 +2608,7 @@ MEDIDAS["ancoras"] = {
     "mulheres": _anc(*_centro("mulheres"), TORRES["mulheres"]["topo"] + 1.5),
     "porta_cidade": _anc(-141.5, -252.9, 36.0),
     "cerca_norte": _anc(-176.5, 29.0, 60.0),
+    "traicao": _anc(-29.5, 51.4, 55.2),
     "escavacoes": _anc(24.0, -32.0, 55.0),
     "casa_cha": _anc(-32.7, 16.85, 59.5),
     "se": _anc(-80.0, -112.0, 67.0),
