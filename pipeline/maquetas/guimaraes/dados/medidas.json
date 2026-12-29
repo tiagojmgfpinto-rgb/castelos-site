@@ -56,24 +56,24 @@
    "triangulos": 3975
   },
   "lajeado": {
-   "area_m2": 2998.2,
-   "triangulos": 7916
+   "area_m2": 2983.9,
+   "triangulos": 7522
   },
   "calcada": {
    "area_m2": 1628.5,
    "triangulos": 3543
   },
   "saibro": {
-   "area_m2": 7372.4,
-   "triangulos": 19391
+   "area_m2": 7372.3,
+   "triangulos": 19390
   },
   "asfalto": {
    "area_m2": 18986.6,
    "triangulos": 33317
   },
   "relva": {
-   "area_m2": 52964.3,
-   "triangulos": 157551
+   "area_m2": 52978.7,
+   "triangulos": 158398
   }
  },
  "menagem_hera": {
@@ -601,7 +601,7 @@
  "muros_parque": {
   "rua": {
    "comprimento": 87.8,
-   "altura_max": 3.4
+   "altura_max": 3.5
   },
   "rampa": {
    "comprimento": 16.2,
@@ -609,11 +609,11 @@
   },
   "nascente": {
    "comprimento": 141.9,
-   "altura_max": 5.1
+   "altura_max": 5.2
   },
   "sul": {
    "comprimento": 93.1,
-   "altura_max": 5.0
+   "altura_max": 5.1
   }
  },
  "vila": {

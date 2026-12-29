@@ -106,7 +106,7 @@ def classes_parque(cl, penedos):
     sob_platanos = adro_velho.intersection(shapely.Polygon(D.cena([(-84.9, 34), (-76, 36), (-76, 60), (-84.9, 60)])))
     calcada = calcada.union(sob_platanos)
     # passeio ao pé do muro da rua (ortofoto: faixa clara entre a rua e o muro)
-    eixo_rua = [q for q in D.MUROS["rua"] if q[1] > -36]                # o passeio acaba debaixo do muro, no eixo do degrau
+    eixo_rua = [(q[0] - 0.28, q[1]) for q in D.MUROS["rua"] if q[1] > -36]   # acaba debaixo do muro, do lado baixo do degrau
     passeio = dominio.difference(old.get("asfalto", vazio)).difference(calcada).intersection(shapely.make_valid(shapely.Polygon(D.cena([*eixo_rua, (-78.4, 17.0), (-85.5, 19.5), (-84, -34)]))))
     ordem = [("praca", praca), ("rocha", rocha), ("lajeado", old.get("lajeado", vazio).difference(parque_igreja.corpo().buffer(9)).union(lajes_novas).union(passeio).union(parque_igreja.planta_adro().buffer(-0.25))), ("calcada", calcada),
              ("saibro", saibro), ("asfalto", asfalto)]
@@ -289,7 +289,7 @@ def pintar_relva(ob, classes, copas, lxs):
     w = np.clip(1 - d / larg, 0, 1) * 0.55
     p = lxs[1] - lxs[0]
     c = copas[np.clip(np.round((y - lxs[0]) / p).astype(int), 0, len(lxs) - 1), np.clip(np.round((x - lxs[0]) / p).astype(int), 0, len(lxs) - 1)]
-    w2 = np.clip((c - 0.55) / 0.35, 0, 1) * np.clip((fbm(x, y, 7.0, 9) - 0.38) / 0.25, 0, 1) * 0.28
+    w2 = np.clip((c - 0.55) / 0.35, 0, 1) * np.clip((fbm(x, y, 9.0, 9) - 0.30) / 0.50, 0, 1) * 0.20
     w = np.maximum(w, w2)[:, None]
     rel = (np.array(TERRA) / np.array(RELVA)) ** 2.2
     cor = np.clip(cor * (1 - w) + rel * w, 0, GANHO) / GANHO

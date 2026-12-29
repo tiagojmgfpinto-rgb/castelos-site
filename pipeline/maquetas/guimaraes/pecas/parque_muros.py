@@ -3,6 +3,7 @@
 O degrau do terreno fica todo debaixo do muro (parque_chao.Relevo); aqui levanta-se o muro, só onde o desnível passa de 0,45 m."""
 import numpy as np
 import shapely
+from scipy import ndimage as ndi
 
 from kit.geometria import normais
 from kit.materiais import MATS, material
@@ -39,18 +40,26 @@ def construir(grupo, relevo, medidas):
         L = 1.4
         ze, zd = relevo.grelha(*(c + n * L).T), relevo.grelha(*(c - n * L).T)
         alto, baixo = np.maximum(ze, zd), np.minimum(ze, zd)
+        # o topo passa sempre a cota do chão tal como ficou, também entre dois nós
+        meio = np.clip(np.arange(len(c))[:, None] + np.array([-0.5, -0.25, 0, 0.25, 0.5]), 0, len(c) - 1)
+        nos = np.arange(len(c))
+        for sg in (-0.2, 0.2):
+            q = np.stack([np.interp(meio, nos, (c + n * sg)[:, k_]) for k_ in (0, 1)], -1)
+            alto = np.maximum(alto, relevo(*q.reshape(-1, 2).T).reshape(meio.shape).max(1))
         if nome == "rampa":
             alto = np.full(len(c), D.Z_MURO - 0.18)
         topo = np.convolve(np.pad(alto, 2, mode="edge"), np.ones(5) / 5, "valid") + 0.18
-        topo = np.maximum(topo, alto + 0.08)
+        topo = np.maximum(topo, alto + 0.18)
         ha = (alto - baixo > 0.45) & dentro
+        ha = ndi.binary_closing(np.pad(ha, 4), np.ones(5))[4:-4] | ha      # um muro não se interrompe por uma cova de 2 ou 3 m
+        ha &= dentro
         s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
         alturas = []
         for i in range(len(c) - 1):
             if not (ha[i] and ha[i + 1]):
                 continue
             j = i + 1
-            z0, z1 = min(ze[i], zd[i]) - 0.6, min(ze[j], zd[j]) - 0.6
+            z0, z1 = min(ze[i], zd[i]) - 1.4, min(ze[j], zd[j]) - 1.4
             for P, sg in ((e, 1), (d, -1)):
                 m.face([(*P[i], z0), (*P[j], z1), (*P[j], topo[j]), (*P[i], topo[i])], "muro_parque", (*(n[i] * sg), 0),
                        uv=[(s[i], z0), (s[j], z1), (s[j], topo[j]), (s[i], topo[i])])

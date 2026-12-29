@@ -43,7 +43,7 @@ def materiais():
     MATS["pedra_smiguel"] = material("pedra_smiguel", (1, 1, 1), 0.92, imagem("pedra_smiguel", t), normal=imagem("pedra_smiguel_n", normais(a, 4.0)), forca=1.0)
     r = np.random.default_rng(90)
     g = 0.92 + 0.14 * pfbm(512, 6, 90, 5) + 0.12 * (r.random((512, 512)) - 0.5)
-    for n, c in (("granito_claro", (0.74, 0.725, 0.665)), ("granito_escuro", (0.62, 0.615, 0.575))):
+    for n, c in (("granito_claro", (0.80, 0.785, 0.715)), ("granito_escuro", (0.62, 0.615, 0.575))):
         MATS[n] = material(n, (1, 1, 1), 0.92, imagem(n, np.clip(g[..., None] * np.array(c), 0, 1)))
     MATS["laje_adro"] = material("laje_adro", (1, 1, 1), 0.94, imagem("laje_adro", np.clip(g[..., None] * np.array([0.70, 0.685, 0.64]), 0, 1)), vcor=True)
     material("junta_adro", (0.36, 0.40, 0.23), 1.0)
