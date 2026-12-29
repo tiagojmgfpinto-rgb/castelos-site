@@ -145,5 +145,7 @@ def empedrado(m, r, pol, z, cor, tam=0.5, estica=1.3, alt=(0.02, 0.16), incl=0.1
                     continue
                 q = np.array(shapely.geometry.polygon.orient(p, 1.0).exterior.coords)[:-1]
                 base = np.array([z(*v) for v in q])
+                if np.ptp(base) > 0.22:                               # nenhuma pedra empinada a cavalo de um desnível
+                    base = np.clip(base, np.median(base) - 0.08, np.median(base) + 0.08)
                 zt = base + np.maximum(h + (q - ce) @ inc, 0.005) + r.uniform(-0.012, 0.012, len(q)) - 0.015 * k
                 bloco(m, r, leva(q), zt, base - baixo, tom, mt, ponta, fundo)

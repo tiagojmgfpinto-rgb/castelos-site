@@ -225,7 +225,8 @@ def silhar(m, q, r, tons, s0, s1, z0, z1, d=0.0, junta=0.007, vivo=(False, False
     dirs = [(0, -1), (1, 0), (0, 1), (-1, 0)]
     for i in fl:
         i2 = (i + 1) % 4
-        if i in (0, 2) and nu > 1:                   # cara partida em curva: o flanco acompanha-a, sem fresta entre os dois
+        curva = nu > 1 and np.linalg.norm(A[ix(nu // 2, 0)] - (A[ix(0, 0)] + (A[ix(nu, 0)] - A[ix(0, 0)]) * (nu // 2) / nu)) > 5e-4
+        if i in (0, 2) and curva:                   # cara partida em curva: o flanco acompanha-a, sem fresta entre os dois
             g = np.linspace(Sb[i], Sb[i2], nu + 1)
             Af = A[[ix(c, 0 if i == 0 else nv) for c in (range(nu + 1) if i == 0 else range(nu, -1, -1))]]
             V = np.vstack([q.pos(g, np.full(nu + 1, Zb[i]), np.full(nu + 1, d - fundo)), Af])

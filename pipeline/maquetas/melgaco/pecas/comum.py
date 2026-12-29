@@ -130,8 +130,10 @@ class Malha:
             return None
         V, N, UV, C = (np.concatenate(a) for a in (self.V, self.N, self.UV, self.C))
         if self.CHAO is not None:
-            fundo = V[:, 2] < self.CHAO(V[:, :2]) - 0.25                    # sem chão (nan): fica
-            fica = [not all(fundo[i] for i in f) for f in self.F]
+            enterra = self.CHAO(V[:, :2]) - V[:, 2]                         # sem chão (nan): fica
+            # o pano escuro das juntas desce mais 0,2 m: uma junta aberta ao nível do chão não pode deixar ver através do muro
+            margem = [0.25 if self.mats[q] == "junta" else 0.03 for q in self.M]
+            fica = [not all(enterra[i] > g for i in f) for f, g in zip(self.F, margem)]
             self.F = [f for f, k in zip(self.F, fica) if k]
             self.M = [q for q, k in zip(self.M, fica) if k]
             usados = np.zeros(len(V), bool)

@@ -15,7 +15,7 @@ TOPO = MED["e_topo_cerca"]
 V = MED["b_escadas_em_V"]
 BARB = MED["h_barbaca"]["passagem_cerca"]
 # cor (sRGB do albedo), acertada na vitrina para M06 e M07
-COR_DENTRO, COR_FORA = (0.86, 0.805, 0.745), (0.905, 0.86, 0.835)
+COR_DENTRO, COR_FORA = (0.86, 0.805, 0.745), (0.93, 0.89, 0.855)
 TERRA, TERRA_ESCURA, MUSGO = np.array([0.665, 0.615, 0.555]), np.array([0.43, 0.395, 0.345]), np.array([0.40, 0.37, 0.24])
 PROF_V = 0.90
 Z_FUNDO = 183.6
@@ -161,13 +161,13 @@ class Cerca:
             c = c * (1 - sul) + c * quente * sul
             if not dentro:                              # a N, NE e E mais líquen branco: mais clara (65, drone 03 e 09)
                 norte = (degrau(az, 300, 335) + degrau(118 - az, 0, 14) * (az < 200))[:, None]
-                c = c * (1 + 0.15 * norte)
+                c = c * (1 + np.array([0.12, 0.15, 0.17]) * norte)
             if not dentro:                              # manchas grandes, escuras de humidade e claras de líquen (55 e drone 09)
-                g1 = fbm3(P[:, 0], P[:, 1], P[:, 2] * 0.8, 5.5, 521, 4)
+                g1 = fbm3(P[:, 0], P[:, 1], P[:, 2] * 0.8, 4.2, 521, 4)
                 g2 = fbm3(P[:, 0], P[:, 1], P[:, 2] * 0.5, 3.4, 531, 4)
-                e = (degrau(az, 28, 50) * degrau(140 - az, 0, 20))
-                c = c * (1 - 0.52 * e * degrau(g1, 0.48, 0.60))[:, None]
-                cl = (0.45 * e * degrau(g2, 0.52, 0.64) * (1 - degrau(g1, 0.48, 0.60)))[:, None]
+                e = (0.35 + 0.65 * degrau(az, 45, 68)) * degrau(az, 8, 30) * degrau(140 - az, 0, 20)
+                c = c * (1 - 0.46 * e * degrau(g1, 0.43, 0.62))[:, None]
+                cl = (0.45 * e * degrau(g2, 0.52, 0.64) * (1 - degrau(g1, 0.43, 0.60)))[:, None]
                 c = c * (1 - cl) + np.array([1.08, 1.05, 1.0]) * cl
             if not dentro:                              # junto à pentagonal, mais manchada e escura (55 e drone 09)
                 pent = (degrau(az, 78, 96) * degrau(128 - az, 0, 10) * degrau(n, 0.42, 0.60))[:, None]
@@ -176,7 +176,7 @@ class Cerca:
             escorre = (degrau(P[:, 2] - t + 2.2 * n, 0.2, 1.4) * 0.16)[:, None]
             return c * (1 - escorre)
         return Tons(COR_DENTRO if dentro else COR_FORA, desvio=0.065, mancha=0.16, escala=2.4, semente=61 if dentro else 67,
-                    liquen=0.50 if dentro else 0.58, velho=0.34, pintar=pintar)
+                    liquen=0.50 if dentro else 0.36, velho=0.34 if dentro else 0.16, pintar=pintar)
 
     # ------------------------------------------------------------ panos
     def _chao(self, tr, azs_off):
@@ -254,7 +254,7 @@ class Cerca:
             pano(m, self.f.q, rf, Tf, [z0, z1], 0, self.f.L, 0.38, 1.25, vaos=cheio_f, base=self.chao_f, topo=topo_f,
                  vivo=(True, True), saltar=lambda s, z: esconde[int(s * 4)], junta=0.014, aresta=0.018, calcos=0.035, saliencia=SAI,
                  hmin_topo=0.12, grampos=self._juntas_topo(self.f, z0, z1), mem=mem, malha=self._malha(self.f))
-        fundo_juntas(m, self.f.q, 0, self.f.L, 0, 0, vaos=v_f, passo=0.25, base=lambda s: self.chao_f(s) - 0.9, cor=JUNTA,
+        fundo_juntas(m, self.f.q, 0, self.f.L, 0, 0, vaos=v_f, passo=0.25, base=lambda s: self.chao_f(s) - 0.9, cor=(0.36, 0.34, 0.315),
                      topo=lambda s: min(topo_f(max(s - 0.26, 0)), topo_f(s), topo_f(min(s + 0.26, self.f.L))) - 0.03)
         self._jambas(m, Td)
         self._degraus(e, Td)
@@ -418,7 +418,7 @@ class Cerca:
         ex = [((a - A0) % 360) + A0 for a in saltos]
         az = np.array(sorted({*[a for a in az if not ex or np.abs(np.array(ex) - a).min() > 0.12], *[a - 0.03 for a in ex], *[a + 0.03 for a in ex], A0, A1}))
         U = np.array([0, 0.08, 0.18, 0.28, 0.38, 0.5, 0.62, 0.76, 0.90, 1.0])
-        Pts, Cor, V_uv = [], [], []
+        Pts, Cor = [], []
         for a in az:
             si, so = float(d.s(a % 360)), float(f.s(a % 360))
             if a == A0:
@@ -451,8 +451,11 @@ class Cerca:
             seca = np.array([0.61, 0.57, 0.47])                            # erva seca nos bordos (90)
             lado = MUSGO * 0.45 + TERRA_ESCURA * 0.55 if not 15 < a % 360 < 103 else seca * 0.7 + TERRA_ESCURA * 0.3
             Cor.append((lado * (1 - t) + TERRA * t) * (0.86 + 0.28 * g))
-            V_uv.append((X + 0.7 * z[:, None]) / METROS)                    # com a cota: os espelhos dos degraus não esticam
-        Pts, Cor, V_uv = np.array(Pts), np.array(Cor), np.array(V_uv)
+        Pts, Cor = np.array(Pts), np.array(Cor)
+        # textura desenrolada pelo comprimento verdadeiro, com a cota: os desníveis não esticam
+        ao_longo = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Pts[:, 4], axis=0), axis=1))])
+        traves = np.column_stack([np.zeros(len(az)), np.cumsum(np.linalg.norm(np.diff(Pts, axis=1), axis=2), axis=1)])
+        V_uv = np.dstack([np.repeat(ao_longo[:, None], len(U), 1), traves]) / METROS
         M, K = len(az), len(U)
         gi = np.gradient(Pts, axis=0)
         gj = np.gradient(Pts, axis=1)
@@ -534,7 +537,7 @@ class Cerca:
         dono = D.argmin(1)
         D.sort(axis=1)
         racha = 1 - degrau(D[:, 1] - D[:, 0], 0.0, 0.07)
-        inc = r.normal(0, 0.10, (len(K), 2))
+        inc = r.normal(0, 0.055, (len(K), 2))
         cel = r.uniform(0.02, 0.07, len(K))[dono] + ((Q - K[dono]) * inc[dono]).sum(1)
         rugas = 0.05 * (fbm3(l, w, 2.0, 0.28, 938, 3) - 0.5)
         ha = degrau(fora.ravel() + 0.25 * n1, -0.05, 0.06)                   # há rocha: 1 fora do carreiro
@@ -545,7 +548,9 @@ class Cerca:
         tom = r.uniform(0.80, 1.08, len(K))[dono] * (1 - 0.42 * racha) * (0.86 + 0.5 * (fbm3(l, w, 9.0, 0.9, 939) - 0.22))
         tom = tom * (1 + 0.22 * (1 - ha))
         cor = np.outer(tom, [1.0, 0.99, 0.97])
-        uv = np.column_stack([l + 0.6 * V[:, 2], w + 0.6 * V[:, 2]]) / 2.0
+        ar_l = np.concatenate([np.zeros((1, J)), np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=2), axis=0)]).mean(1)
+        ar_w = np.column_stack([np.zeros(len(A)), np.cumsum(np.linalg.norm(np.diff(g, axis=1), axis=2), axis=1)])
+        uv = np.column_stack([np.repeat(ar_l, J), (ar_w - ar_w[:, J // 2:J // 2 + 1]).ravel()]) / 2.0
         N = np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1))
         N = unit(np.where(N[..., 2:] < 0, -N, N)).reshape(-1, 3)
         ix = np.arange(len(A) * J).reshape(len(A), J)
@@ -587,7 +592,13 @@ class Cerca:
                 w = 0.40 / self.ML
                 if abs(salto) >= 0.12 and x - w > lim[-1] and x + w < a1:
                     b0, b1 = (x + 0.01, x + w) if salto > 0 else (x - w, x - 0.01)
-                    empedrado(m, r, self._faixa(b0, b1), self._cota_topo, alt=(0.02, 0.10), falta=0.0, leva=self._leva, baixo=abs(salto) + 0.12, **k)
+                    sg = 1 if salto > 0 else -1
+
+                    def recuada(Q, beira=(b0 if salto > 0 else b1) * self.ML, sg=sg):    # a beira do degrau é irregular, pedra a pedra
+                        Q = np.array(Q, float)
+                        Q[np.abs(Q[:, 0] - beira) < 0.05, 0] += sg * r.uniform(0.0, 0.16)
+                        return self._leva(Q)
+                    empedrado(m, r, self._faixa(b0, b1), self._cota_topo, alt=(0.02, 0.10), falta=0.0, leva=recuada, baixo=abs(salto) + 0.12, **k)
                     lim += [b0 - 0.02, b1] if salto > 0 else [b0, b1 + 0.02]
                 else:
                     lim += [x - 0.01, x + 0.01]
