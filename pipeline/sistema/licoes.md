@@ -188,3 +188,10 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Um muro de suporte baixo precisa de um degrau no terreno: com o relevo da nuvem, o chão sobe pela face de baixo. `verificar_chao.py` de Montalegre mede-o.
 - Conferir se cada elemento da versão antiga existe mesmo: a porta do sul e o balcão poente da 0.8 não existem.
 - Ondular as fiadas para parecerem antigas lê-se como parede torta: c. 3 cm chega.
+
+### Valença 0.9.1 (29 dez. 2026, com o Street View)
+
+- O Street View abre no Chromium do contentor, sem conta: `google.com/maps/@?api=1&map_action=pano&viewpoint=lat,lon&heading=..&pitch=..&fov=..`. Só há imagem quando a página mostra a data da captura; experimentar pontos de 20 em 20 m. Procurar aqui antes de pedir fotografias ao Tiago.
+- Um pano plano mede-se com quatro cantos conhecidos na nuvem (homografia): deu o vão, a porta pequena e a fresta com erro de poucos centímetros nas soleiras. Confirmar que o canto de baixo é a parede e não o limite da sombra.
+- Peças assentes num pano em talude: medir a face no GLB com raios, em vez de a deduzir dos parâmetros do pano.
+- O `tecnico.py` sorteia os pontos do z-fighting: uma falha de 5 pontos em peças que não mudaram pode desaparecer na passagem seguinte. Correr três vezes antes de concluir.
