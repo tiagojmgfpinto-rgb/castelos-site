@@ -486,7 +486,7 @@ def construir_terreno():
     Z = np.where(AGUA, np.minimum(Z, NIVEL - np.clip(0.4 + 0.12 * D_AGUA, 0.4, 5.0)), Z)
     Z = pb.assentar(Z, LXS, LYS, muralhas.para_terreno())
     classes = chao.ler(AQUI / "dados" / "chao.json")
-    Z = natural.aplanar_ruas(Z, LXS, LYS, classes["asfalto"].difference(natural.TERRAPLENOS))
+    Z = natural.aplanar_ruas(Z, LXS, LYS, classes["asfalto"].union(classes["calcada"].intersection(natural.CALCADA_SV)).difference(natural.TERRAPLENOS))
     ZTER[:] = [Z]
     Z = pecas_portas.terreno(X, Y, muralhas.baixar_capas(Z, LXS, LYS))
     Z = pecas_portas.aparar(muralhas.baixar_capas(Z, LXS, LYS), LXS, LYS)
@@ -791,7 +791,8 @@ MEDIDAS["vila"] = {"edificios": len(pegadas), "do_osm": n_osm, "do_lidar": len(p
 
 print("vegetação…")
 pg_shp = shapely.union_all([shapely.Polygon(p).buffer(1.0) for p in pegadas] + [shapely.Polygon(z).buffer(1.5) for z in EVITAR])
-arvoredo.construir(pg_shp, chao.ler(AQUI / "dados" / "chao.json")["asfalto"])
+_cl = chao.ler(AQUI / "dados" / "chao.json")
+arvoredo.construir(pg_shp, _cl["asfalto"].union(_cl["calcada"].intersection(natural.CALCADA_SV)))
 
 
 def ancora(x, y, acima=2.0):

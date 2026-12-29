@@ -83,3 +83,13 @@ maqueta com `ver_pecas.py --so=guaritas,portas,igrejas,en202 --saida=/tmp/pecas.
 - **EN202 a poente** (`pecas/avenida.py`): rotunda oval, braços, canteiros e passadeiras sobre a ortofoto. As riscas são uma classe de chão própria (`marcas`), cosida na malha depois de alisar.
 - **Rampa a nascente** (`natural.RAMPA_NE`): o chão entre os muros S051 e S051b, que antes era uma vala entre duas capas finas.
 - Porta de vidro do Rosal por dentro, cimalhas de Salvaterra em face inclinada (`portas._cimalha`) e relva dos topos sem manchas largas na textura (faziam riscas na diagonal ao repetir).
+
+## A 1.2 (29 de dezembro de 2026)
+
+Pedido do Tiago: ver no Street View as muralhas a sul e a nascente, que até aqui só tinham LiDAR e ortofoto. O que mudou:
+
+- `sapatas.py` mede na nuvem o embasamento saliente do pé das muralhas (cortina e baluarte sul, cortina sudeste; ressalto estreito no baluarte sudeste) e grava `dados/sapatas.json`; `pecas/muralhas.py` (`sapatas`, `_chao_das_sapatas`) modela-o e baixa o chão, que o MDT fazia subir em rampa por cima dele.
+- Saíram as guaritas G15 (366, 61) e N3 (310, −119): não existem.
+- Reduto sul (`St`): cordão a 0,5 m do topo, que sobe em rampa até ao baluarte; `zc` passou a poder ser uma lista por estação.
+- `TOM` em `pecas/muralhas.py`: tom da pedra por pano, só nas frentes sudeste e nascente.
+- `natural.CALCADA_SV`, `RELVA_SE`, `PASSEIO_E` e `TALUDE_E`: calçada em vez de asfalto a sul e a nascente, relva ao pé do baluarte sudeste e talude de terra na Av. das Caldas.

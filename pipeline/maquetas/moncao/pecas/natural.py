@@ -50,6 +50,20 @@ ASFALTO = shapely.union_all([shapely.Polygon(p) for p in (
     [(-63.2, -128), (-55.5, -131), (-56.9, -140), (-58.4, -152), (-66, -170), (-75, -186), (-92, -186), (-78, -160), (-71, -150), (-66, -140), (-63.4, -132)],   # EN202 a sul da ponte
     [(-355, 35), (-345, 37), (-312, 33.5), (-300, 23), (-272, -4), (-206, -62), (-213, -68), (-262, -21.5), (-267.5, -18.5), (-279, -5), (-304, 16), (-315, 25.5), (-340, 31)],   # avenida a poente
 )])
+# largos e ruas que o Street View de julho de 2026 mostra em calçada de granito e não em asfalto: parque e esplanada a sul,
+# Av. da Estação, largo a nascente do baluarte sudeste e Av. das Caldas
+CALCADA_SV = shapely.union_all([shapely.Polygon(p) for p in (
+    [(-46, -128), (-50, -190), (0, -200), (30, -212), (75, -240), (128, -284), (152, -284), (190, -258), (232, -232), (250, -224), (340, -219), (352, -226), (392, -226),
+     (372, -120), (357, -76), (318, -73), (300, -110), (290, -160), (180, -190), (60, -120)],
+    [(60, -45), (84, -20), (150, 40), (196, 72), (250, 84), (440, 88), (440, 52), (230, 52), (205, 40), (100, -36), (78, -48)],
+)])
+# faixa e canteiro de relva ao pé das faces nascente e norte do baluarte sudeste
+RELVA_SE = shapely.Polygon([(357.4, -196), (341.2, -129.3), (309, -118), (311, -96), (314.5, -96), (315, -107), (326, -109.5), (339, -113), (345, -121), (345.6, -130), (361.6, -195)])
+# talude de terra entre a cortina nascente e a Av. das Caldas: corte a descoberto, com erva seca em cima
+# passeio e faixa entre o talude e a rua (SV45)
+PASSEIO_E = shapely.box(279, 65.3, 400, 71.0)
+TALUDE_E = shapely.box(279, 55, 367, 65.4).intersection(shapely.LineString(M["E"]["pts"][3:5]).buffer(-6.0, single_sided=True).difference(
+    shapely.LineString(M["E"]["pts"][3:5]).buffer(0.6)))      # começa fora do muro: em cima do eixo dele o chão fazia dentes no terrapleno
 CALCADA_FORA = shapely.union_all([shapely.Polygon(p) for p in (
     [(-60, -186), (-66, -170), (-58.4, -152), (-56.9, -140), (-55.5, -131), (-55, -112), (-52, -112), (-50, -139.6), (-20, -146.5), (-24, -152), (-38, -156), (-48, -168),
      (-45, -186)],                                                                                                     # passeio e largo junto ao corte da EN202 (foto 49)

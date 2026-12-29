@@ -14,6 +14,7 @@ from . import pedra
 from .base import K, ler, un
 
 DADOS = ler("muralhas.json")
+SAPATAS = ler("sapatas.json")     # embasamento saliente no pé das frentes sul e sudeste (sapatas.py)
 ALV, CAN, REL, COR = "alvenaria", "capa_parapeito", "terrapleno", "cordao"
 RC = 0.16          # raio do cordão
 CORTINA = 1.2      # do cordão ao topo do parapeito
@@ -42,7 +43,7 @@ def _prepara():
             hp = float(np.nanmedian(topo - ter)) if np.isfinite(ter).any() else 0.0
             hp = hp if 0 <= hp <= 1.6 else (1.15 if t in ("baluarte", "grosso", "escarpa2") and hp > 0 else 0.0)
             alto = float(np.median(topo - pe))
-            zc = np.full(len(s), g["zc"]) if "zc" in g else topo - (CORTINA if t in ("baluarte", "grosso", "livre") else 0.75 if t == "grade" else 0.5)
+            zc = np.broadcast_to(np.array(g["zc"], float), len(s)).copy() if "zc" in g else topo - (CORTINA if t in ("baluarte", "grosso", "livre") else 0.75 if t == "grade" else 0.5)
             SEGS.append(dict(linha=nome, i=i, n=n, a=a, b=b, u=u, nr=np.array([u[1], -u[0]]), L=float(np.hypot(*(b - a))), tipo=t, s=s,
                              topo=topo, pe=pe, zc=zc, bt=g["bt"], w=g["w"], hp=hp, alto=alto, cortes=sorted(g.get("cortes", [])),
                              cordao=t not in SOCALCO and t != "escarpa2" and alto > 3.0,
@@ -161,7 +162,95 @@ def baixar_capas(Z, xs, ys):
         NOS_CAPA.extend(np.column_stack([X[k], Y[k]])[ao_pe].tolist())
         sub[k] = np.minimum(sub[k], lim)
     print(f"  chão baixado para a cota das capas: {n_} nós")
+    return _chao_das_sapatas(Z, xs, ys)
+
+
+def _sapatas():
+    """(segmento, dados, tampa no princípio, tampa no fim) de cada troço de embasamento."""
+    por = {f"{g['linha']}{g['i']}": g for g in SEGS}
+    for k, d in SAPATAS.items():
+        g = por[k]
+        liga = lambda h, c: h is not None and f"{h['linha']}{h['i']}" in SAPATAS and SAPATAS[f"{h['linha']}{h['i']}"]["tipo"] == d["tipo"] and c
+        yield g, d, liga(g["ant"], d["s"][0] < 0.01), liga(g["seg"], d["s"][-1] > g["L"] - 0.02)
+
+
+def _canto_sapata(g, d, s, o, ant, seg):
+    """Ponto na planta à distância o do plano do cordão, em mitra onde o embasamento dá a volta ao ângulo."""
+    for h, lado, V, q in ((g["ant"], ant, g["a"], s < 0.02), (g["seg"], seg, g["b"], s > g["L"] - 0.02)):
+        if q and lado:
+            e = SAPATAS[f"{h['linha']}{h['i']}"]
+            f = o / d["beira"][0 if h is g["ant"] else -1]
+            return esquina(V, g, h, o, f * e["beira"][-1 if h is g["ant"] else 0])
+    return g["a"] + g["u"] * s + g["nr"] * o
+
+
+def _chao_das_sapatas(Z, xs, ys):
+    """O MDT sobe em rampa por cima do embasamento: o chão desce à cota que a nuvem tem à frente dele."""
+    passo, n_ = xs[1] - xs[0], 0
+    for g, d, ant, seg in _sapatas():
+        ss = np.array(d["s"])
+        q = [_canto_sapata(g, d, s, b, ant, seg) for s, b in zip(ss, d["beira"])]
+        dentro = shapely.Polygon([g["a"] + g["u"] * ss[0] + g["nr"] * 0.3, *q, g["a"] + g["u"] * ss[-1] + g["nr"] * 0.3])
+        zona = dentro.buffer(2.6, join_style="mitre")
+        x0, y0, x1, y1 = zona.bounds
+        r = np.s_[int((y0 - ys[0]) / passo):int((y1 - ys[0]) / passo) + 2, int((x0 - xs[0]) / passo):int((x1 - xs[0]) / passo) + 2]
+        X, Y = np.meshgrid(xs[r[1]], ys[r[0]])
+        s, o = ((X - g["a"][0]) * v[0] + (Y - g["a"][1]) * v[1] for v in (g["u"], g["nr"]))
+        k = shapely.contains_xy(zona, X, Y) & (o > 0.25) & (s > ss[0] - 2.6) & (s < ss[-1] + 2.6)
+        fora = shapely.distance(shapely.points(X[k], Y[k]), dentro)
+        lim = np.interp(s[k], ss, d["chao"]) + 0.5 * np.maximum(fora - 1.0, 0)
+        sub = Z[r]
+        n_ += int((sub[k] > lim + 0.01).sum())
+        NOS_CAPA.extend(np.column_stack([X[k], Y[k]])[fora < 1.1].tolist())
+        sub[k] = np.minimum(sub[k], lim)
+    print(f"  chão baixado ao pé dos embasamentos: {n_} nós")
     return Z
+
+
+SECO, PEDRA_PE = np.array([1.0, 0.64, 1.0]), np.array([0.97, 0.89, 0.77])      # erva seca em cima e pedra terrosa na frente (Street View, jul. 2026)
+
+
+def sapatas(m):
+    """Embasamento de pedra solta: tampo com erva seca, a cair para fora, e frente quase a prumo. No banco largo a beira e o
+    tampo são irregulares, como nas fotografias 39 e 47; o ressalto do baluarte sudeste é direito (fotografia 46)."""
+    ac = np.random.default_rng(47)
+    for g, d, ant, seg in _sapatas():
+        S0 = np.array(d["s"])
+        banco = d["tipo"] == "banco"
+        ss = np.linspace(S0[0], S0[-1], max(2, int((S0[-1] - S0[0]) / (0.9 if banco else 4.0)) + 1))
+        aneis, cores = [], []
+        t = tom_do_pano(g)
+        for i, s in enumerate(ss):
+            f = 0.0 if not banco or i in (0, len(ss) - 1) else 1.0
+            a, b, c, e = (float(np.interp(s, S0, d[k])) for k in ("dentro", "fora", "chao", "beira"))
+            j = ac.normal(0, 1, 3) * f * (0.07, 0.06, 0.05)
+            prf = [(0.15, a), (e - 0.25 + j[0], b + j[1]), (e - 0.04 + j[0], b - 0.12 + j[1]), (e + 0.02 + j[2], (b + c) / 2), (e + 0.08, c - 0.5)]
+            aneis.append([(*map(float, _canto_sapata(g, d, s, o, ant, seg)), z) for o, z in prf])
+            p = PEDRA_PE * t if banco else t
+            cores.append([p, p, p, p, p * 0.85])
+        for i in range(len(ss) - 1):
+            A, B = aneis[i], aneis[i + 1]
+            for j in range(4):
+                uv = None
+                if j:
+                    uv = [(g["u0"] + ss[i], A[j][2]), (g["u0"] + ss[i + 1], B[j][2]), (g["u0"] + ss[i + 1], B[j + 1][2]), (g["u0"] + ss[i], A[j + 1][2])]
+                # o perfil vai do muro para fora e para baixo: ao contrário do dos panos
+                m.face([A[j], A[j + 1], B[j + 1], B[j]], "alvenaria_norte" if j else REL, uv and [uv[0], uv[3], uv[2], uv[1]],
+                       [cores[i][j], cores[i][j + 1], cores[i + 1][j + 1], cores[i + 1][j]] if j else [SECO] * 4)
+        for liga, A, c, inv in ((ant, aneis[0], cores[0], True), (seg, aneis[-1], cores[-1], False)):
+            if not liga:
+                q, cc = [*A, (*A[0][:2], A[-1][2])], [*c, c[-1]]
+                m.face(q[::-1] if inv else q, "alvenaria_norte", cor=cc[::-1] if inv else cc)
+
+
+# tom da pedra por pano, onde o Street View de julho de 2026 a mostra diferente do resto: castanha e escura no fosso sudeste,
+# com musgo e hera seca nas faces viradas a norte e a nascente
+TOM = {("S", 5): (0.88, 0.83, 0.74), ("S", 6): (0.82, 0.79, 0.72), ("S", 7): (0.84, 0.77, 0.66), ("S", 8): (0.90, 0.83, 0.72), ("S", 9): (0.86, 0.77, 0.65),
+       ("S", 10): (0.61, 0.72, 0.55), ("S", 11): (0.61, 0.72, 0.54), ("S", 12): (0.64, 0.73, 0.56), ("E", 3): (0.80, 0.80, 0.70)}
+
+
+def tom_do_pano(g):
+    return np.array(TOM.get((g["linha"], g["i"]), (1.0, 1.0, 1.0)))
 
 
 def _arco(g, portas):
@@ -273,7 +362,7 @@ def _varre(m, g, ss, qual, zb, tampa0, tampa1, zd=lambda s: -1e9):
         perfis.append(v)
     eh = pedra.rosal(g["linha"], g["i"])
     pe = [float(np.interp(s, g["s"], g["pe"])) for s in ss]
-    cor = [pedra.tom(a, eh, p) for a, p in zip(aneis, pe)]
+    cor = [pedra.tom(a, eh, p) * tom_do_pano(g) for a, p in zip(aneis, pe)]
     for i, (A, B) in enumerate(zip(aneis[:-1], aneis[1:])):
         va, vb = perfis[i], perfis[i + 1]
         # u pela posição na direção do pano (e não pela estação): nos cantos em mitra o talude avança para lá do vértice
@@ -385,6 +474,7 @@ def construir(portas):
                     q3 = np.array(face)
                     nf = np.cross(q3[1] - q3[0], q3[2] - q3[1])
                     mq.face(face if nf @ np.array(dir_, float) > 0 else face[::-1], "cunhal")
+    sapatas(m)
     m.objeto("Escarpas", "escarpas", "Muralhas")
     ms.objeto("Socalcos", "escarpas", "Muralhas")
     mq.objeto("Cunhais", "escarpas", "Muralhas")
@@ -426,9 +516,10 @@ def _gradeamento(m, g):
 
 # ---------------------------------------------------------------- guaritas (posições; a forma é a da peça guaritas)
 # Posições provadas na nuvem (saliência de 1,6 a 2 m acima da crista, com 0,5 m de largura) ou na fotografia; ver
-# refs/moncao/volta1/guaritas.md. (linha, vértice) = ângulo onde assenta.
-GUARITAS = {"G07": ("Eb", 1), "G11": ("S", 1), "G13": ("N", 5), "G15": ("E", 3), "G16": ("O", 3), "G18": ("SO", 8), "G19": ("SO", 6),
-            "G20": ("N", 26), "G24": ("S", 6), "N1": ("S", 9), "N2": ("S", 11), "N3": ("S", 12), "N4": ("S", 5), "N5": ("S", 4), "N7": ("N", 21)}
+# refs/moncao/volta1/guaritas.md. Na 1.2 saíram G15 (366, 61) e N3 (310, -119): o Street View de julho de 2026 mostra os dois
+# ângulos sem guarita e a nuvem não tem lá nenhuma cúpula. (linha, vértice) = ângulo onde assenta.
+GUARITAS = {"G07": ("Eb", 1), "G11": ("S", 1), "G13": ("N", 5), "G16": ("O", 3), "G18": ("SO", 8), "G19": ("SO", 6),
+            "G20": ("N", 26), "G24": ("S", 6), "N1": ("S", 9), "N2": ("S", 11), "N4": ("S", 5), "N5": ("S", 4), "N7": ("N", 21)}
 
 
 def guaritas():
