@@ -455,7 +455,7 @@ def ruido(x, y, cel, semente):
     return (q(0, 0) * (1 - a) + q(1, 0) * a) * (1 - b) + (q(0, 1) * (1 - a) + q(1, 1) * a) * b
 
 
-def tons_pano(p, s, abaixo, pe, tipo):
+def tons_pano(p, s, abaixo, pe, tipo, agua=1.0, norte=1.0):
     """Fator linear (0-1, média c. 0,72) de cada vértice de um pano: p (n,3), s = metros ao longo do pano, abaixo = metros
     abaixo do cordão (negativo no parapeito), pe = metros acima do pé, tipo = "face" | "topo" | "cordao"."""
     x, y, z = np.asarray(p, float).T
@@ -466,7 +466,7 @@ def tons_pano(p, s, abaixo, pe, tipo):
         # escorrência escura sob o cordão: largura, força e comprimento irregulares
         f = np.clip((ruido(s, s * 0, 1.8, 10) - 0.44) * 4.0, 0, 1) * (0.50 + 0.50 * ruido(s, s * 0, 13.0, 12))
         L = 2.0 + 8.0 * ruido(s, s * 0, 2.3, 11) ** 1.3
-        q = 0.62 * f * np.clip(1.15 - np.maximum(abaixo, 0) / L, 0, 1)
+        q = 0.62 * agua * f * np.clip(1.15 - np.maximum(abaixo, 0) / L, 0, 1)
         c *= (1 - q)[:, None] * (1 - q[:, None] * np.array([0.05, 0.0, -0.05]))
         # humidade e musgo no pé
         m = np.clip(1 - np.maximum(pe, 0) / (0.7 + 2.2 * ruido(s, s * 0, 4.0, 13)), 0, 1) * (0.35 + 0.65 * ruido(s, s * 0, 6.0, 14))
@@ -475,7 +475,7 @@ def tons_pano(p, s, abaixo, pe, tipo):
         t = np.stack([np.gradient(x), np.gradient(y)], 1)
         n = np.clip(-t[:, 0] / np.maximum(np.hypot(*t.T), 1e-9), 0, 1)           # exterior à direita do traçado
         n = np.maximum(n, np.clip(1 - (np.hypot(x - 45, y - 328) - 26) / 14, 0, 1))     # e na entrada funda da Gaviarra
-        g = np.clip((ruido(s, z * 1.6, 3.4, 18) - 0.40) * 3.2, 0, 1) * (0.45 + 0.55 * np.clip(1 - np.maximum(abaixo, 0) / 9, 0, 1)) * n
+        g = np.clip((ruido(s, z * 1.6, 3.4, 18) - 0.40) * 3.2, 0, 1) * (0.45 + 0.55 * np.clip(1 - np.maximum(abaixo, 0) / 9, 0, 1)) * n * norte
         c *= 1 - g[:, None] * np.array([0.38, 0.40, 0.74])
     else:
         t = np.clip((ruido(s, s * 0, 2.1, 15) - 0.38) * 2.6, 0, 1) * (0.4 + 0.6 * ruido(x, y, 17, 16))

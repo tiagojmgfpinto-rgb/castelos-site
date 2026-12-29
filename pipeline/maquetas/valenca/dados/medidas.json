@@ -913,7 +913,7 @@
   "triangulos": 7234
  },
  "capela_encontro": {
-  "triangulos": 14027
+  "triangulos": 13867
  },
  "estatua": {
   "triangulos": 29383
@@ -3076,7 +3076,7 @@
   "Caminho_coberto": 5148,
   "Canhoneiras": 19604,
   "Capela_Bom_Jesus": 7234,
-  "Capela_Senhor_do_Encontro": 14027,
+  "Capela_Senhor_do_Encontro": 13867,
   "Casamatas_Sol": 2532,
   "Casario": 11387,
   "Chao_agua": 512,
@@ -3099,12 +3099,12 @@
   "Igreja_Santa_Maria_dos_Anjos": 8271,
   "Igreja_Santo_Estevao": 15857,
   "Ponte_Revelim": 270,
-  "Porta_Coroada": 11318,
+  "Porta_Coroada": 10618,
   "Porta_Gaviarra": 6999,
   "Porta_Meio": 7754,
   "Porta_Revelim_Coroada": 12266,
   "Portal_Gaviarra": 460,
   "Portal_Revelim_Gaviarra": 923,
-  "Portas_Sol": 4334
+  "Portas_Sol": 6103
  }
 }

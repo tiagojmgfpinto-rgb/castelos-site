@@ -21,7 +21,7 @@ from kit.materiais import MATS, material
 from kit.texturas import imagem
 
 from . import base as b
-from . import pedra
+from . import pedra, silhar
 from .base import K
 
 AQUI = Path(__file__).resolve().parents[1]
@@ -64,6 +64,7 @@ IMAGENS = {     # nome: (função, metros em u e v, força do relevo, argumentos
     "lavrada": (pedra.lavrada, (4.0, 4.0), 3.0, {}),
     "lisa": (pedra.lavrada, (3.0, 3.0), 3.0, dict(n=512, m=3.0, fiadas=False, liquen=16.0, sujo=0.55, semente=95)),
     "lajedo": (pedra.lajedo, (4.0, 4.0), 3.0, {}),
+    "silhar": (silhar.corrida, (silhar.MX, silhar.MY), 3.0, {}),
     "passeio": (pedra.lajedo, (3.6, 3.6), 2.5, dict(n=512, m=3.6, fiada=0.45, comp=(0.7, 1.3), erva=0.0, junta=0.010, desvio=0.07, semente=137)),
 }
 ACABADOS = {
@@ -72,7 +73,7 @@ ACABADOS = {
     "cantaria": ("lisa", "#a08a66", 0.92), "aduela": ("lisa", "#a38c67", 0.92), "relevo": ("lisa", "#aa9a7c", 0.93), "relevo_fundo": ("lisa", "#7c6a50", 0.95),
     "cordao": ("lavrada", "#8f887c", 0.93), "capa": ("lavrada", "#8b857a", 0.93), "cunhal": ("lavrada", "#857d72", 0.93), "guarita": ("lisa", "#c0bcb3", 0.92),
     # peças novas da 0.9, de granito cinzento (medidas.md, 7); as portas aprovadas ficam com a cantaria ocre
-    "silharia": ("lavrada", "#726f6b", 0.95), "erva_junta": ("lisa", "#a0936a", 0.97), "cantaria_cinza": ("lisa", "#9a9384", 0.93), "relevo_cinza": ("lisa", "#a59f92", 0.93),
+    "silharia": ("silhar", "#726f6c", 0.95), "silharia_arco": ("silhar_arco", "#726f6c", 0.95), "erva_junta": ("lisa", "#a0936a", 0.97), "cantaria_cinza": ("lisa", "#9a9384", 0.93), "relevo_cinza": ("lisa", "#a59f92", 0.93),
     "junta_escura": ("lisa", "#4b463e", 0.95), "aduela_escura": ("lisa", "#62594d", 0.95), "tijolo": ("lisa", "#6b594a", 0.95), "relevo_sombra": ("lisa", "#7b7366", 0.95),
     "tunel": ("lavrada", "#6d6353", 0.95), "laje": ("lavrada", "#9b958c", 0.93),
 }
@@ -83,12 +84,14 @@ def materiais():
     """Um material por elemento (G18); a cor de cada um vai na cor por vértice (tinta x variação), a imagem é partilhada."""
     div = 1
     for nome, (faz, _, forca, kw) in IMAGENS.items():
-        t, a = guardar([nome, hashlib.md5((AQUI / "pecas" / "pedra.py").read_text().split("# ------", 1)[0].encode()).hexdigest(), kw], lambda faz=faz, kw=kw: faz(**kw))
+        t, a = guardar([nome, hashlib.md5((AQUI / "pecas" / "pedra.py").read_text().split("# ------", 1)[0].encode()).hexdigest(), kw] + ([(AQUI / "pecas" / "silhar.py").read_text()] if nome == "silhar" else []), lambda faz=faz, kw=kw: faz(**kw))
         MEDIAS[nome] = (t.astype(float) ** 2.2).reshape(-1, 3).mean(0)
         nm = imagem(f"{nome}_normal", normais(a, forca)[::div, ::div])
         nm.colorspace_settings.name = "Non-Color"
         FEITOS[nome] = imagem(nome, t[::div, ::div]), nm
     for nome, (img, _, rug) in ACABADOS.items():
+        if img == "silhar_arco":
+            continue                     # faz-se com a porta (silhar_arco), quando já se sabe onde a imagem corrida cai no pano
         material(nome, (1, 1, 1), rug, FEITOS[img][0], vcor=True, normal=FEITOS[img][1])
     material("calcada", hexa("#8b837a"), 0.95)
     cubos()
@@ -100,6 +103,17 @@ def materiais():
     material("madeira_azul", hexa("#4f7f88"), 0.7)
     material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
     material("base", (0.33, 0.26, 0.20), 0.95)
+
+
+def silhar_arco(u0, zn, r):
+    """Imagem e material do arco das Portas do Sol, com a cor e o relevo na escala da silharia corrida."""
+    t, a = silhar.arco(u0, zn, r)
+    a = a / np.ptp(silhar.corrida()[1])             # o `guardar` põe o relevo da corrida entre 0 e 1
+    nm = imagem("silhar_arco_normal", normais(a, IMAGENS["silhar"][2]))
+    nm.colorspace_settings.name = "Non-Color"
+    IMAGENS["silhar_arco"] = (silhar.arco, (silhar.W, silhar.Z1 - silhar.Z0), IMAGENS["silhar"][2], {})
+    MEDIAS["silhar_arco"], FEITOS["silhar_arco"] = MEDIAS["silhar"], (imagem("silhar_arco", t), nm)
+    material("silharia_arco", (1, 1, 1), ACABADOS["silharia_arco"][2], FEITOS["silhar_arco"][0], vcor=True, normal=nm)
 
 
 def cubos():

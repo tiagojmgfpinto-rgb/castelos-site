@@ -13,7 +13,7 @@ import shapely
 
 from . import armas
 from . import base as b
-from .base import K, SOL, ADU, ALV, ARF, CAN, CAP, COD, FER, GUA, MAZ, MV, REL, SOM, TUN, CLC, LAJ, SIL, ERJ, CCZ, RCZ, JUN, ADE, FOL, TIJ, RSB, HER
+from .base import K, SOL, ADU, ALV, ARF, CAN, CAP, COD, FER, GUA, MAZ, MV, REL, SOM, TUN, CLC, LAJ, SIL, ERJ, CCZ, RCZ, JUN, ADE, FOL, TIJ, RSB, HER, SAR
 
 caixa = shapely.box
 Pg = shapely.Polygon
@@ -134,8 +134,9 @@ def fechos(x, y):
 # ---------------------------------------------------------------- peças comuns
 
 
-def tunel(m, caminho, r, omb, k=14, registar=True):
-    """Passagem abobadada (paredes, volta perfeita e chão) ao longo de (x, y, z do chão)."""
+def tunel(m, caminho, r, omb, k=14, registar=True, pontas=None):
+    """Passagem abobadada (paredes, volta perfeita e chão) ao longo de (x, y, z do chão). `pontas`: meias larguras
+    do chão nas duas bocas, quando são outras, para a calçada do túnel ficar cosida à das soleiras."""
     if registar:
         b.PASSAGENS.append([[float(v) for v in p] for p in caminho])
     c = np.asarray(caminho, float)
@@ -146,7 +147,16 @@ def tunel(m, caminho, r, omb, k=14, registar=True):
     a = np.linspace(0, math.pi, k + 1)
     per = [(r, 0.0), (r, omb)] + [(r * math.cos(t), omb + r * math.sin(t)) for t in a[1:-1]] + [(-r, omb), (-r, 0.0)]
     b.varrer_perfil(m, per, q, TUN, dentro=omb)
-    b.varrer_perfil(m, [(-r, 0.0), (r, 0.0)], q, CLC, dentro=1.0)
+    if pontas is None:
+        b.varrer_perfil(m, [(-r, 0.0), (r, 0.0)], q, CLC, dentro=1.0)
+        return
+    C, h = np.array(q), np.full(len(q), float(r))
+    h[0], h[-1] = pontas
+    E, D = (np.column_stack([K.desvio(C[:, :2], sg * h), C[:, 2]]) for sg in (1, -1))
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+    for i in range(len(C) - 1):
+        m.fixas[len(m.f)] = (0, 0, 1)
+        m.face([E[i], E[i + 1], D[i + 1], D[i]], CLC, uv=[(s[i], r - h[i]), (s[i + 1], r - h[i + 1]), (s[i + 1], r + h[i + 1]), (s[i], r + h[i])])
 
 
 def boca(m, f, r, omb, z, d1, sai=0.35, mat=TUN):
@@ -240,15 +250,11 @@ def coroada(m, f, v):
         f.extrudir(Pg([(sg * s, zt + h) for s, h in c] + [(sg * 1.85, zt), (sg * 4.28, zt)]), -0.5, 0.14, CAN, tras=True)
         for rr, d1 in ((0.36, 0.56), (0.25, 0.63), (0.12, 0.70)):
             f.extrudir(shapely.Point(sg * 1.80, zt + 1.30).buffer(rr, quad_segs=6), -0.45, d1, CAN, tras=True)
-        # plinto atrás da cornija, com a bola no sítio e raio da nuvem (medidas.md, 4). O topo medido é 81,72;
-        # fica a 81,88 porque o frontispício aprovado está c. 0,5 m alto (cornija a 80,17 e 79,7 na nuvem) e a tapava na V08
-        c, d = b.Loc(f.o, f.n).st(*((-0.4, -324.0) if sg * f.u[0] > 0 else (-6.3, -325.1)))
-        f.bloco(c - 0.25, c + 0.25, zt, 80.80, d - 0.25, d + 0.25, CAN)
-        f.bloco(c - 0.31, c + 0.31, 80.80, 80.90, d - 0.31, d + 0.31, CAN)
-        x, y, _ = f.p(c, 0, d)
-        b.cilindro(m, (x, y), 0.17, 80.90, 81.03, CAN, k=12, r1=0.10)
-        b.cilindro(m, (x, y), 0.10, 81.03, 81.30, CAN, k=12)
-        m.esfera((x, y, 81.88 - 0.33), 0.33, REL, k=24)
+        # plinto atrás da cornija e bola, na forma aprovada da 0.8. A nuvem dá o topo 0,7 m mais baixo (81,72), mas aí as volutas
+        # tapavam-nas na V08, e na fotografia veem-se inteiras: vale a fotografia
+        f.bloco(sg * 2.92, sg * 3.42, zt, zt + 1.34, -0.95, -0.45, CAN)
+        f.bloco(sg * 2.86, sg * 3.48, zt + 1.34, zt + 1.44, -1.01, -0.39, CAN)
+        bola(m, f, sg * 3.17, zt + 1.44, -0.70, 0.30)
 
 
 def meio(m, f, v):
@@ -510,21 +516,63 @@ def arco_face(m, f, v):
     f.aduelas(0, v["p"][2], v["r"], v["omb"], 0.30, 0.018, n=13, d0=-0.05, mat=ADE, fecho=0.0)
 
 
+def pano_sol(m, f, z, r, zn):
+    """A silharia à volta do arco das Portas do Sol (V13): uma folha 2 cm à frente do pano, com a mesma imagem, a mesma UV e a mesma cor,
+    que se mete por ele dentro nas margens (sem degrau à vista); ao meio, o conjunto das aduelas com a sua imagem. As juntas
+    são todas da mesma imagem: iguais em largura, fundura e cor."""
+    from . import acabamento, escarpas, silhar
+    loc = b.Loc(f.o, f.n)
+    Q = []
+    for P, u0, u1, cor in escarpas.SILHARES:
+        s, t = loc.st(P[:, 0], P[:, 1])
+        if s.max() > -4.5 and s.min() < 4.5 and np.abs(t).max() < 2.5 and P[:, 2].min() < 64.6 and s[1] > s[0]:
+            Q.append((s, P[:, 2], u0, u1, cor))
+    A = np.array([[q[0][i], 1.0] for q in Q for i in (0, 1)])
+    a, c0 = np.linalg.lstsq(A, np.array([u for q in Q for u in q[2:4]]), rcond=None)[0]
+    print(f"  silharia do Sol: {len(Q)} quadriláteros, u = {a:.4f} s + {c0:.3f}, desvio {np.abs(A @ [a, c0] - [u for q in Q for u in q[2:4]]).max():.4f}")
+    if abs(c0 - silhar.U0) > 0.02:
+        print("  AVISO: acertar silhar.U0 para", round(c0, 3))
+    acabamento.silhar_arco(c0, zn, r)
+
+    def cor(s, zz):
+        melhor = (9e9, None)
+        for S, Z, _, _, C in Q:
+            x = (s - S[0]) / (S[1] - S[0])
+            x_ = min(max(x, 0.0), 1.0)
+            lo, hi = Z[0] + (Z[1] - Z[0]) * x_, Z[3] + (Z[2] - Z[3]) * x_
+            y = (zz - lo) / max(hi - lo, 1e-6)
+            y_ = min(max(y, 0.0), 1.0)
+            e = abs(x - x_) + abs(y - y_)
+            if e < melhor[0]:
+                melhor = (e, (C[0] * (1 - x_) + C[1] * x_) * (1 - y_) + (C[3] * (1 - x_) + C[2] * x_) * y_)
+            if e == 0:
+                break
+        return melhor[1]
+    S1, S0, T0, T1 = 3.5, 2.7, silhar.Z1 + 0.02, silhar.Z1 + 0.42
+    linhas_s = sorted({*(sg * w for w in silhar.DEGRAUS for sg in (-1, 1)), *(sg * w for w in (S0, S1, 0.4, 0.8, 1.44) for sg in (-1, 1)), 0.0})
+    linhas_z = sorted({z - 0.3, z + 0.35, z + 0.8, z + 1.2, 60.8, zn - 0.4, *(silhar.Z0 + silhar.FIADA * i for i in range(7)), T0, T1})
+    prof = lambda s, zz: -0.016 + 0.038 * min(max(min((S1 - abs(s)) / (S1 - S0), (T1 - zz) / (T1 - T0)), 0.0), 1.0)  # noqa: E731
+    vao = b.arco(0, z, r, zn - z, k=14).union(caixa(-r, z - 1, r, z + 0.01))
+    for s0, s1 in zip(linhas_s, linhas_s[1:]):
+        for z0, z1 in zip(linhas_z, linhas_z[1:]):
+            zm, sm = (z0 + z1) / 2, (s0 + s1) / 2
+            adu = silhar.Z0 < zm < silhar.Z1 and abs(sm) < float(silhar.dentro_arco(sm, zm))
+            for t in b.triangulos(caixa(s0, z0, s1, z1).difference(vao)):
+                m.fixas[len(m.f)] = (*f.n, 0)
+                m.cor[len(m.f)] = [cor(*q) for q in t]
+                m.face([f.p(*q, prof(*q)) for q in t], SAR if adu else SIL, uv=[(a * q[0] + silhar.W / 2, q[1] - silhar.Z0) if adu else (a * q[0] + c0, q[1]) for q in t])
+    # o bordo do vão, da folha para dentro do pano
+    c = shapely.get_coordinates(b.arco(0, z, r, zn - z, k=14))[1:]
+    for p, q in zip(c, c[1:]):
+        m.fixas[len(m.f)] = tuple(b.un(np.array(f.p(0, zn)) - (np.array(f.p(*p)) + np.array(f.p(*q))) / 2))
+        m.face([f.p(*p, 0.022), f.p(*q, 0.022), f.p(*q, -0.03), f.p(*p, -0.03)], SIL)
+
+
 def sol_fora(m, f, v):
     """Portas do Sol por fora (V13; medidas.md, 1): aduelas compridas à face da silharia, mísula gasta no fecho, folha verde aberta,
     dois frades e a grelha da soleira."""
     z, r, zn = v["p"][2], v["r"], v["p"][2] + v["omb"]
-    n = 17                    # 3 cm à frente do pano: menos do que isso, a compressão do GLB punha-as às lascas
-    comp = [0.62, 0.95, 1.30, 1.05, 1.40, 1.15, 1.45, 1.20, 1.0]
-    comp = comp + comp[-2::-1]
-    for k in range(n):
-        t0, t1, R = math.pi * k / n, math.pi * (k + 1) / n, r + comp[k]
-        arc = lambda q, x, y, j: [(q * math.cos(t), zn + q * math.sin(t)) for t in np.linspace(x + j / q, y - j / q, 4)]  # noqa: E731
-        f.extrudir(Pg(arc(R + 0.008, t0, t1, -0.004) + arc(r + 0.012, t0, t1, -0.004)[::-1]), -0.06, 0.012, JUN)
-        f.extrudir(Pg(arc(R, t0, t1, 0.005) + arc(r, t0, t1, 0.005)[::-1]), -0.06, 0.036, SIL)
-    for sg in (-1, 1):
-        f.extrudir(caixa(min(sg * r, sg * (r + 0.06)), z - 0.3, max(sg * r, sg * (r + 0.06)), 60.8), -0.06, 0.036, SIL)
-        f.extrudir(caixa(min(sg * r, sg * (r + 0.06)), 60.8, max(sg * r, sg * (r + 0.06)), zn + 0.02), -0.06, 0.036, SIL)
+    pano_sol(m, f, z, r, zn)
     # mísula
     f.extrudir(Pg([(-0.10, 62.78), (0.10, 62.78), (0.125, 63.02), (0.12, 63.22), (-0.12, 63.22), (-0.125, 63.02)]), -0.05, 0.13, CCZ, tras=True)
     f.extrudir(Pg([(-0.075, 63.20), (0.075, 63.20), (0.05, 63.36), (-0.05, 63.36)]), -0.05, 0.08, CCZ, tras=True)
@@ -556,25 +604,34 @@ def sol_fora(m, f, v):
         cx(s0, s0 + 0.032, 0.14, 0.36, z - 0.02, z + 0.026, FER)
     for t0 in (0.12, 0.35):
         cx(-1.42, 1.36, t0, t0 + 0.03, z - 0.02, z + 0.028, FER)
-    # erva seca na banqueta, em tufos (V13)
+    # erva seca na banqueta (V13): moitas baixas de altura e densidade irregulares, com falhas
     rg = np.random.default_rng(13)
-    for s in rg.uniform(-9.5, 9.5, 420):
-        zb = float(np.interp(s, [-14, 0, 10], [65.05, 64.65, 64.1]))
-        c, al, az = np.array(g0.p(s, zb, -0.78 - rg.uniform(0.02, 0.5))), rg.uniform(0.12, 0.42), rg.uniform(0, math.pi)
-        for k in range(3):
-            q = np.array([math.cos(az + k), math.sin(az + k), 0]) * rg.uniform(0.03, 0.09)
+    moitas = [(s, float(rg.uniform(0.10, 0.55)), float(rg.choice([0.07, 0.11, 0.16, 0.24], p=[0.35, 0.33, 0.22, 0.10]))) for s in rg.uniform(-9.6, 9.6, 60)]
+    for s0, w, alt in moitas:
+        for s in rg.normal(s0, w, int(24 + 90 * w)):
+            zb = float(np.interp(s, [-14, 0, 10], [65.05, 64.65, 64.1]))
+            t = 0.74 + abs(float(rg.normal(0, 0.16)))
+            c, al = np.array(g0.p(s, zb - 0.02, -t)), alt * rg.uniform(0.35, 1.25)
+            q = np.array([*(f.u * math.cos(az := rg.uniform(-0.9, 0.9)) + f.n * math.sin(az)), 0]) * rg.uniform(0.006, 0.016)
+            pt = c + np.array([*(f.u * rg.normal(0, 0.55) + f.n * rg.normal(0.15, 0.35)), 0]) * al + [0, 0, al]
             m.fixas[len(m.f)] = (*f.n * 0.7, 0.7)
-            m.face([c - q, c + q, c + np.array([rg.uniform(-0.12, 0.12), rg.uniform(-0.12, 0.12), al])], ERJ)
+            m.cor[len(m.f)] = [rg.uniform(0.5, 0.95) * np.array([1.0, rg.uniform(0.92, 1.04), rg.uniform(0.7, 0.95)])] * 3
+            m.face([c - q, c + q, pt], ERJ)
 
 
 def meio_vila(m, f, v):
     """Porta do Meio, face da vila (V14; medidas.md, 2): arco liso, cantos em bico, portinha com moldura, degrau e fresta, mísula com
     hera e pilastra lisa no canto poente. Aqui s conta-se do canto O das medidas."""
+    from .escarpas import TONS
+    n0 = len(m.f)
     f.aduelas(0, v["p"][2], v["r"], v["omb"], 0.34, 0.03, n=11, d0=-0.05, mat=ADE, fecho=0.0)
     g = b.Face(m, (78.71, -62.47), (0.3762, 0.9265))
     for s0, sg in ((-2.98, 1), (8.92, -1)):
         q = Pg([(s0, 78.14), (s0 + sg * 0.80, 78.14), (s0 + sg * 0.62, 78.22), (s0 + sg * 0.16, 79.33), (s0, 79.35)])
+        i0 = len(m.f)
         g.extrudir(q, -0.62, 0.02, ALV, tras=True)
+        for i in range(i0, len(m.f)):
+            m.cor[i] = [np.array(TONS["meioN"][0]) * 0.72] * len(m.f[i])
     # pilastra do canto: soco e fuste em silhares lisos
     for z0, z1, s0, d1 in ((70.9, 71.72, 8.26, 0.09), (71.72, 78.14, 8.31, 0.05)):
         n = max(1, round((z1 - z0) / 0.62))
@@ -607,6 +664,9 @@ def meio_vila(m, f, v):
         q = rg.normal(0, 0.05, (3, 3))
         m.fixas[len(m.f)] = (*g.n, 0)
         m.face([c + q[0], c + q[1], c + q[2]], HER)
+    for i in range(n0, len(m.f)):                             # a cantaria desta face é do granito cinzento do pano
+        if m.m[i] == ADE:
+            m.cor[i] = [np.array([1.15, 1.25, 1.8]) * 0.72 * rg.uniform(0.93, 1.07)] * len(m.f[i])
 
 
 def arco_liso(m, f, v, larg=0.42):
@@ -691,7 +751,8 @@ def construir():
         if "dentro" in fim:
             # o primeiro e o último troço seguem a normal do pano, para a secção encostar à boca sem cunha aberta
             reto = lambda p: tuple(np.array(fim[p]) - np.array([*pts[(pid, p)][1], 0]) * 0.8)  # noqa: E731,B023
-            tunel(m, [fim["fora"], reto("fora")] + DOBRAS.get(pid, []) + [reto("dentro"), fim["dentro"]], v["r"], min(v["omb"], VAOS[(pid, "dentro")]["omb"]))
+            tunel(m, [fim["fora"], reto("fora")] + DOBRAS.get(pid, []) + [reto("dentro"), fim["dentro"]], v["r"], min(v["omb"], VAOS[(pid, "dentro")]["omb"]),
+                  pontas=(CAMARA[(pid, "fora")][1], VAOS[(pid, "dentro")]["r"]) if (pid, "fora") in CAMARA else None)
             _coroa(m, pts, pid)
         elif "fora" in fim:
             p = np.array(fim["fora"])

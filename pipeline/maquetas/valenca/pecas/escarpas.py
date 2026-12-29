@@ -289,7 +289,12 @@ def _bandas(P, uv, cor, sem):
     return out
 
 
-def varrer(m, linha, perfil, mats, fechar=True, zc=None, lancos=1):
+SILHARES = []          # quadriláteros de silharia: (cantos, u à esquerda, u à direita, cor dos cantos), para a pedra da porta continuar a do pano
+# panos com tom próprio: (fator da cor, força da escorrência, força do musgo). A face da vila do Meio é de um granito cinzento-arroxeado (V14)
+TONS = {"meioN": ((1.30, 1.47, 2.4), 0.5, 0.15)}
+
+
+def varrer(m, linha, perfil, mats, fechar=True, zc=None, lancos=1, tom=None):
     """Varre um perfil [(afastamento para fora, cota)] ao longo do traçado (o exterior fica à direita), com UV corrido."""
     sem = int(abs(float(linha[0][0]) * 977 + float(linha[0][1]) * 3571 + float(linha[-1][0]) * 131)) % 2 ** 31
     cordao = {i + 3 for i, x in enumerate(mats) if x == COD and i >= 2}          # os nós de cima do cordão (a face ganha três)
@@ -313,7 +318,9 @@ def varrer(m, linha, perfil, mats, fechar=True, zc=None, lancos=1):
             off.insert(1 + q, o0 + (o1 - o0) * t)
         perfil = [(o, None) for o in off]
         mats = [mats[0]] * 3 + list(mats)
-        cc = [pedra.tons_pano(c, u, zc - c[:, 2], c[:, 2] - pe, "face" if i < 4 + lancos else "cordao" if i in cordao else "topo") for i, c in enumerate(cols)]
+        cc = [pedra.tons_pano(c, u, zc - c[:, 2], c[:, 2] - pe, "face" if i < 4 + lancos else "cordao" if i in cordao else "topo", **({"agua": tom[1], "norte": tom[2]} if tom else {})) for i, c in enumerate(cols)]
+        if tom:
+            cc = [np.clip(c * np.array(tom[0]), 0.05, 2.0) if i < 4 + lancos else c for i, c in enumerate(cc)]
     for k in range(len(cols) - 1):
         A, B = cols[k], cols[k + 1]
         larg = np.linalg.norm(B - A, axis=1)
@@ -339,6 +346,8 @@ def varrer(m, linha, perfil, mats, fechar=True, zc=None, lancos=1):
                 m.fixas[len(m.f)] = tuple(q / np.linalg.norm(q))
             if zc is not None:
                 m.cor[len(m.f)] = [cc[k][i], cc[k][i + 1], cc[k + 1][i + 1], cc[k + 1][i]]
+                if mats[k] == SIL:
+                    SILHARES.append((np.array([A[i], A[i + 1], B[i + 1], B[i]]), u[i], u[i + 1], np.array(m.cor[len(m.f)])))
             m.face([A[i], A[i + 1], B[i + 1], B[i]], mats[k], uv=[(u[i], va[i]), (u[i + 1], va[i + 1]), (u[i + 1], vb[i + 1]), (u[i], vb[i])])
     if fechar:
         m.face([c[0] for c in cols], mats[0])
@@ -666,7 +675,7 @@ def escarpa(e, m, mq):
         perfil[:1] = [no(f_(zf), zf), no(f_(z1), z1), no(f_(z2), z2), no(-0.72 - tl, z2 + 0.22)]
         mats[:1] = [SIL, SIL, ERJ, SIL]
         lancos = 4
-    varrer(m, lin, perfil, mats, zc=zcv if com else topo, lancos=lancos)
+    varrer(m, lin, perfil, mats, zc=zcv if com else topo, lancos=lancos, tom=TONS.get(e["id"]))
     for ch in bocas:
         k = PANO_BOCA[ch]
         i = k["i"]
