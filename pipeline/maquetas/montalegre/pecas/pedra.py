@@ -375,6 +375,20 @@ def chao_terra(n=1024, metros=6.0):
     return np.clip(t / t.reshape(-1, 3).mean(0) * 0.74, 0, 1), a
 
 
+def chao_rala(n=1536, metros=6.0):
+    """Terra clara com relva rala: tufos de 5 a 25 cm de bordo desfiado, metade do chão, sem manchas grandes (s04 a s06, foto 10)."""
+    from kit.solo import textura_relva_fina, textura_saibro_fino
+    r = np.random.default_rng(77)
+    b = lambda m: (lambda g: (g - g.mean()) / g.std())(ndi.gaussian_filter(r.normal(size=(n, n)), m * n / metros, mode="wrap"))  # noqa: E731
+    q = b(0.055) + 0.55 * b(0.022) + 0.45 * b(0.009) + 0.30 * b(0.22)
+    k = np.clip((q - np.quantile(q, 0.52)) / 0.55 + 0.35, 0, 1)[..., None]
+    te, at = textura_saibro_fino(n=n, metros=metros)
+    re_, ar = textura_relva_fina(n=n, metros=metros)
+    lin = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])  # noqa: E731
+    t = te / te.reshape(-1, 3).mean(0) * lin("ab9d82") * (1 - k) + re_ / re_.reshape(-1, 3).mean(0) * lin("76794c") * k
+    return np.clip(t, 0, 1), at * (1 - k[..., 0]) * 0.6 + (0.45 + 0.55 * ar) * k[..., 0]
+
+
 def chao_calcada(n=1024, metros=4.0):
     from kit.solo import textura_calcada_fiadas
     t, a = textura_calcada_fiadas(n=n, metros=metros)
@@ -385,3 +399,19 @@ def chao_lajes(n=1024, metros=3.6):
     from kit.solo import textura_lajes_retas
     t, a = textura_lajes_retas(n=n, metros=metros)
     return np.clip(t / t.reshape(-1, 3).mean(0) * 0.78, 0, 1), a
+
+
+def brita(n=512, metros=1.5):
+    """Gravilha branca e cinzenta de 2 a 4 cm (rampa da roda poente, s09)."""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(61)
+    k = int((metros / 0.03) ** 2)
+    p = r.random((k, 2)) * n
+    todos = np.vstack([p + [dx * n, dy * n] for dx in (-1, 0, 1) for dy in (-1, 0, 1)])
+    y, x = np.mgrid[0:n, 0:n] + 0.5
+    d, i = cKDTree(todos).query(np.column_stack([x.ravel(), y.ravel()]), k=2)
+    tom = np.clip(r.normal(0.72, 0.17, k), 0.28, 1.0)[i[:, 0] % k].reshape(n, n)
+    b = np.clip((d[:, 1] - d[:, 0]).reshape(n, n) / (0.010 * n / metros), 0, 1)
+    v = tom * (0.35 + 0.65 * b)
+    t = v[..., None] * np.array([1.0, 0.985, 0.955])
+    return np.clip(t / t.reshape(-1, 3).mean(0) * 0.60, 0, 1), 0.7 * b + 0.3 * tom

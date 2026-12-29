@@ -29,6 +29,31 @@ def _painel(m, a, b, za0, zb0, z1):
     m.face([(*a, za0), (*b, zb0), (*b, z1), (*a, z1)], "corten_chapa", uv=[(0, 0), (L, zb0 - za0), (L, z1 - za0), (0, z1 - za0)])
 
 
+N_PORTA = 2            # painéis do troço do meio, a contar da menagem, que a porta do lado do pátio ocupa
+
+
+def porta(e):
+    """Porta de duas folhas de chapa com aro saliente, fechada, no pano do lado do pátio."""
+    n = max(2, int(round((np.hypot(*(F_[2] - F_[1])) + np.hypot(*(D_[2] - D_[1]))) / 2 / 1.05)))
+    a, b = D_[1], D_[1] + (D_[2] - D_[1]) * N_PORTA / n
+    f = plano_por(a, b, para=np.array(C.CENTRO_PATIO))
+    L = float(np.hypot(*(b - a))) / 2
+    z0, z1 = Z_CHAO_S + 0.02, Z_COB - 0.17
+    s0, s1 = -L + 0.12, L - 0.02
+    for u0, u1 in ((s0, s0 + 0.09), (s1 - 0.09, s1)):                                     # aro
+        e.caixa_face(f, u0, u1, -0.05, 0.13, z0 - 0.35, z1, "corten_montantes", fundo=True)
+    e.caixa_face(f, s0, s1, -0.05, 0.13, z1 - 0.09, z1, "corten_montantes", fundo=True)
+    e.caixa_face(f, s0, s1, -0.05, 0.11, z0 - 0.35, z0 + 0.04, "corten_montantes")
+    m0, za, zb = (s0 + s1) / 2, z0 + 0.06, z1 - 0.11
+    for u0, u1 in ((s0 + 0.115, m0 - 0.014), (m0 + 0.014, s1 - 0.115)):                     # folhas: chapa cheia recuada numa moldura
+        e.caixa_face(f, u0 + 0.06, u1 - 0.06, 0.02, 0.030, za + 0.08, zb - 0.08, "corten", fundo=True)
+        for q in ((u0, u0 + 0.07, za, zb), (u1 - 0.07, u1, za, zb), (u0 + 0.07, u1 - 0.07, za, za + 0.09), (u0 + 0.07, u1 - 0.07, zb - 0.09, zb)):
+            e.caixa_face(f, q[0], q[1], 0.01, 0.100, q[2], q[3], "corten_montantes", fundo=True)
+    e.caixa_face(f, s0 + 0.05, s1 - 0.05, -0.02, 0.012, z0, z1 - 0.05, "corten_escuro", fundo=True)            # sombra das juntas
+    e.caixa_face(f, m0 + 0.03, m0 + 0.06, 0.100, 0.14, za + 1.0, za + 1.25, "corten_escuro", fundo=True)     # puxador
+    MEDIDAS["porta_corredor"] = {"largura": round(s1 - s0, 2), "altura": round(z1 - z0, 2)}
+
+
 def construir():
     e = Malha(["corten_montantes", "corten", "corten_escuro"])
     chapas = {"fora": Malha(["corten_chapa"]), "dentro": Malha(["corten_chapa"]), "cobertura": Malha(["corten_chapa"])}
@@ -55,7 +80,7 @@ def construir():
             zf = zbf(p)
             if i < n or k == 2:
                 _prumo(e, p, df, zf - 0.3, Z_COB, 0.09 if i in (0, n) else 0.06)
-                if k > 0 or i == 0:
+                if (k > 0 or i == 0) and not (k == 1 and 0 < i < N_PORTA):
                     zi = max(piso, cota(*q) - 0.0) if k < 2 else 1012.2 + 2.5 * float(np.clip(i / n * 1.5, 0, 1))
                     _prumo(e, q, dd, min(zi, piso) - 0.3 if k < 2 else zi - 0.2, Z_COB, 0.09 if i in (0, n) else 0.06)
             if i <= n_cob:
@@ -77,7 +102,7 @@ def construir():
                         if min(za, zc) > zb + 0.01:
                             e.prisma([a_ + e1, b_ + e1, b_ - e1, a_ - e1], zb, [za, zc, zc, za], "corten", fundo=True)
                 _painel(chapas["fora"], p, p1, z0 + 0.3, z1 + 0.3, z_viga)
-            if k > 0:
+            if k > 0 and not (k == 1 and i < N_PORTA):       # os dois primeiros painéis do lado do pátio são a porta
                 if k == 1:
                     a0 = a1 = piso + 0.1
                 else:
@@ -102,6 +127,8 @@ def construir():
         e.caixa_face(f, s0, s1, -0.30, 0.06, zi, Z_COB - 0.05, "corten", fundo=True)
     e.caixa_face(f, -0.12, L + 0.02, -0.30, 0.06, Z_COB - 0.4, Z_COB + 0.02, "corten", fundo=True)
     e.caixa_face(f, L - 0.8, L - 0.1, -0.16, -0.12, cota(*f.xy(L - 0.4, 0.5)) - 0.1, Z_COB - 0.4, "corten_escuro", fundo=True)
+    # porta de duas folhas com aro, na ponta nascente do pano, antes do vão aberto (fotos s04, s05 e 11)
+    porta(e)
     # placa junto à entrada, do lado de fora (fotos 18 e 21)
     fp = Plano(F_[1], F_[2] - F_[1])
     if fp.n @ (np.array(C.CENTRO_PATIO) - F_[1]) > 0:

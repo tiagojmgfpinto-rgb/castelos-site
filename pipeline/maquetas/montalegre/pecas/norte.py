@@ -1,5 +1,6 @@
-"""Norte: as duas rodas baixas ligadas por muretes, com pavimento claro, a rampa de lajes com a placa e o passadiço de tábuas."""
+"""Norte: as duas rodas baixas ligadas por muretes, com pavimento claro, a rampa de gravilha em aro de corten com a caixa de grelha e o passadiço de tábuas."""
 from pecas.base import *  # noqa: F401,F403
+import shapely.ops
 
 Z_MIOLO = {"O": 1009.95, "E": 1010.85}
 ZT_O = lambda x, y: float(np.interp(x, [-23, -17.6, -16.8, -15], [1010.85, 1010.9, 1011.4, 1011.3]))  # noqa: E731
@@ -11,7 +12,7 @@ def ztaipal(p0, z0, p1, z1):
     return lambda x, y: z0 + (z1 - z0) * float(np.clip((np.array([x, y]) - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1))
 
 
-Z_RAMPA = ztaipal((-18, 8.5), 1011.05, (-16.65, -0.3), 1011.62)
+Z_RAMPA = ztaipal((-18, 8.5), 1011.17, (-16.65, -0.3), 1011.47)     # nuvem de 2024: acaba rente ao terreno
 
 
 # passadiço: as tábuas acabam antes das rodas e quatro degraus de madeira sobem à soleira de lajes (foto 27)
@@ -57,7 +58,13 @@ def roda(k, R, zt, r):
     anel = fora.difference(miolo).difference(shapely.Polygon(PL.RAMPA).buffer(0.02))
     prisma_z(m, shapely.segmentize(anel, 0.8), lambda x, y: min(cota(x, y), Z_MIOLO[k]) - 0.7, lambda x, y: zt(x, y) - 0.10, "rodas_pedra")
     c = np.array(miolo.centroid.coords[0])
-    faixas, resto = [], anel
+    # os braços que saem do círculo para os muretes levam o topo liso, sem lajes soltas por cima umas das outras (s08)
+    raio = float(np.median(np.hypot(*(np.array(fora.exterior.coords) - c).T))) + 0.25
+    circulo = shapely.Point(c).buffer(raio, 32)
+    for g in shapely.get_parts(anel.difference(circulo)):
+        if g.geom_type == "Polygon" and g.area > 0.01:
+            prisma_z(m, g, lambda x, y: zt(x, y) - 0.12, zt, "rodas_pedra", "rodas_topo")
+    faixas, resto = [], anel.intersection(circulo)
     for b in (0.42, 0.84, 1.26, 1.7, 2.3):                      # fiadas de pedras para dentro, a partir da face de fora
         g = fora.buffer(-b)
         faixas.append(resto.difference(g))
@@ -76,8 +83,8 @@ def roda(k, R, zt, r):
                 if q.geom_type != "Polygon" or q.area < 0.004:
                     continue
                 p = np.array(q.simplify(0.015).exterior.coords)[:-1]
-                z = zt(*q.centroid.coords[0]) + r.uniform(-0.035, 0.035)
-                pedra_topo(m, p, [z - 0.16] * len(p), z, "rodas_pedra", "rodas_topo", r, bisel=0.028 if q.area > 0.04 else 0.012, tomb=0.025)
+                z = zt(*q.centroid.coords[0]) + 0.3 * r.uniform(-0.035, 0.035)
+                pedra_topo(m, p, [z - 0.16] * len(p), z, "rodas_pedra", "rodas_topo", r, bisel=0.016 if q.area > 0.04 else 0.010, tomb=0.008)
             ang += da
     m.objeto("roda_" + {"O": "poente", "E": "nascente"}[k], "ruinas", GRUPOS["Muralhas"], linha=[shapely.LineString(fora.exterior.coords), shapely.LineString(miolo.exterior.coords)])
     pav = Malha([])                                    # à parte, para as lajes ficarem direitas e não seguirem a curva do anel
@@ -117,11 +124,22 @@ def construir():
     for k, R, zt in (("O", PL.RODA_O, ZT_O), ("E", PL.RODA_E, ZT_E)):
         roda(k, R, zt, r)
     m, ls = Malha([]), []
+    # os muretes de ligação são blocos de silharia de topo direito; o murete da menagem só começa depois deles e da roda (s08)
+    rodas_ = shapely.union_all([shapely.Polygon(R["fora"]) for R in (PL.RODA_O, PL.RODA_E)])
+    liga = [shapely.LineString(pts).buffer(w / 2, cap_style="flat") for pts, w in PL.MURETES_LIGA]
+    junto = shapely.union_all([rodas_.buffer(0.15), SOLEIRA.buffer(0.1)] + [g.buffer(0.25) for g in liga])
+    l = shapely.LineString(PL.MURETE_E)
+    s0 = next(s for s in np.arange(0, l.length, 0.05) if not l.interpolate(s).within(junto)) + 0.2
+    resto_ = shapely.ops.substring(l, s0, l.length).buffer(2, cap_style="flat", join_style="mitre")
     # murete da roda nascente à menagem: mais largo e irregular do que os outros (foto 21)
     ls += muro_seco(m, PL.MURETE_E, lambda s: 1.05 + 0.22 * math.sin(1.7 * s), lambda x, y: cota(x, y) - 0.5, lambda x, y: cota(x, y) + 0.40, "murete_pedra", "murete_topo", r,
-                    passo=(0.32, 0.68), filas=3, dente=0.10, torto=0.045)
-    for pts, w in PL.MURETES_LIGA:
-        ls += muro_seco(m, pts, w, lambda x, y: cota(x, y) - 0.5, lambda x, y: max(cota(x, y), 1011.0) + 0.42, "murete_pedra", "murete_topo", r, passo=(0.3, 0.55), filas=2, dente=0.05)
+                    passo=(0.32, 0.68), filas=3, dente=0.10, torto=0.045, dentro=resto_)
+    for g in liga:
+        g = g.difference(rodas_.buffer(-0.3)).difference(SOLEIRA)
+        z = max(max(cota(*p) for p in g.exterior.coords), 1011.0) + 0.42
+        if g.centroid.x < -14.5:                        # do lado poente, à altura do braço da roda a que encostam
+            z = ZT_O(*g.centroid.coords[0]) + 0.03
+        prisma_z(m, g, lambda x, y: cota(x, y) - 0.5, z, "rodas_pedra", "rodas_topo")
     ls += muro_seco(m, PL.MURO_CAIDO, 0.6, lambda x, y: cota(x, y) - 0.4, lambda x, y: cota(x, y) + 0.22, "murete_pedra", "murete_topo", r, passo=(0.35, 0.7), filas=2, dente=0.09)
     # soleira de lajes no cimo dos degraus, entre as duas rodas
     prisma_z(m, SOLEIRA, lambda x, y: cota(x, y) - 0.6, lambda x, y: Z_SOL, "murete_pedra", "rodas_soleira")
@@ -130,19 +148,28 @@ def construir():
     m.objeto("muretes_norte", "ruinas", GRUPOS["Muralhas"], linha=ls)
     q = Malha([])
     ram = shapely.Polygon(PL.RAMPA)
-    prisma_z(q, ram, lambda x, y: cota(x, y) - 0.6, Z_RAMPA, "rodas_pedra", "rampa_lajes")
-    a, b = np.array(PL.RAMPA[0]), np.array(PL.RAMPA[-1])   # chapa de corten do lado poente (foto 21)
-    c = np.array(PL.RAMPA[-2])
-    for p, s in ((a, b), (b, c)):
+    prisma_z(q, ram, lambda x, y: cota(x, y) - 0.6, Z_RAMPA, "rodas_pedra", "rampa_gravilha")
+    # aro de chapa de corten em toda a volta, menos na ponta que sai da roda (foto 21, s09)
+    p_ = [np.array(v) for v in PL.RAMPA]
+    ch = [p_[1], p_[2], p_[3], p_[4], p_[5], p_[0]]
+    for p, s in zip(ch[:-1], ch[1:]):
         f = Plano(p, s - p)
-        L = float(np.hypot(*(s - p)))
-        z0, z1 = Z_RAMPA(*p) + 0.06, Z_RAMPA(*s) + 0.06
-        d = f.n * 0.02
-        q.prisma([p - d, s - d, s + d, p + d], [cota(*p) - 0.4, cota(*s) - 0.4, cota(*s) - 0.4, cota(*p) - 0.4], [z0, z1, z1, z0], "corten")
+        z0, z1 = Z_RAMPA(*p) + 0.05, Z_RAMPA(*s) + 0.05
+        d, e = f.n * 0.015, f.t * 0.015
+        q.prisma([p - d - e, s - d + e, s + d + e, p + d - e], [cota(*p) - 0.4, cota(*s) - 0.4, cota(*s) - 0.4, cota(*p) - 0.4], [z0, z1, z1, z0], "corten")
+    # caixa quadrada com grelha: aro de corten, fundo escuro e barras claras (s09, foto 20)
     pl = np.array(PL.RAMPA_PLACA)
-    zz = Z_RAMPA(*pl)
-    q.prisma([pl + np.array(v) * 0.45 for v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], zz - 0.02, zz + 0.04, "corten_escuro")
-    q.prisma([pl + np.array(v) * 0.3 for v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], zz, zz + 0.055, "rodas_pavimento")
+    zz, u = Z_RAMPA(*pl), unit(p_[3] - p_[2])
+    v = np.array([-u[1], u[0]])
+    qd = lambda l: [pl + (u * a + v * b) * l for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]  # noqa: E731
+    fora_, dentro_ = qd(0.47), qd(0.37)
+    for i in range(4):
+        k = (i + 1) % 4
+        q.prisma([fora_[i], fora_[k], dentro_[k], dentro_[i]], zz - 0.1, zz + 0.055, "corten")
+    q.prisma(dentro_, zz - 0.05, zz + 0.022, "caixa_tampa")
+    for i in range(1, 10):
+        w = -0.37 + 0.74 * i / 10
+        q.barra((*(pl + u * w - v * 0.37), zz + 0.04), (*(pl + u * w + v * 0.37), zz + 0.04), 0.011, "grelha", k=4)
     q.objeto("rampa", "passadico", GRUPOS["Muralhas"], linha=[(-18.0, 9.0), (-16.6, -1.0)])
     # passadiço de tábuas a direito, do adro às ruínas
     t = Malha([])
