@@ -64,10 +64,13 @@ LAJES = {
     "traicao": dict(planta=[(17.4, -87.6), (17.7, -84.6), (18.7, -82.0), (20.4, -79.4), (23.6, -78.8), (23.4, -82.9), (22.0, -82.0), (19.6, -86.2)],
                     fendas=[((19.0, -84.0), (23.2, -80.4))], el="porta_traicao", partida=True),
     # rocha com hera no recanto da alcáçova com a torre NO (036, 041; contornos «rochas da alcáçova», 40 a 42)
-    "alcacova_recanto": dict(planta=[(28.7, -106.4), (26.2, -109.4), (26.6, -111.9), (29.6, -112.6), (32.6, -111.6), (35.2, -110.4), (34.2, -108.9), (31.4, -107.4)],
+    "alcacova_recanto": dict(planta=[(28.7, -106.4), (25.0, -109.3), (24.2, -110.6), (25.2, -112.3), (29.6, -112.6), (32.6, -111.6), (35.2, -110.4), (34.2, -108.9), (31.4, -107.4)],
                              fendas=[((27.0, -110.4), (32.6, -109.0))], el="alcacova", partida=True),
-    "relvado_s": dict(planta=[(54.4, -57.6), (54.0, -55.0), (55.4, -52.8), (58.8, -51.6), (62.6, -52.2), (65.2, -54.4), (65.8, -57.2), (63.0, -58.8), (59.0, -59.4)],
+    "relvado_s": dict(planta=[(53.6, -59.0), (53.2, -55.0), (54.2, -50.4), (55.4, -48.6), (61.2, -48.0), (63.4, -51.0), (65.4, -54.0), (65.8, -57.2), (63.4, -59.8), (58.6, -60.2)],
                       fendas=[((55.2, -53.4), (64.6, -57.8))], el="torre_sul"),
+    # o dorso redondo à frente dela, à beira do caminho (028: base entre (45; -45) e (52; -47), crista a 37,7 em (52; -52))
+    "relvado_so": dict(planta=[(46.4, -50.6), (46.6, -48.6), (48.6, -47.3), (51.4, -46.9), (53.6, -48.0), (54.2, -50.6), (53.8, -54.2), (53.4, -57.4), (52.6, -59.6), (49.0, -57.8), (47.4, -53.6)],
+                       fendas=[((47.2, -52.4), (53.2, -49.0))], el="torre_sul", dorso=0.55),
 }
 
 
@@ -168,6 +171,7 @@ def laje(g, d, sem, passo=0.26):
         z = max(zs) if k > 0 else max(zs) * (1 + k) - min(zs) * k  # o bordo mergulha na terra
         f = _fbm((x, y, 0), 2.4, sem, 3)
         z += -0.16 + 0.32 * math.sin(k * math.pi / 2) + 0.16 * f * max(k, 0) + 0.02 * _fbm((x, y, 0), 0.9, sem + 3, 2) * max(k, 0)
+        z += d.get("dorso", 0.0) * math.sin(min(1.0, max(e, 0) / 2.6) * math.pi / 2)
         if d.get("partida"):
             c = int(np.argmin(np.hypot(*(cel - (x, y)).T)))
             z += (res[c] + float(inc[c] @ (np.array([x, y]) - cel[c]))) * max(k, 0)

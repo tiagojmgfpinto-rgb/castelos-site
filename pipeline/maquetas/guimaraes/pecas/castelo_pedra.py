@@ -31,7 +31,7 @@ def fiadas_entre(z0, z1):
     return [z0, *[c for c in cs if z0 + 0.12 < c < z1 - 0.12], z1]
 
 
-def granitar(t, metros, semente, escuro=0.5, claro=0.012, grao=1.0):
+def granitar(t, metros, semente, escuro=0.5, claro=0.012, grao=1.0, ganho=1.0):
     """Granito velho por cima da silharia do kit: grão grosso, líquen negro miúdo e a escorrer, pintas de líquen branco
     (028 e 024 de perto). Tudo de pequena escala (até 40 cm) e por igual, para a imagem repetida não se notar."""
     from scipy import ndimage as ndi
@@ -50,7 +50,7 @@ def granitar(t, metros, semente, escuro=0.5, claro=0.012, grao=1.0):
     fios = campo(0.022, 0.28) + 0.35 * medio + 0.5 * campo(0.16, 0.30)
     a = np.maximum(np.clip((manchas - 0.75) / 1.1, 0, 1), np.clip((fios - 0.8) / 1.1, 0, 1)) * escuro
     lin = lin * f[..., None] * (1 - a[..., None] * (1 - np.array([0.30, 0.285, 0.26])))
-    lin *= m0 / np.median(lin, (0, 1))
+    lin *= ganho * m0 / np.median(lin, (0, 1))
     pintas = campo(0.010) + 0.8 * campo(0.09)
     b = np.clip((pintas - np.quantile(pintas, 1 - claro)) / 0.15, 0, 1)[..., None] * 0.75
     lin = lin * (1 - b) + np.array([0.70, 0.69, 0.62]) * b
@@ -62,26 +62,30 @@ def materiais_pedra(g):
     from kit.fotos import textura_foto
     imagem, normais, mk, silh, MATS = g["imagem"], g["normais"], g["material_kit"], g["textura_silhares"], g["MATS"]
     # tons do granito: cinzento, com alguns blocos mais frios, mais quentes ou mais escuros (011); nenhum amarelo vivo
-    pal = [((1.0, 1.0, 1.0), 0.62), ((1.0, 0.985, 0.95), 0.14), ((0.975, 0.985, 1.0), 0.14), ((0.93, 0.92, 0.90), 0.10)]
-    t, a = silh(n=2048, metros=PERIODO, fiadas_fixas=FIADAS, comp=(0.5, 1.1), cor=(0.94, 0.91, 0.835), desvio=0.14, paleta=pal, junta_m=0.014,
-                junta_cor=(0.56, 0.54, 0.49), gasto_m=0.02, grao=0.95, liquen=0.16, liquen_cor=(0.50, 0.50, 0.46), oxido=0.03, escorrencias=0.22, semente=101)
-    t = granitar(t, PERIODO, 111)
+    pal = [((1.0, 1.0, 1.0), 0.62), ((1.0, 0.985, 0.95), 0.14), ((0.98, 0.985, 0.975), 0.14), ((0.93, 0.92, 0.90), 0.10)]
+    t, a = silh(n=2048, metros=PERIODO, fiadas_fixas=FIADAS, comp=(0.5, 1.1), cor=(0.955, 0.905, 0.785), desvio=0.14, paleta=pal, junta_m=0.014,
+                junta_cor=(0.40, 0.38, 0.33), gasto_m=0.028, grao=0.95, liquen=0.16, liquen_cor=(0.50, 0.50, 0.46), oxido=0.03, escorrencias=0.22, semente=101)
+    t = granitar(t, PERIODO, 111, ganho=1.13)
     img, nor = imagem("silharia", t), imagem("silharia_n", normais(a, 3.2))
     nor.scale(1536, 1536)
     for nome, cor in (("pedra", (1, 1, 1)), ("pedra_panos", (1, 1, 1)), ("pedra_alcacova", (1, 1, 1))):
         MATS[nome] = mk(nome, cor, 0.93, img, vcor=True, normal=nor, forca=0.8, escala=3.0 / PERIODO)
-    t, a = silh(n=1024, metros=5.0, fiada=(0.17, 0.30), comp=(0.2, 0.6), cor=(0.88, 0.84, 0.76), desvio=0.12, paleta=pal, junta_m=0.018,
+    t, a = silh(n=1024, metros=5.0, fiada=(0.17, 0.30), comp=(0.2, 0.6), cor=(0.88, 0.835, 0.73), desvio=0.12, paleta=pal, junta_m=0.018,
                 junta_cor=(0.55, 0.52, 0.46), grao=0.8, liquen=0.10, liquen_cor=(0.50, 0.50, 0.46), oxido=0.04, escorrencias=0.2, irregular=0.12, semente=102)
-    t = granitar(t, 5.0, 112)
+    t = granitar(t, 5.0, 112, ganho=1.13)
     MATS["pedra_miuda"] = mk("pedra_miuda", (1, 1, 1), 0.94, imagem("pedra_miuda", t), vcor=True, normal=imagem("pedra_miuda_n", normais(a, 3.0)), forca=0.8, escala=3.0 / 5.0)
     # granito sem juntas, para as peças talhadas uma a uma
-    t, a = textura_foto("rock_01", n=512, metros=2.0, cor=(0.86, 0.835, 0.765), contraste=0.7, saturacao=0.3, liquen=0.12, liquen_cor=(0.55, 0.55, 0.50), semente=103)
+    t, a = textura_foto("rock_01", n=512, metros=2.0, cor=(0.87, 0.83, 0.74), contraste=0.7, saturacao=0.3, liquen=0.12, liquen_cor=(0.55, 0.55, 0.50), semente=103)
     t = granitar(t, 2.0, 113, escuro=0.4)
     img, nor = imagem("granito_liso", t), imagem("granito_liso_n", normais(a, 3.0))
     for nome in ("cunhal", "capa_merlao", "ponta_merlao", "cantaria_castelo", "lajes_adarve"):
         MATS[nome] = mk(nome, (1, 1, 1), 0.92, img, vcor=True, normal=nor, forca=0.6, escala=1.5)
     t, a = g["textura_granito"]((0.60, 0.575, 0.52), n=512, musgo_=False, semente=104)  # penedos: o musgo vem na cor por vértice
-    MATS["penedo_musgo"] = mk("penedo_musgo", (1, 1, 1), 0.96, imagem("penedo_musgo", t), vcor=True, normal=imagem("penedo_musgo_n", normais(a, 9.0)), forca=1.0)
+    t = granitar(t, 3.0, 114, escuro=0.45, claro=0.05, grao=1.1)  # líquen branco em pintas (028)
+    MATS["penedo_musgo"] = mk("penedo_musgo", (1, 1, 1), 0.96, imagem("penedo_musgo", t), vcor=True, normal=imagem("penedo_musgo_n", normais(a, 9.0)), forca=0.45)
+    # hera do castelo: a folhagem comum, mais clara (à sombra as folhas de 10 cm davam quase preto)
+    t, a = g["textura_hera"](n=256)
+    MATS["hera_castelo"] = mk("hera_castelo", (1, 1, 1), 0.95, imagem("hera_castelo", np.clip(t * 1.55, 0, 1)), normal=imagem("hera_castelo_n", normais(a, 3.0)), forca=0.5)
 
 
 # ------------------------------------------------------------------ ruído e pátina
@@ -130,7 +134,7 @@ def patina(P, N, nomes, topo, cota):
         esc = np.maximum(esc, f * fio * parede)
     grande = ruido(x / 6.0, y / 6.0, z / 5.0, 4)
     nodoa = 0.30 * _deg(0.55, 0.85, ruido(x / 0.6, y / 0.6, z / 2.4, 9)) * (0.4 + _deg(0.3, 0.7, grande)) * parede  # líquen negro em manchas
-    k = np.clip(esc + nodoa + 0.16 * _deg(0.4, 0.8, grande) + 0.16 * np.exp(-np.clip(h, 0, 99) / 0.9) * parede, 0, 0.85)
+    k = np.clip(esc + nodoa + 0.10 * _deg(0.4, 0.8, grande) + 0.16 * np.exp(-np.clip(h, 0, 99) / 0.9) * parede, 0, 0.85)
     esc_cor = np.array([0.20, 0.185, 0.155])
     c = 1 - k[:, None] * (1 - esc_cor)
     # zonas mais quentes, abrigadas (011: torre NE; 024: face E da torre S)
@@ -164,7 +168,7 @@ def patina_penedo(P, N, topo, laje, sem):
         m = m * np.where(topo - z < 2.4, 1.0, 0.35)
     k = 0.42 * _deg(0.4, 0.8, ruido(x / 0.6, y / 0.6, z / 3.0, sem + 3)) + 0.25 * _deg(0.5, 0.8, f)
     c = 1 - np.clip(k, 0, 0.8)[:, None] * (1 - np.array([0.30, 0.29, 0.26]))
-    verde = np.array([0.50, 0.56, 0.10]) * (0.65 + 0.7 * f)[:, None]
+    verde = np.array([0.34, 0.37, 0.07]) * (0.65 + 0.7 * f)[:, None]
     return np.clip(c * (1 - m[:, None]) + verde * m[:, None], 0, 1)
 
 

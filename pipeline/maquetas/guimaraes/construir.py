@@ -1644,12 +1644,12 @@ quadro_m = lambda s_, w_: M_ORIGEM + M_S * s_ + M_W * w_
 m = Malha()
 _w0, _w1 = P(-22.7, 34.3), P(-33.0, 34.6)  # o troço que vira para poente (como na 0.11)
 _dw = _w1 - _w0
-_tq = float(((2.95 - (_w0 - M_ORIGEM) @ M_W) / (_dw @ M_W)))
-canto_m = _w0 + _dw * _tq  # o troço norte, a w = 2,95, encontra o troço poente
-lin_m = densificar(np.array([quadro_m(0.3, 2.95), canto_m, _w1]), 0.5)
+_tq = float(((2.72 - (_w0 - M_ORIGEM) @ M_W) / (_dw @ M_W)))
+canto_m = _w0 + _dw * _tq  # o troço norte, a w = 2,72, encontra o troço poente
+lin_m = densificar(np.array([quadro_m(0.3, 2.72), canto_m, _w1]), 0.5)
 ss = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lin_m, axis=0), axis=1))])
 L_ = float(ss[-1])
-s_canto = float(np.linalg.norm(canto_m - quadro_m(0.3, 2.95)))
+s_canto = float(np.linalg.norm(canto_m - quadro_m(0.3, 2.72)))
 s_arco = 14.4 - 0.3  # centro do arco a s = 14,4 do quadro M (o troço norte é paralelo a s)
 chao_m = np.array([float(cota(*q)) for q in lin_m])
 topo_m = np.array([float(np.percentile(v, 70)) if len(v := celulas(centro=q, raio=0.7, sem_veg=False)) else np.nan for q in lin_m])
@@ -1709,8 +1709,10 @@ for x_ in (-r_a, r_a):  # ombreiras: dos lados do vão, do chão à nascença
     m.face([(*(q_ - nm_ * esp_m / 2), sole_a - 1.0), (*(q_ + nm_ * esp_m / 2), sole_a - 1.0),
             (*(q_ + nm_ * esp_m / 2), zn_a), (*(q_ - nm_ * esp_m / 2), zn_a)], 0)
 for sg in (1, -1):
-    aduelas(m, pa_ + sg * nm_ * (esp_m / 2), d_, sg * nm_, LA_, sole_a, NASC_A, 2, esp=0.36, saliencia=0.06)
-m.objeto("Muro_Arco", "muro_arco", ["pedra_panos", "sombra", "cantaria"], GRUPOS["Muralhas"])
+    aduelas(m, pa_ + sg * nm_ * (esp_m / 2), d_, sg * nm_, LA_, sole_a, NASC_A, 2, esp=0.36, saliencia=0.02)
+_mm = ["pedra_panos", "sombra", "cantaria_castelo"]  # 1.0: a pedra e a pátina do castelo
+castelo_obra.castelo_pedra.quadricular(m, _mm)
+castelo_obra.castelo_pedra.acabar(m.objeto("Muro_Arco", "muro_arco", _mm, GRUPOS["Muralhas"], uv=None), _mm, lambda x, y: np.full(len(x), 39.5), cota)
 MEDIDAS["muro_arco"] = {"comprimento": L_, "altura": [float(np.min(topo_m - chao_m)), float(np.max(topo_m - chao_m))],
                         "soleira_arco": sole_a + ZREF, "arco_a_m_da_torre": s_arco, "vao_arco": LA_,
                         "altura_livre_arco": NASC_A + LA_ / 2, "espessura_troco_norte": 2.6,

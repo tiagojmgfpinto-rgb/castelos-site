@@ -13,7 +13,7 @@ from .castelo_planta import cena
 
 UP = np.array([0.0, 0.0, 1.0])
 # materiais das malhas de pedra (índices): 0 parede, 1 sombra, 2 cantaria, 3 capa, 4 ponta, 5 cunhal, 6 lajes, 7 juntas
-MATS_TORRE = ["pedra", "sombra", "cantaria_castelo", "capa_merlao", "ponta_merlao", "cunhal", "lajes_adarve", "junta_laje", "hera"]
+MATS_TORRE = ["pedra", "sombra", "cantaria_castelo", "capa_merlao", "ponta_merlao", "cunhal", "lajes_adarve", "junta_laje", "hera_castelo"]
 MATS_PANO = ["pedra_panos", *MATS_TORRE[1:]]
 MATS_ALC = ["pedra_alcacova", *MATS_TORRE[1:]]
 
@@ -355,7 +355,7 @@ class Castelo:
             a, b, t, nin = faces[i]
             c0 = b if sg < 0 else a
             for z in np.linspace(57.0, 63.2, k):  # tufos pelo cunhal abaixo, com folgas, a escorrer (052)
-                n += self.hera(m, rng, c0 + t * sg * abs(rng.normal(0.15, 0.2)), z + rng.normal(0, 0.25), t, -nin, rng.uniform(0.2, 0.45), rng.uniform(0.35, 0.8), 75, 8)
+                n += self.hera(m, rng, c0 + t * sg * abs(rng.normal(0.15, 0.2)), z + rng.normal(0, 0.25), t, -nin, rng.uniform(0.25, 0.55), rng.uniform(0.4, 0.9), 150, 8)
         self.MED["menagem_hera"] = {"tufos": n, "y": [56.4, 63.6]}
 
     def hera(self, m, rng, c, z, t, nf, larg, alt, n, mat):
@@ -576,11 +576,11 @@ class Castelo:
         rng = np.random.default_rng(36)
         for z in np.linspace(45.0, 53.2, 9):
             f = (53.8 - z) / 8.8
-            self.hera(ms["alcacova"], rng, A + uA * (0.25 + 0.2 * rng.random()), z, uA, -nA, 0.18 + 0.3 * f, 0.55, int(45 + 60 * f), 8)
+            self.hera(ms["alcacova"], rng, A + uA * (0.25 + 0.2 * rng.random()), z, uA, -nA, rng.uniform(0.6, 1.5) * (0.2 + 0.4 * f), 0.6, int(70 + 120 * f * rng.uniform(0.5, 1.4)), 8)
         for x, z, r in ((38.6, -113.4, 0.9), (39.4, -112.6, 0.7), (37.0, -114.2, 0.8), (35.3, -116.3, 0.9), (34.4, -115.2, 0.6), (30.6, -108.8, 0.9), (28.9, -108.6, 0.8), (32.2, -109.6, 0.7), (42.6, -113.8, 0.6)):
             p = cena((x, z))
             zt = max([float(self.cota(*p))] + [q[2] for q in self.topos_penedos(x, z)])
-            self.moita(ms["alcacova"], rng, (*p, zt - 0.05), r, int(260 * r), 8)
+            self.moita(ms["alcacova"], rng, (*p, zt - 0.05), r, int(480 * r), 8)
         for nome, m in ms.items():
             alcm = nome == "alcacova"
             if alcm:
@@ -718,7 +718,7 @@ class Castelo:
             d = 0.35 + passo * (k + 1)
             z = 39.5 - (39.5 - 37.4) * k / (N - 1)
             ab = max(0.0, (k - 3) / (N - 4)) ** 1.3
-            s0, s1 = ta - 0.05 - 0.75 * ab + rng.uniform(-0.1, 0.1) * (k > 3), tb + 0.05 + 0.6 * ab + rng.uniform(-0.12, 0.12) * (k > 3)
+            s0, s1 = ta - 0.05 - 0.75 * ab + rng.uniform(-0.1, 0.1) * (k > 3), tb + 0.05 + 0.6 * ab + 0.3 * (k > 0) + rng.uniform(-0.12, 0.12) * (k > 3)
             cortes = np.sort(rng.uniform(0.25, 0.75, rng.integers(1, 3)))
             cortes = [0.0, *[c_ for i_, c_ in enumerate(cortes) if i_ == 0 or c_ - cortes[i_ - 1] > 0.2], 1.0]
             for u0, u1 in zip(cortes[:-1], cortes[1:]):
@@ -943,8 +943,8 @@ def materiais_castelo(g):
     castelo_pedra.materiais_pedra(g)
     material = g["material"]
     material("porta_verde", (0.20, 0.28, 0.25), 0.7)  # madeira das folhas, por baixo da chapa
-    material("chapa_porta", (0.205, 0.315, 0.275), 0.6)  # chapa verde das portas (017, 012), no verde M10
-    material("madeira_ripas", (0.84, 0.76, 0.64), 0.85)  # ripas claras das guardas, já acinzentadas (061, 082)
+    material("chapa_porta", (0.27, 0.40, 0.35), 0.6)  # chapa verde das portas (017, 012), no verde M10
+    material("madeira_ripas", (0.84, 0.755, 0.61), 0.85)  # ripas claras das guardas, já acinzentadas (061, 082)
     material("madeira_cinza", (0.56, 0.53, 0.48), 0.85)  # tábuas cinzentas dos estrados (061)
 
 
