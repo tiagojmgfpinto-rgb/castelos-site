@@ -83,8 +83,8 @@ BARBACA = [(8.0, 15.35), (12.1, 12.7), (16.9, 9.5), (16.3, 6.2), (15.6, 3.5), (1
 BARBACA_LARGURA = 1.3
 BARBACA_POL = shapely.LineString(BARBACA).buffer(-BARBACA_LARGURA, single_sided=True, join_style="mitre")
 BARBACA_PE = shapely.LineString(BARBACA).buffer(0.55, single_sided=True, join_style="mitre")   # talude da face
-# remate em ruína do braço poente (fotografias 01 e do drone 7CvBUDdyoW0): c. 1 m de altura, a morrer na relva
-BARBACA_RUINA = [(-15.9, -59.9), (-13.9, -58.75), (-11.6, -57.5)]
+# remate em ruína do braço poente: arranca da aresta de dentro da barbacã e sobe para nordeste (ortofoto de 2025; foto 01)
+BARBACA_RUINA = [(-15.15, -60.75), (-13.4, -59.2), (-12.2, -58.05), (-10.95, -56.9)]
 
 # ---- muro tosco de baixo, onde a nuvem mostra o degrau do terreno (c. 1 m a nascente, 2 m a sueste)
 MURO_BAIXO_E = [(26.4, -1.0), (27.3, -6.0), (27.4, -10.0), (28.1, -14.0), (28.2, -22.0), (28.2, -26.0), (29.1, -30.0), (29.8, -34.0), (30.6, -38.0)]
@@ -102,7 +102,12 @@ RODA_E = dict(fora=[(-13.5, 14.8), (-13.35, 16.4), (-12.5, 17.5), (-11.4, 18.3),
               miolo=[(-12.0, 15.1), (-12.5, 16.1), (-11.7, 17.0), (-10.9, 17.5), (-9.9, 17.8), (-8.9, 17.4), (-8.1, 16.7), (-7.65, 15.8), (-7.7, 14.9), (-8.2, 14.4), (-9.2, 14.0),
                      (-10.4, 14.35), (-11.4, 14.7)])
 # muretes contínuos entre as rodas (foto 21): da ponta da roda poente à nascente, dos dois lados da soleira do passadiço
-MURETES_LIGA = [([(-15.4, 10.5), (-14.4, 11.0), (-13.5, 11.9), (-12.9, 12.7)], 0.62), ([(-15.5, 12.0), (-14.9, 12.75)], 0.5), ([(-13.95, 13.0), (-13.4, 14.2)], 0.55)]
+MURETES_LIGA = [([(-15.6, 10.35), (-15.0, 10.75)], 0.62), ([(-13.35, 12.1), (-12.8, 12.8)], 0.62), ([(-15.7, 12.1), (-15.35, 12.55)], 0.5), ([(-13.75, 12.75), (-13.35, 14.2)], 0.5)]
+# penedos e muro caído a poente da base norte da menagem (foto 27; ortofoto de 2025): (x, y, comprimento, largura, altura)
+PENEDOS = [(-3.5, 15.0, 1.5, 0.9, 0.42), (-2.3, 14.3, 1.2, 1.0, 0.50), (-1.4, 14.9, 0.9, 0.7, 0.30), (-1.2, 13.6, 1.5, 0.8, 0.45), (-0.3, 13.2, 0.8, 0.7, 0.35), (-2.9, 13.5, 1.0, 0.6, 0.25),
+           (-4.4, 14.4, 0.8, 0.6, 0.25), (-0.1, 11.7, 0.7, 0.9, 0.28)]
+MURO_CAIDO = [(-0.35, 12.7), (-0.2, 11.6), (0.0, 10.4)]
+
 # murete que liga a roda nascente à menagem (fotografias 13 e 21): blocos rasteiros, em curva
 MURETE_E = [(-13.4, 12.2), (-11.5, 12.9), (-9.4, 12.7), (-7.4, 11.9), (-5.6, 10.8), (-4.0, 9.7), (-2.9, 8.6)]
 

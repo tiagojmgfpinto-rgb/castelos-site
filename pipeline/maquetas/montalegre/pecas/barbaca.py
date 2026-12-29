@@ -39,22 +39,28 @@ def construir():
         n = (*(topo[i] - topo[k]), 0)
         m.poli([(*pe[i], zp[i]), (*dentro[i], min(zd[i], zf[i])), (*dentro[i], zf[i]), (*topo[i], zf[i])], n, "barbaca_pedra")
         m.poli([(*cf[i], zf[i]), (*cd[i], zf[i]), (*cd[i], zt[i]), (*cf[i], zt[i])], n, "barbaca_capeamento")
-    m.objeto("barbaca", "barbaca", GRUPOS["Muralhas"], linha=PL.BARBACA, planos=[(("barbaca_pedra",), (0, 0, 0), (0, 0, 1), 1.0, 1003.5, 1015)], chao=True)
+    m.objeto("barbaca", "barbaca", GRUPOS["Muralhas"], linha=[PL.BARBACA, desviar(PL.BARBACA, LARG)], planos=[(("barbaca_pedra",), (0, 0, 0), (0, 0, 1), 1.0, 1003.5, 1015)], chao=True)
     r = np.random.default_rng(5)
     q = Malha([])
-    g = shapely.LineString(PL.BARBACA_RUINA).buffer(0.4, cap_style="flat")
+    # remate em ruína: muro contínuo em quatro degraus, pegado à aresta de dentro da barbacã, a segurar a relva (foto 01)
     t = shapely.LineString(PL.BARBACA_RUINA)
-    empedrado(q, g, lambda x, y: cota(x, y) - 0.5, lambda x, y: cota(x, y) + 1.0 - 0.5 * t.project(shapely.Point(x, y), normalized=True), 0.42, "barbaca_ruina", jz=0.1, r=r)
-    q.objeto("barbaca_ruina", "barbaca", GRUPOS["Muralhas"])
+    L = t.length
+    def zr(x, y):
+        k = min(int(t.project(shapely.Point(x, y)) / L * 4), 3)
+        a = t.interpolate((k + 0.5) / 4, normalized=True)
+        return max(cota(a.x, a.y), cota(a.x + 0.7, a.y - 0.7)) + (0.30, 0.52, 0.34, 0.16)[k]
+    zb = lambda x, y: min(cota(x, y), cota(x - 0.8, y + 0.8), cota(x + 0.6, y - 0.6)) - 0.5  # noqa: E731
+    ls = muro_seco(q, PL.BARBACA_RUINA, 0.75, zb, zr, "barbaca_ruina", "barbaca_ruina_topo", r, passo=(0.32, 0.62), filas=2, dente=0.05)
+    q.objeto("barbaca_ruina", "barbaca", GRUPOS["Muralhas"], linha=ls)
     # muro tosco de baixo: segura a encosta, do lado de cima quase à face da relva
-    b = Malha([])
-    for linha_, mu in zip((PL.MURO_BAIXO_E, PL.MURO_BAIXO_SE), PL.MURO_BAIXO):
+    b, ls = Malha([]), []
+    for linha_ in (PL.MURO_BAIXO_E, PL.MURO_BAIXO_SE):
+        lb = shapely.LineString(linha_).intersection(PL.DISCO.buffer(-0.9))
         cima = shapely.LineString(desviar(linha_, 1.2))
-        ls = shapely.LineString(linha_)
-        def zt_(x, y, ls=ls, cima=cima):
-            c = cima.interpolate(ls.project(shapely.Point(x, y), normalized=True), normalized=True)
-            return max(cota(c.x, c.y), cota(x, y)) + 0.06
-        mu = mu.intersection(PL.DISCO.buffer(-0.5))
-        a = math.atan2(linha_[-1][1] - linha_[0][1], linha_[-1][0] - linha_[0][0])
-        empedrado(b, mu, lambda x, y: cota(x, y) - 1.6, zt_, 0.6, "muro_baixo", jz=0.09, r=r, junta=0.01, ang=a)
-    b.objeto("muro_baixo", "barbaca", GRUPOS["Muralhas"])
+        l0 = shapely.LineString(linha_)
+        def zt_(x, y, l0=l0, cima=cima):
+            c = cima.interpolate(l0.project(shapely.Point(x, y), normalized=True), normalized=True)
+            return max(cota(c.x, c.y), cota(x, y)) + 0.22
+        for g in shapely.get_parts(lb):
+            ls += muro_seco(b, g, lambda s: 0.70 + 0.05 * math.sin(s), lambda x, y: cota(x, y) - 1.6, zt_, "muro_baixo", "muro_baixo_topo", r, passo=(0.35, 0.85), filas=2, dente=0.13, bisel=0.06)
+    b.objeto("muro_baixo", "barbaca", GRUPOS["Muralhas"], linha=ls)

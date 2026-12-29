@@ -7,14 +7,16 @@ Z_BOCA = 1011.24
 
 def construir():
     r = np.random.default_rng(9)
-    m = Malha([])
+    m, ls = Malha([]), []
     for pts, w, h0, h1 in PL.ALICERCES.values():
         l = shapely.LineString(pts)
         g = l.buffer(w / 2, cap_style="flat").difference(PL.RUINA.buffer(0.05)).difference(CIST.buffer(0.3))
         for p in shapely.get_parts(g):
             a = math.atan2(pts[-1][1] - pts[0][1], pts[-1][0] - pts[0][0])
-            empedrado(m, p, lambda x, y: cota(x, y) - 0.35, lambda x, y: cota(x, y) + r.uniform(h0, h1), 0.48, "alicerces_pedra", jz=0.04, falta=0.05, r=r, junta=0.02, ang=a)
-    m.objeto("alicerces", "ruinas", GRUPOS["Muralhas"])
+            _ = a
+            ls += muro_seco(m, pts, w, lambda x, y: cota(x, y) - 0.45, lambda x, y: max(cota(x + a_, y + b_) for a_, b_ in ((0, 0), (0.35, 0), (-0.35, 0), (0, 0.35), (0, -0.35))) + r.uniform(h0, h1), "alicerces_pedra", "alicerces_topo", r, passo=(0.35, 0.8), filas=2 if w > 0.5 else 1,
+                            dente=0.03, dentro=p)
+    m.objeto("alicerces", "ruinas", GRUPOS["Muralhas"], linha=ls)
     p = Malha([])
     for c in PL.PILARES:
         z = cota(*c)
@@ -23,8 +25,8 @@ def construir():
     p.objeto("pilaretes", "ruinas", GRUPOS["Muralhas"])
     q = Malha([])
     l = shapely.LineString(PL.MURETE_ARCO)
-    empedrado(q, l.buffer(0.2, cap_style="flat"), lambda x, y: cota(x, y) - 0.3, lambda x, y: cota(x, y) + 0.2, 0.5, "murete_arco", jz=0.03, r=r)
-    q.objeto("murete_arco", "patio", GRUPOS["Muralhas"])
+    la = muro_seco(q, l, 0.42, lambda x, y: cota(x, y) - 0.3, lambda x, y: cota(x, y) + 0.2, "murete_arco", "murete_arco", r, passo=(0.45, 0.95), dente=0.025)
+    q.objeto("murete_arco", "patio", GRUPOS["Muralhas"], linha=la)
     # cisterna: paredes de pedra, fundo e escada, e a grade quadrada de ferro por cima
     k = Malha([])
     fora = CIST.buffer(0.35, join_style="mitre")
@@ -33,9 +35,12 @@ def construir():
     k.poli([(*v, Z_BOCA - 3.4) for v in b], (0, 0, 1), "cisterna_fundo")
     c0, c1, c3 = b[0], b[1], b[3]
     e1, e2 = unit(c1 - c0), unit(c3 - c0)
-    for i in range(9):   # escada de pedra encostada a uma parede
-        o = c0 + e1 * (0.05 + 0.38 * i)
-        k.prisma([o, o + e1 * 0.4, o + e1 * 0.4 + e2 * 0.8, o + e2 * 0.8], Z_BOCA - 3.45, Z_BOCA - 0.4 - 0.32 * i, "cisterna_pedra")
+    for i in range(12):   # escada de pedra encostada a uma parede, clara, visível pela grade (fotos 38 e 42)
+        o = c0 + e1 * (0.04 + 0.28 * i)
+        f0 = len(k.f)
+        k.prisma([o, o + e1 * 0.28, o + e1 * 0.28 + e2 * 0.95, o + e2 * 0.95], Z_BOCA - 3.45, Z_BOCA - 0.22 - 0.25 * i, "cisterna_pedra", mat_topo="cisterna_escada")
+        k.tons[len(k.f) - 1] = 1.0 - 0.02 * i + 1e-4
+        k.prisma([o - e1 * 0.03, o + e1 * 0.02, o + e1 * 0.02 + e2 * 0.97, o - e1 * 0.03 + e2 * 0.97], Z_BOCA - 0.32 - 0.25 * i, Z_BOCA - 0.215 - 0.25 * i, "cisterna_escada", fundo=True)
     k.objeto("cisterna", "cisterna", GRUPOS["Muralhas"])
     g = Malha([])
     zg = Z_BOCA + 0.12

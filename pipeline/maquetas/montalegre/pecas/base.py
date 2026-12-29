@@ -272,19 +272,38 @@ class Malha:
         u = (P[:, :2] * t[pol]).sum(1) + 3.7 * np.round(np.arctan2(t[pol, 1], t[pol, 0]), 1)
         v = P[:, 2].copy()
         u, v = np.where(hz[pol], P[:, 0], u), np.where(hz[pol], P[:, 1], v)
+        inc = ~hz & (h < 0.93)                    # faces inclinadas: v pela inclinação, à escala
+        v = np.where(inc[pol], (P[:, 2] - 1010.0) / h[pol], v)
         if linha is not None:
-            L = shapely.LineString(linha) if not isinstance(linha, shapely.LineString) else linha
-            along = shapely.line_locate_point(L, shapely.points(P[:, :2]))
-            sc = shapely.line_locate_point(L, shapely.points(C[:, :2]))
-            if L.is_closed:                       # a face que passa a costura do anel fica contínua
-                along = along + L.length * np.round((sc[pol] - along) / L.length)
-            a, b = (shapely.get_coordinates(shapely.line_interpolate_point(L, np.clip(sc + d, 0, L.length))) for d in (-0.15, 0.15))
-            tg = (b - a) / np.maximum(np.hypot(*(b - a).T), 1e-6)[:, None]
-            ao_longo = (np.abs((tg * t).sum(1)) > 0.75) | hz
-            lado = tg[:, 0] * (C[:, 1] - a[:, 1]) - tg[:, 1] * (C[:, 0] - a[:, 0])
-            dist = shapely.distance(L, shapely.points(P[:, :2])) * np.sign(lado)[pol]
-            u = np.where(ao_longo[pol], along, u)
-            v = np.where(hz[pol], dist, v)
+            # uma linha ou várias (aresta de fora e de dentro): cada face segue a mais próxima que lhe seja paralela
+            linhas = linha if isinstance(linha, list) and (isinstance(linha[0], shapely.LineString) or np.ndim(linha[0]) == 2) else [linha]
+            melhor = np.full(nf, 1e9)
+            pc, pp = shapely.points(C[:, :2]), shapely.points(P[:, :2])
+            D = P[:, :2] - C[pol, :2]
+            ext = lambda q: np.maximum.reduceat(q, ini) - np.minimum.reduceat(q, ini)  # noqa: E731
+            et = ext((P[:, :2] * t[pol]).sum(1))
+            for L in linhas:
+                L = L if isinstance(L, shapely.LineString) else shapely.LineString(L)
+                along, sc = shapely.line_locate_point(L, pp), shapely.line_locate_point(L, pc)
+                if L.is_closed:                       # a face que passa a costura do anel fica contínua
+                    along = along + L.length * np.round((sc[pol] - along) / L.length)
+                a, b = (shapely.get_coordinates(shapely.line_interpolate_point(L, np.clip(sc + d, 0, L.length))) for d in (-0.15, 0.15))
+                tg = (b - a) / np.maximum(np.hypot(*(b - a).T), 1e-6)[:, None]
+                cs = (tg * t).sum(1)
+                paral = (np.abs(cs) > 0.75) | hz
+                dl = np.where(paral, shapely.distance(L, pc), 1e9)
+                k = dl < melhor
+                melhor = np.where(k, dl, melhor)
+                # sem esticões: se o comprimento na linha não bate com o da face (pontas, esquinas), projeta-se a direito
+                q = ext(along) / np.maximum(et, 1e-6)
+                mau = (et > 0.03) & ((q < 0.87) | (q > 1.15))
+                direito = sc[pol] + np.where(cs < 0, -1, 1)[pol] * (D * t[pol]).sum(1)
+                uv_ = np.where(mau[pol], direito, along)
+                lado = tg[:, 0] * (C[:, 1] - a[:, 1]) - tg[:, 1] * (C[:, 0] - a[:, 0])
+                dc = shapely.distance(L, pc) * np.sign(lado)
+                uh, vh = sc[pol] + (D * tg[pol]).sum(1), dc[pol] + (D * np.stack([-tg[:, 1], tg[:, 0]], 1)[pol]).sum(1)
+                u = np.where(k[pol], np.where(hz[pol], uh, uv_), u)
+                v = np.where((k & hz)[pol], vh, v)
         solta = tom != 1.0                        # cada pedra solta mostra outro bocado de textura
         u, v = u + np.where(solta, tom * 137.0, 0)[pol], v + np.where(solta, tom * 71.0, 0)[pol]
         lay = me.uv_layers.active.data
@@ -432,6 +451,54 @@ def empedrado(m, pol, z0, z1, tam, mat, jz=0.08, falta=0.0, r=None, junta=0.012,
             m.tom(f0, float(np.exp(r.normal(-0.02, 0.13))))
             n += 1
     return n
+
+
+def pedra_topo(m, q, z0, z, mat, mat_topo, r, bisel=0.045, tomb=0.05):
+    """Uma pedra de muro (planta q): lados de z0 a z, aresta boleada e topo próprio. Encostada às vizinhas, sem frinchas."""
+    q = np.array(ccw([tuple(p) for p in q]), float)
+    c = q.mean(0)
+    d = np.maximum(np.hypot(*(q - c).T), 1e-6)
+    t = c + (q - c) * (1 - np.minimum(bisel * 1.25 / d, 0.35))[:, None]
+    gx, gy = r.normal(0, tomb, 2)
+    zz = lambda p: z + gx * (p[0] - c[0]) + gy * (p[1] - c[1])  # noqa: E731
+    n = len(q)
+    z0 = [min(a, z - 0.1) for a in z0]
+    cai = bisel * r.uniform(0.6, 1.3, n)
+    for i in range(n):
+        j = (i + 1) % n
+        m.face([(*q[i], z0[i]), (*q[j], z0[j]), (*q[j], zz(q[j]) - cai[j]), (*q[i], zz(q[i]) - cai[i])], mat)
+    f0 = len(m.f)
+    for i in range(n):
+        j = (i + 1) % n
+        m.face([(*q[i], zz(q[i]) - cai[i]), (*q[j], zz(q[j]) - cai[j]), (*t[j], zz(t[j])), (*t[i], zz(t[i]))], mat_topo)
+    m.face([(*p, zz(p)) for p in t], mat_topo)
+    m.tom(f0, float(np.exp(r.normal(-0.02, 0.10))) + 1e-4)
+
+
+def muro_seco(m, linha, larg, z0, zt, mat, mat_topo, r, passo=(0.35, 0.75), filas=1, dente=0.08, torto=0.035, bisel=0.045, dentro=None):
+    """Muro contínuo de alvenaria tosca ao longo de uma linha: faces de fiadas deitadas (textura), topo de pedras encostadas, cada
+    uma à sua altura. larg, z0 e zt: valores ou funções (larg de s; z de x, y). Devolve as duas arestas, para as UV."""
+    L = shapely.LineString(linha)
+    fl = larg if callable(larg) else (lambda s: larg)
+    fz0, fzt = (f if callable(f) else (lambda x, y, f=f: f) for f in (z0, zt))
+    ss = [0.0]
+    while ss[-1] < L.length - passo[0]:
+        ss.append(ss[-1] + r.uniform(*passo))
+    ss[-1] = L.length
+    G = []
+    for s in ss:
+        a, p, b = (np.array(L.interpolate(min(max(s + d, 0), L.length)).coords[0]) for d in (-0.2, 0, 0.2))
+        n = unit([b[1] - a[1], a[0] - b[0]])
+        e = np.linspace(-0.5, 0.5, filas + 1) * fl(s)
+        G.append([p + n * (x + r.normal(0, torto * (1 if j in (0, filas) else 1.4))) for j, x in enumerate(e)])
+    for i in range(len(ss) - 1):
+        for j in range(filas):
+            q = [G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]]
+            c = np.mean(q, 0)
+            if dentro is not None and not dentro.contains(shapely.Point(c)):
+                continue
+            pedra_topo(m, q, [fz0(*p) for p in ccw([tuple(p) for p in q])], fzt(*c) + r.uniform(-dente, dente), mat, mat_topo, r, bisel)
+    return [shapely.LineString([g[0] for g in G]), shapely.LineString([g[-1] for g in G])]
 
 
 def prisma_z(m, pol, z0, z1, mat, mat_topo=None, lados=True):

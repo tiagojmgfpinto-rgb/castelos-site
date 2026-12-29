@@ -118,9 +118,72 @@ def poligonos(n, metros, tam, semente):
     return cel, len(P)
 
 
+def encaixe(n, metros, alt, asp, semente, gx=0.075, gy=0.055, torto=0.028):
+    """Alvenaria irregular sem fiadas (barbacã, fotos 30 e 31): pedras mais largas do que altas, de tamanhos muito desiguais,
+    encaixadas umas nas outras; as juntas saem tortas. Enche de baixo para cima a partir de um arranque aos degraus, periódico."""
+    r = np.random.default_rng(semente)
+    N, H = int(round(metros / gx)), int(round(metros / gy))
+    gx, gy = metros / N, metros / H
+    y0 = np.zeros(N, int)
+    x = 0
+    while x < N:
+        w = int(r.integers(5, 11))
+        y0[x:x + w] = r.integers(0, 7)
+        x += w
+    G = -np.ones((2 * H, N), int)
+    for i in range(N):
+        G[:y0[i], i] = G[H + y0[i]:, i] = -2
+    k = 0
+    for y in range(2 * H):
+        while (G[y] == -1).any():
+            x = int(r.choice(np.nonzero(G[y] == -1)[0]))
+            while G[y, (x - 1) % N] == -1 and (G[y] == -1).sum() < N:
+                x = (x - 1) % N
+            livre = 0
+            while livre < N and G[y, (x + livre) % N] == -1:
+                livre += 1
+            if livre < N and y > 0 and y + 3 < 2 * H:           # a pedra do lado pouco mais alta: a de baixo cresce até lá e a de cima trava as duas
+                sobe = [int((G[y:y + 3, v % N] != -1).sum()) for v in (x - 1, x + livre)]
+                sobe = [v for v in sobe if v < 3]
+                c = (x + np.arange(livre)) % N
+                if sobe and (G[y - 1, c] >= 0).all() and r.random() < (0.55 if max(sobe) == 1 else 0.28):
+                    G[y:y + max(sobe), c] = np.where(G[y:y + max(sobe), c] == -1, G[y - 1, c], G[y:y + max(sobe), c])
+                    continue
+            q = r.random()                                    # muitas médias, algumas grandes, cunhas pequenas
+            h = r.uniform(*((alt[0], 0.45 * alt[0] + 0.55 * alt[1]) if q < 0.55 else (0.6 * alt[1], alt[1]) if q < 0.84 else (0.6 * alt[0], alt[0])))
+            w = max(2, int(round(h * r.uniform(*asp) / gx)))
+            h = max(2, int(round(h / gy)))
+            if livre - w < 3:
+                w = livre if livre <= 1.6 * w + 1 else int(livre * r.uniform(0.35, 0.65))
+            c = (x + np.arange(w)) % N
+            hh = 1
+            while hh < h and y + hh < 2 * H and (G[y + hh, c] == -1).all():
+                hh += 1
+            if y + hh < 2 * H and 0 < (G[y + hh:y + hh + 2, c] == -1).sum(0).min() < 2:   # não deixar lâminas
+                hh += 1
+            G[np.ix_(np.arange(y, y + hh), c)] = np.where(G[np.ix_(np.arange(y, y + hh), c)] == -1, k, G[np.ix_(np.arange(y, y + hh), c)])
+            k += 1
+    T = np.where(G[:H] >= 0, G[:H], G[H:])
+    for it in range(3):                                         # as lascas juntam-se à pedra do lado
+        area = np.bincount(T.ravel(), minlength=k)
+        for i in np.nonzero((area > 0) & (area < 6))[0]:
+            m_ = T == i
+            viz = np.concatenate([np.roll(T, s_, a)[m_] for s_ in (1, -1) for a in (0, 1)])
+            viz = viz[viz != i]
+            if len(viz):
+                T[m_] = np.bincount(viz).argmax()
+    yy, xx = np.mgrid[0:n, 0:n] / n * metros
+    a, b = (torto * fbm(n, semente + 60 + i, metros, 0.42, 2) for i in (0, 1))
+    a, b = a + 0.007 * fbm(n, semente + 62, metros, 0.10, 2), b + 0.007 * fbm(n, semente + 63, metros, 0.10, 2)
+    cel = T[((yy + a) / gy).astype(int) % H, ((xx + b) / gx).astype(int) % N]
+    _, cel = np.unique(cel, return_inverse=True)
+    cel = cel.reshape(n, n)
+    return cel, cel.max() + 1
+
+
 def assentar(cel, k, n, metros, cor, semente, desvio=0.13, junta=0.014, raio=0.045, onda=0.03, junta_cor=(0.22, 0.21, 0.19), branco=0.05,
              tam_branco=0.10, cor_branco=(0.90, 0.885, 0.84), miudo=0.0, preto=0.04, amarelo=0.01, ferrugem=0.03, manchas=0.12, escorr=0.0,
-             almofada=0.05, bisel=0.028, aresta=0.20):
+             almofada=0.05, bisel=0.028, aresta=0.20, vj=0.45, saida=0.10):
     """Pedras de cantos gastos a partir das células: junta escura e funda, face picada de grão grosso, tom e tinta de cada pedra
     (algumas cor de ferrugem), manchas largas e líquen em placas miúdas. Devolve (cor, relevo)."""
     r = np.random.default_rng(semente + 500)
@@ -136,7 +199,7 @@ def assentar(cel, k, n, metros, cor, semente, desvio=0.13, junta=0.014, raio=0.0
     orla = int(0.6 * k_m)
     d1 = edt(dentro, orla) / k_m
     ra = raio * np.clip(1 + 0.45 * r.normal(0, 1, k + 1), 0.35, 2.0)         # cada pedra com os cantos mais ou menos gastos
-    s = bordo_gasto(cel, d1, ra, orla, k_m) - junta / 2 * np.clip(1 + 0.45 * fbm(n, semente + 11, metros, 0.35, 3), 0.3, 2.2)
+    s = bordo_gasto(cel, d1, ra, orla, k_m) - junta / 2 * np.clip(1 + vj * fbm(n, semente + 11, metros, 0.35, 3), 0.3, 2.2 + 1.5 * max(vj - 0.45, 0))
     pedra = np.clip(s / 0.006 + 0.5, 0, 1)
     perfil = np.clip(s / bisel, 0, 1) ** 0.6
     # face picada: grão da foto de granito (um pedaço por pedra), cristais e covas do pico
@@ -167,7 +230,7 @@ def assentar(cel, k, n, metros, cor, semente, desvio=0.13, junta=0.014, raio=0.0
     jc = np.array(junta_cor) ** 2.2 * (1 + 0.35 * np.clip(g3, -1.5, 2))[..., None]
     t = t * pedra[..., None] + jc * (1 - pedra[..., None])
     alt = pedra * (0.72 * perfil + almofada * np.clip(s / 0.15, 0, 1) ** 0.6) + 0.045 * g1 - 0.13 * covas + 0.05 * g3 + 0.12 * gr[iy, ix]
-    alt += pedra * 0.10 * r.normal(0, 1, k + 1)[cel]           # umas pedras um pouco mais salientes do que outras
+    alt += pedra * saida * r.normal(0, 1, k + 1)[cel]           # umas pedras um pouco mais salientes do que outras
     return media(t, cor), ndi.gaussian_filter(alt, 0.7, mode="wrap")
 
 
@@ -198,31 +261,39 @@ COR = (0.76, 0.755, 0.745)      # média das texturas de pedra; o tom de cada el
 
 
 def torre(n=2048, metros=8.0):
-    """Menagem e torres: fiadas de 0,35 a 0,54 m, silhares de 0,3 a 1,2 m, junta fina pouco mais escura."""
-    cel, k = fiadas(n, metros, (0.35, 0.54), (0.30, 1.20), 41, calcos=0.16)
-    return assentar(cel, k, n, metros, COR, 41, desvio=0.125, junta=0.010, raio=0.038, onda=0.050, junta_cor=(0.50, 0.485, 0.455), branco=0.09, miudo=0.07,
-                    preto=0.06, amarelo=0.012, ferrugem=0.06, manchas=0.05, aresta=0.11)
+    """Menagem e torres: fiadas de 0,35 a 0,54 m, silhares de 0,3 a 1,2 m; cada pedra com o seu tom e a sua saliência, juntas
+    tortas que ora fecham ora abrem, cantos comidos."""
+    cel, k = fiadas(n, metros, (0.35, 0.54), (0.30, 1.20), 41, calcos=0.22)
+    return assentar(cel, k, n, metros, COR, 41, desvio=0.175, junta=0.011, raio=0.055, onda=0.085, junta_cor=(0.44, 0.425, 0.395), branco=0.10, miudo=0.08,
+                    preto=0.07, amarelo=0.015, ferrugem=0.09, manchas=0.07, aresta=0.13, vj=0.95, saida=0.16)
 
 
 def miuda(n=2048, metros=7.0):
     """Cerca e torres S e SO: pedra mais miúda e irregular, junta mais funda e escura."""
-    cel, k = fiadas(n, metros, (0.35, 0.50), (0.30, 0.95), 57, calcos=0.24)
-    return assentar(cel, k, n, metros, COR, 57, desvio=0.14, junta=0.014, raio=0.055, onda=0.060, junta_cor=(0.44, 0.425, 0.39), branco=0.09, miudo=0.06,
-                    preto=0.08, amarelo=0.015, ferrugem=0.05, manchas=0.05, aresta=0.13)
+    cel, k = fiadas(n, metros, (0.35, 0.50), (0.30, 0.95), 57, calcos=0.30)
+    return assentar(cel, k, n, metros, COR, 57, desvio=0.18, junta=0.014, raio=0.065, onda=0.095, junta_cor=(0.41, 0.395, 0.36), branco=0.10, miudo=0.07,
+                    preto=0.09, amarelo=0.018, ferrugem=0.07, manchas=0.07, aresta=0.14, vj=0.9, saida=0.16)
 
 
-def poligonal(n=1536, metros=6.0):
-    """Barbacã nova: pedras poligonais de 0,2 a 0,5 m, sem fiadas, junta de 1 a 2 cm sem argamassa."""
-    cel, k = poligonos(n, metros, (0.17, 0.54), 71)
-    return assentar(cel, k, n, metros, COR, 71, desvio=0.15, junta=0.012, raio=0.030, onda=0.022, junta_cor=(0.42, 0.405, 0.375), branco=0.04, miudo=0.03,
-                    preto=0.02, amarelo=0.004, ferrugem=0.07, manchas=0.03)
+def poligonal(n=1536, metros=7.0):
+    """Barbacã nova: pedras de 0,2 a 0,75 m, mais largas do que altas, sem fiadas; junta fina, pouco mais escura."""
+    cel, k = encaixe(n, metros, (0.19, 0.46), (1.45, 2.5), 71)
+    return assentar(cel, k, n, metros, COR, 71, desvio=0.10, junta=0.007, raio=0.050, onda=0.0, junta_cor=(0.50, 0.48, 0.44), branco=0.04, miudo=0.03,
+                    preto=0.02, amarelo=0.004, ferrugem=0.08, manchas=0.03, aresta=0.12, bisel=0.022, vj=0.8, saida=0.12)
 
 
 def seca(n=1024, metros=4.0):
-    """Pedra seca miúda e tosca (rodas, alicerces, muros baixos)."""
-    cel, k = poligonos(n, metros, (0.13, 0.46), 83)
-    return assentar(cel, k, n, metros, COR, 83, desvio=0.17, junta=0.026, raio=0.05, onda=0.03, junta_cor=(0.25, 0.24, 0.21), branco=0.10, miudo=0.03,
-                    preto=0.07, amarelo=0.02, ferrugem=0.03, manchas=0.04)
+    """Pedra seca achatada em fiadas toscas de 0,1 a 0,2 m (rodas, muretes, cisterna, base do corredor)."""
+    cel, k = fiadas(n, metros, (0.10, 0.20), (0.20, 0.52), 83, calcos=0.0)
+    return assentar(cel, k, n, metros, COR, 83, desvio=0.17, junta=0.012, raio=0.035, onda=0.085, junta_cor=(0.36, 0.345, 0.31), branco=0.10, miudo=0.03,
+                    preto=0.07, amarelo=0.02, ferrugem=0.04, manchas=0.05, aresta=0.16, bisel=0.020, vj=0.8, saida=0.16)
+
+
+def tosca(n=1024, metros=5.0):
+    """Muro tosco de baixo e remate em ruína: fiadas deitadas de 0,2 a 0,35 m, pedra por aparelhar."""
+    cel, k = fiadas(n, metros, (0.20, 0.35), (0.28, 0.90), 91, calcos=0.12)
+    return assentar(cel, k, n, metros, COR, 91, desvio=0.19, junta=0.015, raio=0.070, onda=0.12, junta_cor=(0.33, 0.315, 0.28), branco=0.12, miudo=0.03,
+                    preto=0.09, amarelo=0.03, ferrugem=0.04, manchas=0.06, aresta=0.18, bisel=0.030, vj=0.9, saida=0.18)
 
 
 def grao(n=1024, metros=3.0):
