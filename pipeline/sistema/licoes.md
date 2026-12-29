@@ -196,3 +196,10 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Pedras atravessadas no topo de um muro, com 10 a 20 cm de saliência, leem-se como merlões vistas do chão. Conferir o topo com a nuvem e de baixo, não só na vista aérea.
 - Relva rala sobre terra faz-se em textura com tufos de 5 a 25 cm; em polígonos lê-se como camuflado.
 - Um vão novo pede três testes: passagem livre a várias alturas e de lado a lado, 2,5 m para cada lado, e piso sempre por cima do chão.
+
+### Valença 0.9.1 (29 dez. 2026, com o Street View)
+
+- O Street View abre no Chromium do contentor, sem conta: `google.com/maps/@?api=1&map_action=pano&viewpoint=lat,lon&heading=..&pitch=..&fov=..`. Só há imagem quando a página mostra a data da captura; experimentar pontos de 20 em 20 m. Procurar aqui antes de pedir fotografias ao Tiago.
+- Um pano plano mede-se com quatro cantos conhecidos na nuvem (homografia): deu o vão, a porta pequena e a fresta com erro de poucos centímetros nas soleiras. Confirmar que o canto de baixo é a parede e não o limite da sombra.
+- Peças assentes num pano em talude: medir a face no GLB com raios, em vez de a deduzir dos parâmetros do pano.
+- O `tecnico.py` sorteia os pontos do z-fighting: uma falha de 5 pontos em peças que não mudaram pode desaparecer na passagem seguinte. Correr três vezes antes de concluir.

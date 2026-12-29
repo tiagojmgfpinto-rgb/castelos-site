@@ -1472,6 +1472,9 @@ def figura_teotonio():
     bainha = 0.36 + 0.95 * u + 1.3 * u ** 2
     fase = (z - 0.36 - (2.25 - 0.45 * z) * u) / (0.235 + 0.10 * np.clip(z - 0.5, 0, 1)) + 0.10 * np.sin(9 * x + 3 * z)
     vv = (0.5 + 0.5 * np.cos(2 * PI * fase)) ** 1.6 * (1 - 0.35 * np.sin(5.3 * z + 1.0) ** 2)
+    # por baixo da mão da esfera as pregas caem a prumo (Street View, ago. 2019) e só junto à bainha correm para o eixo
+    prumo = (1 - s(-0.12, 0.03, x + 0.16 * np.clip(0.9 - z, 0, 0.6))) * s(0.42, 0.62, z)
+    vv = vv * (1 - prumo) + (0.5 + 0.5 * np.cos(2 * PI * (x + 0.012 * np.sin(2.6 * z)) / 0.088)) ** 1.5 * prumo
     ampl = 0.066 * (1 - s(1.30, 1.64, z)) * (1 - 0.6 * s(0.25, 0.36, u)) * frente
     costas = 0.012 * np.cos(13 * ang) * (1 - frente) * (1 - s(1.4, 1.9, z))
     fino = 0.005 * np.cos(2 * PI * (z - 2.1 * u) / 0.13 + 2 * np.sin(4 * x)) * (1 - s(1.2, 1.5, z)) * frente
@@ -1482,7 +1485,9 @@ def figura_teotonio():
     c.une(np.maximum(cas, (np.where(y > 0, bainha, 0.36 + 0.9 * u) - z) * 0.55), 0.008)
     # mangas largas, pendentes dos antebraços, abertas para a frente
     pm = 0.010 * np.cos(2 * PI * y / 0.105 + 0.8) + 0.006 * np.cos(2 * PI * y / 0.05)
-    c.une(c.seccoes([(0.64, -0.385, -0.275, -0.15, 0.13), (0.85, -0.415, -0.285, -0.15, 0.16), (1.15, -0.445, -0.295, -0.14, 0.19), (1.38, -0.475, -0.30, -0.13, 0.215), (1.58, -0.488, -0.285, -0.12, 0.22), (1.69, -0.475, -0.28, -0.11, 0.17), (1.80, -0.42, -0.28, -0.10, 0.08), (1.90, -0.36, -0.27, -0.08, 0.04)], 2.6, pm * (1 - s(1.4, 1.65, z))), 0.035)
+    # lado da esfera: a capa cai do ombro por cima do braço num pano largo e quase liso, até ao joelho (Street View, ago. 2019)
+    liso = 0.005 * np.cos(2 * PI * y / 0.21 + 0.6 + 0.8 * z) * (1 - s(1.3, 1.6, z))
+    c.une(c.seccoes([(0.55, -0.395, -0.265, -0.235, 0.135), (0.85, -0.425, -0.275, -0.235, 0.165), (1.15, -0.450, -0.285, -0.225, 0.195), (1.38, -0.475, -0.29, -0.215, 0.215), (1.58, -0.485, -0.285, -0.20, 0.215), (1.69, -0.472, -0.28, -0.185, 0.165), (1.80, -0.425, -0.28, -0.165, 0.09), (1.92, -0.355, -0.27, -0.14, 0.05)], 3.0, liso), 0.05)
     c.une(c.seccoes([(1.11, 0.43, 0.555, -0.10, 0.19), (1.3, 0.425, 0.565, -0.12, 0.21), (1.55, 0.40, 0.575, -0.12, 0.23), (1.68, 0.38, 0.565, -0.11, 0.21), (1.80, 0.36, 0.52, -0.10, 0.13), (1.92, 0.33, 0.43, -0.08, 0.05)], 2.6, pm * (1 - s(1.5, 1.7, z))), 0.035)
     # aba da capa por trás da manga esquerda
     c.une(c.seccoes([(0.72, 0.27, 0.425, -0.20, 0.03), (1.0, 0.29, 0.445, -0.20, 0.05), (1.3, 0.30, 0.46, -0.19, 0.06), (1.5, 0.30, 0.46, -0.17, 0.05)], 2.5, 0.010 * np.cos(2 * PI * (x + y) / 0.07)), 0.03)
@@ -1600,13 +1605,13 @@ def estatua_teotonio(m, cota):
     _tubo(q, z0, [no - ei * 0.028, no - ei * 0.018, no + ei * 0.018, no + ei * 0.028], [0.020, 0.036, 0.036, 0.020], 10)
     # voluta: sai na direção da vara, dobra por cima para fora e enrola até ao meio
     cv = np.array([0.718, 0.33, 2.492])
-    esp, raios = [no, no + ei * 0.030], [0.022, 0.023]
+    esp, raios = [no, no + ei * 0.030], [0.024, 0.030]
     for i in range(38):
         t = i / 37
         an = PI - 0.05 - t * 3.55 * PI
         r = 0.135 * (1 - t) ** 0.62 + 0.012
         esp.append(cv + np.array([r * math.cos(an), 0, r * 1.02 * math.sin(an)]))
-        raios.append(0.024 - 0.011 * t)
+        raios.append(0.033 - 0.015 * t)          # cabeça do báculo grossa (Street View)
     _tubo(q, z0, esp, raios, 7)
     z_ref = z0
     m.uv = {BRE: lambda P, nn: np.c_[((P[:, :2] - [E["x"], E["y"]]) @ q.es + 0.65) / 3.2 + (0.5 if nn[:2] @ q.ed < -0.05 else 0.0), (P[:, 2] + m.zref - z_ref + 0.12) / 3.2], PED: lambda P, nn: _uv_pedestal(P, nn, m.zref, q)}

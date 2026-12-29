@@ -132,8 +132,8 @@ maquetas:
     publicada: "2026-11-10"
     ficheiro: "maquetas/almeida/almeida.glb"
     capa: "maquetas/almeida/capa.jpg"
-    validada: false
-    provisoria: true
+    validada: true
+    provisoria: false
     fontes:
       - titulo: "DGT — LiDAR 2024 (nuvem de pontos com cor, MDT e MDS 50 cm, folhas 303418, 303419, 304418 e 304419)"
         url: "https://cdd.dgterritorio.gov.pt"

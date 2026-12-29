@@ -1,6 +1,6 @@
 # Maqueta 3D da Praça-forte de Almeida (estado atual)
 
-Versão 0.10, **provisória** (28 de dezembro de 2026): a 0.9, refeita sobre a 0.8 com condições congeladas e revisão independente, com cinco correções pedidas pelo Tiago (ver «0.9» e «0.10»). As secções «Correções da 0.2», «Realismo» e «Chão (0.8)» são história. A maqueta é gerada por código, à escala 1:1 e georreferenciada.
+Versão 0.10, **definitiva** por decisão do Tiago (29 de dezembro de 2026): a 0.9, refeita sobre a 0.8 com condições congeladas e revisão independente, com cinco correções pedidas pelo Tiago (ver «0.9» e «0.10»). As secções «Correções da 0.2», «Realismo» e «Chão (0.8)» são história. A maqueta é gerada por código, à escala 1:1 e georreferenciada.
 
 - **Origem:** centróide do anel da contraescarpa do fosso principal no OSM (retaining_wall fc68b085, 33,1 ha).
   - WGS84: 40,725642, −6,906288.
