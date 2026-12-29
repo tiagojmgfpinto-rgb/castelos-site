@@ -69,7 +69,7 @@ def _modilhao(m, q, s, zt, larg, alt, prof, mat, redondo=False):
         m.face([q.p(s - larg / 2, zt + z0, d0), q.p(s + larg / 2, zt + z0, d0), q.p(s + larg / 2, zt + z1, d1), q.p(s - larg / 2, zt + z1, d1)], mat, n)
 
 
-def _soco(m, q, s0, s1, r, z0, livres=()):
+def _soco(m, q, s0, s1, r, z0, livres=(), cota=lambda x, y: CHAO):
     """Soco irregular: pedras partidas de 0,3 a 0,5 m de altura, a sair 0,08 a 0,3 m."""
     s = s0
     while s < s1 - 0.2:
@@ -78,6 +78,10 @@ def _soco(m, q, s0, s1, r, z0, livres=()):
             L = s1 - s
         if not any(s + L > a and s < b for a, b in livres):
             zt, pr = 32.03 + r.uniform(-0.10, 0.10), r.uniform(0.10, 0.26)
+            x, y, _ = q.p(s + L / 2, 0.0, 0.3)
+            if cota(x, y) > zt - 0.06:               # a norte o terreno sobe acima do soco: não se põe pedra enterrada
+                s += L
+                continue
             a, b = s + 0.012, s + L - 0.012
             f = [(a, z0), (b, z0), (b, zt - r.uniform(0.0, 0.035)), (a + (b - a) * r.uniform(0.3, 0.7), zt), (a, zt - r.uniform(0.0, 0.035))]
             P = [q.p(*c, pr + r.uniform(-0.03, 0.03)) for c in f]
@@ -284,8 +288,8 @@ def construir(grupo, medidas, cota=lambda x, y: CHAO):
     # soleira e degrau de 0,2 m
     m.caixa(O, -1.05, 1.05, 31.3, SOLEIRA, -0.32, 0.16, "granito_claro")
     m.caixa(O, -1.45, 1.55, 31.3, SOLEIRA - 0.17, 0.0, 0.62, "granito_claro")
-    _soco(m, O, -MEIA - 0.12, -1.2, r, zf)
-    _soco(m, O, 1.2, MEIA + 0.2, r, zf)
+    _soco(m, O, -MEIA - 0.12, -1.2, r, zf, cota=cota)
+    _soco(m, O, 1.2, MEIA + 0.2, r, zf, cota=cota)
     _cruz(m, O, ZC, d=-0.2)
 
     # ---- flanco sul (088, 087): porta, fresta, goteira com mísulas
@@ -296,7 +300,7 @@ def construir(grupo, medidas, cota=lambda x, y: CHAO):
     m.caixa(S, A0 + 0.6, A1 - 0.5, 35.44, 35.53, 0.0, 0.10, "granito_claro")
     for a in np.linspace(A0 + 1.4, A1 - 1.6, 5):
         _modilhao(m, S, a, 35.44, 0.26, 0.38, 0.34, "granito_claro", redondo=True)
-    _soco(m, S, A0 - 0.1, A1, r, zf, [(-1.05, 0.25)])
+    _soco(m, S, A0 - 0.1, A1, r, zf, [(-1.05, 0.25)], cota=cota)
 
     # ---- flanco norte (100): duas frestas, porta e dois arcossólios
     vn = [dict(p=ret(-a - 0.08, 35.5, -a + 0.08, 36.7), prof=0.4, fundo="vao_escuro") for a in (3.4, -4.0)]
@@ -309,7 +313,7 @@ def construir(grupo, medidas, cota=lambda x, y: CHAO):
     m.caixa(N, 1.65, 3.05, 32.99, 33.35, -0.50, -0.20, "granito_escuro")   # arca do arcossólio duplo
     for a in np.arange(A0 + 1.2, A1 - 0.8, 1.9):
         _modilhao(m, N, -a, 35.98, 0.16, 0.22, 0.20, "granito_escuro")
-    _soco(m, N, -A1, -A0 + 0.1, r, zf, [(-0.72, 0.32)])
+    _soco(m, N, -A1, -A0 + 0.1, r, zf, [(-0.72, 0.32)], cota=cota)
 
     # ---- empena nascente da nave e capela-mor
     m.pano(shapely.Polygon([(-MEIA, zf), (MEIA, zf), (MEIA, topo(MEIA)), (0, topo(0)), (-MEIA, topo(MEIA))]), En, "pedra_smiguel")
@@ -317,9 +321,9 @@ def construir(grupo, medidas, cota=lambda x, y: CHAO):
            [dict(p=ret(-0.26, 34.55, -0.14, 35.80), prof=0.35, fundo="vao_escuro")])
     m.pano(par(A1 - 0.1, A2, MEIA_C, ZCC, 1), Sc, "pedra_smiguel")
     m.pano(par(A1 - 0.1, A2, MEIA_C, ZCC, -1), Nc, "pedra_smiguel")
-    _soco(m, Ec, -MEIA_C, MEIA_C, r, zf)
-    _soco(m, Sc, A1, A2, r, zf)
-    _soco(m, Nc, -A2, -A1, r, zf)
+    _soco(m, Ec, -MEIA_C, MEIA_C, r, zf, cota=cota)
+    _soco(m, Sc, A1, A2, r, zf, cota=cota)
+    _soco(m, Nc, -A2, -A1, r, zf, cota=cota)
     # cachorrada sob os beirados, a passo de 0,95 m, com a tabela por cima
     for q, a0, a1, meia, zc, sg in ((S, A0, A1, MEIA, ZC, 1), (N, A0, A1, MEIA, ZC, -1), (Sc, A1, A2, MEIA_C, ZCC, 1), (Nc, A1, A2, MEIA_C, ZCC, -1)):
         zt = topo(meia, zc) - 0.13

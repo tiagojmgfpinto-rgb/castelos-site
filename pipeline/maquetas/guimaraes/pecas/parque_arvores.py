@@ -284,7 +284,7 @@ def _barra(g, a, b, ra, rb, k, cor=(0.36, 0.32, 0.27), plano=False):
 def copa(r, cor, ponta, n, lado, tronco=0.28, lobos=9, grosso=0.045, torto=0.0, casca=(0.36, 0.32, 0.27), dentro=0.46, celulas=(0, 1)):
     """Copa em lobos que se interpenetram sobre um tronco com pernadas. torto: desvio do tronco (oliveiras)."""
     t = ([], [], [], [])
-    p0, p1 = np.array([0, 0, -0.06]), np.array([torto * 0.5, -torto * 0.3, tronco * 0.55])
+    p0, p1 = np.array([0, 0, -0.03]), np.array([torto * 0.5, -torto * 0.3, tronco * 0.55])
     p2 = np.array([torto * -0.2, torto * 0.4, tronco + 0.12])
     _barra(t, p0, p1, grosso * 1.25, grosso, 7, casca, True), _barra(t, p1, p2, grosso, grosso * 0.7, 7, casca, True)
     ac = 1 - tronco
