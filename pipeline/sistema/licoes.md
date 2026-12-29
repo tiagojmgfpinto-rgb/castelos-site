@@ -179,3 +179,12 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Depois dos retoques da revisão, correr de novo o `tecnico.py`: recuar o forro de um túnel para trás das aduelas separou-o da boca, e o túnel passou a contar como peça enterrada.
 - `tecnico.py`, `verificar_chao.py` e `verificar_agulhas.py` só valem no GLB bruto; no comprimido rebentam ou acusam falsos defeitos.
 - Um commit por peça: o limite de uso cortou o trabalho várias vezes e nada se perdeu.
+
+### Montalegre 1.0 (28 e 29 dez. 2026, nota 7,5 na revisão 2)
+
+- A compressão Draco arredonda as UV à escala da maior do material. Com v = altitude (mais de 1000 m), ou com deslocamentos grandes por pedra, as faces pequenas saem às riscas ou em ziguezague no GLB publicado e estão certas no bruto. Tirar repetições inteiras às UV antes de exportar e usar `--quantize-texcoord 14`.
+- Medir a altura de uma porta pelo vão inteiro: a condição G07 contou só o que se vê acima da guarda (1,7 m em vez de 2,5 m), ficou congelada e custou meio ponto a uma porta que bate com a fotografia. Pôr na condição de onde se mediu.
+- As caixas de amostra de um material que a versão antiga não tem confirmam-se no fim da volta 1, antes da revisão 1.
+- Um muro de suporte baixo precisa de um degrau no terreno: com o relevo da nuvem, o chão sobe pela face de baixo. `verificar_chao.py` de Montalegre mede-o.
+- Conferir se cada elemento da versão antiga existe mesmo: a porta do sul e o balcão poente da 0.8 não existem.
+- Ondular as fiadas para parecerem antigas lê-se como parede torta: c. 3 cm chega.
