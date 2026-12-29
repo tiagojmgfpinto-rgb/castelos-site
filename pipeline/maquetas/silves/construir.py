@@ -53,6 +53,7 @@ import pedra_cerca as PC  # noqa: E402
 import recinto as REC  # noqa: E402
 import se as SE  # noqa: E402
 import solo_oliva  # noqa: E402
+import street_view as SV  # noqa: E402
 import texturas as TXT  # noqa: E402
 import traicao as TRA  # noqa: E402
 from formas import (Face, aduelas_arco, arco_quebrado, arco_redondo, caixa, face_n, janela_fresta, laje, linha_quebrada, linha_redonda,  # noqa: E402
@@ -384,6 +385,7 @@ material("degrau", (0.44, 0.43, 0.42), 0.9)           # degraus de pedra cinzent
 material("cha_cobertura", (0.64, 0.50, 0.47), 0.9)    # cobertura plana rosa-acastanhada da casa de chá (ortofoto 2025)
 material("cha_madeira", (0.47, 0.35, 0.26), 0.8)      # platibanda, montantes e pontão de madeira
 material("toldo", (0.86, 0.83, 0.77), 0.9)
+material("degrau_rua", (0.60, 0.565, 0.51), 0.92)       # cordão dos degraus da rua da Porta do Sol (Street View, 2014)
 material("penumbra", (0.20, 0.145, 0.115), 1.0)       # corredores e fundos dos vãos: grés à sombra
 _f = TXT.pedra_lisa(px(256), (0.54, 0.35, 0.245), semente=83)[0]
 material("fundo_vao", (1, 1, 1), 1.0, imagem("fundo_vao", _f), escala=2.0 / 1.5)   # fundo e ombreiras das janelas dos merlões e dos vãos em arco: a mesma pedra (046)
@@ -651,6 +653,7 @@ def pano(m, nome):
     c, n, ext, sol, topo, ad, s = (v[fica] for v in (c, n, ext, sol, topo, ad, s))
     if nome == "norte_diagonal":
         ad = np.full(len(ad), TRA.Z_ADARVE[0])      # nuvem: plano até aos degraus junto à torre
+    frestas_porta = []
     porta = None                   # Porta da Traição: a face de dentro abre-se num troço só, direito, de 2,8 m
     if nome == "norte_diagonal":
         sp = float(shapely.LineString(ext).project(shapely.Point(*TRA.PORTA)))
@@ -676,8 +679,10 @@ def pano(m, nome):
         cont = [(0, pe_f[a]), (F.L, pe_f[b]), (F.L, sol[b]), (0, sol[a])]
         P_ = Face(par_l[a], par_l[b], -nn)
         contp = [(0, ad[a]), (P_.L, ad[b]), (P_.L, sol[b]), (0, sol[a])]
+        na_porta = porta is not None and porta[0] < sm < porta[1]      # aí a face de fora faz-se de uma vez, com o arco da Porta da Traição
         if fr is None:
-            PED.parede(m, F, cont, None, "muro", lados=(False, False), malha=(9, 2.0), desloc=(s_f[a], u0))
+            if not na_porta:
+                PED.parede(m, F, cont, None, "muro", lados=(False, False), malha=(9, 2.0), desloc=(s_f[a], u0))
             face_n(m, P_.pts(contp), -nn, "muro")
         else:
             z_ = float(max(ad[a], ad[b]))
@@ -686,7 +691,10 @@ def pano(m, nome):
             h_ = (zt - z_ - 0.03)
             larg_f = 0.30 if nome in PASSANTES else 0.09
             fora = [(F.L / 2 + (x - P_.L / 2) * larg_f / 0.40, z_ + 0.08 + (z - z_ - 0.03) * (h_ - 0.10) / h_) for x, z in dentro]
-            PED.parede(m, F, cont, [fora], "muro", lados=(False, False), malha=(9, 2.2), desloc=(s_f[a], u0))
+            if na_porta:
+                frestas_porta.append([F.p(*q) for q in fora])
+            else:
+                PED.parede(m, F, cont, [fora], "muro", lados=(False, False), malha=(9, 2.2), desloc=(s_f[a], u0))
             parede_furada(m, P_, contp, [dentro], "muro")
             janela_fresta(m, F, P_, fora, dentro, 0.0, "muro", "fundo_vao", passante=nome in PASSANTES)
         D_ = Face(dent_l[a], dent_l[b], -nn)
@@ -700,6 +708,14 @@ def pano(m, nome):
         cont = [(0, TRA.Z_SOLEIRA - 0.5), (FP.L, TRA.Z_SOLEIRA - 0.5), (FP.L, ad[ib])] + [(float((dent_l[k] - FP.A) @ FP.t), ad[k]) for k in range(ib - 1, ia, -1)] + [(0, ad[ia])]
         PED.parede(m, FP, cont, [[(FP.L / 2 + q, z) for q, z in TRA.vao()]], "muro", lados=(False, False), malha=(1.4, 2.2), desloc=(s_d[ia], u0 + 2.3))
         MEDIDAS["_face_traicao"] = FP
+        FE = Face(fora_l[ia], fora_l[ib], np.append(TRA.N_PANO, 0))
+        em_s = lambda q: (float((np.asarray(q)[:2] - FE.A) @ FE.t), float(q[2]))      # noqa: E731
+        cont = [(0, pe_f[ia]), (FE.L, pe_f[ib]), (FE.L, sol[ib])] + [(float((fora_l[k] - FE.A) @ FE.t), sol[k]) for k in range(ib - 1, ia, -1)] + [(0, sol[ia])]
+        sc = float((TRA.PORTA - FE.A) @ FE.t)
+        furos = [[em_s(q) for q in f] for f in frestas_porta] + [[(sc + q, z) for q, z in TRA.vao_fora()]]
+        PED.parede(m, FE, cont, furos, "muro", lados=(False, False), malha=(1.4, 2.0), desloc=(s_f[ia], u0))
+        MEDIDAS["_face_traicao_fora"] = (FE, sc)
+        MEDIDAS["traicao_flecha_fora"] = round(float(max(abs((fora_l[k] - FE.A) @ TRA.N_PANO) for k in range(ia, ib + 1))), 3)
     # topos dos troços (junto às torres e nas pontas)
     for i in range(N):
         if not keep[i]:
@@ -804,7 +820,7 @@ def _faixas_escorr(nome, F):
     return [((f if sul_a else 1 - f) * F.L, w, h, q) for f, w, h, q in fr]
 
 
-def torre_ret(m, nome, q, topo, mat="cantaria_torre", base=None, vaos=None):
+def torre_ret(m, nome, q, topo, mat="cantaria_torre", base=None, vaos=None, canto="cunhal"):
     """Torre retangular de cantos q: faces do pé à soleira das ameias (base = (cota, material) para o embasamento), parapeito
     com frestas nos intervalos alternados, merlões contados (os dos cantos em L) e terraço. vaos: {índice da face: função
     (Face) → contornos a furar e que desenha o vão}."""
@@ -851,19 +867,19 @@ def torre_ret(m, nome, q, topo, mat="cantaria_torre", base=None, vaos=None):
             furos = furos + vaos[i](F)
         z0a, z0b = pe[i], pe[j]
         # cada face entra num sítio diferente da imagem (as mesmas pedras não se repetem de torre para torre)
-        PED.parede(m, F, [(0, z0a), (F.L, z0b), (F.L, sol), (0, sol)], furos, mat, base=base,
-                   desloc=((k_t * 2.9 + i * 1.7) % 8.0, (k_t * 1.3 + i * 3.1) % 8.0), malha=(0.24, 0.5) if faixas else (1.5, 1.5), uv_centro=uvc,
+        PED.parede(m, F, [(0, z0a), (F.L, z0b), (F.L, sol), (0, sol)], furos, mat, canto=canto, lados=(canto == "cunhal",) * 2, base=base,
+                   desloc=((k_t * 2.9 + i * 1.7) % 8.0, (k_t * 1.3 + i * 3.1) % 8.0), malha=(0.24, 0.5) if faixas else (1.5, 1.5), uv_centro=uvc if canto == "cunhal" else None,
                    chao=lambda s, F=F: float(cota(*F.p(s, 0)[:2])))
         parede_furada(m, G, ret(0, G.L, piso, sol), furos_d, "muro")
         face_n(m, [(*q[i], sol), (*q[j], sol), (*qi[j], sol), (*qi[i], sol)], (0, 0, 1), "muro_topo")
         for k_, s0 in enumerate(ini[1:-1]):     # seteiras: só em alguns merlões da menagem, a sul e a nascente (c072)
-            merlao(m, F, s0, s0 + w, sol, topo, ESP_PAR, "cunhal", janela=nome == "menagem" and max(F.n[0], -F.n[1]) > 0.7 and k_ in (1, 4), mat_vao="fundo_vao")
+            merlao(m, F, s0, s0 + w, sol, topo, ESP_PAR, canto, janela=nome == "menagem" and max(F.n[0], -F.n[1]) > 0.7 and k_ in (1, 4), mat_vao="fundo_vao")
         # merlão do canto, em L, comum às duas faces
         h = (i - 1) % n
         t0 = unit(q[i] - q[h])
         nin0, nin1 = np.array([-t0[1], t0[0]]), np.array([-t[1], t[0]])
         caixa(m, [q[i] - t0 * ws[h], q[i], q[i] + t * w, q[i] + t * w + nin1 * ESP_PAR, qi[i], q[i] - t0 * ws[h] + nin0 * ESP_PAR],
-              sol - 0.02, topo, "cunhal")
+              sol - 0.02, topo, canto)
         total += len(ini) - 1
         MERLOES.append((*q[i], topo))
     face_n(m, [(*p, piso) for p in qi], (0, 0, 1), "terraco")
@@ -1023,7 +1039,7 @@ def torres():
         elif nome == "menagem":
             vaos = {_face_de(q, t["cantos"][3], t["cantos"][0]): _porta_menagem(m),
                     _face_de(q, t["cantos"][0], t["cantos"][1]): _seteira_alta(m, nome, 5.0, 60.15, 61.95)}
-        torre_ret(m, nome, q, t["topo"], vaos=vaos)
+        torre_ret(m, nome, q, t["topo"], vaos=vaos, **({"mat": "muro", "canto": "muro"} if nome == "norte" else {}))      # a norte é alvenaria corrida, sem cunhais à vista (Street View, 2014)
     # braço da albarrã nordeste: do canto do pano nordeste/leste à face poente da torre, com arco por baixo (foto 020:
     # vão de c. 2,6 m, fecho c. 7 m acima do chão, merlões largos)
     t = TORRES["albarra_nordeste"]
@@ -1454,7 +1470,7 @@ def escavacoes():
                 nn_ = np.array([-tt[1], tt[0]]) * lado
                 q = P_[k] + nn_ * (w - 0.04)
                 queda = zs[k] - min(z_sup(*(P_[k] + nn_ * (w + 0.6))), fundo_em(*(P_[k] + nn_ * (w + 0.8)), r=0.3))
-                if queda > 0.5:
+                if queda > 0.5 or d_.get("guarda"):
                     cur.append((float(q[0]), float(q[1]), float(zs[k])))
                 else:
                     if len(cur) > 1:
@@ -2180,6 +2196,7 @@ PASSADICOS = {
     "B": dict(eixo=[(15.6, -27.6), (21.6, -31.2)], larg=1.6, abre=(True, True)),
     "C": dict(eixo=[(22.4, -30.6), (26.3, -22.0)], larg=1.7, abre=(True, True)),
     "D": dict(eixo=[(28.2, -22.2), (28.8, -12.0)], larg=1.7, abre=(True, False)),
+    "E": dict(eixo=[(26.05, 0.75), (26.05, -6.3)], larg=1.15, abre=(False, False), guarda=True),      # ao lado da fossa (Street View, 2014; nuvem: 52,2 a 51,3 m)
 }
 
 
@@ -2295,6 +2312,7 @@ for _g, _z in JAR.niveis():
     _ZI = np.where(_l, _z(_TX, _TY) if callable(_z) else _z, _ZI)
 _ZI = TRA.terreno(_TX, _TY, _ZI)     # Porta da Traição: chão de baixo e terreiro norte, com o salto no muro de tijolo
 _ZE = SE.terreno(_TX, _TY, _ZE)      # escadarias da Sé: o chão desce por baixo dos degraus
+_ZE = SV.terreno(_TX, _TY, _ZE)      # escadaria da rua da Porta do Sol
 TZ = np.where(_DENTRO, _ZI, _ZE)
 
 
@@ -2306,7 +2324,7 @@ def chao_final(x, y):
 def buracos_terreno():
     """Onde o chão é o da construção: casa da guarda, torreão e sala da Porta da Cidade, cisterna e casa de chá."""
     return shapely.union_all([shapely.Polygon(CG.q()).buffer(-0.12), TOR_PL.buffer(-0.15), shapely.Polygon(CISTERNA).buffer(-0.12),
-                              REC.CHA.buffer(0.02), SE.buraco(), TRA.buraco()])
+                              REC.CHA.buffer(0.02), SE.buraco(), TRA.buraco(), SV.buraco()])
 
 
 RUAS_PL = []       # ruas e caminhos, para as árvores não nascerem neles
@@ -2364,7 +2382,7 @@ def construir_terreno():
     gx = gx + 0.75 * (np.arange(len(gx)) % 2)[:, None]
     te = shapely.contains_xy(cl["terra"], gx, gy)
     extra = np.vstack([extra, np.stack([gx[te], gy[te]], 1)])
-    extra = np.vstack([extra, SE.nos_terreno()])
+    extra = np.vstack([extra, SE.nos_terreno(), SV.nos_terreno()])
     cl = chao.preencher(chao.resolver(cl, dentro=dom), dom, omissao="erva")
     pecas = chao.malhas_adaptativas(cl, TXS, TYS, Z, dom, tol=0.20, nivel_max=4, segmento=1.5, pontos_extra=extra)
     if "agua" in pecas:
@@ -2580,7 +2598,8 @@ print("terreno…")
 construir_terreno()
 _solo = [o for o in bpy.data.objects if o.type == "MESH" and o.name.lower().startswith(("terreno", "chao_"))]
 MEDIDAS["cerca_faces_enterradas_tiradas"] = CERCA.limpar_enterradas([o for o in GRUPOS["Muralha_vila"].children if o.name.startswith(("cerca_poente", "cerca_vila", "torre_sudoeste", "torre_oeste_1", "torres_vila"))], _solo)
-MEDIDAS["traicao"] = TRA.construir(Malha, GRUPOS["Muralhas"], MEDIDAS.pop("_face_traicao"), chao_final, patine_muro)
+MEDIDAS["traicao"] = TRA.construir(Malha, GRUPOS["Muralhas"], MEDIDAS.pop("_face_traicao"), chao_final, patine_muro, MEDIDAS.pop("_face_traicao_fora"))
+MEDIDAS["street_view"] = SV.construir(Malha, GRUPOS["Envolvente"], GRUPOS["Interior"], chao_final)
 print("vila…")
 construir_envolvente()
 print("árvores…")

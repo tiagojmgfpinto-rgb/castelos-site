@@ -12,6 +12,7 @@
  "esplanada": {
   "desvio_ao_lidar": 0.072
  },
+ "traicao_flecha_fora": 0.044,
  "degraus_adarve_norte": {
   "degraus": 4,
   "de": 57.5,
@@ -352,7 +353,7 @@
  },
  "escavacoes": {
   "muros": 77,
-  "passadicos": 4,
+  "passadicos": 5,
   "passadicos_info": {
    "A": {
     "comprimento_m": 27.6,
@@ -386,6 +387,14 @@
      51.4
     ]
    },
+   "E": {
+    "comprimento_m": 7.0,
+    "largura_m": 1.15,
+    "cota": [
+     51.52,
+     52.24
+    ]
+   },
    "patamar": {
     "cota": 51.48,
     "planta_m": [
@@ -404,7 +413,7 @@
    "largura": 1.25,
    "altura": 1.45
   },
-  "comprimento_passadicos_m": 54.0
+  "comprimento_passadicos_m": 61.0
  },
  "estatua": {
   "altura": 3.07,
@@ -607,7 +616,7 @@
   }
  },
  "se": {
-  "triangulos": 73747,
+  "triangulos": 73757,
   "comprimento": 45.7,
   "transepto": 27.1,
   "naves": 20.2,
@@ -626,11 +635,11 @@
  },
  "solo_orto": {
   "erva": {
-   "faces": 96205
+   "faces": 96994
   },
   "textura": "ortofoto DGT 2025 limpa (kit.solo.textura_solo_orto) em verde-oliva com palha (solo_oliva.py)"
  },
- "terreno_triangulos": 184426,
+ "terreno_triangulos": 186013,
  "cerca_faces_enterradas_tiradas": 8920,
  "traicao": {
   "soleira": 51.46,
@@ -643,6 +652,17 @@
   "terreiro": 55.12,
   "muro_tijolo": 55.36,
   "desnivel": 2.4
+ },
+ "street_view": {
+  "escadaria": {
+   "degraus": 25,
+   "de": 31.3,
+   "a": 35.25
+  },
+  "fossa": {
+   "fundo": 51.42,
+   "planta_m2": 6.5
+  }
  },
  "edificios_vila": 549,
  "arvores": 445,
