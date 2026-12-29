@@ -29,7 +29,7 @@ def _frente_porta(T, A):
     fundo = 177.6 + 0.95 * np.clip(S, 0, 4.0) + 2.2 * (largo[::-1] - 0.5)
     rampa = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))  # noqa: E731
     branco = rampa((lim - S) / 1.5 + 0.5) * rampa((Z - fundo) / 2.2 + 0.5)
-    parte = np.clip(0.05 + 0.93 * branco, 0, 1)
+    parte = np.clip(0.05 + 0.95 * branco, 0, 1)
     f = ordem(0.20 * largo + 0.34 * medio + 0.46 * miudo)
     liq = np.clip((f - (1 - parte)) / 0.10, 0, 1)[..., None]
     # pedra nua: escura e quente em cima à direita, mais clara e dourada em baixo; escorrências escuras a prumo

@@ -99,7 +99,7 @@ def cor_muralha(Q, dentro=False):
 
 def cor_porta(s, z, rng):
     """Porta de Baixo: a cor e o líquen vêm da imagem da frente (env_materiais._frente_porta); aqui só o tom de cada pedra."""
-    tom = 0.02 if s < 4.5 and z > 179.5 else 0.05
+    tom = 0.008 if s < 4.5 and z > 179.5 else 0.05
     return np.full(3, 1 - abs(rng.normal(0, tom))) * np.array([1.0, 1 - 0.02 * rng.random(), 1 - 0.04 * rng.random()]), "granito_pb"
 
 
