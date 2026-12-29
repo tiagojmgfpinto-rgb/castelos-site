@@ -34,7 +34,7 @@ VAOS = {
     ("gaviarra", "dentro"): _v(51.2, 307.8, 54.9, -0.71, -0.71, 1.2, 2.3),
     ("gaviarra_portal", "fora"): _v(71.5, 317.8, 44.42, 0.84, 0.55, 1.0, 1.5, solto=True),
     ("revelim_gaviarra", "fora"): _v(133.5, 319.0, 46.0, 1.0, 0.0, 0.95, 1.6, alto=True),
-    ("revelim_gaviarra", "dentro"): _v(117.6, 319.0, 46.15, -1.0, 0.0, 0.95, 1.6),
+    ("revelim_gaviarra", "dentro"): _v(117.6, 319.0, 46.15, -1.0, 0.0, 1.0, 2.7),
 }
 # pontos intermédios dos túneis que dobram (x, y, z): na Gaviarra a subida de 46,3 a 54,9 faz-se toda debaixo de terra
 # (hipótese: não se vê de fora como se sobe)
@@ -692,7 +692,36 @@ def portal_moldura(m, f, v):
     f.extrudir(caixa(-r - 0.65, z + omb + r + 0.4, r + 0.65, z + omb + r + 0.62), -0.05, 0.24, CAN, tras=True)
 
 
-FRENTES = {("coroada", "fora"): coroada, ("meio", "fora"): meio, ("gaviarra", "fora"): gaviarra, ("revelim_gaviarra", "fora"): portal_moldura,
+def patio_gaviarra(m, f, v):
+    """Revelim da Gaviarra, face do pátio (Street View de set. 2017, retificado pelos cantos do pano: 23,9 x 7,05 m): arco liso de
+    2,0 x 3,7 m da pedra do pano e, 4,2 m à direita, uma porta de madeira escura com uma fresta por cima."""
+    z = v["p"][2]
+    n0 = len(m.f)
+    f.aduelas(0, z, v["r"], v["omb"], 0.34, 0.03, n=11, d0=-0.05, mat=ADE, fecho=0.0)
+    # a porta pequena assenta no pano, que foge à normal do arco: recuo medido no GLB a z = 47,75, em s = 3,4 e 5,1, e talude aí
+    zm, d0, d1, inc = 47.75, -0.36, -0.382, 0.234
+    A, B = f.o + f.u * 3.4 + f.n * d0, f.o + f.u * 5.1 + f.n * d1
+    t = b.un(B - A)
+    n = np.array([t[1], -t[0]])
+    f = FaceT(m, A - t * 3.4, n if n @ f.n > 0 else -n, inc, zm)
+    p = caixa(3.60, z, 4.82, z + 1.86)
+    fr = caixa(3.84, z + 2.90, 4.72, z + 3.20)
+    f.extrudir(caixa(3.38, z - 0.4, 5.04, z + 2.12).difference(p), -0.35, 0.03, ADE)
+    f.extrudir(caixa(3.66, z + 2.72, 4.90, z + 3.44).difference(fr), -0.35, 0.03, ADE)
+    f.extrudir(fr, -0.35, 0.008, SOM)
+    rg = np.random.default_rng(8)
+    for i in range(n0, len(m.f)):
+        if m.m[i] == ADE:
+            m.cor[i] = [np.array([1.0, 1.0, 1.1]) * 0.72 * rg.uniform(0.93, 1.07)] * len(m.f[i])
+    for s0, s1 in ((3.60, 4.205), (4.215, 4.82)):
+        f.extrudir(caixa(s0, z + 0.02, s1, z + 1.86), -0.35, 0.010, JUN)
+        for k in (1, 2):                                      # tábuas
+            x = s0 + (s1 - s0) * k / 3
+            f.extrudir(caixa(x - 0.005, z + 0.02, x + 0.005, z + 1.86), 0.0, 0.0125, SOM)
+    f.extrudir(caixa(4.19, z + 0.02, 4.23, z + 1.86), -0.35, 0.014, SOM)
+
+
+FRENTES = {("revelim_gaviarra", "dentro"): patio_gaviarra, ("coroada", "fora"): coroada, ("meio", "fora"): meio, ("gaviarra", "fora"): gaviarra, ("revelim_gaviarra", "fora"): portal_moldura,
           ("revelim", "fora"): revelim_fora, ("revelim", "dentro"): arco_face, ("sol", "fora"): sol_fora, ("meio", "dentro"): meio_vila}
 APRUMO = {("coroada", "fora"), ("meio", "fora"), ("gaviarra", "fora"), ("revelim", "fora")}
 # atrás do arco das Portas do Sol, a câmara mais larga onde a folha da porta encosta (V13): (fundo, r, altura das ombreiras)
@@ -731,6 +760,8 @@ def construir():
             FRENTES.get(ch, arco_liso)(m, f, v)
             cr = v["omb"] + v["r"]
             fundo = -1.5 if ch in APRUMO else -(inc * cr + 0.5)
+            if ch == ("revelim_gaviarra", "dentro"):
+                fundo = -3.0                 # o vão é mais alto do que o túnel: a diferença fecha lá dentro, à sombra
             if v.get("solto"):
                 fundo = -float(escarpas.PANO_BOCA[ch]["prof"]) + 1.25
                 fundo = min(fundo, -0.8)
