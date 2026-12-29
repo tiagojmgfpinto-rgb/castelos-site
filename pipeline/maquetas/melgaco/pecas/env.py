@@ -15,6 +15,7 @@ class Contexto:
     def __init__(self, MATS, GRUPOS, MEDIDAS, recinto, cerca, torre):
         self.MATS, self.GRUPOS, self.MEDIDAS = MATS, GRUPOS, MEDIDAS
         self.recinto, self.cerca, self.torre = recinto, cerca, torre
+        self.dentro_penedos = []
 
     def anotar(self, chave, **v):
         self.MEDIDAS.setdefault(chave, {}).update(v)
@@ -50,10 +51,11 @@ def tirar_enterrado(ctx):
                 continue
             bm = bmesh.new()
             bm.from_mesh(o.data)
-            baixo = {}
+            baixo, cota = {}, {}
             for v in bm.verts:
                 p = o.matrix_world @ v.co
                 h = arv.ray_cast((p.x, p.y, 400.0), (0, 0, -1))[0]
+                cota[v] = None if h is None else (o.matrix_world.inverted() @ h).z
                 baixo[v] = None if h is None else p.z < h.z + 0.005      # sem chão por baixo (recorte dos muros): não conta
             # peças ligadas, com os vértices do mesmo sítio juntos (as faces planas não partilham vértices)
             pai = {}
@@ -77,10 +79,20 @@ def tirar_enterrado(ctx):
                     if baixo[v] is not None:
                         conta.setdefault(raiz(ch[v]), []).append(baixo[v])
                 enterrado |= {k for k, b in conta.items() if np.mean(b) >= 0.6 and terreiro.contains(shapely.Point(k[:2]))}
-            fora = [v for v in bm.verts if raiz(ch[v]) in enterrado]
-            tirados += len({f for v in fora for f in v.link_faces})
+            fora = {f for v in bm.verts if raiz(ch[v]) in enterrado for f in v.link_faces}
+            # e as faces soltas com 25 cm de terra por cima em todos os cantos, mesmo que a pedra apareça mais acima
+            fora |= {f for f in bm.faces if all(cota[v] is not None and v.co.z < cota[v] - 0.25 for v in f.verts)}
+            # e as que ficam inteiras dentro de um penedo
+            Q = np.array([o.matrix_world @ v.co for v in bm.verts])
+            bm.verts.index_update()
+            vs = list(bm.verts)
+            for d in ctx.dentro_penedos:
+                k = d(Q)
+                if k.any():
+                    fora |= {f for i in np.flatnonzero(k) for f in vs[i].link_faces if all(k[v.index] for v in f.verts)}
+            tirados += len(fora)
             if fora:
-                bmesh.ops.delete(bm, geom=fora, context="VERTS")
+                bmesh.ops.delete(bm, geom=list(fora), context="FACES")
                 bm.to_mesh(o.data)
             bm.free()
     print("  envolvente: faces enterradas tiradas:", tirados)
