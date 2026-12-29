@@ -111,7 +111,7 @@ MURO_CAIDO = [(-0.35, 12.7), (-0.2, 11.6), (0.0, 10.4)]
 # murete que liga a roda nascente à menagem (fotografias 13 e 21): blocos rasteiros, em curva
 MURETE_E = [(-13.4, 12.2), (-11.5, 12.9), (-9.4, 12.7), (-7.4, 11.9), (-5.6, 10.8), (-4.0, 9.7), (-2.9, 8.6)]
 
-# rampa de lajes claras da roda poente ao corredor (ortofoto de 2025; nuvem: topo plano 1011,3 a 1011,7)
+# rampa de gravilha branca, em aro de corten, da roda poente ao corredor (ortofoto de 2025; nuvem: topo plano 1011,3 a 1011,7)
 RAMPA = [(-18.95, 8.3), (-17.0, 8.7), (-16.55, 4.0), (-15.95, 0.0), (-17.35, -0.6), (-18.1, 3.6)]
 RAMPA_PLACA = (-17.05, 2.45)
 
@@ -130,6 +130,13 @@ ALICERCES = {   # linhas de blocos: (pontos, largura, altura mínima, altura má
 }
 PILARES = [(-10.85, -17.1), (-10.35, -18.9)]
 MURETE_ARCO = [(9.0, -36.5), (7.7, -35.9), (6.3, -35.2), (5.1, -35.2), (4.2, -35.9), (3.7, -37.2), (3.55, -38.6)]  # lajes baixas em arco (foto 19)
+
+# caixas de corten rentes ao chão: (x, y, lado, ângulo em graus, tampa). As três do pátio são as das fotos s04 e s05; das que a foto 10
+# mostra fora da cerca ficam só as que também se veem na ortofoto de 2021 (a de poente também na de 2025)
+CAIXAS = [(-6.1, -21.7, 0.92, -28, "escura"), (-3.2, -22.5, 0.92, -12, "escura"), (2.7, -24.2, 0.95, 4, "vidro"),
+          (-31.8, -30.6, 0.95, 12, "funda"), (-19.8, -48.2, 0.95, 30, "funda"), (15.1, -45.9, 0.95, -30, "funda")]
+# cercadura de madeira no bordo do relvado, sobre o Terreiro do Açougue (s10; ortofoto de 2025)
+CERCADURA = [(-55.6, -47.9), (-51.7, -48.75), (-47.9, -50.0), (-43.5, -50.9), (-39.6, -51.4)]
 
 PATIO = shapely.Polygon([dentro(a) for a in np.arange(27, 350, 1.0)]).buffer(0).difference(TORRES["menagem"])
 

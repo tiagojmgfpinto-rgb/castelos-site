@@ -385,3 +385,19 @@ def chao_lajes(n=1024, metros=3.6):
     from kit.solo import textura_lajes_retas
     t, a = textura_lajes_retas(n=n, metros=metros)
     return np.clip(t / t.reshape(-1, 3).mean(0) * 0.78, 0, 1), a
+
+
+def brita(n=512, metros=1.5):
+    """Gravilha branca e cinzenta de 2 a 4 cm (rampa da roda poente, s09)."""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(61)
+    k = int((metros / 0.03) ** 2)
+    p = r.random((k, 2)) * n
+    todos = np.vstack([p + [dx * n, dy * n] for dx in (-1, 0, 1) for dy in (-1, 0, 1)])
+    y, x = np.mgrid[0:n, 0:n] + 0.5
+    d, i = cKDTree(todos).query(np.column_stack([x.ravel(), y.ravel()]), k=2)
+    tom = np.clip(r.normal(0.72, 0.17, k), 0.28, 1.0)[i[:, 0] % k].reshape(n, n)
+    b = np.clip((d[:, 1] - d[:, 0]).reshape(n, n) / (0.010 * n / metros), 0, 1)
+    v = tom * (0.35 + 0.65 * b)
+    t = v[..., None] * np.array([1.0, 0.985, 0.955])
+    return np.clip(t / t.reshape(-1, 3).mean(0) * 0.60, 0, 1), 0.7 * b + 0.3 * tom

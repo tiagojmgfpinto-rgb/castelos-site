@@ -14,7 +14,7 @@ from pecas import pedra
 TEX = {"torre": (pedra.torre, 8.0, 5.0, 1024), "miuda": (pedra.miuda, 7.0, 5.5, 1024), "poligonal": (pedra.poligonal, 7.0, 3.6, 768), "seca": (pedra.seca, 4.0, 4.5, 512), "tosca": (pedra.tosca, 5.0, 5.0, 512),
        "grao": (pedra.grao, 3.0, 3.0, 512), "clara": (pedra.clara, 3.0, 1.2, 256), "ferrugem": (pedra.ferrugem, 2.0, 1.5, 256), "madeira": (pedra.madeira, 2.0, 2.0, 256), "telha": (pedra.telha, 4.0, 9.0, 1024),
        "relva": (pedra.chao_relva, 8.0, 1.2, 512), "encosta": (pedra.chao_encosta, 8.0, 1.6, 512), "terra": (pedra.chao_terra, 6.0, 3.0, 512),
-       "calcada": (pedra.chao_calcada, 4.0, 3.0, 512), "lajes": (pedra.chao_lajes, 3.6, 3.0, 512)}
+       "calcada": (pedra.chao_calcada, 4.0, 3.0, 512), "lajes": (pedra.chao_lajes, 3.6, 3.0, 512), "brita": (pedra.brita, 1.5, 4.0, 256)}
 RUG = {"ferrugem": 0.85, "telha": 0.85}
 
 # elemento -> (textura, cor sRGB)
@@ -32,27 +32,27 @@ _E = {
     "telha_menagem": ("telha", "e2703f"), "telha_se": ("telha", "e2703f"), "telha_s": ("telha", "df6e3f"), "telha_so": ("telha", "dc6b3c"), "telha_cumeeira": ("clara", "d3ad98"),
     # cerca
     "cerca_pedra": ("miuda", "9a9484"), "cerca_topo_tosco": ("grao", "97917f"), "cerca_topo_vazio": ("seca", "7c7565"), "cerca_adarve": ("grao", "a19a8d"), "cerca_aduelas": ("grao", "a8a194"),
-    "cerca_intradorso": ("grao", "6d685e"), "ruina_pedra": ("miuda", "918b7c"), "ruina_degraus": ("grao", "9a9485"), "ruina_escada": ("grao", "a39c90"), "ruina_guarda_pedra": ("miuda", "a09a8d"),
+    "cerca_intradorso": ("grao", "6d685e"), "poterna_leque": ("miuda", "8a8475"), "portao_madeira": ("madeira", "5a312b"), "ruina_pedra": ("miuda", "918b7c"), "ruina_degraus": ("grao", "9a9485"), "ruina_escada": ("grao", "a39c90"), "ruina_guarda_pedra": ("miuda", "a09a8d"),
     # corredor de aço
     "corten": ("ferrugem", "a56645"), "corten_montantes": ("ferrugem", "8f5539"), "corten_escada": ("ferrugem", "a56645"), "corten_escuro": ("ferrugem", "7a4630"),
     "corredor_muro": ("seca", "8f897b"), "corredor_chao": ("terra", "b7b0a4"),
     # barbacã
     "barbaca_pedra": ("poligonal", "98938b"), "barbaca_capeamento": ("clara", "eae4da"), "barbaca_ruina": ("tosca", "918b7e"), "barbaca_ruina_topo": ("grao", "a09a8c"), "muro_baixo": ("tosca", "716c61"), "muro_baixo_topo": ("grao", "7b766a"),
     # norte
-    "rodas_pedra": ("seca", "8f8a80"), "rodas_topo": ("grao", "a29c91"), "rodas_pavimento": ("lajes", "bdb9b2"), "murete_pedra": ("seca", "8f8a80"), "murete_topo": ("grao", "a29c91"), "rodas_soleira": ("clara", "b9b3a8"), "rampa_lajes": ("lajes", "cfccc6"),
+    "rodas_pedra": ("miuda", "66625a"), "rodas_topo": ("grao", "8d887d"), "rodas_pavimento": ("lajes", "bdb9b2"), "murete_pedra": ("seca", "8f8a80"), "murete_topo": ("grao", "a29c91"), "rodas_soleira": ("clara", "b9b3a8"), "rampa_gravilha": ("brita", "c9c5be"),
     "passadico_tabuas": ("madeira", "b0a6a2"), "balizador": ("ferrugem", "3a322c"), "murete_caminho": ("seca", "9a958b"),
     # pátio
-    "alicerces_pedra": ("seca", "a89f8b"), "alicerces_topo": ("grao", "b2a892"), "cisterna_escada": ("grao", "b9b2a4"), "penedo": ("grao", "8f8a7e"), "pilares_pedra": ("grao", "a49d90"), "cisterna_pedra": ("seca", "7f8268"), "murete_arco": ("grao", "a59e90"),
+    "alicerces_pedra": ("seca", "a89f8b"), "alicerces_topo": ("grao", "b2a892"), "cisterna_escada": ("grao", "b9b2a4"), "penedo": ("grao", "8f8a7e"), "pilares_pedra": ("clara", "a29c91"), "cisterna_pedra": ("seca", "7f8268"), "cisterna_aro": ("clara", "b7b3aa"), "cercadura_madeira": ("madeira", "8d7a64"), "caixa_tampa": ("ferrugem", "4a3228"), "murete_arco": ("grao", "a59e90"),
     # chão
-    "chao_relva": ("relva", "566e30"), "chao_encosta": ("encosta", "6f7043"), "chao_terra": ("terra", "9a8d75"), "chao_trilho": ("terra", "b3a68e"), "chao_calcada": ("calcada", "cfc8bd"),
+    "chao_relva": ("relva", "566e30"), "chao_encosta": ("encosta", "6f7043"), "chao_terra": ("terra", "a09378"), "chao_trilho": ("terra", "b3a68e"), "chao_patio_relva": ("relva", "787c4e"), "chao_patio_carreiro": ("terra", "b8aa91"), "chao_calcada": ("calcada", "cfc8bd"),
     "chao_lajes": ("lajes", "d6d0c6"), "rodas_relva": ("relva", "667540"),
 }
-_LISOS = {"zinco": "5a5e63", "mastro": "d0d0cc", "ferro": "6e6056", "cisterna_grade": "5b4a3e", "cisterna_fundo": "3d4434", "vao_fundo": "1b1917", "porta_madeira": "5f3428", "base": "4d463d",
+_LISOS = {"caixa_vidro": "c3cccd", "caixa_vidro_escuro": "8e8b85", "grelha": "a59c92", "tubo": "b9b2a6", "zinco": "5a5e63", "mastro": "d0d0cc", "ferro": "6e6056", "cisterna_grade": "5b4a3e", "cisterna_fundo": "3d4434", "vao_fundo": "1b1917", "porta_madeira": "5f3428", "base": "4d463d",
           "envolvente": "bdbdba", "envolvente_telhado": "adadaa", "bandeira_verde": "1d6b3a", "bandeira_vermelha": "c2261f", "bandeira_amarela": "e6c52e", "ramos": "75675b", "tufo": "6f7a3c", "musgo": "6b5f2e"}
 SECO = "857a50"         # relva seca ou pisada
 METROS = {n: TEX[t][1] for n, (t, _) in _E.items()} | {"corten_chapa": 0.4}
 FATOR = {}
-CHAPA = (0.72, 0.33, 0.15)
+CHAPA = (0.65, 0.355, 0.205)
 MEDIAS = {}
 
 
@@ -170,6 +170,12 @@ def cor(nome, P, N, tom, chao=None):
         if nome == "ruina_degraus":                                   # musgo escuro em manchas no topo dos degraus (fotos 18 e 22)
             q = np.clip((_fbm(x, y, 0.75, 47) + 0.3 * _fbm(x, y, 0.3, 48) - 0.30) / 0.10, 0, 1)[:, None] * 0.9
             c = c * (1 - q) + _lin("4a4a22") / MEDIAS[t] * q
+    if nome in ("rodas_pedra", "rodas_topo"):                          # líquen claro em pintas e manchas escuras (s08)
+        s = x + y
+        w = np.where(np.abs(N[:, 2]) > 0.7, y, z)
+        q = np.clip((_fbm(s, w, 0.45, 51) + 0.5 * _fbm(s, w, 0.18, 52) - 0.34) / 0.12, 0, 1)[:, None] * 0.6
+        c = c * (1 - 0.25 * np.clip(_fbm(s, w, 1.3, 53) + 0.2, 0, 1))[:, None]
+        c = c * (1 - q) + _lin("b4b1a2") / MEDIAS[t] * q
     if chao is not None and t in ("torre", "miuda", "seca", "tosca", "poligonal"):
         k = np.clip(1 - chao / 0.9, 0, 1) * np.clip(0.6 + 0.8 * _fbm(x + y, z, 1.2, 21), 0, 1) * (np.abs(N[:, 2]) < 0.5)
         c = c * (1 - k[:, None] * np.array([0.30, 0.22, 0.40]))    # terra e musgo ao pé
