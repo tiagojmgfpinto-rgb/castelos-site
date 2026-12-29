@@ -174,7 +174,7 @@ def boca(m, f, r, omb, z, d1, sai=0.35, mat=TUN, folga=0.0, d0=0.0):
         P, Q = ((x * (r + folga) / r, z + omb + (y - z - omb) * ((r + folga) / r if y > z + omb else 1.0)) for x, y in (p, q))
         m.face([f.p(*P, d0), base.p(*p, d1), base.p(*q, d1), f.p(*Q, d0)], mat)
     m.fixas[len(m.f)] = (0, 0, 1)
-    m.face([base.p(-r - folga, z, sai), base.p(r + folga, z, sai), base.p(r + folga, z, d1), base.p(-r - folga, z, d1)], CLC)       # a soleira continua o pavimento do túnel
+    m.face([base.p(-r - folga, z, sai), base.p(r + folga, z, sai), base.p(r, z, d1), base.p(-r, z, d1)], CLC)       # a soleira continua o pavimento do túnel
 
 
 def bola(m, f, s, z, d, r, pe=0.22):
@@ -743,7 +743,7 @@ def construir():
                 anel(m, b.Face(m, o, n), d1, z, (v["r"], v["omb"]), (rc, oc))
                 fundo = fc
             else:
-                boca(m, f, v["r"], v["omb"], z, fundo, **(dict(folga=0.03, d0=-0.31) if ch == ("revelim", "fora") else {}))
+                boca(m, f, v["r"], v["omb"], z, fundo, **(dict(folga=0.03, d0=-0.02) if ch == ("revelim", "fora") else {}))
             fim[ponta] = (*(np.array(o) + np.array(n) * fundo), z)
             if ch == ("coroada", "fora"):
                 seteiras(m, FaceT(m, o, n, inc, z), z)

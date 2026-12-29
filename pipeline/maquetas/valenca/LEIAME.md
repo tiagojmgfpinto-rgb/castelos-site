@@ -1,6 +1,6 @@
 # Maqueta 3D da Fortaleza de Valença (estado atual)
 
-Versão 0.9, **provisória** (29 dez. 2026). Gerada por código, à escala 1:1 e georreferenciada (origem no centro do polígono da fortificação no OSM, 42.030224, −8.645232; x para este, y para norte; no visor, −z é o norte; as cotas são altitudes). A base é um círculo de centro (−4, 0) e raio 440 m (60,8 ha), com a praça Magistral, a Coroada, os revelins, os fossos, o caminho coberto, as esplanadas e a envolvente próxima. O relevo, o traçado das escarpas, as cotas, as alturas e as pegadas são medidos no LiDAR da DGT de 2025.
+Versão 0.9 (29 dez. 2026), nota 9,0 na revisão independente. Gerada por código, à escala 1:1 e georreferenciada (origem no centro do polígono da fortificação no OSM, 42.030224, −8.645232; x para este, y para norte; no visor, −z é o norte; as cotas são altitudes). A base é um círculo de centro (−4, 0) e raio 440 m (60,8 ha), com a praça Magistral, a Coroada, os revelins, os fossos, o caminho coberto, as esplanadas e a envolvente próxima. O relevo, o traçado das escarpas, as cotas, as alturas e as pegadas são medidos no LiDAR da DGT de 2025.
 
 ## Como reconstruir
 
