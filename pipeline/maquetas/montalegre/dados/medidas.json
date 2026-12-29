@@ -89,105 +89,105 @@
    "y": -71.0,
    "h": 9.5,
    "raio": 2.82,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": -48.5,
    "y": -47.0,
    "h": 8.5,
    "raio": 3.12,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 32.0,
    "y": -43.5,
    "h": 11.5,
    "raio": 4.32,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 43.5,
    "y": -36.5,
    "h": 9.5,
    "raio": 4.08,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 41.0,
    "y": -20.0,
    "h": 10.5,
    "raio": 4.08,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 32.0,
    "y": -13.0,
    "h": 9.0,
    "raio": 3.36,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 39.5,
    "y": -8.0,
    "h": 10.5,
    "raio": 3.84,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 48.0,
    "y": -8.0,
    "h": 9.5,
    "raio": 3.6,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 31.0,
    "y": -2.0,
    "h": 8.5,
    "raio": 3.12,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 44.0,
    "y": 5.0,
    "h": 11.5,
    "raio": 4.08,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 28.0,
    "y": 11.5,
    "h": 10.0,
    "raio": 3.6,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 36.5,
    "y": 18.0,
    "h": 9.5,
    "raio": 3.6,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 24.0,
    "y": 28.0,
    "h": 11.0,
    "raio": 3.84,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 13.5,
    "y": 28.0,
    "h": 11.5,
    "raio": 3.84,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   },
   {
    "x": 33.0,
    "y": -26.5,
    "h": 8.5,
    "raio": 3.24,
-   "tipo": "folhosa"
+   "tipo": "folhosa sem folha"
   }
  ],
  "ancoras": {

@@ -98,7 +98,7 @@ def guarita(m, iu, iv, R=1.12, esp=0.24):
     P = lambda a, r, z: (c[0] + r * math.cos(a), c[1] + r * math.sin(a), z)  # noqa: E731
     pontas = {a0 - 0.80: 0, a0 + 0.80: 0}
     for a, b in zip(ang[:-1], ang[1:]):
-        m.face([P(a, R, Z_PISO), P(b, R, Z_PISO), P(b, R, Z_PAR), P(a, R, Z_PAR)], G)
+        m.face([P(a, R, Z_PISO), P(b, R, Z_PISO), P(b, R, Z_PAR), P(a, R, Z_PAR)], G, uv=[(a * R, Z_PISO), (b * R, Z_PISO), (b * R, Z_PAR), (a * R, Z_PAR)])
         m.face([P(b, R - esp, Z_PISO), P(a, R - esp, Z_PISO), P(a, R - esp, Z_PAR), P(b, R - esp, Z_PAR)], G)
         m.face([P(a, R, Z_PAR), P(b, R, Z_PAR), P(b, R - esp, Z_PAR), P(a, R - esp, Z_PAR)], G)
         m.poli([P(a, R - esp, Z_PISO + 0.31), P(b, R - esp, Z_PISO + 0.31), (*c, Z_PISO + 0.31)], (0, 0, 1), "menagem_adarve")
@@ -117,7 +117,7 @@ def guarita(m, iu, iv, R=1.12, esp=0.24):
             misula(m, f, s - math.copysign(0.86, s), Z_PISO, 0.32, 0.74, "menagem_misulas", alt=alt)
     for a, b in zip(ang[:-1], ang[1:]):
         re, ri, z0, z1 = R + 0.07, R - 0.42, Z_PISO, Z_PISO + 0.2
-        m.face([P(a, re, z0), P(b, re, z0), P(b, re, z1), P(a, re, z1)], "menagem_misulas")
+        m.face([P(a, re, z0), P(b, re, z0), P(b, re, z1), P(a, re, z1)], "menagem_misulas", uv=[(a * re, z0), (b * re, z0), (b * re, z1), (a * re, z1)])
         m.face([P(b, re, z0 - 0.0), P(a, re, z0 - 0.0), P(a, ri, z0 - 0.0), P(b, ri, z0 - 0.0)], "menagem_misulas")
         m.face([P(a, re, z1), P(b, re, z1), P(b, R - 0.01, z1 + 0.05), P(a, R - 0.01, z1 + 0.05)], "menagem_misulas")
         m.face([P(b, ri, z0), P(a, ri, z0), P(a, ri, z0 + 0.3), P(b, ri, z0 + 0.3)], "vao_fundo")
@@ -130,12 +130,12 @@ def embasamento(m):
     E = "menagem_embasamento"
     P = "menagem_patamar"
     # patamar a sul, do cunhal poente à escada, com moldura de duas fiadas que dá a volta às pontas
-    m.caixa_face(f, -6.05, S_PLAT_E, -0.05, D_PLAT, z0, Z_PLAT - 0.62, P, topo=False)
-    for a, b, d in ((0.62, 0.36, 0.09), (0.36, 0.22, 0.03), (0.22, 0.0, 0.17)):
+    m.caixa_face(f, -6.05, S_PLAT_E, -0.05, D_PLAT, z0, Z_PLAT - 0.66, P, topo=False)
+    for a, b, d in ((0.66, 0.40, 0.13), (0.40, 0.24, 0.04), (0.24, 0.0, 0.25)):
         m.caixa_face(f, -6.05 - d, S_PLAT_E + d, -0.05, D_PLAT + d, Z_PLAT - a, Z_PLAT - b, "menagem_cornija", topo=True, fundo=True)
     # ressalto: soco 15 cm saliente com o topo em chanfro, em toda a volta (a sul segue a frente do patamar)
     for q in (T.rect(T.mu, T.mv), [f.xy(-6.05, 0), f.xy(S_PLAT_E, 0), f.xy(S_PLAT_E, D_PLAT), f.xy(-6.05, D_PLAT)]):
-        a = np.array(shapely.Polygon(q).buffer(0.16, join_style="mitre").exterior.coords)[:-1]
+        a = np.array(shapely.Polygon(q).buffer(0.21, join_style="mitre").exterior.coords)[:-1]
         b = np.array(shapely.Polygon(q).buffer(-0.02, join_style="mitre").exterior.coords)[:-1]
         a, b = ccw(a), ccw(b)
         k = [int(np.argmin([np.hypot(*(np.subtract(p, r))) for r in b])) for p in a]
@@ -210,7 +210,7 @@ def cobertura():
 
 def tufos():
     """Tufos de erva nas juntas do alto da face poente (foto 18): molhos de lâminas a sair da pedra."""
-    m, r = Malha(["tufo"]), np.random.default_rng(18)
+    m, r = Malha(["tufo", "musgo"]), np.random.default_rng(18)
     f = T.faces()["-u"][0]
     for x, h, t in ((0.24, 0.93, 0.35), (0.27, 0.86, 0.28), (0.63, 0.90, 0.40), (0.66, 0.83, 0.34), (0.55, 0.75, 0.42), (0.80, 0.80, 0.45), (0.42, 0.88, 0.25), (0.86, 0.68, 0.30)):
         p = np.array(f.p(X(x), 0.0, H(h)))
@@ -220,6 +220,17 @@ def tufos():
             e = q + np.array([*(d * t * r.uniform(0.4, 0.8)), t * r.uniform(-0.5, 0.7)])
             lado = np.array([*(f.t * 0.02), 0.012])
             m.face([q - lado, q + lado, e], "tufo")
+    # almofadas de musgo e líquen ocre nas juntas do terço alto e à volta da guarita sul (foto 18)
+    for x, h, t in ((0.25, 0.90, 0.30), (0.26, 0.855, 0.24), (0.36, 0.875, 0.16), (0.42, 0.865, 0.15), (0.58, 0.905, 0.17), (0.78, 0.885, 0.30), (0.82, 0.875, 0.24), (0.77, 0.845, 0.20), (0.78, 0.80, 0.24),
+                    (0.80, 0.765, 0.18), (0.88, 0.79, 0.30), (0.89, 0.755, 0.28), (0.87, 0.70, 0.20), (0.33, 0.82, 0.14), (0.93, 0.90, 0.18), (0.90, 0.86, 0.16), (0.47, 0.80, 0.13), (0.15, 0.80, 0.16)):
+        for _ in range(4):
+            c = np.array(f.p(X(x) + r.normal(0, t * 0.7), -0.01, H(h) + r.normal(0, t * 0.35)))
+            a, b, k = t * r.uniform(0.35, 0.8), t * r.uniform(0.2, 0.45), 7
+            an = np.linspace(0, 2 * math.pi, k, endpoint=False)
+            orla = [c + np.array([*(f.t * a * math.cos(v)), b * math.sin(v)]) * r.uniform(0.75, 1.2) for v in an]
+            top = c + np.array([*(f.n * t * 0.30), -b * 0.2])
+            for i in range(k):
+                m.face([orla[i], orla[(i + 1) % k], top], "musgo")
     m.objeto("menagem_tufos", "torre", GRUPOS["Torre"], uv=None)
 
 
@@ -242,7 +253,7 @@ def construir():
             saliente(m, fs[n][0], X(x), H(h), "menagem_salientes", gargula=True)
     m.objeto("torre_menagem", "torre", GRUPOS["Torre"], chao=True,
              planos=grelha_torre(T, ("menagem_pedra",), 0.45, 1.3, 1012, Z_SILL) + grelha_torre(T, ("menagem_embasamento",), 1.2, 1.5, 1011, Z_RESS)
-             + grelha_torre(T, ("menagem_pedra_norte", "menagem_pedra_poente"), 0.24, 0.6, 1012, Z_SILL))
+             + grelha_torre(T, ("menagem_pedra_norte", "menagem_pedra_poente"), 0.24, 0.45, 1012, Z_SILL))
     cobertura()
     tufos()
     escada()

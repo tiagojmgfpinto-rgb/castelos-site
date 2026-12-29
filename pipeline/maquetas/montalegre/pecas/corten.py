@@ -1,7 +1,7 @@
 """Corredor de aço corten em três troços: montantes a c. 1 m, painéis e cobertura de chapa perfurada, pórtico aberto junto à
 menagem e muro baixo de pedra por baixo (fotos 10, 11, 13, 18, 20 e 22; cobertura a 1016,25 na nuvem)."""
 from pecas.torre_comum import *  # noqa: F401,F403
-from pecas.cerca import Z_CHAO_S
+from pecas.cerca import Z_CHAO_S, z_degrau
 
 Z_COB = 1016.25
 F_, D_ = [np.array(p) for p in PL.CORTEN_FORA], [np.array(p) for p in PL.CORTEN_DENTRO]
@@ -46,7 +46,7 @@ def construir():
             z = cota(*(p + np.array([df[1], -df[0]]) * -0.9)) + 0.3
             if k == 2:
                 t = float(np.hypot(*(p - fo[0])) / np.hypot(*(fo[1] - fo[0])))
-                z = max(z, 1010.95 + t * 3.6)
+                z = max(z, 1010.95 + t * 3.6, (z_degrau(p) or 0) + 0.02)
             return z
         piso = Z_CHAO_S
         for i in range(n + 1):
@@ -67,6 +67,15 @@ def construir():
                 z0, z1 = zf, zbf(p1)
                 e.prisma([p + np.array([df[1], -df[0]]) * 0.015, p1 + np.array([df[1], -df[0]]) * 0.015, p1 - np.array([df[1], -df[0]]) * 0.015, p - np.array([df[1], -df[0]]) * 0.015],
                          [z0 - 0.12, z1 - 0.12, z1 - 0.12, z0 - 0.12], [z0 + 0.3, z1 + 0.3, z1 + 0.3, z0 + 0.3], "corten", fundo=True)   # rodapé de chapa cheia
+                if k == 2:                           # a chapa cheia desce até assentar em cada degrau de pedra
+                    e1 = np.array([df[1], -df[0]]) * 0.012
+                    for u0, u1 in zip(np.linspace(0, 1, 9)[:-1], np.linspace(0, 1, 9)[1:]):
+                        a_, b_ = p + (p1 - p) * u0, p + (p1 - p) * u1
+                        zs = [v for v in (z_degrau(a_), z_degrau(b_), z_degrau((a_ + b_) / 2)) if v is not None]
+                        zb = (min(zs) if zs else min(cota(*a_), cota(*b_))) - 0.04
+                        za, zc = (z0 + (z1 - z0) * u - 0.10 for u in (u0, u1))
+                        if min(za, zc) > zb + 0.01:
+                            e.prisma([a_ + e1, b_ + e1, b_ - e1, a_ - e1], zb, [za, zc, zc, za], "corten", fundo=True)
                 _painel(chapas["fora"], p, p1, z0 + 0.3, z1 + 0.3, z_viga)
             if k > 0:
                 if k == 1:

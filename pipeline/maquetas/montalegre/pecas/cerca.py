@@ -3,7 +3,7 @@ em degraus com a escada de pedra. Cotas pelo perfil da nuvem; sem porta entre as
 from pecas.torre_comum import *  # noqa: F401,F403
 from pecas.torres import porta_pequena
 
-LINHA = [PL.fora(a) for a in np.arange(20.0, 275.1, 2.5)]     # a textura corre ao longo do muro
+LINHA = [shapely.LineString([p(a) for a in np.arange(20.0, 275.1, 1.0)]) for p in (PL.fora, PL.dentro)]     # a textura corre ao longo de cada face
 AZ_TOSCO = 150.0       # até aqui o topo é tosco (nuvem e fotografias 11 e 19); depois é adarve pisado
 AZ_POT = 136.4
 POT = {}
@@ -58,7 +58,7 @@ def pano():
     liso = pedra.difference(PL.setor(27.0, AZ_TOSCO).buffer(0.01))
     # adarve pisado: o topo do muro com beiras de pedra
     prisma_z(m, shapely.segmentize(liso, 1.5), zpe, ztopo, "cerca_pedra", "cerca_adarve")
-    prisma_z(m, shapely.segmentize(tosco, 1.0), zpe, lambda x, y: ztopo(x, y) - 0.24, "cerca_pedra", "cerca_topo_vazio")
+    prisma_z(m, shapely.segmentize(tosco, 1.0), zpe, lambda x, y: ztopo(x, y) - 0.15, "cerca_pedra", "cerca_topo_vazio")
     c = quebrado(0.0, w, zp, zp + h - 0.95, zp + h)
     fr = _bloco_porta(m, f, 1.5, prof, c, zp)
     for g in (f, fr):
@@ -100,15 +100,15 @@ def topo_tosco(zona):
         n = np.array([-d[1], d[0]])
         L, a = float(np.hypot(*(p1 - p0))), math.atan2(d[1], d[0])
         if not monte:
-            s, alto = 0.0, r.uniform(0.02, 0.13)
-            skew = r.normal(0, 0.10)
+            s, alto = 0.0, r.uniform(0.0, 0.07)
+            skew = r.normal(0, 0.06)
             while s < L - 0.12:
                 c = min(r.choice([r.uniform(0.28, 0.5), r.uniform(0.5, 0.95)]), L - s)
                 if L - s - c < 0.22:
                     c = L - s
                 q = p0 + d * (s + c / 2) + n * (skew * (s / L - 0.5) + r.normal(0, 0.035))
                 if r.random() > 0.10:
-                    pedra_(q, a + r.normal(0, 0.05), c * r.uniform(0.93, 1.03), dente * r.uniform(0.75, 1.15), ztopo(*q) + alto + r.normal(0, 0.045))
+                    pedra_(q, a + r.normal(0, 0.05), c * r.uniform(0.93, 1.03), dente * r.uniform(0.75, 1.15), ztopo(*q) + alto + r.normal(0, 0.022), irr=0.05)
                 s += c
         # entre fiadas, e no amontoado, pedra miúda desarrumada
         larg = folga if not monte else dente + folga
@@ -119,9 +119,9 @@ def topo_tosco(zona):
                 q = p0 + d * (s + r.uniform(-0.08, 0.08)) + n * u
                 if r.random() > (0.42 if not monte else 0.12):
                     tam = r.uniform(0.16, 0.34) if not monte else r.choice([r.uniform(0.26, 0.42), r.uniform(0.42, 0.75)])
-                    dz = r.uniform(-0.20, -0.08) if not monte else r.uniform(-0.12, 0.10)
+                    dz = r.uniform(-0.13, -0.05) if not monte else r.uniform(-0.12, 0.03)
                     ang = a + r.normal(0, 0.30) + (math.pi / 2 if r.random() < 0.3 else 0) if monte else r.uniform(0, math.pi)
-                    pedra_(q, ang, tam * r.uniform(0.9, 1.6), tam, ztopo(*q) + dz, baixo=0.45, irr=0.10)
+                    pedra_(q, ang, tam * r.uniform(0.9, 1.6), tam, ztopo(*q) + dz, baixo=0.45, irr=0.07)
             s += passo * r.uniform(0.9, 1.35)
         az += math.degrees((dente + folga) / 17.0)
     t.objeto("cerca_topo", "cerca", GRUPOS["Muralhas"])
@@ -146,6 +146,14 @@ def guardas():
 _A, _B = shapely.LineString(PL.RUINA_FORA), shapely.LineString(PL.RUINA_DENTRO)
 T_ESC0, T_ESC1, T_PAT, T_DESC = 0.05, 0.49, 0.57, 0.82   # escada, patamar e degraus que descem para o corredor
 Z_ESC0, Z_PATAMAR = 1019.45, 1014.72
+DEGRAUS = []           # (planta, cota) dos blocos de fora: a chapa do corredor assenta neles
+
+
+def z_degrau(p):
+    """Cota do degrau da ruína por baixo do ponto p (o mais alto a 12 cm), ou None."""
+    q = shapely.Point(p).buffer(0.12)
+    z = [c for g, c in DEGRAUS if g.intersects(q)]
+    return max(z) if z else None
 
 
 def pt(t, w):
@@ -177,7 +185,9 @@ def ruina():
                 u += 0.01
             u = min(u, tmax, t + 0.1)
             g = _faixa(t, u, w0, w1).buffer(0).difference(so)
-            prisma_z(m, g, zpe, 1009 + round((z - fiada * 0.4 - 1009) / fiada) * fiada + r.uniform(-0.03, 0.03), "ruina_pedra", "ruina_degraus")
+            zd = 1009 + round((z - fiada * 0.4 - 1009) / fiada) * fiada + r.uniform(-0.03, 0.03)
+            prisma_z(m, g, zpe, zd, "ruina_pedra", "ruina_degraus")
+            DEGRAUS.append((g, zd))
             t = u
     # guarda baixa de pedra do lado de fora da escada, em rampa, com blocos de capa
     for i, (a, b) in enumerate(zip(np.linspace(0.0, 0.61, 14)[:-1], np.linspace(0.0, 0.61, 14)[1:])):
@@ -202,7 +212,8 @@ def ruina():
     for i in range(14):
         lanco(ti[i], ti[i + 1], 0.14, 1.0, Z_PATAMAR + (zf - Z_PATAMAR) * (i + 1) / 14)
     lanco(T_DESC, 1.0, 0.14, 1.0, zf)
-    m.objeto("ruina_poente", "cerca", GRUPOS["Muralhas"], linha=[(-23.0, -30.0), *PL.RUINA_FORA, (-18.6, -7.8)], chao=True, planos=[(("ruina_pedra",), (0, 0, 0), (0, 0, 1), 1.1, 1008.5, 1021)])
+    m.objeto("ruina_poente", "cerca", GRUPOS["Muralhas"], linha=[[(-23.0, -30.0), *PL.RUINA_FORA, (-18.6, -7.8)], [(-18.4, -28.4), *PL.RUINA_DENTRO, (-17.0, -9.4)]], chao=True,
+             planos=[(("ruina_pedra",), (0, 0, 0), (0, 0, 1), 1.1, 1008.5, 1021), (("ruina_degraus",), (0, 0, 0), (1, 0, 0), 0.22, -24, -18), (("ruina_degraus",), (0, 0, 0), (0, 1, 0), 0.22, -27, -11)])
     g = Malha([])
     pts = [(*pt(t, 0.93), Z_ESC0 + (Z_PATAMAR - Z_ESC0) * float(np.clip((t - T_ESC0) / (T_ESC1 - T_ESC0), 0, 1))) for t in np.linspace(0.06, 0.56, 9)]
     pts = [p for p in pts if not PL.TORRES["so"].buffer(0.1).contains(shapely.Point(p[:2]))]

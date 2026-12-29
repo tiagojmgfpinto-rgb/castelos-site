@@ -105,7 +105,7 @@ def _extra_s(m, T):
         m.caixa_face(f, 0.1 + a, 0.1 + b, 0.0, 0.03, 1020.72, 1021.75, "s_ombreiras")
     m.caixa_face(f, -0.15, 0.4, 0.0, 0.03, 1021.75, 1022.0, "s_ombreiras")
     saliente(m, f, -0.1, 1019.35, "s_salientes")
-    aduelas_q(m, T.faces()["+v"][0], 0.4, 2.0, 1021.9, 1022.8, 0.45, 0.02, "s_aduelas", n=9)
+    aduelas_q(m, T.faces()["+v"][0], 0.4, 2.1, 1022.0, 1022.95, 0.42, 0.004, "s_pedra", n=11)
 
 
 def _extra_so(m, T):
@@ -115,7 +115,7 @@ def _extra_so(m, T):
 def construir():
     sueste()
     lisa("s", 1025.95, 0.5, 1025.05, 0.75, 1026.42,
-         {"-v": [dict(tipo="janela", s=0.1, z=1020.75, h=1.0, w=0.22)], "+v": [dict(tipo="porta", s=0.4, z=1019.87, h=1.95, w=0.95, larg=0.35)]}, _extra_s)
+         {"-v": [dict(tipo="janela", s=0.1, z=1020.75, h=1.0, w=0.22)], "+v": [dict(tipo="porta", s=0.4, z=1019.87, h=2.25, w=1.10, larg=0.35)]}, _extra_s)
     lisa("so", 1023.15, 0.3, 1022.8, 0.12, 1023.8,
          {"+u": [dict(tipo="fenda", s=0.13, z=1021.2, h=1.05)], "+v": [dict(tipo="porta", s=-0.3, z=1019.5, h=1.85, w=0.85, larg=0.3)]}, _extra_so)
     MEDIDAS["torre_se"] = {"merloes_por_face": 7, "pontas": 1029.80}
