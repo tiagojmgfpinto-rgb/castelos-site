@@ -212,3 +212,4 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Uma câmara resolvida dentro da espessura de um muro serve, se a vista esconder esse muro e isso ficar escrito na vista.
 - Topo de muro em ruína: pedras enterradas a mais de metade, com terra entre elas. Placas soltas por cima leem-se como entulho, bolhas redondas como almofadas.
 - `volta.py --sem-construir` mede o GLB publicado e pode acusar uma pedra enterrada que o bruto não tem; a medida que vale é a do bruto. Com 1,4 milhões de triângulos demora c. 12 min.
+- Plantas por instâncias nunca nos grupos do monumento: o visor conta-as na origem (cota 0) e abre a maqueta minúscula. Abrir sempre a página no visor (`npm run build` e `astro preview`) antes do PR; a vitrina não mostra este erro.

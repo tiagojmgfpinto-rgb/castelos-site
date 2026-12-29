@@ -504,7 +504,8 @@ fazer("torre", lambda: torre_menagem.torre(MATS, GRUPOS["Torre"]), escada_metali
 CERCA = pecas_cerca.Cerca(cota, rin_az, rout_az, MATS, GRUPOS["Muralhas"])
 fazer("cerca", lambda: MEDIDAS.update(cerca_pecas=CERCA.fazer()))
 fazer("torres_cerca", lambda: MEDIDAS.update(pecas_torres_cerca.torres_cerca(cota, CERCA, MATS, GRUPOS["Muralhas"])))
-fazer("hera", lambda: MEDIDAS.update(hera=pecas_hera.hera(MATS, GRUPOS["Muralhas"])))
+# no grupo da vegetação: o visor lê as instâncias na origem e, no grupo das muralhas, a câmara abria longe de mais
+fazer("hera", lambda: MEDIDAS.update(hera=pecas_hera.hera(MATS, GRUPOS["Vegetacao"])))
 fazer("cisterna", lambda: pecas_cisterna.cisterna(cota, MATS, GRUPOS["Muralhas"]))
 fazer("barbaca", lambda: MEDIDAS.update(barbaca=pecas_barbaca.barbaca(cota, CERCA, MATS, GRUPOS["Muralhas"])))
 
