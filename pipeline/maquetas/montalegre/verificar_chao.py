@@ -29,7 +29,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path[:0] = [str(AQUI), str(AQUI.parent / "moncao")]
 PUBLICADO = AQUI.parents[2] / "public" / "maquetas" / "montalegre" / "montalegre.glb"
 PASSO, ACIMA = 0.25, 0.03
-PISADOS = ("passadico_tabuas", "rodas_soleira", "rodas_pavimento", "rampa_lajes", "rodas_topo", "murete_topo", "alicerces_topo", "barbaca_ruina_topo", "muro_baixo_topo", "murete_arco")
+PISADOS = ("passadico_tabuas", "rodas_soleira", "rodas_pavimento", "rampa_gravilha", "rodas_topo", "murete_topo", "alicerces_topo", "barbaca_ruina_topo", "muro_baixo_topo", "murete_arco")
 
 
 def _ler():
