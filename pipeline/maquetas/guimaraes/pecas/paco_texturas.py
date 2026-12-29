@@ -52,7 +52,7 @@ def silharia(cor, n=2048, semente=62):
     m = m * (0.65 + 0.7 * _ruido2(n, 40, semente + 8))
     t = t * (1 - 0.50 * np.clip(m, 0, 1))[..., None] ** np.array([1.0, 0.98, 1.0])
     # manchas largas de tempo
-    t = t * (0.90 + 0.20 * _ruido2(n, 5, semente + 9))[..., None]
+    t = t * ((0.84 + 0.26 * _ruido2(n, 5, semente + 9)) * (0.86 + 0.26 * _ruido2(n, 48, semente + 10, 4)))[..., None]
     return np.clip(t, 0, 1), a
 
 
@@ -60,7 +60,7 @@ def alvenaria(cor, n=1536, semente=82):
     """Alvenaria grossa (125, 123): pedra de 0,2–0,5 m mal esquadrada, em fiadas que ondulam e se perdem, com junta clara de
     2–4 cm."""
     pal = [((1.0, 1.0, 1.0), 0.5), ((1.03, 0.97, 0.87), 0.2), ((0.95, 0.97, 0.98), 0.16), ((0.84, 0.82, 0.78), 0.14)]
-    return textura_silhares(n=n, metros=LADO_ALVENARIA, fiada=(0.19, 0.36), comp=(0.22, 0.62), cor=cor, desvio=0.14, paleta=pal,
+    return textura_silhares(n=n, metros=LADO_ALVENARIA, fiada=(0.19, 0.36), comp=(0.22, 0.62), cor=cor, desvio=0.18, paleta=pal,
                             junta_m=0.030, junta_cor=tuple(min(1.0, c * 1.03) for c in cor), liquen=0.05, liquen_cor=(0.36, 0.36, 0.31),
                             oxido=0.05, escorrencias=0.15, irregular=0.42, grao=0.8, gasto_m=0.055, semente=semente)
 
@@ -81,7 +81,7 @@ def tijolo(n=512, fiadas=12, semente=81):
     jy = np.clip(1 - np.minimum(fy, 1 - fy) / 0.15, 0, 1)
     jx = np.clip(1 - np.minimum(fx, 1 - fx) / 0.03, 0, 1) * 0.6
     junta = np.maximum(jy, jx)
-    cor = np.where(quente[..., None] > 0.25, np.array([0.90, 0.56, 0.43]), np.array([0.94, 0.68, 0.55])) * tom[..., None]
+    cor = np.where(quente[..., None] > 0.25, np.array([0.95, 0.63, 0.50]), np.array([0.97, 0.73, 0.60])) * tom[..., None]
     sombra = 1 - 0.45 * np.clip((fy - 0.62) / 0.15, 0, 1)   # sombra do tijolo de cima
     tex = cor * sombra[..., None] * (1 - junta[..., None]) + np.array([0.44, 0.32, 0.26]) * junta[..., None]
     tex = tex * (0.88 + 0.24 * _ruido2(n, 32, semente + 1))[..., None]

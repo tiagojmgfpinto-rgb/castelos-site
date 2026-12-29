@@ -13,7 +13,7 @@ from . import paco_dados as D
 from .paco_malha import ZREF, Fachada, Peca, linha_ogiva, ogiva, poligonos, ret
 
 ZP = D.ZP
-Z_EMB, Z_NASC, Z_FECHO = 223.5, 225.1, 226.8     # embasamento, nascença e fecho dos arcos
+Z_EMB, Z_NASC, Z_FECHO = 223.5, 224.9, 226.8     # embasamento, nascença e fecho dos arcos
 Z_TETO, Z_GAL, Z_PEI = 227.4, 228.1, 229.1       # teto da quadra, chão da galeria, peitoril
 Z_CAP, Z_BEI, Z_ENC = 231.0, 231.5, 233.6        # alto dos capitéis, beirado e encontro do telhado com a parede
 ESP = 0.85                                        # grossura da parede da arcaria
@@ -140,7 +140,7 @@ def patio(ns, med, evitar, n_merl):
     furos.append(varanda(mv, mt, F, s_(27.3)))
     pano = unary_union([box(0, z0, s_(zdeg), 239.4), box(s_(zdeg), z0, F.L, 240.2)]).difference(unary_union(furos))
     baixo = box(-1, z0 - 1, 99, 227.6)
-    alp_ = Polygon([(s_(ALP_V + 4.0), 0), (s_(ALP_V + 4.0), 232.6), (s_(ALP_V), 238.8), (s_(ALP_V - 4.0), 232.6), (s_(ALP_V - 4.0), 0)])
+    alp_ = Polygon([(s_(ALP_V + ALP_M), 228), (s_(ALP_V + ALP_M), ALP_B), (s_(ALP_V), ALP_T), (s_(ALP_V - ALP_M), ALP_B), (s_(ALP_V - ALP_M), 228)])
     gal = box(-1, 227.6, 99, Z_ENC).union(alp_).difference(baixo)
     m.topo = 240.2
     m.poli(F, pano.intersection(baixo), "paco_alvenaria_sombra")
@@ -200,7 +200,7 @@ def arcaria(m, mv, F, vaos, livre):
         z0 = ZP - 0.4 if i == livre else Z_EMB
         g = ogiva(c, r, z0, Z_NASC, h, 10)
         furos.append(g)
-        claros.append(ogiva(c, r + 0.44, Z_EMB, Z_NASC, h + 0.42, 10))
+        claros.append(ogiva(c, r + 0.38, Z_EMB, Z_NASC, h + 0.40, 10))
     fur = unary_union(furos)
     pano = box(0, ZP - 0.4, F.L, Z_PEI - 0.12)
     cl = unary_union(claros)
@@ -212,10 +212,10 @@ def arcaria(m, mv, F, vaos, livre):
         for t in np.linspace(0, math.pi, 12)[1:-1]:
             if abs(t - math.pi / 2) > 0.05:
                 q = np.array([math.cos(t), math.sin(t)])
-                cortes.append(LineString([(c + q[0] * r * 0.8, Z_NASC + q[1] * r * 0.8), (c + q[0] * (r + 0.42), Z_NASC + q[1] * (r + 0.42) * 1.06)]))
+                cortes.append(LineString([(c + q[0] * r * 0.8, Z_NASC + q[1] * r * 0.8), (c + q[0] * (r + 0.36), Z_NASC + q[1] * (r + 0.36) * 1.06)]))
         for z in (224.0, 224.55, Z_NASC):
-            cortes.append(LineString([(a - 0.46, z), (a, z)]))
-            cortes.append(LineString([(b, z), (b + 0.46, z)]))
+            cortes.append(LineString([(a - 0.40, z), (a, z)]))
+            cortes.append(LineString([(b, z), (b + 0.40, z)]))
     ju = unary_union(cortes).buffer(0.009)
     resto = pano.difference(fur).difference(cl)
     m.poli(F, resto.intersection(box(-1, 0, 99, Z_EMB)), "paco_alvenaria")

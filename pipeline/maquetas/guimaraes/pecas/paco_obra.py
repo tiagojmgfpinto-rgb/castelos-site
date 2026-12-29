@@ -34,8 +34,8 @@ def materiais(ns):
     def com_textura(nome, t, a, rug, relevo, forca):
         MATS[nome] = material_kit(nome, (1, 1, 1), rug, imagem(nome, t), normal=imagem(nome + "_n", normais(a, relevo)), forca=forca)
 
-    com_textura("paco_silharia", *T.silharia((0.93, 0.915, 0.835)), 0.92, 3.5, 0.7)
-    com_textura("paco_alvenaria", *T.alvenaria((0.80, 0.765, 0.66)), 0.95, 5.0, 0.9)
+    com_textura("paco_silharia", *T.silharia((0.96, 0.945, 0.86)), 0.92, 3.5, 0.7)
+    com_textura("paco_alvenaria", *T.alvenaria((0.81, 0.77, 0.66)), 0.95, 6.5, 1.0)
     com_textura("paco_tijolo", *T.tijolo(), 0.9, 5.0, 0.9)
     com_textura("paco_patio_laje", *T.lajes(), 0.92, 3.0, 0.5)
     # cantaria e peças de granito: o mesmo grão, um tom por elemento
@@ -48,6 +48,7 @@ def materiais(ns):
                       ("paco_misula", (0.62, 0.60, 0.51)),        # mísulas e cachorros
                       ("paco_guarita", (0.92, 0.90, 0.82)),       # granito claro das guaritas
                       ("paco_coluna", (0.92, 0.89, 0.80)),        # colunas e capitéis da galeria
+                      ("paco_degrau", (0.78, 0.76, 0.69)),        # degraus e patamar da porta sul
                       ("paco_laje", (0.55, 0.54, 0.46)),          # telheiros de laje
                       ("paco_terraco", (0.60, 0.58, 0.52))):      # caminho atrás das ameias
         MATS[nome] = material_kit(nome, (1, 1, 1), 0.92, imagem(nome, np.clip(gr / 0.5 * np.array(cor), 0, 1)[::2, ::2]), normal=gn, forca=0.5)
@@ -72,7 +73,7 @@ def materiais(ns):
         MATS[nome] = material_kit(nome, (1, 1, 1), 0.95, imagem(nome, t * k))
     material_telha("telha_paco_escura", (0.265, 0.225, 0.205), 12, rug=0.85, liquen=0.04, sujidade=0.25)   # os outros corpos (094, 126, 148)
     material_telha("telha_paco_ruiva", (0.35, 0.245, 0.21), 15, rug=0.85, liquen=0.05, sujidade=0.3)  # SO, SE e NO (009, 010)
-    material_telha("telha_patio", (0.62, 0.45, 0.37), 13, rug=0.85, liquen=0.08, sujidade=0.3)       # galeria e alpendre (097, 131)
+    material_telha("telha_patio", (0.60, 0.47, 0.40), 13, rug=0.85, liquen=0.08, sujidade=0.3)       # galeria e alpendre (097, 131)
     material_telha("telha_guarita", (0.76, 0.43, 0.30), 16, rug=0.8, liquen=0.02, sujidade=0.1)
 
 
@@ -350,7 +351,10 @@ def porta_principal(m, F, s, z0, z1, w):
     m.poli(F, v.difference(g), "paco_silharia", -0.7, dentro=True)
     m.lados(F, v.exterior, -pr, -0.7, "paco_silharia", False, saltar=lambda x0, y0, x1, y1: max(y0, y1) < z0 + 0.01)
     m.poli(F, v, "paco_fundo_vao", -pr)
-    m.face([F.P(s - a - 0.5, z0, 0.05), F.P(s + a + 0.5, z0, 0.05), F.P(s + a + 0.5, z0, -pr), F.P(s - a - 0.5, z0, -pr)], "paco_lajeado")
+    zs = z0 + 0.08  # soleira por cima do terreno
+    m.face([F.P(s - a, zs, 0.05), F.P(s + a, zs, 0.05), F.P(s + a, zs, -0.7), F.P(s - a, zs, -0.7)], "paco_degrau")
+    m.face([F.P(s - a - 0.5, zs, -0.7), F.P(s + a + 0.5, zs, -0.7), F.P(s + a + 0.5, zs, -pr), F.P(s - a - 0.5, zs, -pr)], "paco_lajeado")
+    m.face([F.P(s - a, z0 - 0.3, 0.05), F.P(s + a, z0 - 0.3, 0.05), F.P(s + a, zs, 0.05), F.P(s - a, zs, 0.05)], "paco_degrau")
     for sg in (-1, 1):  # folhas de madeira abertas para dentro
         x = s + sg * (a + 0.02)
         m.bloco(F, min(x, x + sg * 0.08), max(x, x + sg * 0.08), z0 + 0.02, z1 - 0.5, -0.75 - a, -0.75, "madeira_dourada")
@@ -381,13 +385,13 @@ def porta_sul(m, F, s, z0, z1, w, chao):
         m.face([F.P(x0, y0 + 0.09, larg + esp + 0.04), F.P(x1, y1 + 0.09, larg + esp + 0.04), F.P(x1, y1 + 0.09, larg - 0.03), F.P(x0, y0 + 0.09, larg - 0.03)], MO)
         m.face([F.P(x0, y0, larg + esp + 0.04), F.P(x1, y1, larg + esp + 0.04), F.P(x1, y1 + 0.09, larg + esp + 0.04), F.P(x0, y0 + 0.09, larg + esp + 0.04)], MO)
         m.face([F.P(x1, y1, larg - 0.03), F.P(x0, y0, larg - 0.03), F.P(x0, y0 + 0.09, larg - 0.03), F.P(x1, y1 + 0.09, larg - 0.03)], MO)
-    m.bloco(F, s - 1.0, s + 1.0, 220.2, z0, 0.0, larg, "paco_lajeado", "c")
+    m.bloco(F, s - 1.0, s + 1.0, 220.2, z0, 0.0, larg, "paco_degrau", "c")
     for sg in (-1, 1):
         z, x, k = z0, 1.0, 0
         while True:
             z -= 0.20
             zc = chao(s + sg * (x + 0.15), larg / 2)
-            m.bloco(F, *sorted((s + sg * x, s + sg * (x + 0.31))), min(zc, z) - 0.3, z, 0.0, larg, "paco_lajeado", "fced")
+            m.bloco(F, *sorted((s + sg * x, s + sg * (x + 0.31))), min(zc, z) - 0.3, z, 0.0, larg, "paco_degrau", "fced")
             x += 0.31
             k += 1
             if z - 0.2 < zc or k > 16:
