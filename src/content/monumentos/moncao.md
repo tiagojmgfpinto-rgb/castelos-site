@@ -63,7 +63,7 @@ medidas:
   - conceito: "Muralhas"
     valor: "C. 3,4 km de panos traçados no LiDAR e na ortofoto, contando a segunda linha, com 5,7 m de altura mediana acima do pé e até 14 m (DGT 2025)"
   - conceito: "Guaritas"
-    valor: "16 na maqueta, contando a da Porta do Rosal"
+    valor: "14 na maqueta, contando a da Porta do Rosal"
   - conceito: "Cota"
     valor: "A vila fica a 30–42 m de altitude; o rio Minho corre a c. 3 m (LiDAR DGT 2025)"
   - conceito: "Igreja Matriz"
@@ -111,8 +111,8 @@ verificadoEm: "2026-12-29"
 notas:
   - "As coordenadas antigas desta ficha (42.0778, −8.4811) ficavam c. 75 m a poente; passam a ser as do centro do traçado das muralhas, conferido no LiDAR."
   - "As fotografias recebidas (de blogues e do Google Maps) serviram só de referência para as cores e para as formas da maqueta; não entram na ficha."
-  - "Guaritas na maqueta: doze têm a cúpula na nuvem de pontos ou uma fotografia; as outras quatro assentam só na ortofoto de 2025."
-  - "As frentes sul, sudeste e nascente não têm fotografia tirada do chão: na maqueta vêm da nuvem de pontos e da ortofoto."
+  - "Guaritas na maqueta: doze têm a cúpula na nuvem de pontos ou uma fotografia; as outras duas assentam só na ortofoto de 2025."
+  - "As frentes sul, sudeste e nascente foram conferidas no Google Street View (imagens de julho de 2026) e medidas na nuvem de pontos. A cortina nascente do lado da EN202 fica atrás de propriedades privadas e não se vê da rua."
   - "O pinheiro manso por cima da Porta do Rosal, que aparece em fotografias antigas, já lá não estava em março de 2024 e não entra na maqueta."
 maquetas:
   - tipo: estado-atual
