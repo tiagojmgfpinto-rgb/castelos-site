@@ -15,7 +15,7 @@ from shapely.geometry import LineString, Polygon
 
 # planta; planos do topo (3 pontos (x, z, y) cada um, afastados nas duas direções); encosto dos lados (m por m, ou um por lado)
 BLOCOS = {
-    "alto_arco": dict(planta=[(50.9, -62.6), (55.7, -62.2), (57.2, -59.4), (56.9, -58.2), (55.1, -56.6), (50.9, -61.2)], encosto=[0.0, -0.10, 0.02, 0.08, 0.16, 0.12], el="torre_sul",
+    "alto_arco": dict(planta=[(50.9, -62.6), (55.7, -62.2), (57.2, -59.4), (56.9, -58.2), (55.1, -56.6), (50.9, -61.2)], encosto=[0.0, -0.30, -0.15, 0.10, 0.22, 0.25], el="torre_sul",
                       topo=[[(52.0, -62.0, 43.45), (55.0, -61.5, 43.4), (54.0, -59.5, 43.35)], [(55.0, -61.5, 43.25), (55.0, -58.4, 42.5), (57.2, -59.6, 41.9)]]),
     "pano_s_atras": dict(planta=[(44.2, -65.4), (44.9, -62.7), (45.9, -62.1), (47.8, -62.5), (48.8, -63.4), (48.8, -65.0)], encosto=0.08, el="muralha_sul",
                          topo=[[(45.2, -63.6, 43.7), (48.0, -63.8, 43.5), (46.5, -62.2, 43.0)]]),
