@@ -161,14 +161,14 @@ METROS_RELVA = 5.0
 
 
 def textura_relva(n=1536, semente=28):
-    """Relva de parque aparada (011, 013, 028): folhas de 2 a 6 cm em três verdes e alguma palha, com tufos de 10 a 30 cm que fazem
-    sombra uns aos outros. Sem manchas largas (repetir-se-iam). Devolve a imagem sRGB, com a média de RELVA × GANHO, e a altura."""
+    """Relva de parque aparada (011, 013, 028): folhas de 2 a 6 cm em três verdes e alguma palha, com tufos de 8 a 20 cm só
+    insinuados. Sem manchas largas (repetir-se-iam). Devolve a imagem sRGB, com a média de RELVA × GANHO, e a altura."""
     r = np.random.default_rng(semente)
     m = n / METROS_RELVA
     tufo = 0.6 * chao_blender.pfbm(n, 26, semente, 3) + 0.4 * chao_blender.pfbm(n, 60, semente + 1, 2)
     tufo = (tufo - tufo.mean()) / tufo.std()
     gy = np.roll(tufo, 3, 0) - np.roll(tufo, -3, 0)
-    sombra = np.clip(1 + 0.15 * tufo + 0.55 * gy / (3 * gy.std()), 0.50, 1.5)
+    sombra = np.clip(1 + 0.05 * tufo + 0.16 * gy / (3 * gy.std()), 0.80, 1.2)
     verdes = np.array([[0.36, 0.52, 0.17], [0.45, 0.60, 0.21], [0.30, 0.45, 0.16], [0.62, 0.64, 0.33]])
     t = np.tile(np.array([0.27, 0.34, 0.14]), (n, n, 1)) * (0.9 + 0.2 * r.random((n, n)))[..., None]
     alt = 0.15 * np.ones((n, n))
@@ -185,7 +185,7 @@ def textura_relva(n=1536, semente=28):
     for _ in range(4):
         t = np.clip(t, 0, 1)
         t = t * (cor / t.reshape(-1, 3).mean(0))
-    return np.clip(t, 0, 1) ** (1 / 2.2), alt * 0.6 + 0.12 * tufo
+    return np.clip(t, 0, 1) ** (1 / 2.2), alt * 0.6 + 0.03 * tufo
 
 
 def materiais(cor_praca=(0.60, 0.585, 0.55)):

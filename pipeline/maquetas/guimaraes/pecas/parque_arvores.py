@@ -2,7 +2,7 @@
 
 Posição, altura e raio vêm da nuvem de pontos; a espécie vem das zonas de medidas-paco.md §8: ciprestes atrás da estátua (145) e
 junto à igreja (087, 100), oliveiras na clareira (005, 100), plátanos na praça SO (108, 100) e folhosas no resto. As copas são
-folhagem solta sobre uma massa interior escura; cada modelo tem 1 m de altura e 1 m de raio e repete-se com outra volta."""
+raminhos recortados (cartões com alfa) sobre uma massa interior escura; cada modelo tem 1 m de altura e 1 m de raio e repete-se com outra volta."""
 import json
 import math
 import struct
@@ -46,61 +46,127 @@ def textura_ramagem(n=512, semente=5):
     return np.clip(t, 0, 1)
 
 
-def _malha(nome, V, F, C, N, materiais, n_miolo=0, metros=0.9):
-    """n_miolo: as primeiras faces são a massa interior, com a textura da ramagem (a repetir de `metros` em `metros`)."""
+def textura_raminhos(n=1024, semente=9):
+    """Atlas de 2 x 2 raminhos recortados (RGBA, em tons de verde quase cinzento; o verde vem da cor por vértice): dois de
+    folhosa, um de oliveira (folha estreita) e um de cipreste (escama ao alto). Cada folha tem a sua meia clara e a sua
+    meia escura; as de baixo são mais escuras."""
+    from PIL import Image, ImageDraw
+    r = np.random.default_rng(semente)
+    m, k = n // 2, 2
+    out = np.zeros((n, n, 4), np.float32)
+    for c, (num, comp, larg, raio) in enumerate(((300, 0.125, 0.46, 0.44), (340, 0.110, 0.52, 0.44), (430, 0.135, 0.19, 0.45), (620, 0.115, 0.22, 0.45))):
+        L = m * k
+        im = Image.new("RGBA", (L, L), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        # ramos do centro para fora
+        pontas = []
+        for i in range(13):
+            a = 2 * math.pi * (i + r.uniform(-0.4, 0.4)) / 13
+            e = raio * r.uniform(0.62, 1.0)
+            pontas.append((a, e))
+            if c < 3:
+                d.line([(L * 0.5, L * 0.5), (L * (0.5 + 0.9 * e * math.cos(a)), L * (0.5 + 0.9 * e * math.sin(a)))], fill=(96, 84, 66, 255), width=int(L * 0.007))
+        for i in range(num):
+            f = i / num
+            a, e = pontas[int(r.integers(len(pontas)))]
+            q = e * math.sqrt(r.uniform(0.0, 1.0)) * (1.0 - 0.10 * f)
+            a = a + r.normal(0, 0.13)
+            x, y = 0.5 + q * math.cos(a), 0.5 + q * math.sin(a)
+            g = a + r.normal(0, 0.75) if c < 3 else -math.pi / 2 + 0.55 * math.cos(a) + r.normal(0, 0.28)
+            s, w = comp * r.uniform(0.70, 1.20), larg * r.uniform(0.8, 1.15)
+            u, v = np.array([math.cos(g), math.sin(g)]) * s, np.array([-math.sin(g), math.cos(g)]) * s * w / 2
+            o = np.array([x, y]) - u * 0.45
+            perfil = ((0, 0), (0.18, 0.72), (0.42, 1.0), (0.70, 0.74), (1.0, 0.0))
+            tom = (0.55 + 0.45 * f ** 0.8) * r.uniform(0.82, 1.12)
+            cor = np.array([0.93, 1.0, 0.86]) * (1 + r.normal(0, 0.05, 3))
+            for lado, luz in ((1, 1.0), (-1, 0.80)):
+                p = [tuple((o + u * t + v * lado * z) * L) for t, z in perfil]
+                t = np.clip(cor * tom * luz, 0, 1) * 255
+                d.polygon(p, fill=(*(int(b) for b in t), 255))
+        arr = np.asarray(im.resize((m, m), Image.LANCZOS), np.float32) / 255
+        a = arr[..., 3:4]
+        media = (arr[..., :3] * a).sum((0, 1)) / a.sum()
+        arr = np.concatenate([np.where(a > 0.3, arr[..., :3], media), a], 2)      # sem orla escura à volta das folhas
+        out[(c // 2) * m:(c // 2 + 1) * m, (c % 2) * m:(c % 2 + 1) * m] = arr
+    return out
+
+
+def material_raminhos():
+    """Material dos cartões: textura x cor por vértice, com recorte (alphaMode MASK no glTF)."""
+    import bpy
+    arr = textura_raminhos()
+    mt = material("folhagem", (1, 1, 1), 0.95, None, vcor=True)
+    nt = mt.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    img = bpy.data.images.new("folhagem", arr.shape[1], arr.shape[0], alpha=True)
+    img.pixels.foreach_set(arr.ravel())
+    img.file_format = "PNG"
+    img.pack()
+    ti, mix, gt = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeMix"), nt.nodes.new("ShaderNodeMath")
+    ti.image = img
+    va = next(q for q in nt.nodes if q.type == "VERTEX_COLOR")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    nt.links.new(ti.outputs["Color"], mix.inputs[6]), nt.links.new(va.outputs["Color"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    gt.operation = "GREATER_THAN"
+    gt.inputs[1].default_value = 0.42
+    nt.links.new(ti.outputs["Alpha"], gt.inputs[0]), nt.links.new(gt.outputs[0], bsdf.inputs["Alpha"])
+    mt.use_backface_culling = False
+    return mt
+
+
+def cartoes(r, p, fora, lado, cor, ponta, luz, celulas, inclina=0.36, estica=2.8, pe=False):
+    """Um cartão quadrado com um raminho por ponto p, virado para `fora` com um desvio. estica: a árvore estica isto ao alto.
+    pe: o raminho fica de pé (cipreste); senão roda à sorte. Devolve (V, F, C, N, UV)."""
+    n = len(p)
+    q = fora + r.normal(0, inclina, (n, 3)) * ([1, 1, 0.35] if pe else [1, 1, 1])
+    q /= np.linalg.norm(q, axis=1)[:, None]
+    u = np.cross([0, 0, 1.0], q) + 1e-6
+    u /= np.linalg.norm(u, axis=1)[:, None]
+    v = np.cross(q, u)
+    a = r.uniform(-0.25, 0.25, (n, 1)) if pe else r.uniform(0, 2 * math.pi, (n, 1))
+    u, v = u * np.cos(a) + v * np.sin(a), -u * np.sin(a) + v * np.cos(a)
+    s = (lado * r.uniform(0.80, 1.20, n))[:, None] / 2
+    e = np.array([1, 1, 1 / estica])
+    quad = np.stack([p + (-u - v) * s * e, p + (u - v) * s * e, p + (u + v) * s * e, p + (-u + v) * s * e], 1)
+    cel = np.asarray(celulas)[r.integers(len(celulas), size=n)]
+    o = np.column_stack([cel % 2, cel // 2]) * 0.5
+    canto = np.array([[0, 0], [1, 0], [1, 1], [0, 1]]) * 0.49 + 0.005
+    # a linha 0 da imagem do Blender é a de baixo e o raminho do cipreste foi desenhado com a ponta para a linha 0
+    canto_ = canto[[3, 2, 1, 0]] if pe else canto
+    k = 4 * np.arange(n)
+    F = np.vstack([np.column_stack([k, k + 1, k + 2]), np.column_stack([k, k + 2, k + 3])])
+    m = r.uniform(0.15, 1.0, (n, 1))
+    c = (np.array(cor) * (1 - m) + np.array(ponta) * m) * (luz * r.uniform(0.88, 1.12, n))[:, None]
+    N = fora + [0, 0, 0.75]
+    # a normal abre um pouco para cada canto: o cartão não se lê como uma chapa
+    Nq = N[:, None] + (quad - p[:, None]) / s[:, None] * 0.35
+    return quad.reshape(-1, 3).tolist(), F.tolist(), np.repeat(c, 4, 0).tolist(), Nq.reshape(-1, 3).tolist(), (o[:, None] + canto_[None]).reshape(-1, 2).tolist()
+
+
+def _malha(nome, V, F, C, N, materiais, n_miolo, UV, metros=0.9):
+    """n_miolo: as primeiras faces são a massa interior, com a textura da ramagem (a repetir de `metros` em `metros`); as
+    seguintes têm UV por vértice (cartões na folha recortada; troncos sem folha, no canto opaco)."""
     import bpy
     V, N = np.asarray(V, float), np.asarray(N, float)
     me = bpy.data.meshes.new(nome)
     me.from_pydata(V.tolist(), [], [tuple(int(i) for i in f) for f in F])
-    if n_miolo:
-        for q in materiais:
-            me.materials.append(q)
-        me.polygons.foreach_set("material_index", (np.arange(len(F)) >= n_miolo).astype(np.int32))
-        T = np.array(F)
-        nf = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
-        uv = uv_caixa(V, nf, np.repeat(np.arange(len(T)), 3), T.ravel(), metros)
-        uv[3 * n_miolo:] = 0
-        me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.astype(np.float32).ravel())
-    else:
-        me.materials.append(materiais[1])
+    for q in materiais:
+        me.materials.append(q)
+    T, UV = np.array(F), np.asarray(UV, float)
+    M = np.where(np.arange(len(F)) < n_miolo, 0, np.where(UV[T[:, 0], 0] < 0, 2, 1))
+    me.polygons.foreach_set("material_index", M.astype(np.int32))
+    nf = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    uv = uv_caixa(V, nf, np.repeat(np.arange(len(T)), 3), T.ravel(), metros)
+    uv[3 * n_miolo:] = UV[T.ravel()][3 * n_miolo:]
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.astype(np.float32).ravel())
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     ca.data.foreach_set("color", np.column_stack([np.clip(C, 0, 2) ** 2.2, np.ones(len(C))]).astype(np.float32).ravel())
     me.color_attributes.active_color = ca
     me.shade_smooth()
     me.normals_split_custom_set_from_vertices((N / np.linalg.norm(N, axis=1)[:, None]).tolist())
     return me
-
-
-def nuvem(r, n, cor, ponta, lobos, folha, sobe=0.8, fundo=0.35, oco=0.62, chao=0.0, desvio=0.30):
-    """Folhagem sem miolo sólido: raminhos (triângulos estreitos, folha = (largura, comprimento)) semeados na pele de vários
-    lobos (centro, raios) e virados para fora e para cima. O contorno é o das pontas, sempre desfeito."""
-    lobos = [(np.asarray(c, float), np.asarray(e, float)) for c, e in lobos]
-    peso = np.array([e[0] * (e[0] + e[2]) for _, e in lobos])
-    qual = r.choice(len(lobos), n, p=peso / peso.sum())
-    c, e = np.array([q[0] for q in lobos])[qual], np.array([q[1] for q in lobos])[qual]
-    q = r.normal(size=(n, 3))
-    q /= np.linalg.norm(q, axis=1)[:, None]
-    q[:, 2] = np.where(q[:, 2] < -0.55, -q[:, 2], q[:, 2])
-    p = c + q * e * r.uniform(oco, 1.0, (n, 1))
-    p[:, 2] = np.maximum(p[:, 2], chao)
-    eixo = q + [0, 0, sobe] + r.normal(0, desvio, (n, 3))
-    eixo /= np.linalg.norm(eixo, axis=1)[:, None]
-    lado = np.cross(eixo, q + r.normal(0, 0.45, (n, 3)))
-    lado /= np.maximum(np.linalg.norm(lado, axis=1), 1e-6)[:, None]
-    w, l_ = folha[0] * r.uniform(0.6, 1.4, (n, 1)), folha[1] * r.uniform(0.6, 1.4, (n, 1))
-    A, B, T = p - eixo * l_ * 0.4 - lado * w / 2, p - eixo * l_ * 0.4 + lado * w / 2, p + eixo * l_ * 0.6
-    nf = np.cross(B - A, T - A)
-    cima = np.einsum("ij,ij->i", nf, q + [0, 0, 0.45]) > 0
-    k = 3 * np.arange(n)
-    F = np.where(cima[:, None], np.column_stack([k, k + 1, k + 2]), np.column_stack([k, k + 2, k + 1]))
-    alto = max(float((c_ + e_)[2]) for c_, e_ in lobos)
-    luz = fundo + (1.10 - fundo) * np.clip(p[:, 2] / alto, 0, 1) ** 0.8 * np.clip(0.80 + 0.35 * q[:, 2], 0.4, 1.1)
-    m = r.uniform(0.0, 0.8, (n, 1))
-    base = (np.array(cor) * (1 - m) + np.array(ponta) * m) * (luz * r.uniform(0.82, 1.18, n))[:, None]
-    fim = np.array(ponta) * (luz * r.uniform(0.95, 1.20, n))[:, None]
-    V = np.stack([A, B, T], 1).reshape(-1, 3)
-    N = np.repeat(q + [0, 0, 0.55], 3, 0)
-    return V.tolist(), F.tolist(), np.stack([0.82 * base, 0.82 * base, fim], 1).reshape(-1, 3).tolist(), N.tolist()
 
 
 def miolo(r, lobos, cor, ponta, sub=2, escala=0.80, corta=-0.05):
@@ -125,39 +191,12 @@ def miolo(r, lobos, cor, ponta, sub=2, escala=0.80, corta=-0.05):
 
 
 def junta(*g):
-    V, F, C, N = [], [], [], []
-    for v, f, c, n in g:
+    """Junta malhas (V, F, C, N[, UV]); as que não trazem UV ficam a (-1, -1): são tronco ou massa interior."""
+    V, F, C, N, UV = [], [], [], [], []
+    for v, f, c, n, *t in g:
         F += [tuple(int(i) + len(V) for i in q) for q in f]
-        V, C, N = V + list(v), C + list(c), N + list(n)
-    return V, F, C, N
-
-
-def pelo(r, massa, n, cor, ponta, folha, sobe=0.8, desvio=0.35, sai=0.75):
-    """Raminhos espetados na pele da massa interior, a sair para fora e para cima: são eles que fazem o contorno.
-    folha = (largura, comprimento); sai: parte do comprimento que fica de fora."""
-    V, F = np.array(massa[0]), np.array(massa[1])
-    a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
-    nf = np.cross(b - a, c - a)
-    area = np.linalg.norm(nf, axis=1)
-    i = r.choice(len(F), n, p=area / area.sum())
-    u, v = r.random((2, n, 1))
-    u, v = np.where(u + v > 1, 1 - u, u), np.where(u + v > 1, 1 - v, v)
-    p, q = a[i] + (b - a)[i] * u + (c - a)[i] * v, (nf / area[:, None])[i]
-    eixo = q + [0, 0, sobe] + r.normal(0, desvio, (n, 3))
-    eixo /= np.linalg.norm(eixo, axis=1)[:, None]
-    lado = np.cross(eixo, q + r.normal(0, 0.5, (n, 3)))
-    lado /= np.maximum(np.linalg.norm(lado, axis=1), 1e-6)[:, None]
-    w, l_ = folha[0] * r.uniform(0.6, 1.4, (n, 1)), folha[1] * r.uniform(0.5, 1.4, (n, 1))
-    A, B, T = p - eixo * l_ * (1 - sai) - lado * w / 2, p - eixo * l_ * (1 - sai) + lado * w / 2, p + eixo * l_ * sai
-    cima = np.einsum("ij,ij->i", np.cross(B - A, T - A), q + [0, 0, 0.45]) > 0
-    k = 3 * np.arange(n)
-    Fp = np.where(cima[:, None], np.column_stack([k, k + 1, k + 2]), np.column_stack([k, k + 2, k + 1]))
-    z0, z1 = V[:, 2].min(), V[:, 2].max()
-    luz = (0.50 + 0.60 * np.clip((p[:, 2] - z0) / (z1 - z0), 0, 1)) * r.uniform(0.82, 1.18, n)
-    m = r.uniform(0.0, 0.8, (n, 1))
-    base = (np.array(cor) * (1 - m) + np.array(ponta) * m) * luz[:, None]
-    return (np.stack([A, B, T], 1).reshape(-1, 3).tolist(), Fp.tolist(),
-            np.stack([0.85 * base, 0.85 * base, np.array(ponta) * 1.05 * luz[:, None]], 1).reshape(-1, 3).tolist(), np.repeat(q + [0, 0, 0.55], 3, 0).tolist())
+        V, C, N, UV = V + list(v), C + list(c), N + list(n), UV + (list(t[0]) if t else [(-1.0, -1.0)] * len(v))
+    return V, F, C, N, UV
 
 
 def instanciar(entrada, saida, prefixo=("Vegetacao_", "arvores_")):
@@ -215,11 +254,14 @@ def instanciar(entrada, saida, prefixo=("Vegetacao_", "arvores_")):
     return {j["meshes"][m]["name"]: len(i) for m, i in grupos.items()}
 
 
-def _barra(g, a, b, ra, rb, k, cor=(0.36, 0.32, 0.27)):
-    """Tronco ou pernada entre a e b, acrescentado à malha g = (V, F, C, N)."""
+def _barra(g, a, b, ra, rb, k, cor=(0.36, 0.32, 0.27), plano=False):
+    """Tronco ou pernada entre a e b, acrescentado à malha g = (V, F, C, N). plano: anéis na horizontal, para dois troços
+    seguidos fecharem um no outro."""
     V, F, C, N = g
     a, b = np.asarray(a, float), np.asarray(b, float)
     d = (b - a) / np.linalg.norm(b - a)
+    if plano:
+        d = np.array([0, 0, 1.0])
     s = np.cross(d, [0.31, 0.95, 0.05])
     s /= np.linalg.norm(s)
     t, j = np.cross(d, s), len(V)
@@ -231,19 +273,12 @@ def _barra(g, a, b, ra, rb, k, cor=(0.36, 0.32, 0.27)):
         F += [(j + i, j + (i + 1) % k, j + k + (i + 1) % k), (j + i, j + k + (i + 1) % k, j + k + i)]
 
 
-def _achata(g, k):
-    """Folhas soltas (três vértices seguidos cada): encurta-as em altura k vezes, porque a árvore estica 3 a 4 vezes ao alto."""
-    V = np.array(g[0]).reshape(-1, 3, 3)
-    c = V.mean(1, keepdims=True)
-    return ((V - c) * [1, 1, 1 / k] + c).reshape(-1, 3).tolist(), *g[1:]
-
-
-def copa(r, cor, ponta, n, folha, tronco=0.28, lobos=9, grosso=0.045, torto=0.0, casca=(0.36, 0.32, 0.27), dentro=0.66, sobe=0.2):
+def copa(r, cor, ponta, n, lado, tronco=0.28, lobos=9, grosso=0.045, torto=0.0, casca=(0.36, 0.32, 0.27), dentro=0.46, celulas=(0, 1)):
     """Copa em lobos que se interpenetram sobre um tronco com pernadas. torto: desvio do tronco (oliveiras)."""
     t = ([], [], [], [])
     p0, p1 = np.array([0, 0, -0.06]), np.array([torto * 0.5, -torto * 0.3, tronco * 0.55])
     p2 = np.array([torto * -0.2, torto * 0.4, tronco + 0.12])
-    _barra(t, p0, p1, grosso * 1.25, grosso, 7, casca), _barra(t, p1, p2, grosso, grosso * 0.7, 7, casca)
+    _barra(t, p0, p1, grosso * 1.25, grosso, 7, casca, True), _barra(t, p1, p2, grosso, grosso * 0.7, 7, casca, True)
     ac = 1 - tronco
     L = [((0, 0, tronco + ac * 0.56), (0.60, 0.60, ac * 0.44))]
     for i in range(lobos - 1):
@@ -254,14 +289,24 @@ def copa(r, cor, ponta, n, folha, tronco=0.28, lobos=9, grosso=0.045, torto=0.0,
         L.append(((d * math.cos(a), d * math.sin(a), z), (e, e, ac * e * r.uniform(0.62, 0.90))))
     for c, _ in L[2:6]:
         _barra(t, p1 + (p2 - p1) * 0.6, (0.75 * c[0], 0.75 * c[1], c[2]), grosso * 0.5, grosso * 0.15, 4, casca)
-    a = miolo(r, L, np.array(cor) * 0.80, np.array(cor) * 0.95, 2, dentro, -9)
-    meio = n // 3                                    # um terço das folhas solta-se em nuvem, para a silhueta abrir
-    soltas = junta(pelo(r, a, n - meio, cor, ponta, folha, sobe, 0.80, 0.75), nuvem(r, meio, cor, ponta, L, folha, sobe=sobe, fundo=0.45, oco=0.80, chao=tronco * 0.9, desvio=0.75))
-    g = junta(a, _achata(soltas, 2.8), t)
+    a = miolo(r, L, np.array(cor) * 1.1, np.array(cor) * 1.35, 2, dentro, -9)
+    # cartões na pele de cada lobo, virados para fora; os de baixo e os de dentro mais escuros
+    peso = np.array([e[0] * (e[0] + e[2]) for _, e in L])
+    qual = r.choice(len(L), n, p=peso / peso.sum())
+    c, e = np.array([q[0] for q in L])[qual], np.array([q[1] for q in L])[qual]
+    q = r.normal(size=(n, 3))
+    q /= np.linalg.norm(q, axis=1)[:, None]
+    q[:, 2] = np.where(q[:, 2] < -0.45, -q[:, 2], q[:, 2])
+    p = c + q * e * r.uniform(0.70, 0.98, (n, 1))
+    p[:, 2] = np.clip(p[:, 2], tronco * 0.95, 1 - lado / 5.6 * 0.7)
+    d = np.linalg.norm(p[:, :2], axis=1)
+    p[:, :2] *= np.minimum(1, (1.0 - 0.35 * lado) / np.maximum(d, 1e-6))[:, None]
+    alto = np.clip((p[:, 2] - tronco) / ac, 0, 1)
+    g = junta(a, cartoes(r, p, q, np.full(n, lado), cor, ponta, 0.92 + 0.42 * alto, celulas), t)
     return len(a[1]), g
 
 
-def cipreste(r, cor, ponta, n=1500):
+def cipreste(r, cor, ponta, n=560):
     """Cipreste colunar (145, 133): fuso cheio quase desde o chão, com a ponta aguda e raminhos encostados ao alto."""
     perfil = lambda z: 0.95 * np.clip((z - 0.03) / 0.10, 0.30, 1) * np.clip(1 - np.clip((z - 0.35) / 0.65, 0, 1) ** 1.9, 0.02, 1)
     k, nz = 12, 16
@@ -270,26 +315,19 @@ def cipreste(r, cor, ponta, n=1500):
         for a in 2 * math.pi * np.arange(k) / k:
             q = 0.78 * perfil(z) * (1 + 0.10 * math.sin(3 * a + 9 * z) + r.uniform(-0.09, 0.09))
             V.append((q * math.cos(a), q * math.sin(a), z)), N.append((math.cos(a), math.sin(a), 0.15))
-            C.append(tuple(np.array(cor) * (0.55 + 0.35 * z) * r.uniform(0.85, 1.15)))
+            C.append(tuple(np.array(cor) * (0.95 + 0.40 * z) * r.uniform(0.85, 1.15)))
     for i in range(nz - 1):
         for j in range(k):
             a, b = i * k + j, i * k + (j + 1) % k
             F += [(a, b, b + k), (a, b + k, a + k)]
     massa = len(F)
-    z = 0.04 + 0.95 * r.random(n * 3) ** 1.15
+    z = 0.06 + 0.90 * r.random(n * 3) ** 1.15
     z = z[r.random(n * 3) < 0.15 + perfil(z)][:n]
     n = len(z)
     a = r.uniform(0, 2 * math.pi, n)
     e = np.column_stack([np.cos(a), np.sin(a), np.zeros(n)])
-    p = e * (perfil(z) * r.uniform(0.76, 1.0, n))[:, None] + np.column_stack([np.zeros((n, 2)), z])
-    t = np.column_stack([-e[:, 1], e[:, 0], np.zeros(n)])
-    larg, comp = r.uniform(0.07, 0.14, n)[:, None], r.uniform(0.022, 0.050, n)[:, None]
-    ponta_ = p + e * r.uniform(-0.02, 0.10, (n, 1)) + t * r.normal(0, 0.05, (n, 1)) + [0, 0, 1] * comp
-    A, B = p - t * larg / 2 - [0, 0, 1] * comp * 0.3, p + t * larg / 2 - [0, 0, 1] * comp * 0.3
-    tom = r.uniform(0.70, 1.15, n)[:, None] * (0.62 + 0.45 * z)[:, None]
-    j = 3 * np.arange(n)
-    g = (np.stack([A, B, ponta_], 1).reshape(-1, 3).tolist(), np.column_stack([j, j + 1, j + 2]).tolist(),
-         np.stack([np.array(cor) * tom * 0.8, np.array(cor) * tom * 0.8, np.array(ponta) * tom], 1).reshape(-1, 3).tolist(), np.repeat(e + [0, 0, 0.35], 3, 0).tolist())
+    p = e * (perfil(z) * r.uniform(0.66, 0.86, n))[:, None] + np.column_stack([np.zeros((n, 2)), z])
+    g = cartoes(r, p, e + [0, 0, 0.1], 0.16 + 0.42 * perfil(z), cor, ponta, 0.95 + 0.35 * z, (3,), inclina=0.30, estica=3.6, pe=True)
     tr = ([], [], [], [])
     _barra(tr, (0, 0, -0.03), (0, 0, 0.12), 0.16, 0.13, 6)
     return massa, junta((V, F, C, N), g, tr)
@@ -301,31 +339,32 @@ OLIVA = [((0.36, 0.40, 0.27), (0.60, 0.64, 0.49)), ((0.33, 0.37, 0.25), (0.55, 0
 
 
 def materiais():
-    material("folhagem", (1, 1, 1), 0.95, None, vcor=True).use_backface_culling = True
+    material_raminhos()
+    material("casca", (1, 1, 1), 0.95, None, vcor=True).use_backface_culling = True
     rm = textura_ramagem()
     material("ramagem", (1, 1, 1), 0.95, imagem("ramagem", np.repeat(rm[..., None], 3, 2)), vcor=True).use_backface_culling = True
 
 
 def modelos():
     r = np.random.default_rng(1128)
-    par = (MATS["ramagem"], MATS["folhagem"])
+    par = (MATS["ramagem"], MATS["folhagem"], MATS["casca"])
     out = {"baixa": [], "media": [], "alta": [], "longe": [], "platano": [], "oliveira": [], "cipreste": []}
 
     def junta_modelo(tipo, massa_g):
-        massa, g = massa_g
-        out[tipo].append(_malha(f"arvore_{tipo}_{len(out[tipo])}", *g, par, massa, 0.45))
+        massa, (V, F, C, N, UV) = massa_g
+        out[tipo].append(_malha(f"arvore_{tipo}_{len(out[tipo])}", V, F, C, N, par, massa, UV, 0.45))
     for cor, ponta in VERDES:
-        junta_modelo("baixa", copa(r, cor, ponta, 520, (0.105, 0.125), tronco=0.24, lobos=8))
-        junta_modelo("media", copa(r, cor, ponta, 1500, (0.060, 0.070), tronco=0.25, lobos=12))
+        junta_modelo("baixa", copa(r, cor, ponta, 190, 0.50, tronco=0.24, lobos=8))
+        junta_modelo("media", copa(r, cor, ponta, 360, 0.40, tronco=0.25, lobos=12))
     for cor, ponta in VERDES[:3]:
-        junta_modelo("alta", copa(r, cor, ponta, 2700, (0.044, 0.050), tronco=0.24, lobos=17, grosso=0.05))
+        junta_modelo("alta", copa(r, cor, ponta, 640, 0.32, tronco=0.24, lobos=17, grosso=0.05))
     for cor, ponta in VERDES[:2]:
-        junta_modelo("platano", copa(r, cor, ponta, 5200, (0.030, 0.034), tronco=0.20, lobos=24, grosso=0.06, casca=(0.50, 0.47, 0.38)))
+        junta_modelo("platano", copa(r, cor, ponta, 1250, 0.235, tronco=0.20, lobos=24, grosso=0.06, casca=(0.50, 0.47, 0.38)))
     for cor, ponta in VERDES:                        # as altas fora do parque: a mesma forma com menos folhas
-        junta_modelo("longe", copa(r, cor, ponta, 900, (0.078, 0.088), tronco=0.24, lobos=12, grosso=0.05))
+        junta_modelo("longe", copa(r, cor, ponta, 270, 0.44, tronco=0.24, lobos=12, grosso=0.05))
     for cor, ponta in OLIVA:
         for _ in range(2):
-            junta_modelo("oliveira", copa(r, cor, ponta, 1500, (0.042, 0.075), tronco=0.27, lobos=13, grosso=0.075, torto=0.16, dentro=0.52, casca=(0.38, 0.35, 0.31)))
+            junta_modelo("oliveira", copa(r, cor, ponta, 420, 0.36, tronco=0.27, lobos=13, grosso=0.075, torto=0.16, dentro=0.36, celulas=(2,), casca=(0.38, 0.35, 0.31)))
     for _ in range(3):
         junta_modelo("cipreste", cipreste(r, (0.26, 0.35, 0.18), (0.43, 0.52, 0.28)))
     return out
