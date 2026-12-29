@@ -1,321 +1,127 @@
 {
- "solo_orto": "chao_solo",
- "ruas": {
-  "ruas_medidas": 47,
-  "uv_ao_longo": [
-   "calcada",
-   "escadas",
-   "guia",
-   "lajeado"
-  ],
-  "lancis_m": 338.3
+ "lancis": {
+  "metros": 417.8
  },
  "chao": {
+  "asfalto": {
+   "area_m2": 353.4,
+   "triangulos": 1182
+  },
   "guia": {
-   "area_m2": 440.3,
-   "triangulos": 4441
+   "area_m2": 464.2,
+   "triangulos": 5835
   },
   "calcada": {
-   "area_m2": 9108.3,
-   "triangulos": 10586
+   "area_m2": 9777.9,
+   "triangulos": 26488
   },
   "lajeado": {
-   "area_m2": 2271.6,
-   "triangulos": 3105
+   "area_m2": 1273.8,
+   "triangulos": 4848
   },
   "escadas": {
-   "area_m2": 117.4,
-   "triangulos": 489
+   "area_m2": 10.4,
+   "triangulos": 223
+  },
+  "terra": {
+   "area_m2": 154.2,
+   "triangulos": 1005
   },
   "rocha": {
-   "area_m2": 282.9,
-   "triangulos": 2998
+   "area_m2": 66.1,
+   "triangulos": 1003
   },
   "relva": {
-   "area_m2": 1827.2,
-   "triangulos": 3844
+   "area_m2": 1478.8,
+   "triangulos": 9953
   },
   "erva": {
-   "area_m2": 457.3,
-   "triangulos": 2172
+   "area_m2": 653.6,
+   "triangulos": 4846
   },
   "mato": {
-   "area_m2": 1780.4,
-   "triangulos": 3858
+   "area_m2": 2052.9,
+   "triangulos": 15989
   }
  },
  "terreno": {
-  "vertices": 24682,
-  "triangulos": 31493
+  "vertices": 46554,
+  "triangulos": 71372
  },
- "buracos_andaime": 40,
- "postigo_ne": {
-  "az": 53.5,
-  "chao_dentro": 189.69,
-  "chao_fora": 188.13,
-  "vao": [
-   1.2,
-   2.3
-  ],
-  "aduelas": 13
- },
- "postigo_n": {
-  "az": 3.6,
-  "chao_dentro": 190.38,
-  "chao_fora": 189.16,
-  "vao": [
-   1.2,
-   2.1
-  ],
-  "aduelas": 12
- },
- "escada_ne_39": {
-  "pe": 189.7,
-  "topo": 196.33,
-  "degraus": 24
- },
- "escada_ne_71": {
-  "pe": 189.7,
-  "topo": 195.87,
-  "degraus": 22
- },
- "escada_n_337": {
-  "pe": 190.58,
-  "topo": 196.46,
-  "degraus": 21
- },
- "escada_n_357": {
-  "pe": 190.58,
-  "topo": 196.09,
-  "degraus": 20
- },
- "torre_se": {
-  "topo": 196.3,
-  "parapeito": 197.3,
-  "chao_fora": 188.01
- },
- "cisterna": {
-  "mureta": [
-   0.4,
-   0.35
-  ],
-  "topo": 192.15
- },
- "barbaca": {
-  "topo": 190.85,
-  "nucleo": 190.3,
-  "patio": 187.68,
-  "entrada": 187.93,
-  "camaras": [
-   [
-    1.3,
-    2.05,
-    1.4
-   ],
-   [
-    1.3,
-    2.05,
-    1.4
-   ]
-  ],
-  "braco_nascente_esp": 1.3
- },
- "matacao_cerca": {
-  "az": 86.0,
-  "topo": 195.79,
-  "misulas": 5
+ "afloramentos": {
+  "pecas": 25,
+  "area_m2": 275.4,
+  "triangulos": 59129
  },
  "muralha": {
-  "topo_inicio": 186.3,
-  "topo_fim": 183.3,
-  "comprimento": 100.0
+  "topo_inicio": 195.04,
+  "topo_fim": 183.7,
+  "comprimento": 96.7
  },
  "porta_carvalho": {
-  "chao_fora": 185.0,
-  "chao_dentro": 185.18,
-  "topo": 186.3,
+  "vao": [
+   2.5,
+   2.9
+  ],
+  "soleira": 185.15,
   "centro": [
-   -48.7,
+   -48.4,
    30.7
-  ]
+  ],
+  "topo": 190.05
  },
  "porta_baixo": {
-  "chao_fora": 177.4,
-  "topo": 184.4,
+  "chao_fora": 177.0,
+  "topo": 184.6,
   "vao": [
-   2.3,
-   3.7
+   2.2,
+   3.6
   ],
-  "arquivolta": [
-   2.9,
-   4.0
-  ],
-  "altura_fora": 7.0
+  "altura_fora": 7.6
  },
  "casas": {
-  "total": 47,
-  "osm": 26
+  "total": 59
  },
- "arvores": 21,
- "arvores_kit": {
-  "plantadas": 21,
-  "retiradas": 0,
-  "encolhidas": 0,
-  "triangulos": 11382,
-  "lista": [
-   {
-    "x": -70.0,
-    "y": -36.0,
-    "h": 5.45,
-    "raio": 3.21,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -68.0,
-    "y": -17.5,
-    "h": 5.03,
-    "raio": 1.07,
-    "tipo": "conifera"
-   },
-   {
-    "x": -101.5,
-    "y": -2.0,
-    "h": 8.84,
-    "raio": 3.5,
-    "tipo": "folhosa"
-   },
-   {
-    "x": 27.5,
-    "y": 7.5,
-    "h": 8.41,
-    "raio": 3.11,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -104.0,
-    "y": 8.5,
-    "h": 4.48,
-    "raio": 2.23,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -96.5,
-    "y": 10.0,
-    "h": 7.48,
-    "raio": 2.69,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -61.0,
-    "y": 16.5,
-    "h": 7.56,
-    "raio": 4.19,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -68.0,
-    "y": 18.0,
-    "h": 4.15,
-    "raio": 4.84,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -93.5,
-    "y": 21.0,
-    "h": 9.8,
-    "raio": 3.59,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -67.5,
-    "y": 29.0,
-    "h": 5.07,
-    "raio": 1.1,
-    "tipo": "conifera"
-   },
-   {
-    "x": 19.5,
-    "y": 32.0,
-    "h": 9.92,
-    "raio": 1.72,
-    "tipo": "conifera"
-   },
-   {
-    "x": -89.5,
-    "y": 33.0,
-    "h": 8.93,
-    "raio": 3.78,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -1.0,
-    "y": 39.0,
-    "h": 8.74,
-    "raio": 3.94,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -52.0,
-    "y": 40.0,
-    "h": 5.78,
-    "raio": 3.2,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -34.5,
-    "y": 40.5,
-    "h": 4.85,
-    "raio": 2.07,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -45.5,
-    "y": 47.5,
-    "h": 7.07,
-    "raio": 2.92,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -33.5,
-    "y": 48.0,
-    "h": 8.27,
-    "raio": 1.65,
-    "tipo": "conifera"
-   },
-   {
-    "x": 2.0,
-    "y": 49.0,
-    "h": 6.33,
-    "raio": 1.27,
-    "tipo": "conifera"
-   },
-   {
-    "x": -21.5,
-    "y": 49.5,
-    "h": 7.63,
-    "raio": 2.74,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -7.5,
-    "y": 49.5,
-    "h": 6.83,
-    "raio": 2.51,
-    "tipo": "folhosa"
-   },
-   {
-    "x": -38.5,
-    "y": 60.0,
-    "h": 7.31,
-    "raio": 1.3,
-    "tipo": "conifera"
-   }
+ "vegetacao": {
+  "arvores": 21,
+  "triangulos": 542106
+ },
+ "cerca_pecas": {
+  "buracos_andaime": 43,
+  "degraus": {
+   "N0": 18,
+   "N1": 17,
+   "NE0": 19,
+   "NE1": 18,
+   "SO0": 9,
+   "SO1": 9
+  }
+ },
+ "torre_se": {
+  "laje": 196.25,
+  "parapeito": 197.3
+ },
+ "plataforma_no": {
+  "laje": 195.55,
+  "parapeito": 196.55,
+  "ameias": 3
+ },
+ "hera": {
+  "ramos": 191,
+  "triangulos_por_ramo": 180
+ },
+ "barbaca": {
+  "topo": 190.95,
+  "patio": 187.7,
+  "camaras": [
+   "nascente",
+   "poente"
   ]
  },
  "torre": {
   "ponto_mais_alto": 209.59,
   "planta_corpo": 8.8,
-  "planta_parapeito": 9.600000000000001,
+  "planta_parapeito": 9.2,
   "chao": {
    "NNO": 191.1,
    "OSO": 190.3,
@@ -323,7 +129,7 @@
    "SSE": 190.2
   },
   "altura_ate_ameias_sse": 18.35,
-  "altura_ate_pontas_sse": 19.61,
+  "altura_ate_pontas_sse": 19.52,
   "azimute_faces": [
    63.3,
    153.3
@@ -350,9 +156,9 @@
    6.7
   ],
   "porta_torre": [
-   -2.7,
+   -1.8,
    199.0,
-   -4.2
+   -4.6
   ],
   "cerca": [
    -25.6,
@@ -380,19 +186,19 @@
    31.0
   ],
   "muralha": [
-   -68.6,
-   188.3,
-   -32.4
+   -66.6,
+   191.1,
+   -33.8
   ],
   "porta_baixo": [
-   -98.0,
+   -96.9,
    186.2,
-   21.5
+   15.4
   ],
   "porta_carvalho": [
-   -48.7,
-   188.1,
-   -30.7
+   -48.4,
+   192.2,
+   -32.2
   ]
  },
  "olhar": {
@@ -427,9 +233,9 @@
    -0.98
   ],
   "porta_baixo": [
-   -1.0,
+   -0.92,
    0.2,
-   0.08
+   -0.39
   ],
   "porta_carvalho": [
    0.0,
@@ -440,10 +246,7 @@
  "texturas_polyhaven": {
   "madeira": "dark_wooden_planks",
   "madeira_postigo": "dark_wooden_planks",
-  "telha_cumeeira": "clay_roof_tiles",
-  "chao_calcada": "square_cobblestone",
-  "calcada": "square_cobblestone",
-  "lancil": "rock_01"
+  "telha_cumeeira": "clay_roof_tiles"
  },
  "texturas_foto": {
   "clay_roof_tiles": {
@@ -484,19 +287,6 @@
     1.5
    ],
    "uso": "granito em afloramento (penedos e rocha à vista)"
-  },
-  "square_cobblestone": {
-   "titulo": "Square Cobblestone",
-   "autores": [
-    "Sơn Nguyễn"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/square_cobblestone",
-   "metros": [
-    2.0,
-    2.0
-   ],
-   "uso": "cubos de granito (calçada portuguesa grossa, paralelos)"
   }
  }
 }
