@@ -100,6 +100,8 @@ class Cerca:
         self.fora_pol = [shapely.Polygon(MED["f_pentagonal"]["planta_topo_fora"]), shapely.Polygon([p for p in MED["f_plataforma_NO"]["planta_topo_fora"].values()])
                          if isinstance(MED["f_plataforma_NO"]["planta_topo_fora"], dict) else shapely.Polygon(MED["f_plataforma_NO"]["planta_topo_fora"])]
         self.fora_pol = [p.convex_hull.buffer(-0.25) for p in self.fora_pol]
+        self.encobre = [p.buffer(-0.45) for p in self.fora_pol]                      # com folga de meia pedra
+        self.saltos = [a for _, _, c in self.topo.degraus for a in c[1:, 0]]         # azimutes dos degraus do topo
         self.vs = [self._v(k) for k in ("N", "NE", "SO")]
         self.zs_d = self._fiadas_dentro()
         self.zs_f = fiadas(Z_FUNDO, 197.4, 0.33, 0.44, 82)
@@ -232,13 +234,17 @@ class Cerca:
         fundo_juntas(m, self.d.q, 0, self.d.L, 0, 0, vaos=furos_d, passo=0.25, base=lambda s: self.chao_d(s) - 0.9,
                      topo=lambda s: min(td(max(s - 0.26, 0)), td(s), td(min(s + 0.26, self.d.L))) - 0.03, cor=JUNTA)
         # pano de fora
-        dentro_de = lambda s: any(p.contains(shapely.Point(*self.f.q.base(np.array([s]))[0][0])) for p in self.fora_pol)   # noqa: E731
+        dentro_de = lambda s: any(p.contains(shapely.Point(*self.f.q.base(np.array([s]))[0][0])) for p in self.encobre)   # noqa: E731
         esconde = {k: dentro_de(k / 4) for k in range(int(self.f.L * 4) + 2)}
         cheio_f = shapely.union_all([v_f.buffer(0.003), ad_f])
         topo_f = lambda s: self.topo(self.f.azs(s), 2)   # noqa: E731
-        pano(m, self.f.q, np.random.default_rng(902), Tf, self.zs_f, 0, self.f.L, 0.50, 1.10, vaos=cheio_f, base=self.chao_f, topo=topo_f,
-             vivo=(True, True), saltar=lambda s, z: esconde[int(s * 4)], junta=0.014, aresta=0.018, calcos=0.025, saliencia=SAI, hmin_topo=0.12)
-        fundo_juntas(m, self.f.q, 0, self.f.L, 0, 0, vaos=v_f, passo=0.5, base=lambda s: self.chao_f(s) - 0.9, topo=lambda s: topo_f(s) - 0.03, cor=JUNTA)
+        rf, mem = np.random.default_rng(902), {}
+        for z0, z1 in zip(self.zs_f[:-1], self.zs_f[1:]):
+            pano(m, self.f.q, rf, Tf, [z0, z1], 0, self.f.L, 0.50, 1.10, vaos=cheio_f, base=self.chao_f, topo=topo_f,
+                 vivo=(True, True), saltar=lambda s, z: esconde[int(s * 4)], junta=0.014, aresta=0.018, calcos=0.025, saliencia=SAI,
+                 hmin_topo=0.12, grampos=self._juntas_topo(self.f, z0, z1), mem=mem)
+        fundo_juntas(m, self.f.q, 0, self.f.L, 0, 0, vaos=v_f, passo=0.25, base=lambda s: self.chao_f(s) - 0.9, cor=JUNTA,
+                     topo=lambda s: min(topo_f(max(s - 0.26, 0)), topo_f(s), topo_f(min(s + 0.26, self.f.L))) - 0.03)
         self._jambas(m, Td)
         self._degraus(e, Td)
         self._postigos(e, Td, Tf, v_n, v_f, v_p)
@@ -247,6 +253,15 @@ class Cerca:
         m.objeto("cerca", self.MATS, "cerca", self.pai)
         e.objeto("escadas_postigos", self.MATS, "escadas", self.pai)
         return {"buracos_andaime": len(bur), "degraus": {f"{v['nome']}{i}": len(self.degraus(v, la)) for v in self.vs for i, la in enumerate(v["lancos"])}}
+
+    def _juntas_topo(self, tr, z0, z1):
+        """Nas fiadas que acabam num degrau do topo do muro, a junta certa nesse degrau."""
+        out = []
+        for a in self.saltos:
+            baixo, cima = sorted((self.topo(a - 0.1, 1), self.topo(a + 0.1, 1)))
+            if z1 > baixo - 0.12 and z0 < cima + 0.12:
+                out.append(float(tr.s(a)))
+        return sorted(out)
 
     def _pano_dentro(self, m, T, cheio, bordas, pontas):
         """Fiada a fiada: na que faz um degrau, há junta certa no fim dele."""
@@ -257,6 +272,7 @@ class Cerca:
             # os topos dos lanços param a meio de uma fiada: juntas também aí
             for v in self.vs:
                 g += [la["s"] for la in v["lancos"] if zs[i] < la["z"] <= zs[i + 1] + 0.3]
+            g += self._juntas_topo(self.d, zs[i], zs[i + 1])
             pano(m, self.d.q, r, T, zs[i:i + 2], 0, self.d.L, 0.45, 1.05, vaos=cheio, base=self.chao_d, topo=self.topo_dentro,
                  vivo=(True, True), junta=0.014, aresta=0.018, calcos=0.025, saliencia=SAI, hmin_topo=0.12, grampos=sorted(set(g)), mem=mem,
                  pontas=pontas.get(round(zs[i + 1], 3), []))
@@ -362,7 +378,7 @@ class Cerca:
         r = np.random.default_rng(930)
         d, f = self.d, self.f
         # estações (azimutes) com os saltos dos degraus duplicados
-        saltos = [a for _, _, c in self.topo.degraus for a in c[1:, 0]]
+        saltos = self.saltos
         A0, A1 = d.az[0], d.az[-1]
         az = np.arange(A0, A1, 0.55)
         ex = [((a - A0) % 360) + A0 for a in saltos]
@@ -395,7 +411,7 @@ class Cerca:
             seca = np.array([0.66, 0.59, 0.42])                            # erva seca nos bordos (90)
             lado = MUSGO * 0.45 + TERRA_ESCURA * 0.55 if not 15 < a % 360 < 103 else seca * 0.7 + TERRA_ESCURA * 0.3
             Cor.append((lado * (1 - t) + TERRA * t) * (0.86 + 0.28 * g))
-            V_uv.append(X / METROS)
+            V_uv.append((X + 0.7 * z[:, None]) / METROS)                    # com a cota: os espelhos dos degraus não esticam
         Pts, Cor, V_uv = np.array(Pts), np.array(Cor), np.array(V_uv)
         M, K = len(az), len(U)
         gi = np.gradient(Pts, axis=0)
@@ -436,11 +452,17 @@ class Cerca:
         # bordos: lajes a seguir umas às outras, viradas ao longo do muro
         for tr, lado in ((d, "d"), (f, "f")):
             s = 0.25
+            quebras = sorted(float(tr.s(x)) for x in saltos)
             while s < tr.L - 0.3:
                 a = float(tr.azs(s))
                 zn = zona(a)
                 c = r.uniform(*zn["c" + lado])
                 w = r.uniform(*zn["p" + lado])
+                k = next((x for x in quebras if s < x < s + c), None)       # nenhuma laje passa por cima de um degrau
+                if k is not None and k - s < 0.28:
+                    s = k
+                    continue
+                c = c if k is None else k - s
                 sc = s + c / 2
                 s += c + r.uniform(0.0, 0.06)
                 if r.random() < zn["falta"] or sc > tr.L - 0.2:
@@ -454,15 +476,13 @@ class Cerca:
                 if lado == "f" and fora_pol(p[0]):
                     continue
                 z = self.topo(a, 0 if lado == "d" else 2)
-                za, zb = (self.topo(tr.azs(sc + e), 0 if lado == "d" else 2) for e in (-c / 2, c / 2))
-                if abs(za - zb) > 0.2:                                      # em cima de um degrau: encolhe para o lado certo
-                    c, z = c * 0.5, self.topo(tr.azs(sc), 0 if lado == "d" else 2)
                 h = r.uniform(*zn["h" + lado])
                 if 233 <= a <= 278 and lado == "f":
                     h += 0.05
                 tg = np.array([-n[0][1], n[0][0]])
                 laje(m, r, [*q, z], tg, c * 0.52, w * 0.52, h, cor(a), quadrada=0.95, baixo=0.10)
         # pedras soltas e meio enterradas no caminho; pedras a fazer os degraus
+        quebras_d = [float(d.s(x)) for x in saltos]
         for s in np.arange(0.3, d.L - 0.3, 0.5):
             a = float(d.azs(s))
             zn = zona(a)
@@ -478,6 +498,8 @@ class Cerca:
                 ruina = zn["solta"] > 0.8
                 t = r.uniform(0.15, 0.40) if ruina else r.uniform(0.10, 0.26)
                 g = r.uniform(0, math.pi)
+                if any(abs(s - q_) < t for q_ in quebras_d):
+                    continue
                 laje(m, r, [*x, z], np.array([math.cos(g), math.sin(g)]), t, t * r.uniform(0.6, 0.95), t * (r.uniform(0.35, 0.8) if ruina else r.uniform(0.10, 0.35)),
                      cor(a), quadrada=0.35, baixo=0.10)
         for a in saltos:

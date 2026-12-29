@@ -42,7 +42,7 @@ def superficie(m, pol, z, cor, mat="terra_topo", passo=0.45, ruido=0.05, semente
         for k in range(3):
             np.add.at(N, tri[:, k], n)
         C = cor(V, dist) if callable(cor) else np.asarray(cor) * (0.84 + 0.32 * fbm3(P[:, 0], P[:, 1], 3.0, 1.3, 950))[:, None]
-        m.juntar(V, unit(N), P / METROS, C / MEDIA, [tuple(t) for t in tri], mat)
+        m.juntar(V, unit(N), (P + 0.7 * zz[:, None]) / METROS, C / MEDIA, [tuple(t) for t in tri], mat)
 
 
 def lado(m, r, T, a, b, base, topo, vaos=None, furos=None, fiada=(0.33, 0.45), comp=(0.5, 1.1), z0=None, sem=1, vivo=(True, True), salto=0.0, ancoras=()):

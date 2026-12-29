@@ -18,6 +18,7 @@ from .comum import Malha, degrau, fbm3
 
 CACHE = Path(__file__).resolve().parents[1] / "saida" / "cache"
 FUNDO = 0.035          # profundidade das juntas
+REENTRA = -0.008         # o mais que uma pedra recua em relação ao plano do pano
 METROS = 4.0           # o que cada imagem cobre
 MEDIA = 0.78           # média de referência das texturas (a cor por vértice não passa de 1 no glTF)
 MEDIAS = {"granito": 0.90, "granito_liquen": 0.72, "granito_velho": 0.76}   # a de cada uma: quanto mais líquen, mais folga para o branco
@@ -168,7 +169,7 @@ def silhar(m, q, r, tons, s0, s1, z0, z1, d=0.0, junta=0.007, vivo=(False, False
     ez = [1, 1, -1, -1]
     Sf = np.array([S[i] + es[i] * (e + jt()) for i in range(4)])
     Zf = np.array([Z[i] + ez[i] * (e + jt()) for i in range(4)])
-    inc = r.normal(0, 0.0045, 2)
+    inc = np.clip(r.normal(0, 0.0045, 2), -0.005, 0.005)
     meio = ((a0 + a1) / 2, (b0 + b1) / 2)
     for i in range(4):
         if es[i] == 0:                               # no cunhal as pedras tocam-se: não se vê o céu pela junta
@@ -318,7 +319,7 @@ def pano(m, q, r, tons, zs, s0, s1, cmin, cmax, vaos=None, base=None, topo=None,
                 continue
             if saltar is not None and saltar(c, (z0 + zt) / 2):
                 continue
-            sal = d + (saliencia(r) if saliencia else r.normal(0, 0.005))
+            sal = d + max(saliencia(r) if saliencia else r.normal(0, 0.005), REENTRA)   # nunca atrás do fundo das juntas
             vv = (vivo[0] and a <= s0 + 1e-6 or a in pontas, vivo[1] and b >= s1 - 1e-6 or b in pontas)
             if vv[0] or vv[1]:
                 sal = d
@@ -330,7 +331,7 @@ def pano(m, q, r, tons, zs, s0, s1, cmin, cmax, vaos=None, base=None, topo=None,
             if calcos and r.random() < calcos and zt - z0 > 0.27 and not any(vv):     # duas pedras baixas numa fiada
                 zm = z0 + (zt - z0) * r.uniform(0.38, 0.62)
                 silhar(m, q, r, tons, a, b, z0, zm, sal, junta, vv, 0.0, mm, aresta)
-                silhar(m, q, r, tons, a, b, zm, zt, sal + r.normal(0, 0.006), junta, vv, 0.0, mm, aresta)
+                silhar(m, q, r, tons, a, b, zm, zt, max(sal + r.normal(0, 0.006), d + REENTRA), junta, vv, 0.0, mm, aresta)
                 continue
             silhar(m, q, r, tons, a, b, z0, zt, sal, junta, vv, tampo if cima else 0.0, mm, aresta)
             postas.append((a, b, z0, zt, sal, cima))

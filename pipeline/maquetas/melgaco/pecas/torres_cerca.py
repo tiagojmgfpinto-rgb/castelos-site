@@ -27,14 +27,24 @@ def _terra(V, d):
 class Topos:
     """Cota do chão da torre: plano na laje, a subir ou descer sem degrau até ao adarve da cerca."""
 
-    def __init__(self, cerca, laje_z, corpo_cerca):
-        self.c, self.z, self.corpo = cerca, laje_z, corpo_cerca
+    def __init__(self, cerca, laje_z, corpo_cerca, rampa=1.6):
+        self.c, self.z, self.corpo, self.rampa = cerca, laje_z, corpo_cerca, rampa
 
     def __call__(self, x, y):
-        d = self.corpo.distance(shapely.Point(x, y))
+        ponto = shapely.Point(x, y)
+        d = self.corpo.distance(ponto)
         f = self.c.f
         za = self.c.topo(float(f.azs(f.q.de_xy((x, y)))), 2)
-        return za + (self.z - za) * float(degrau(d, 0.0, 1.6))
+        if d == 0:                                           # por baixo do caminho da cerca: mergulha, e a junta fica tapada
+            return za + 0.02 - 0.30 * float(degrau(self.corpo.exterior.distance(ponto), 0.05, 0.40))
+        return za + 0.02 + (self.z - za - 0.02) * float(degrau(d, 0.0, self.rampa))
+
+
+def _miolo(pol, corpo):
+    """O chão de uma torre: a planta dela fora da cerca, mais uma aba de 0,4 m por baixo do caminho."""
+    g = pol.difference(corpo).buffer(0)
+    g = max(getattr(g, "geoms", [g]), key=lambda k: k.area)
+    return g.buffer(0.40).intersection(pol.union(corpo)).intersection(pol.buffer(-0.02).union(corpo)).buffer(0)
 
 
 def _chao(cota, a, b, zmax):
@@ -52,7 +62,7 @@ def _pentagonal(m, r, cota, cerca, corpo):
     pol = shapely.Polygon([sc, se, ne, no])
     zl = P["laje"]
     ts, te, tn = unit(se - sc), unit(ne - se), unit(no - ne)
-    ds, de, dn = np.array([-ts[1], ts[0]]), np.array([-te[1], te[0]]), np.array([-tn[1], tn[0]])
+    ds, de = np.array([-ts[1], ts[0]]), np.array([-te[1], te[0]])
     pe, ps, pn = P["parapeito_E"], P["parapeito_S"], P["parapeito_N"]
     ch = P["chao_fora"]
     # os três panos, com silhares grandes e regulares; o S acaba em ruína junto à cerca
@@ -90,7 +100,7 @@ def _pentagonal(m, r, cota, cerca, corpo):
         return min(z(x, y), zs_topo(s) + 0.45 * max(d, 0)) if s < s_ini else z(x, y)
     miolo = pol.difference(corpo).buffer(0)
     miolo = max(getattr(miolo, "geoms", [miolo]), key=lambda g: g.area)
-    superficie(m, miolo.buffer(-0.02), zc, _terra, passo=0.35, ruido=0.05, semente=11)
+    superficie(m, _miolo(pol, corpo), zc, _terra, passo=0.35, ruido=0.05, semente=11)
     livre = miolo.buffer(-1.25)
     entulho(m, r, livre, zc, 0.9, (0.08, 0.24), tom_pedra, (0.25, 0.5))
     canto = shapely.Polygon([sc, sc + ts * 1.4, sc + ts * 1.2 + ds * 2.2, sc + ds * 2.6 - ts * 0.4]).intersection(miolo).buffer(0)
@@ -131,14 +141,35 @@ def _macico(m, r, T, pts, z0, z1, fora=()):
             eixo=c[(comprido + 1) % len(c)] - c[comprido], mat="granito_liquen")
 
 
+def _ate(corpo, p, t, folga=0.10):
+    """O ponto p levado na direção t até entrar `folga` no corpo da cerca."""
+    for k in np.arange(0, 3, 0.05):
+        q = p + t * k
+        if corpo.contains(shapely.Point(q)):
+            return q + t * folga
+    return p
+
+
 def _plataforma(m, r, cota, cerca, corpo):
     T = Tons(CINZA, desvio=0.075, mancha=0.18, semente=151, liquen=0.55, velho=0.40)
     pl = N["planta_topo_fora"]
     no, ne, so, se = (np.array(pl[k], float) for k in ("NO", "NE", "SO", "SE"))
+    # a face da cerca não toca nos cantos medidos do topo: os lados N e S seguem até entrarem nela
+    se, ne = (_ate(corpo, p, unit(p - q)) for p, q in ((se, so), (ne, no)))
     pol = shapely.Polygon([so, se, ne, no])
     zl = N["laje"]
+    z = Topos(cerca, zl, corpo, 0.7)
+    fins = [np.array([-24.6, 17.7]), np.array(pl["NE"], float), None]          # onde os parapeitos S e N acabam do lado da cerca
     for i, (a, b) in enumerate(((so, se), (ne, no), (no, so))):
-        lado(m, r, T, a, b, _chao(cota, a, b, 999.0), zl, fiada=(0.33, 0.42), comp=(0.5, 1.0), sem=150, ancoras=(zl,))
+        t = unit(b - a)
+        d = np.array([-t[1], t[0]]) * 0.05                   # o pano acaba ao nível do chão, também onde este desce para o adarve
+        sf = None if fins[i] is None else float((fins[i] - a) @ t)
+
+        def topo(s, a=a, t=t, d=d, i=i, sf=sf):
+            if sf is None or (s < sf + 0.4 if i == 0 else s > sf - 0.4):
+                return zl
+            return min(zl, z(*(a + t * s + d)) + 0.02)
+        lado(m, r, T, a, b, _chao(cota, a, b, 999.0), topo, fiada=(0.33, 0.42), comp=(0.5, 1.0), sem=150, ancoras=(zl,))
     # parapeito poente: três merlões largos separados por duas ameias em cunha (0,15 m fora, 0,5 m dentro)
     O, S_, NN = N["parapeito_O"], N["parapeito_S"], N["parapeito_N"]
     t = unit(so - no)
@@ -157,7 +188,8 @@ def _plataforma(m, r, cota, cerca, corpo):
     d = np.array([-t[1], t[0]])
     L, e = float(np.linalg.norm(no - ne)), NN["espessura"]
     am = float((np.array(NN["ameia"]) - ne) @ t)
-    for s0, s1, g0, g1, f0, f1 in ((0.0, am, 0, 0.25, 0, 0.075), (am, L - O["espessura"] - 0.01, 0.25, 0, 0.075, 0)):
+    ini = float((np.array(pl["NE"]) - ne) @ t)              # o parapeito acaba no canto medido
+    for s0, s1, g0, g1, f0, f1 in ((ini, am, 0, 0.25, 0, 0.075), (am, L - O["espessura"] - 0.01, 0.25, 0, 0.075, 0)):
         pts = [ne + t * (s0 + f0), ne + t * (s1 - f1), ne + t * (s1 - g1) + d * e, ne + t * (s0 + g0) + d * e]
         _macico(m, r, T, pts, zl, NN["topo"] + r.uniform(-0.03, 0.03), fora=(0,))
     # parapeito sul: bloco curto e partido, com a falha no canto de dentro (drone 14)
@@ -167,18 +199,10 @@ def _plataforma(m, r, cota, cerca, corpo):
     zs = S_["topo"]
     _macico(m, r, T, [so + t * a0, so + t * a1, so + t * a1 + d * 0.5, so + t * a0 + d * 0.5], zl, zs, fora=(0,))
     _macico(m, r, T, [so + t * (a0 + 0.8) + d * 0.51, so + t * (a1 - 0.45) + d * 0.51, so + t * (a1 - 0.75) + d * 1.0, so + t * (a0 + 0.8) + d * 1.0], zl, zs - 0.12)
-    # chão de terra e os degraus de laje para o adarve
-    z = Topos(cerca, zl, corpo)
+    # chão de terra (os degraus de laje para o adarve são os da cerca, nas mesmas cotas)
     miolo = pol.difference(corpo).buffer(0)
     miolo = max(getattr(miolo, "geoms", [miolo]), key=lambda g: g.area)
-    superficie(m, miolo.buffer(-0.02), z, _terra, passo=0.35, ruido=0.04, semente=12)
-    D = N["degraus_para_adarve"]
-    p = np.array(D["em"], float)
-    eixo = unit(p[-1] - p[0])
-    for q, zq in zip(p, D["cotas"][1:]):
-        for lat in (-0.5, 0.5):
-            x = q + np.array([-eixo[1], eixo[0]]) * lat * 1.0
-            laje(m, r, [*x, zq - 0.12], (-eixo[1], eixo[0]), 0.49, 0.36, 0.12, tom_pedra(r), quadrada=1.0, baixo=0.45)
+    superficie(m, _miolo(pol, corpo), z, _terra, passo=0.35, ruido=0.04, semente=12)
     for _ in range(30):
         x, y = r.uniform(*miolo.bounds[::2]), r.uniform(*miolo.bounds[1::2])
         if miolo.buffer(-1.0).contains(shapely.Point(x, y)):
@@ -209,9 +233,10 @@ def _ruina(m, r, cota, cerca, corpo):
         n = np.array([t[1], -t[0]])
         if plat.buffer(0.1).contains(shapely.Point(*((a + b) / 2 + n * 0.05))):
             continue
-        lado(m, r, T, a, b, _chao(cota, a, b, 999.0), lambda s, a=a, t=t, n=n: z(*(a + t * s - n * 0.2)), sem=175 + i)
-        bordo(m, r, a, b, z, tom_pedra, falta=0.25)
-    superficie(m, pol, z, _terra, passo=0.3, ruido=0.10, semente=13)
+        lado(m, r, T, a, b, _chao(cota, a, b, 999.0), lambda s, a=a, t=t, n=n: z(*(a + t * s - n * 0.02)), sem=175 + i)
+        bordo(m, r, a, b, lambda x, y: z(x, y) - 0.10, tom_pedra, alt=(0.10, 0.22), falta=0.15)
+    borda = pol.exterior
+    superficie(m, pol, lambda x, y: z(x, y) - 0.20 * (1 - float(degrau(borda.distance(shapely.Point(x, y)), 0.0, 0.35))), _terra, passo=0.3, ruido=0.10, semente=13)
     entulho(m, r, pol, z, 2.6, (0.16, 0.42), tom_pedra, (0.4, 0.8))
 
 
