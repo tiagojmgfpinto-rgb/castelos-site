@@ -1,6 +1,6 @@
 {
  "ruas": {
-  "lancis_m": 859,
+  "lancis_m": 841,
   "tracos_eixo": 37,
   "passadeiras": 1,
   "eixos": [
@@ -49,31 +49,31 @@
  "chao": {
   "praca": {
    "area_m2": 996.2,
-   "triangulos": 1701
+   "triangulos": 2125
   },
   "rocha": {
    "area_m2": 576.0,
    "triangulos": 3975
   },
   "lajeado": {
-   "area_m2": 2954.8,
-   "triangulos": 7646
+   "area_m2": 2998.2,
+   "triangulos": 7916
   },
   "calcada": {
    "area_m2": 1628.5,
-   "triangulos": 3546
+   "triangulos": 3543
   },
   "saibro": {
-   "area_m2": 7375.1,
-   "triangulos": 20616
+   "area_m2": 7372.4,
+   "triangulos": 19391
   },
   "asfalto": {
    "area_m2": 18986.6,
-   "triangulos": 33322
+   "triangulos": 33317
   },
   "relva": {
-   "area_m2": 53005.0,
-   "triangulos": 190822
+   "area_m2": 52964.3,
+   "triangulos": 157551
   }
  },
  "menagem_hera": {
@@ -624,16 +624,16 @@
   "cobertura_plana_concavas": 7
  },
  "vegetacao": {
-  "arvores": 480,
-  "retiradas": 93,
-  "baixa": 55,
-  "media": 143,
+  "arvores": 479,
+  "retiradas": 92,
+  "baixa": 54,
+  "media": 142,
   "alta": 79,
-  "longe": 176,
+  "longe": 177,
   "platano": 5,
   "oliveira": 13,
   "cipreste": 9,
-  "triangulos": 422808
+  "triangulos": 428228
  },
  "texturas_polyhaven": {
   "madeira": "dark_wooden_planks",

@@ -101,7 +101,7 @@ MANTO = [(0.10, 0.365, 0.32, 0.0, -0.10), (0.40, 0.375, 0.32, 0.01, -0.10), (0.8
 def _manto(P):
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
     fundo = np.clip((1.75 - z) / 1.2, 0, 1)
-    d = _loft(P, MANTO, lambda t, h: (0.075 * np.sin(10 * t + 0.9 * np.sin(2.1 * h) + 0.7) + 0.03 * np.sin(17 * t + 2.0 * h)) * fundo)
+    d = _loft(P, MANTO, lambda t, h: (0.115 * np.sin(11 * t + 0.9 * np.sin(2.1 * h) + 0.7) + 0.045 * np.sin(18 * t + 2.0 * h)) * fundo)
     # corte da frente: à direita cobre o ombro e recua para baixo; à esquerda fica atrás do escudo
     lim = np.where(x > 0, 0.085 - 0.16 * np.clip((1.80 - z) / 0.5, 0, 1) - 0.05 * np.clip((1.3 - z) / 1.2, 0, 1), -0.06 - 0.05 * np.clip((1.8 - z) / 0.6, 0, 1))
     lim = lim + 0.012 * np.sin(9 * z)

@@ -37,15 +37,15 @@ def topo(b, zc=ZC):
 
 
 def materiais():
-    pal = [((1.0, 1.0, 1.0), 0.62), ((1.03, 1.0, 0.94), 0.18), ((0.96, 0.98, 1.0), 0.12), ((0.90, 0.88, 0.86), 0.08)]
-    t, a = textura_silhares(n=1536, metros=4.0, fiada=(0.30, 0.42), comp=(0.45, 1.05), cor=(0.64, 0.63, 0.585), desvio=0.08, paleta=pal, junta_m=0.010, gasto_m=0.010,
-                            junta_cor=(0.70, 0.68, 0.62), liquen=0.09, liquen_cor=(0.36, 0.36, 0.34), oxido=0.015, escorrencias=0.45, irregular=0.03, grao=0.9, semente=88)
-    MATS["pedra_smiguel"] = material("pedra_smiguel", (1, 1, 1), 0.92, imagem("pedra_smiguel", t), normal=imagem("pedra_smiguel_n", normais(a, 3.0)), forca=0.8)
+    pal = [((1.0, 1.0, 1.0), 0.62), ((1.05, 1.0, 0.91), 0.20), ((0.93, 0.95, 0.97), 0.14), ((0.90, 0.88, 0.86), 0.08)]
+    t, a = textura_silhares(n=1536, metros=4.0, fiada=(0.32, 0.46), comp=(0.50, 1.25), cor=(0.655, 0.645, 0.595), desvio=0.10, paleta=pal, junta_m=0.013, gasto_m=0.022,
+                            junta_cor=(0.70, 0.68, 0.62), liquen=0.09, liquen_cor=(0.36, 0.36, 0.34), oxido=0.015, escorrencias=0.45, irregular=0.03, grao=1.3, semente=88)
+    MATS["pedra_smiguel"] = material("pedra_smiguel", (1, 1, 1), 0.92, imagem("pedra_smiguel", t), normal=imagem("pedra_smiguel_n", normais(a, 4.0)), forca=1.0)
     r = np.random.default_rng(90)
     g = 0.92 + 0.14 * pfbm(512, 6, 90, 5) + 0.12 * (r.random((512, 512)) - 0.5)
-    for n, c in (("granito_claro", (0.70, 0.67, 0.59)), ("granito_escuro", (0.52, 0.51, 0.475))):
+    for n, c in (("granito_claro", (0.74, 0.725, 0.665)), ("granito_escuro", (0.62, 0.615, 0.575))):
         MATS[n] = material(n, (1, 1, 1), 0.92, imagem(n, np.clip(g[..., None] * np.array(c), 0, 1)))
-    MATS["laje_adro"] = material("laje_adro", (1, 1, 1), 0.94, imagem("laje_adro", np.clip(g[..., None] * np.array([0.66, 0.63, 0.57]), 0, 1)), vcor=True)
+    MATS["laje_adro"] = material("laje_adro", (1, 1, 1), 0.94, imagem("laje_adro", np.clip(g[..., None] * np.array([0.70, 0.685, 0.64]), 0, 1)), vcor=True)
     material("junta_adro", (0.36, 0.40, 0.23), 1.0)
     material("rufo_zinco", (0.52, 0.56, 0.60), 0.5)
     material("vao_escuro", (0.07, 0.07, 0.065), 1.0)
@@ -79,7 +79,7 @@ def _soco(m, q, s0, s1, r, z0, livres=()):
         if not any(s + L > a and s < b for a, b in livres):
             zt, pr = 32.03 + r.uniform(-0.10, 0.10), r.uniform(0.10, 0.26)
             a, b = s + 0.012, s + L - 0.012
-            f = [(a, z0), (b, z0), (b, zt - r.uniform(0.02, 0.10)), (a + (b - a) * r.uniform(0.3, 0.7), zt), (a, zt - r.uniform(0.02, 0.10))]
+            f = [(a, z0), (b, z0), (b, zt - r.uniform(0.0, 0.035)), (a + (b - a) * r.uniform(0.3, 0.7), zt), (a, zt - r.uniform(0.0, 0.035))]
             P = [q.p(*c, pr + r.uniform(-0.03, 0.03)) for c in f]
             C = [q.p(c[0], c[1] + (0.05 if i > 1 else 0), 0) for i, c in enumerate(f)]
             o = np.mean(P, 0)

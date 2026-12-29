@@ -54,7 +54,7 @@ def textura_raminhos(n=1024, semente=9):
     r = np.random.default_rng(semente)
     m, k = n // 2, 2
     out = np.zeros((n, n, 4), np.float32)
-    for c, (num, comp, larg, raio) in enumerate(((300, 0.125, 0.46, 0.44), (340, 0.110, 0.52, 0.44), (430, 0.135, 0.19, 0.45), (620, 0.115, 0.22, 0.45))):
+    for c, (num, comp, larg, raio) in enumerate(((620, 0.080, 0.50, 0.44), (700, 0.074, 0.56, 0.44), (800, 0.100, 0.17, 0.45), (620, 0.115, 0.22, 0.45))):
         L = m * k
         im = Image.new("RGBA", (L, L), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
@@ -66,13 +66,21 @@ def textura_raminhos(n=1024, semente=9):
             pontas.append((a, e))
             if c < 3:
                 d.line([(L * 0.5, L * 0.5), (L * (0.5 + 0.9 * e * math.cos(a)), L * (0.5 + 0.9 * e * math.sin(a)))], fill=(96, 84, 66, 255), width=int(L * 0.007))
+        molhos = []
+        while len(molhos) < 30:
+            q, a = 0.39 * math.sqrt(r.random()), r.uniform(0, 2 * math.pi)
+            molhos.append((0.5 + q * math.cos(a), 0.5 + q * math.sin(a)))
         for i in range(num):
             f = i / num
-            a, e = pontas[int(r.integers(len(pontas)))]
-            q = e * math.sqrt(r.uniform(0.0, 1.0)) * (1.0 - 0.10 * f)
-            a = a + r.normal(0, 0.13)
-            x, y = 0.5 + q * math.cos(a), 0.5 + q * math.sin(a)
-            g = a + r.normal(0, 0.75) if c < 3 else -math.pi / 2 + 0.55 * math.cos(a) + r.normal(0, 0.28)
+            if c == 3:                                # cipreste: leque de escamas
+                a, e = pontas[int(r.integers(len(pontas)))]
+                q, a = e * math.sqrt(r.uniform(0.0, 1.0)) * (1.0 - 0.10 * f), a + r.normal(0, 0.13)
+                x, y = 0.5 + q * math.cos(a), 0.5 + q * math.sin(a)
+            else:                                     # folhas em molhos à volta de pontos soltos: o recorte não lê como uma folha só
+                mx, my = molhos[int(r.integers(len(molhos)))]
+                x, y = mx + r.normal(0, 0.040), my + r.normal(0, 0.040)
+                a = math.atan2(y - 0.5, x - 0.5) + r.normal(0, 0.5)
+            g = a + r.normal(0, 0.9) if c < 3 else -math.pi / 2 + 0.55 * math.cos(a) + r.normal(0, 0.28)
             s, w = comp * r.uniform(0.70, 1.20), larg * r.uniform(0.8, 1.15)
             u, v = np.array([math.cos(g), math.sin(g)]) * s, np.array([-math.sin(g), math.cos(g)]) * s * w / 2
             o = np.array([x, y]) - u * 0.45
@@ -116,7 +124,7 @@ def material_raminhos():
     return mt
 
 
-def cartoes(r, p, fora, lado, cor, ponta, luz, celulas, inclina=0.36, estica=2.8, pe=False):
+def cartoes(r, p, fora, lado, cor, ponta, luz, celulas, inclina=0.45, estica=2.8, pe=False):
     """Um cartão quadrado com um raminho por ponto p, virado para `fora` com um desvio. estica: a árvore estica isto ao alto.
     pe: o raminho fica de pé (cipreste); senão roda à sorte. Devolve (V, F, C, N, UV)."""
     n = len(p)
@@ -306,7 +314,7 @@ def copa(r, cor, ponta, n, lado, tronco=0.28, lobos=9, grosso=0.045, torto=0.0, 
     return len(a[1]), g
 
 
-def cipreste(r, cor, ponta, n=560):
+def cipreste(r, cor, ponta, n=900):
     """Cipreste colunar (145, 133): fuso cheio quase desde o chão, com a ponta aguda e raminhos encostados ao alto."""
     perfil = lambda z: 0.95 * np.clip((z - 0.03) / 0.10, 0.30, 1) * np.clip(1 - np.clip((z - 0.35) / 0.65, 0, 1) ** 1.9, 0.02, 1)
     k, nz = 12, 16
@@ -315,7 +323,7 @@ def cipreste(r, cor, ponta, n=560):
         for a in 2 * math.pi * np.arange(k) / k:
             q = 0.78 * perfil(z) * (1 + 0.10 * math.sin(3 * a + 9 * z) + r.uniform(-0.09, 0.09))
             V.append((q * math.cos(a), q * math.sin(a), z)), N.append((math.cos(a), math.sin(a), 0.15))
-            C.append(tuple(np.array(cor) * (0.95 + 0.40 * z) * r.uniform(0.85, 1.15)))
+            C.append(tuple(np.array(cor) * (1.25 + 0.45 * z) * r.uniform(0.85, 1.15)))
     for i in range(nz - 1):
         for j in range(k):
             a, b = i * k + j, i * k + (j + 1) % k
@@ -326,8 +334,8 @@ def cipreste(r, cor, ponta, n=560):
     n = len(z)
     a = r.uniform(0, 2 * math.pi, n)
     e = np.column_stack([np.cos(a), np.sin(a), np.zeros(n)])
-    p = e * (perfil(z) * r.uniform(0.66, 0.86, n))[:, None] + np.column_stack([np.zeros((n, 2)), z])
-    g = cartoes(r, p, e + [0, 0, 0.1], 0.16 + 0.42 * perfil(z), cor, ponta, 0.95 + 0.35 * z, (3,), inclina=0.30, estica=3.6, pe=True)
+    p = e * (perfil(z) * r.uniform(0.66, 0.94, n))[:, None] + np.column_stack([np.zeros((n, 2)), z])
+    g = cartoes(r, p, e + [0, 0, 0.1], 0.16 + 0.34 * perfil(z), cor, ponta, 0.95 + 0.35 * z, (3,), inclina=0.42, estica=3.6, pe=True)
     tr = ([], [], [], [])
     _barra(tr, (0, 0, -0.03), (0, 0, 0.12), 0.16, 0.13, 6)
     return massa, junta((V, F, C, N), g, tr)
@@ -366,7 +374,7 @@ def modelos():
         for _ in range(2):
             junta_modelo("oliveira", copa(r, cor, ponta, 420, 0.36, tronco=0.27, lobos=13, grosso=0.075, torto=0.16, dentro=0.36, celulas=(2,), casca=(0.38, 0.35, 0.31)))
     for _ in range(3):
-        junta_modelo("cipreste", cipreste(r, (0.26, 0.35, 0.18), (0.43, 0.52, 0.28)))
+        junta_modelo("cipreste", cipreste(r, (0.19, 0.27, 0.145), (0.31, 0.39, 0.215)))
     return out
 
 
@@ -401,7 +409,7 @@ def ciprestes_da_estatua():
             p = CAM_145 + v * 34.0
         L = np.linalg.norm(p - CAM_145)
         inc = math.radians(11.62) + math.atan((426.5 - py) / F_145)
-        out.append((p[0], p[1], 19.99 + L * math.tan(inc), 1.12 * meia * L / F_145))
+        out.append((p[0], p[1], 19.99 + L * math.tan(inc), 1.38 * meia * L / F_145))
     return out
 
 

@@ -12,6 +12,7 @@ import math
 import bpy
 import numpy as np
 import shapely
+import shapely.ops
 from scipy import ndimage as ndi
 
 from kit import chao, chao_blender, solo
@@ -22,7 +23,7 @@ from kit.texturas import fbm, imagem
 from . import parque_dados as D
 from . import parque_igreja
 
-RELVA = (0.408, 0.555, 0.215)      # albedo afinado na vitrina para a M12 (#688241)
+RELVA = (0.375, 0.525, 0.170)      # albedo afinado na vitrina para a M12 (#688241)
 TERRA = (0.56, 0.47, 0.36)         # terra à vista no desgaste
 GANHO = 2.3                        # a imagem vai mais clara e a cor por vértice traz a cor certa (≤ 1)
 
@@ -105,7 +106,8 @@ def classes_parque(cl, penedos):
     sob_platanos = adro_velho.intersection(shapely.Polygon(D.cena([(-84.9, 34), (-76, 36), (-76, 60), (-84.9, 60)])))
     calcada = calcada.union(sob_platanos)
     # passeio ao pé do muro da rua (ortofoto: faixa clara entre a rua e o muro)
-    passeio = old.get("saibro", vazio).union(old.get("relva", vazio)).intersection(shapely.Polygon(D.cena([(-84, 17.5), (-78.6, 17), (-78.6, -34), (-84, -34)])))
+    eixo_rua = [q for q in D.MUROS["rua"] if q[1] > -36]                # o passeio acaba debaixo do muro, no eixo do degrau
+    passeio = dominio.difference(old.get("asfalto", vazio)).difference(calcada).intersection(shapely.make_valid(shapely.Polygon(D.cena([*eixo_rua, (-78.4, 17.0), (-85.5, 19.5), (-84, -34)]))))
     ordem = [("praca", praca), ("rocha", rocha), ("lajeado", old.get("lajeado", vazio).difference(parque_igreja.corpo().buffer(9)).union(lajes_novas).union(passeio).union(parque_igreja.planta_adro().buffer(-0.25))), ("calcada", calcada),
              ("saibro", saibro), ("asfalto", asfalto)]
     out, feito = {}, vazio
@@ -206,6 +208,7 @@ class Relevo:
         self.muros = [g for g in linhas_muros().values()]
         self.frente, self.meio = frente_recinto()
         self.piso = terreiro().buffer(1.9)
+        self.todos = shapely.union_all([self.meio, *(shapely.LineString(D.cena(D.MUROS[n])) for n in ("rua", "rampa"))])
 
     def grelha(self, x, y):
         return chao._bilinear(self.xs, self.Z, x, y)
@@ -234,7 +237,18 @@ class Relevo:
         f = shapely.contains_xy(self.frente, x, y)
         z = np.where(f & shapely.contains_xy(self.piso, x, y), D.Z_PRACA, z)
         w = np.clip((3.2 - d) / 1.8, 0, 1)
-        return np.where(~f & (d < 3.2), D.Z_PARQUE * w + z * (1 - w), z)
+        z = np.where(~f & (d < 3.2), D.Z_PARQUE * w + z * (1 - w), z)
+        # nas pontas da exedra, onde ela encontra os muros da rampa e da rua: a cota lê-se fora do degrau, do lado de cada ponto
+        pontas = shapely.MultiPoint([self.meio.coords[0], self.meio.coords[-1]])
+        k = np.nonzero(shapely.dwithin(P, pontas, 5.0) & (shapely.distance(P, self.todos) < 1.7) & ~(f & shapely.contains_xy(self.piso, x, y)))[0]
+        if len(k):
+            q = shapely.get_coordinates(shapely.line_interpolate_point(self.todos, shapely.line_locate_point(self.todos, P[k]))) if self.todos.geom_type == "LineString" else \
+                np.array([shapely.get_coordinates(shapely.ops.nearest_points(self.todos, p)[0])[0] for p in P[k]])
+            v = np.column_stack([x[k], y[k]]) - q
+            v /= np.maximum(np.linalg.norm(v, axis=1), 1e-6)[:, None]
+            lidas = np.stack([self.grelha(*(q + v * r).T) for r in (1.7, 2.1, 2.5)])
+            z[k] = np.where(f[k], np.minimum(lidas.min(0), D.Z_PRACA + 0.9), np.maximum(lidas.max(0), D.Z_PARQUE - 0.25))
+        return z
 
 
 def _pontos(classes, relevo, raio):
@@ -247,10 +261,10 @@ def _pontos(classes, relevo, raio):
         for a in shapely.get_parts(shapely.boundary(classes["saibro"].buffer(d))):
             P.append(shapely.get_coordinates(shapely.segmentize(a, 1.1)))
     for g_ in relevo.muros + [relevo.meio]:
-        for d in (0.28, 1.4):
+        for d in (0.18, 0.05, 1.4):
             for lado in (d, -d):
                 o = shapely.offset_curve(g_, lado, join_style="mitre")
-                P.append(shapely.get_coordinates(shapely.segmentize(o, 0.6)))
+                P.append(shapely.get_coordinates(shapely.segmentize(o, 0.6 if d > 1 else 0.35)))
     P = np.vstack(P)
     return P[np.hypot(P[:, 0], P[:, 1]) < raio - 0.4]
 
@@ -275,7 +289,7 @@ def pintar_relva(ob, classes, copas, lxs):
     w = np.clip(1 - d / larg, 0, 1) * 0.55
     p = lxs[1] - lxs[0]
     c = copas[np.clip(np.round((y - lxs[0]) / p).astype(int), 0, len(lxs) - 1), np.clip(np.round((x - lxs[0]) / p).astype(int), 0, len(lxs) - 1)]
-    w2 = np.clip((c - 0.55) / 0.35, 0, 1) * np.clip((fbm(x, y, 7.0, 9) - 0.38) / 0.25, 0, 1) * 0.50
+    w2 = np.clip((c - 0.55) / 0.35, 0, 1) * np.clip((fbm(x, y, 7.0, 9) - 0.38) / 0.25, 0, 1) * 0.28
     w = np.maximum(w, w2)[:, None]
     rel = (np.array(TERRA) / np.array(RELVA)) ** 2.2
     cor = np.clip(cor * (1 - w) + rel * w, 0, GANHO) / GANHO
@@ -294,11 +308,27 @@ def uv_praca(ob, U, V_):
     me.uv_layers[0].data.foreach_set("uv", u.astype(np.float32).ravel())
 
 
+def limpar_relevo(xs, Z, classes):
+    """Tira à relva as covas e os montinhos de 1 a 4 m que o LiDAR deixa debaixo das árvores (a NNO da alcáçova e a nascente
+    do caminho C). Junto aos muros, à rocha, às ruas e aos edifícios o relevo fica como foi medido."""
+    p = xs[1] - xs[0]
+    n = int(round(5.0 / p)) | 1
+    disco = np.hypot(*np.mgrid[-(n // 2):n // 2 + 1, -(n // 2):n // 2 + 1]) <= n / 2
+    S = ndi.gaussian_filter(ndi.grey_opening(ndi.grey_closing(Z, footprint=disco), footprint=disco), 1.8 / p)
+    fixo = shapely.union_all([*linhas_muros().values(), terreiro().buffer(2), parque_igreja.corpo().buffer(1), pol(D.CASTELO_DENTRO).buffer(5),
+                              *(g for k, g in classes.items() if k not in ("relva", "saibro"))])
+    X, Y = np.meshgrid(xs, xs)
+    w = np.clip((shapely.distance(fixo, shapely.points(X, Y)) - 1.6) / 3.0, 0, 1)
+    w = w * w * (3 - 2 * w)
+    return Z * (1 - w) + S * w
+
+
 def construir(classes, MDT, lxs, veg, raio, grupo, paleta):
     """Devolve (classes, objetos, relevo). `classes` já traz a rocha dos penedos do castelo."""
     dentro = np.abs(lxs) <= raio + 2.0
     xs, Z = lxs[dentro], MDT[np.ix_(dentro, dentro)].astype(float)
     Z = ndi.gaussian_filter(Z, 0.6)
+    Z = limpar_relevo(xs, Z, classes)
     Z = chao.aplanar(xs, Z, [classes.get(n) for n in ("asfalto", "calcada", "lajeado", "saibro", "praca")], sigma=1.2)
     relevo = Relevo(xs, Z)
     U, V_ = materiais()

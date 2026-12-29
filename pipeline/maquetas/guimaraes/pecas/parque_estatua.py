@@ -39,13 +39,13 @@ def planta(pts):
 
 def materiais():
     pal = [((1.0, 1.0, 1.0), 0.62), ((1.03, 0.99, 0.94), 0.2), ((0.95, 0.96, 0.98), 0.12), ((0.90, 0.88, 0.86), 0.06)]
-    t, a = textura_silhares(n=1024, metros=8 * FIADA, fiadas_fixas=[FIADA], comp=(0.65, 1.15), cor=(0.66, 0.64, 0.585), desvio=0.05, paleta=pal, junta_m=0.007, gasto_m=0.010,
+    t, a = textura_silhares(n=1024, metros=8 * FIADA, fiadas_fixas=[FIADA], comp=(0.65, 1.15), cor=(0.645, 0.64, 0.57), desvio=0.05, paleta=pal, junta_m=0.006, gasto_m=0.005,
                             junta_cor=(0.34, 0.32, 0.28), liquen=0.04, liquen_cor=(0.34, 0.33, 0.30), oxido=0.05, escorrencias=0.35, semente=145)
-    MATS["pedra_estatua"] = material("pedra_estatua", (1, 1, 1), 0.9, imagem("pedra_estatua", t), normal=imagem("pedra_estatua_n", normais(a, 3.0)), forca=0.7)
+    MATS["pedra_estatua"] = material("pedra_estatua", (1, 1, 1), 0.9, imagem("pedra_estatua", t), normal=imagem("pedra_estatua_n", normais(a, 2.2)), forca=0.5)
     # o muro é da mesma pedra, mais escura e manchada (145, 129, 133)
-    t, a = textura_silhares(n=1024, metros=8 * FIADA, fiadas_fixas=[FIADA], comp=(0.7, 1.4), cor=(0.565, 0.535, 0.49), desvio=0.09, paleta=pal, junta_m=0.008, gasto_m=0.012,
+    t, a = textura_silhares(n=1024, metros=8 * FIADA, fiadas_fixas=[FIADA], comp=(0.7, 1.4), cor=(0.555, 0.54, 0.485), desvio=0.09, paleta=pal, junta_m=0.007, gasto_m=0.006,
                             junta_cor=(0.26, 0.24, 0.21), liquen=0.10, liquen_cor=(0.30, 0.28, 0.27), oxido=0.06, escorrencias=0.75, semente=133)
-    MATS["pedra_exedra"] = material("pedra_exedra", (1, 1, 1), 0.92, imagem("pedra_exedra", t), normal=imagem("pedra_exedra_n", normais(a, 3.0)), forca=0.8)
+    MATS["pedra_exedra"] = material("pedra_exedra", (1, 1, 1), 0.92, imagem("pedra_exedra", t), normal=imagem("pedra_exedra_n", normais(a, 2.4)), forca=0.6)
     t, a = textura_silhares(n=1024, metros=4.8, fiada=(0.55, 0.65), comp=(0.7, 1.3), cor=(0.63, 0.615, 0.57), desvio=0.05, paleta=pal, junta_m=0.008, gasto_m=0.012,
                             junta_cor=(0.36, 0.36, 0.30), liquen=0.05, liquen_cor=(0.34, 0.33, 0.30), oxido=0.02, semente=146)
     MATS["laje_recinto"] = material("laje_recinto", (1, 1, 1), 0.92, imagem("laje_recinto", t), normal=imagem("laje_recinto_n", normais(a, 3.0)), forca=0.6)
