@@ -56,6 +56,7 @@ def tabuleiro(o, dentro):
 
 ZT = {}
 PASSEIO = []        # eixo da calçada do Meio, para a UV das lajes
+PATIO = []          # pátio do revelim: (linha, meia largura) da faixa central e dos dois bordos, para a UV do empedrado e das lajes
 
 
 def _cota_eixo(k, o):
@@ -142,17 +143,19 @@ def patio_revelim():
     muros = [(0.6, -355.6), (2.2, -358.5), (2.1, -362.2), (-7.35, -373.5), (5.15, -384.15), (7.0, -381.35), (6.0, -375.2)]
     b.CHAO.append(("erva", Pg([(0.3, -355.4), (-7.7, -373.4), (5.0, -384.6), (8.9, -388.8), (13.3, -377.9), (20.9, -361.7), (11.2, -356.4)])))
     nasc = [(10.5, -357.0), (10.3, -361.4), (9.7, -364.2), (9.0, -366.6), (8.0, -368.4), (6.4, -372.5), (5.8, -374.7)]
-    b.CHAO.append(("passeio", Pg([(0.8, -355.0), (10.4, -355.4)] + nasc + muros[::-1])))
+    b.CHAO.append(("patio", Pg([(0.8, -355.0), (10.4, -355.4)] + nasc + muros[::-1])))
     b.CHAO.append(("saibro", Pg([(10.25, -361.6), (11.5, -362.0), (15.4, -367.4), (14.7, -369.8), (13.0, -371.7), (8.1, -373.4), (6.2, -373.6), (6.4, -372.5), (8.0, -368.4), (9.0, -366.6), (9.7, -364.2)])))
     bordo = [(7.6, -354.8), (8.0, -356.5), (8.2, -359.2), (8.3, -361.8), (8.0, -364.7), (7.3, -367.6), (6.6, -370.3), (5.2, -372.5), (3.7, -375.1)]
     eixo = [(5.7, -354.8), (5.75, -356.2), (6.0, -358.9), (6.1, -362.3), (5.6, -365.1), (4.9, -367.5), (3.8, -369.5), (2.4, -373.3), (1.6, -374.7)]
     poente = [(3.8, -354.8), (3.9, -359.1), (3.9, -362.1), (3.5, -365.0), (2.8, -367.9), (1.4, -370.7), (0.0, -373.6)]
     from .armas import curva
     B, E, P = (curva(x, 5) for x in (bordo, eixo, poente))
-    b.CHAO.append(("calcada", shapely.make_valid(Pg(np.vstack([B, P[::-1]])))))
+    b.CHAO.append(("patio_cubos", shapely.make_valid(Pg(np.vstack([B, P[::-1]])))))
     linhas = [shapely.LineString(x) for x in (B, E, P)]
-    b.CHAO.append(("passeio", shapely.union_all([x.buffer(r, cap_style="flat") for x, r in zip(linhas, (0.15, 0.25, 0.12))])))
-    PASSEIO.extend(linhas)
+    b.CHAO.append(("patio_faixa", shapely.union_all([x.buffer(r, cap_style="flat") for x, r in zip(linhas, (0.15, 0.25, 0.12))])))
+    # linhas da UV, prolongadas a direito nas pontas: aí a posição ao longo da linha parava e as lajes saíam em tábuas compridas
+    longa = lambda q: shapely.LineString(np.vstack([q[0] + b.un(q[0] - q[1]) * 12, q, q[-1] + b.un(q[-1] - q[-2]) * 12]))  # noqa: E731
+    PATIO[:] = [(longa(x), r) for x, r in zip((E, B, P), (0.25, 0.15, 0.12))]
 
 
 VILA = b.Loc((78.71, -62.47), (0.3762, 0.9265))       # face da vila da Porta do Meio: s para poente, t para a rua

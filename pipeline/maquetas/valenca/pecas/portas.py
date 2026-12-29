@@ -93,6 +93,11 @@ def furos():
         dentro = 6.0 if v.get("solto") else prof - 0.02
         b.BURACOS.append(loc.poly([(-r - 0.25, -dentro if not v.get("solto") else -0.7), (r + 0.25, -dentro if not v.get("solto") else -0.7), (r + 0.25, -0.05), (-r - 0.25, -0.05)]))
         k["prof"] = prof
+        if ch == ("coroada", "fora"):            # o tabuleiro (caminhos.py) começa 0,5 m à frente do pano: até lá, a mesma cota, sem vala na soleira
+            g = loc.poly([(-1.75, -0.06), (1.75, -0.06), (1.75, 1.3), (-1.75, 1.3)])
+            b.nivelar(g, z - 0.01, 0.0)
+            b.CHAO.append(("calcada", g))
+            b.PONTOS += [tuple(loc.p(s, t)) for s in (-1.75, -0.9, 0, 0.9, 1.75) for t in (0.0, 0.4, 0.85, 1.3)]
         if ch in (("coroada", "fora"), ("meio", "fora"), ("revelim", "fora"), ("revelim_gaviarra", "fora")):
             continue                 # aí o chão é a calçada (caminhos.py) ou o fosso, 3 m mais abaixo
         h = r + 0.45
@@ -159,15 +164,17 @@ def tunel(m, caminho, r, omb, k=14, registar=True, pontas=None):
         m.face([E[i], E[i + 1], D[i + 1], D[i]], CLC, uv=[(s[i], r - h[i]), (s[i + 1], r - h[i + 1]), (s[i + 1], r + h[i + 1]), (s[i], r + h[i])])
 
 
-def boca(m, f, r, omb, z, d1, sai=0.35, mat=TUN):
-    """Intradorso do vão, da face (em talude ou a prumo) até ao plano vertical d1 onde começa o túnel; e a soleira."""
+def boca(m, f, r, omb, z, d1, sai=0.35, mat=TUN, folga=0.0, d0=0.0):
+    """Intradorso do vão, da face (em talude ou a prumo) até ao plano vertical d1 onde começa o túnel; e a soleira. Com `folga`, o forro
+    começa em d0, atrás das aduelas, com o raio maior, e fecha até ao do túnel: não atravessa o intradorso delas."""
     base = b.Face(m, f.o, f.n)
     c = shapely.get_coordinates(b.arco(0, z, r, omb, k=14))[1:]            # da base direita, por cima, à base esquerda
     for p, q in zip(c, c[1:]):
         m.fixas[len(m.f)] = tuple(b.un(np.array(base.p(0, z + omb, 0)) - (np.array(base.p(*p, 0)) + np.array(base.p(*q, 0))) / 2))
-        m.face([f.p(*p, 0.0), base.p(*p, d1), base.p(*q, d1), f.p(*q, 0.0)], mat)
+        P, Q = ((x * (r + folga) / r, z + omb + (y - z - omb) * ((r + folga) / r if y > z + omb else 1.0)) for x, y in (p, q))
+        m.face([f.p(*P, d0), base.p(*p, d1), base.p(*q, d1), f.p(*Q, d0)], mat)
     m.fixas[len(m.f)] = (0, 0, 1)
-    m.face([base.p(-r, z, sai), base.p(r, z, sai), base.p(r, z, d1), base.p(-r, z, d1)], CLC)       # a soleira continua o pavimento do túnel
+    m.face([base.p(-r - folga, z, sai), base.p(r + folga, z, sai), base.p(r + folga, z, d1), base.p(-r - folga, z, d1)], CLC)       # a soleira continua o pavimento do túnel
 
 
 def bola(m, f, s, z, d, r, pe=0.22):
@@ -447,7 +454,8 @@ def revelim_fora(m, f, v):
     vao = b.arco(0, z, r, omb, k=28).union(caixa(-r, z - 1.2, r, z + 0.01))
     tras = -1.45
     # caixa recuada entre as pilastras e atrás das aduelas
-    f.extrudir(caixa(-1.95, z - 1.0, 1.95, 74.05).difference(vao), tras, -0.30, JUN)
+    largo = b.arco(0, z, r + 0.06, omb, k=28).union(caixa(-r - 0.06, z - 1.2, r + 0.06, z + 0.01))      # por fora do forro (boca, folga)
+    f.extrudir(caixa(-1.95, z - 1.0, 1.95, 74.05).difference(largo), tras, -0.30, JUN)
     f.extrudir(caixa(-r - 0.01, z - 1.0, r + 0.01, z - 0.02), tras, 0.0, CCZ)
     # aduelas e silhares: cinco pedras no arco, com a fiada de cima direita, e ombreiras em fiadas
     corpo = Pg([(-1.40, z - 1.0), (1.40, z - 1.0), (1.40, 73.0), (1.24, 73.0), (1.24, 73.32), (1.13, 73.32), (1.13, 74.0), (-1.13, 74.0), (-1.13, 73.32), (-1.24, 73.32), (-1.24, 73.0), (-1.40, 73.0)]).difference(vao)
@@ -459,7 +467,7 @@ def revelim_fora(m, f, v):
               e(a(math.radians(33), r - 0.1), (1.13, 73.32 - 0.24), (1.6, 73.32 - 0.24)), e(a(math.radians(8), r - 0.1), (1.6, zn + 0.32))]
         L += [e((0.9, z + omb * k / 5), (1.6, z + omb * k / 5)) for k in range(1, 6)]
     for p in juntas(corpo, L, 0.012):
-        f.extrudir(p, -0.32, 0.0, CCZ)
+        f.extrudir(p, -0.32, 0.0, CCZ, tras=True)
     for sg in (-1, 1):
         s0, s1 = sorted((sg * 1.43, sg * 1.95))
         f.extrudir(caixa(s0 + 0.02, z - 1.0, s1 - 0.02, 73.70), tras, 0.06, JUN)
@@ -735,7 +743,7 @@ def construir():
                 anel(m, b.Face(m, o, n), d1, z, (v["r"], v["omb"]), (rc, oc))
                 fundo = fc
             else:
-                boca(m, f, v["r"], v["omb"], z, fundo)
+                boca(m, f, v["r"], v["omb"], z, fundo, **(dict(folga=0.03, d0=-0.31) if ch == ("revelim", "fora") else {}))
             fim[ponta] = (*(np.array(o) + np.array(n) * fundo), z)
             if ch == ("coroada", "fora"):
                 seteiras(m, FaceT(m, o, n, inc, z), z)

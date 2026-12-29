@@ -67,13 +67,14 @@ IMAGENS = {     # nome: (função, metros em u e v, força do relevo, argumentos
     "silhar": (silhar.corrida, (silhar.MX, silhar.MY), 3.0, {}),
     "passeio": (pedra.lajedo, (3.6, 3.6), 2.5, dict(n=512, m=3.6, fiada=0.45, comp=(0.7, 1.3), erva=0.0, junta=0.010, desvio=0.07, semente=137)),
 }
+ERVA = "#6e6548"               # erva seca da banqueta do Sol: a palha M07 com a luz do visor descontada
 ACABADOS = {
     "alvenaria": ("alvenaria", "#6b6052", 0.95), "parapeito": ("alvenaria", "#716759", 0.95), "muro_interior": ("alvenaria", "#6c6152", 0.95),
     "guarda": ("alvenaria", "#7b7267", 0.95), "canhoneira": ("alvenaria", "#8a8174", 0.95), "solta": ("solta", "#6e6458", 0.95),
     "cantaria": ("lisa", "#a08a66", 0.92), "aduela": ("lisa", "#a38c67", 0.92), "relevo": ("lisa", "#aa9a7c", 0.93), "relevo_fundo": ("lisa", "#7c6a50", 0.95),
     "cordao": ("lavrada", "#8f887c", 0.93), "capa": ("lavrada", "#8b857a", 0.93), "cunhal": ("lavrada", "#857d72", 0.93), "guarita": ("lisa", "#c0bcb3", 0.92),
     # peças novas da 0.9, de granito cinzento (medidas.md, 7); as portas aprovadas ficam com a cantaria ocre
-    "silharia": ("silhar", "#726f6c", 0.95), "silharia_arco": ("silhar_arco", "#726f6c", 0.95), "erva_junta": ("lisa", "#a0936a", 0.97), "cantaria_cinza": ("lisa", "#9a9384", 0.93), "relevo_cinza": ("lisa", "#a59f92", 0.93),
+    "silharia": ("silhar", "#726f6c", 0.95), "silharia_arco": ("silhar_arco", "#726f6c", 0.95), "erva_junta": ("lisa", ERVA, 0.97), "cantaria_cinza": ("lisa", "#9a9384", 0.93), "relevo_cinza": ("lisa", "#a59f92", 0.93),
     "junta_escura": ("lisa", "#4b463e", 0.95), "aduela_escura": ("lisa", "#62594d", 0.95), "tijolo": ("lisa", "#6b594a", 0.95), "relevo_sombra": ("lisa", "#7b7366", 0.95),
     "tunel": ("lavrada", "#6d6353", 0.95), "laje": ("lavrada", "#9b958c", 0.93),
 }
@@ -98,7 +99,7 @@ def materiais():
     material("sombra", (0.07, 0.065, 0.06), 1.0)
     material("ferro", (0.16, 0.17, 0.18), 0.5)
     material("madeira_verde", (0.16, 0.33, 0.26), 0.7)
-    material("folha_verde", (0.10, 0.175, 0.17), 0.75)
+    material("folha_verde", (0.17, 0.275, 0.25), 0.75)
     material("hera", (0.13, 0.19, 0.07), 0.9)
     material("madeira_azul", hexa("#4f7f88"), 0.7)
     material("cinza_viz", (0.74, 0.74, 0.73), 0.9)
@@ -124,11 +125,12 @@ def cubos():
         n = 1024
         c = np.asarray(Image.open(fotos.PASTA / "square_cobblestone_cor.jpg").convert("RGB").resize((n, n), Image.LANCZOS), float) / 255
         r = np.asarray(Image.open(fotos.PASTA / "square_cobblestone_relevo.png").convert("L").resize((n, n), Image.LANCZOS), float) / 255
+        r = r - ndi.gaussian_filter(r, (n / 14, 0), mode="wrap").mean(1, keepdims=True) + r.mean()       # a última fiada estava afundada: via-se uma barra escura de 2 em 2 m
         T = (c ** 2.2) @ np.array([0.2126, 0.7152, 0.0722])
         T = T / ndi.gaussian_filter(T, n / 14, mode="wrap") * (0.55 + 0.45 * np.clip((r - np.quantile(r, 0.08)) / np.ptp(np.quantile(r, [0.08, 0.5])), 0, 1.2))
         T = np.clip(T / ndi.gaussian_filter(T, n / 14, mode="wrap"), 0.25, 1.7)
         return np.clip(T[..., None] * 0.5, 0, 1).repeat(3, -1) ** (1 / 2.2), r
-    t, a = guardar(["cubos", 2], faz)
+    t, a = guardar(["cubos", 3], faz)
     m = float((t.astype(float) ** 2.2).mean())
     nm = imagem("calcada_n", normais(a, 6.0))
     nm.colorspace_settings.name = "Non-Color"
@@ -137,7 +139,17 @@ def cubos():
     mt["metros"] = 2.0
 
 
-LAJES = {"terraco": ("lajedo", "#a3a099"), "plataforma": ("lajedo", "#a9a69a"), "passeio": ("passeio", "#a69e93")}
+LAJES = {"terraco": ("lajedo", "#a3a099"), "plataforma": ("lajedo", "#a9a69a"), "passeio": ("passeio", "#a69e93"), "patio": ("passeio", "#a69e93"), "patio_faixa": ("passeio", "#a69e93"),
+         "patio_cubos": ("cubos", None)}
+
+
+def na_linha(ln, q):
+    """(distância ao longo da linha, afastamento) de cada ponto."""
+    s = shapely.line_locate_point(ln, shapely.points(q))
+    e = np.array(shapely.get_coordinates(shapely.line_interpolate_point(ln, np.clip(s + 0.3, 0, ln.length)))) - shapely.get_coordinates(shapely.line_interpolate_point(ln, np.clip(s - 0.3, 0, ln.length)))
+    e /= np.linalg.norm(e, axis=1)[:, None]
+    r = q - shapely.get_coordinates(shapely.line_interpolate_point(ln, s))
+    return np.column_stack([s, -r[:, 0] * e[:, 1] + r[:, 1] * e[:, 0]])
 
 
 def lajes(pecas):
@@ -154,7 +166,17 @@ def lajes(pecas):
             P = canhoneiras.PECAS
             k = np.argmin(np.linalg.norm(c[:, None, :2] - np.array([p.p(-2.1, 0) for p in P])[None], axis=2), axis=1)
             t, o = np.array([p.d for p in P])[k], np.array([p.o for p in P])[k]
+        elif nome == "patio":                     # lajes a direito, no esquadro da porta de dentro do revelim
+            t, o = np.tile([0.6606, 0.7507], (len(F), 1)), np.tile([-1.28, -378.6], (len(F), 1))
         q = V[F].reshape(-1, 3)[:, :2]
+        if nome == "patio_faixa":                 # cada tira é uma só fiada de lajes, a seguir a sua linha
+            uv = np.zeros((len(q), 2))
+            perto = np.repeat(np.argmin([shapely.distance(shapely.points(c[:, :2]), x) for x, _ in caminhos.PATIO], axis=0), 3)
+            for i_, (ln, w) in enumerate(caminhos.PATIO):
+                k_ = perto == i_
+                uv[k_] = na_linha(ln, q[k_]) * [1, 0.21 / w] + [0.7 * i_, 0.225 + 0.45 * i_]
+        if nome == "patio_cubos":                 # fiadas atravessadas à rua, a virar com ela
+            uv = na_linha(caminhos.PATIO[0][0], q)[:, ::-1]
         if nome == "passeio":
             # cada triângulo segue o eixo mais próximo (calçada do Meio, pátio do revelim, face da vila do Meio)
             uv = np.zeros((len(q), 2))
@@ -164,13 +186,9 @@ def lajes(pecas):
             if not k_.any():
                 continue
             q_, q = q, q[k_]
-            s = shapely.line_locate_point(ln, shapely.points(q))
-            e = np.array(shapely.get_coordinates(shapely.line_interpolate_point(ln, np.clip(s + 0.3, 0, ln.length)))) - shapely.get_coordinates(shapely.line_interpolate_point(ln, np.clip(s - 0.3, 0, ln.length)))
-            e /= np.linalg.norm(e, axis=1)[:, None]
-            r = q - shapely.get_coordinates(shapely.line_interpolate_point(ln, s))
-            uv[k_] = np.column_stack([s, -r[:, 0] * e[:, 1] + r[:, 1] * e[:, 0]])
+            uv[k_] = na_linha(ln, q)
             q = q_
-        if nome != "passeio":
+        if nome in ("terraco", "plataforma", "patio"):
             t, r = np.repeat(t, 3, 0), q - np.repeat(o, 3, 0)
             uv = np.column_stack([(r * t).sum(1), -r[:, 0] * t[:, 1] + r[:, 1] * t[:, 0]])
         me = bpy.data.meshes.new(f"chao_{nome}")
@@ -178,13 +196,17 @@ def lajes(pecas):
         me.loops.add(F.size), me.loops.foreach_set("vertex_index", F.astype(np.int32).ravel())
         me.polygons.add(len(F)), me.polygons.foreach_set("loop_start", (np.arange(len(F)) * 3).astype(np.int32))
         me.update(calc_edges=True)
-        me.uv_layers.new(name="UVMap").data.foreach_set("uv", (uv / IMAGENS[img][1]).astype(np.float32).ravel())
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", (uv / (IMAGENS[img][1] if img != "cubos" else 2.0)).astype(np.float32).ravel())
         v = 0.80 * (1 + 0.22 * (pedra.ruido(V[:, 0], V[:, 1], 3.5, 31) - 0.5) + 0.2 * (pedra.ruido(V[:, 0], V[:, 1], 1.3, 32) - 0.5))
-        cor = np.clip(np.array(hexa(tinta)) ** 2.2 / MEDIAS[img] / 0.80 * v[:, None], 0, 1)
+        if img == "cubos":                        # a cor é a da calçada, com a mesma variação larga
+            cor = np.repeat((0.95 + 0.10 * pedra.ruido(V[:, 0], V[:, 1], 6.0, 33))[:, None] ** 2.2, 3, 1)
+        else:
+            cor = np.clip(np.array(hexa(tinta)) ** 2.2 / MEDIAS[img] / 0.80 * v[:, None], 0, 1)
         ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
         ca.data.foreach_set("color", np.hstack([cor, np.ones((len(V), 1))]).astype(np.float32).ravel())
         me.color_attributes.active_color = ca
-        me.materials.append(material(f"chao_{nome}", (1, 1, 1), 0.95, FEITOS[img][0], vcor=True, normal=FEITOS[img][1]))
+        mt = {"patio": "chao_passeio", "patio_faixa": "chao_passeio", "patio_cubos": "chao_calcada"}.get(nome, f"chao_{nome}")       # o pátio partilha os materiais
+        me.materials.append(K.MATS[mt] if mt in K.MATS else material(mt, (1, 1, 1), 0.95, FEITOS[img][0], vcor=True, normal=FEITOS[img][1]))
         me.shade_smooth()
         ob = bpy.data.objects.new(f"Chao_{nome}", me)
         bpy.context.scene.collection.objects.link(ob)

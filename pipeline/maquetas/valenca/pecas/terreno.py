@@ -22,7 +22,7 @@ CENTRO, RAIO = (-4.0, 0.0), 440.0
 CONTORNO = shapely.Point(CENTRO).buffer(RAIO, quad_segs=120)
 PALETA = {"asfalto": {"cor": (0.75, 0.725, 0.685)}, "calcada": {"cor": (0.70, 0.67, 0.615), "metros": 2.0}, "lajeado": {"cor": (0.66, 0.645, 0.61)}, "saibro": {"cor": (0.77, 0.72, 0.62)},
           "balastro": {"cor": (0.46, 0.43, 0.40), "metros": 5.0}, "agua": {"cor": (0.23, 0.33, 0.36)}}
-LAJES = ("terraco", "plataforma", "passeio")        # lajes com a UV ao longo da obra (acabamento.lajes)
+LAJES = ("terraco", "plataforma", "passeio", "patio", "patio_faixa", "patio_cubos")        # lajes com a UV ao longo da obra (acabamento.lajes)
 NATURAIS = ("terra", "relva", "erva", "mato", "canhoneira0", "canhoneira1", "faixa")
 F = {}
 

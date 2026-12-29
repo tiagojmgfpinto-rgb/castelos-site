@@ -148,7 +148,7 @@ def revelim_coroada(D):
     espigão e solto, a prumo e capeados. A 0.7 tinha-os partidos em ombros e em degraus, e faltavam o solto e o do espigão."""
     D["e048"] = nova("e048", [(6.0, -375.2), (7.0, -381.35), (5.15, -384.15), (-7.35, -373.5), (-7.05, -372.95), (2.1, -362.2)], [73.3, 75.05, 76.6, 76.6, 75.6, 72.85],
                      [71.5, 71.5, 71.35, 71.4, 71.45, 72.0], aresta=0.0, fim=0.0, talude=0.03)
-    D["e056"] = nova("e056", [(10.9, -360.7), (20.6, -361.9), (13.1, -377.9), (9.0, -388.4)], [73.05, 75.5, 76.1, 76.15], [72.25, 72.5, 72.3, 75.4], aresta=0.0, fim=0.0, talude=0.03)
+    D["e056"] = nova("e056", [(10.9, -360.7), (20.15, -361.84), (20.6, -361.9), (13.1, -377.9), (9.0, -388.4)], [73.05, 75.45, 76.0, 76.1, 76.15], [72.25, 72.5, 72.5, 72.3, 75.4], aresta=0.0, fim=0.0, talude=0.03)
     D["solto"] = nova("solto", [(13.25, -377.75), (10.9, -377.0), (10.3, -374.0)], [74.4, 73.95, 72.75], [72.25, 72.25, 72.2], aresta=0.0, fim=0.0, talude=0.0)
     NOVAS.update({"e048", "e056", "solto"})
 
@@ -294,7 +294,19 @@ SILHARES = []          # quadriláteros de silharia: (cantos, u à esquerda, u �
 TONS = {"meioN": ((1.30, 1.47, 2.4), 0.5, 0.15)}
 
 
-def varrer(m, linha, perfil, mats, fechar=True, zc=None, lancos=1, tom=None):
+LONGE = np.array([0.92, 0.86, 0.77])      # a silharia do Sol longe do arco, a caminho do tom da alvenaria vizinha (V03); junto dele fica cinzenta (V13)
+
+
+def cor_banqueta(c, s, longe):
+    """Banqueta das Portas do Sol: pedra, com erva seca só em troços soltos (menos de metade do comprimento), sem risca corrida."""
+    from .acabamento import ACABADOS, ERVA, hexa
+    pd = np.array(hexa(ACABADOS["silharia"][1])) ** 2.2 / np.array(hexa(ERVA)) ** 2.2
+    g = np.clip((pedra.ruido(s, s * 0, 2.6, 51) - 0.55) * 5, 0, 1) * (0.35 + 0.65 * pedra.ruido(s, s * 0, 1.1, 52))
+    print(f"  banqueta do Sol: erva em {100 * float((g > 0.25).mean()):.0f} % do comprimento")
+    return c * 0.86 * longe * pd * (1 - g)[:, None] + 0.72 * (0.8 + 0.35 * pedra.ruido(s, s * 0, 1.7, 53))[:, None] * g[:, None]
+
+
+def varrer(m, linha, perfil, mats, fechar=True, zc=None, lancos=1, tom=None, arco=None):
     """Varre um perfil [(afastamento para fora, cota)] ao longo do traçado (o exterior fica à direita), com UV corrido."""
     sem = int(abs(float(linha[0][0]) * 977 + float(linha[0][1]) * 3571 + float(linha[-1][0]) * 131)) % 2 ** 31
     cordao = {i + 3 for i, x in enumerate(mats) if x == COD and i >= 2}          # os nós de cima do cordão (a face ganha três)
@@ -321,6 +333,11 @@ def varrer(m, linha, perfil, mats, fechar=True, zc=None, lancos=1, tom=None):
         cc = [pedra.tons_pano(c, u, zc - c[:, 2], c[:, 2] - pe, "face" if i < 4 + lancos else "cordao" if i in cordao else "topo", **({"agua": tom[1], "norte": tom[2]} if tom else {})) for i, c in enumerate(cols)]
         if tom:
             cc = [np.clip(c * np.array(tom[0]), 0.05, 2.0) if i < 4 + lancos else c for i, c in enumerate(cc)]
+        if arco:
+            sa = np.abs(b.Loc(arco["o"], arco["n"]).st(np.asarray(linha)[:, 0], np.asarray(linha)[:, 1])[0])
+            longe = 1 + (LONGE - 1) * (np.clip((sa - 6.0) / 8.0, 0, 1) ** 2 * (3 - 2 * np.clip((sa - 6.0) / 8.0, 0, 1)))[:, None]
+            cc = [c * longe if i < 4 + lancos else c for i, c in enumerate(cc)]
+            erva = cor_banqueta(cc[mats.index(ERJ)] / longe, u, longe)
     for k in range(len(cols) - 1):
         A, B = cols[k], cols[k + 1]
         larg = np.linalg.norm(B - A, axis=1)
@@ -346,6 +363,8 @@ def varrer(m, linha, perfil, mats, fechar=True, zc=None, lancos=1, tom=None):
                 m.fixas[len(m.f)] = tuple(q / np.linalg.norm(q))
             if zc is not None:
                 m.cor[len(m.f)] = [cc[k][i], cc[k][i + 1], cc[k + 1][i + 1], cc[k + 1][i]]
+                if arco and mats[k] == ERJ:
+                    m.cor[len(m.f)] = [erva[i], erva[i + 1], erva[i + 1], erva[i]]
                 if mats[k] == SIL:
                     SILHARES.append((np.array([A[i], A[i + 1], B[i + 1], B[i]]), u[i], u[i + 1], np.array(m.cor[len(m.f)])))
             m.face([A[i], A[i + 1], B[i + 1], B[i]], mats[k], uv=[(u[i], va[i]), (u[i + 1], va[i + 1]), (u[i + 1], vb[i + 1]), (u[i], vb[i])])
@@ -675,7 +694,7 @@ def escarpa(e, m, mq):
         perfil[:1] = [no(f_(zf), zf), no(f_(z1), z1), no(f_(z2), z2), no(-0.72 - tl, z2 + 0.22)]
         mats[:1] = [SIL, SIL, ERJ, SIL]
         lancos = 4
-    varrer(m, lin, perfil, mats, zc=zcv if com else topo, lancos=lancos, tom=TONS.get(e["id"]))
+    varrer(m, lin, perfil, mats, zc=zcv if com else topo, lancos=lancos, tom=TONS.get(e["id"]), arco=bq)
     for ch in bocas:
         k = PANO_BOCA[ch]
         i = k["i"]

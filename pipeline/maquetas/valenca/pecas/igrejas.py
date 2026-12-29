@@ -49,7 +49,7 @@ CORES = {
     FEV: (0.17, 0.30, 0.26), BRO: (0.25, 0.36, 0.32), VID: (0.33, 0.35, 0.38), SOM: (0.05, 0.05, 0.05), MUR: (0.50, 0.46, 0.40), LAJ: (0.74, 0.70, 0.63),
     REL: (0.66, 0.60, 0.52), CXL: (0.86, 0.85, 0.82), CHU: (0.55, 0.56, 0.56),
     GRT: (0.74, 0.65, 0.49), GRM: (0.50, 0.46, 0.40), BRE: (0.27, 0.27, 0.265),
-    GCI: (0.60, 0.592, 0.56), GCL: (0.58, 0.57, 0.545), PED: (0.62, 0.565, 0.47), MAP: (0.13, 0.33, 0.26), TES: (0.30, 0.17, 0.11), BRV: (0.27, 0.31, 0.29)}
+    GCI: (0.60, 0.592, 0.56), GCL: (0.58, 0.57, 0.545), PED: (0.62, 0.565, 0.47), MAP: (0.15, 0.285, 0.23), TES: (0.30, 0.17, 0.11), BRV: (0.27, 0.31, 0.29)}
 
 
 # ================================================================ peças comuns
@@ -1383,7 +1383,15 @@ def capela_encontro(m, cota):
         m.face([q.p(a[0], zb, a[1]), q.p(b[0], zb, b[1]), q.p(b[0], g + 0.2, b[1]), q.p(a[0], g + 0.2, a[1])], GCL, fora=np.r_[q.es * x[1] - q.ed * x[0], 0], liso=True)
     m.face([q.p(s, g + 0.2, d) for s, d in pt], GCL, fora=[0, 0, 1])
     a = lambda s, d: q.p(s, 0, d)[:2]  # noqa: E731
-    return dict(planta=[a(-3.8, 0.6), a(3.8, 0.6), a(3.8, -11.0), a(-3.8, -11.0)], ancora=q.p(0, 84.6, W), aresta=30)
+
+    def lado(x, y):
+        """Chão do lado sudoeste pela nuvem: 74,45 até quase às costas, onde sobe um degrau para 75,3 (junto à parede, 0,5 m mais atrás)."""
+        v = np.stack([np.asarray(x, float), np.asarray(y, float)], -1) - a(0, 0)
+        s, d = v @ q.es[:2], v @ q.ed[:2]
+        dg = np.interp(-d - 0.55 * np.clip((s + 3.6) / 0.5, 0, 1), [5.0, 9.5, 10.5], [74.40, 74.46, 75.30])
+        return dg
+    return dict(planta=[a(-3.8, 0.6), a(3.8, 0.6), a(3.8, -11.0), a(-3.8, -11.0)], ancora=q.p(0, 84.6, W), aresta=30,
+                terreno=[([a(-4.6, -6.0), a(-2.4, -6.0), a(-2.4, -11.0), a(-4.6, -11.0)], lado, dict(margem=0.6))])
 
 
 def _reduzir(V, F, alvo):

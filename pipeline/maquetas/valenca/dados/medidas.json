@@ -991,7 +991,7 @@
   ]
  },
  "terreno": {
-  "triangulos": 658724,
+  "triangulos": 659103,
   "area_ha": 60.8,
   "buracos": 13
  },
@@ -1005,8 +1005,8 @@
    "triangulos": 974
   },
   "calcada": {
-   "area_m2": 94827.4,
-   "triangulos": 57049
+   "area_m2": 94757.8,
+   "triangulos": 56906
   },
   "asfalto": {
    "area_m2": 37046.2,
@@ -1022,7 +1022,7 @@
   },
   "relva": {
    "area_m2": 40927.3,
-   "triangulos": 40365
+   "triangulos": 40366
   },
   "terra": {
    "area_m2": 11794.2,
@@ -1030,11 +1030,11 @@
   },
   "mato": {
    "area_m2": 97347.3,
-   "triangulos": 52506
+   "triangulos": 52511
   },
   "erva": {
-   "area_m2": 312370.5,
-   "triangulos": 405129
+   "area_m2": 312368.8,
+   "triangulos": 405240
   },
   "canhoneira1": {
    "area_m2": 379.9,
@@ -1049,8 +1049,20 @@
    "triangulos": 2378
   },
   "passeio": {
-   "area_m2": 286.6,
-   "triangulos": 1561
+   "area_m2": 95.5,
+   "triangulos": 741
+  },
+  "patio": {
+   "area_m2": 169.5,
+   "triangulos": 714
+  },
+  "patio_cubos": {
+   "area_m2": 71.2,
+   "triangulos": 211
+  },
+  "patio_faixa": {
+   "area_m2": 21.6,
+   "triangulos": 284
   },
   "terraco": {
    "area_m2": 399.3,
@@ -1058,7 +1070,7 @@
   },
   "faixa": {
    "area_m2": 5921.9,
-   "triangulos": 42753
+   "triangulos": 42769
   }
  },
  "guarda_caminho_m": 1233,
@@ -2107,7 +2119,7 @@
   [
    -5.3,
    -324.9,
-   3.3
+   3.5
   ],
   [
    0.8,
@@ -2117,7 +2129,7 @@
   [
    -1.6,
    -324.2,
-   3.2
+   3.4
   ],
   [
    12.0,
@@ -2327,7 +2339,7 @@
   [
    -185.3,
    -288.9,
-   4.3
+   4.4
   ],
   [
    8.6,
@@ -2362,7 +2374,7 @@
   [
    -185.3,
    -288.9,
-   4.2
+   4.4
   ],
   [
    39.0,
@@ -2865,21 +2877,21 @@
  "vegetacao": {
   "retiradas": {
    "obra": 0,
-   "muro": 28,
+   "muro": 29,
    "baixa": 10,
    "bordo": 0
   },
-  "folhosa": 623,
+  "folhosa": 622,
   "platano": 381,
   "pinheiro": 311,
   "oliveira": 3,
   "mata": 1465,
-  "arvores": 2783,
-  "triangulos": 542458
+  "arvores": 2782,
+  "triangulos": 542189
  },
  "forro": {
-  "faces": 307,
-  "area_m2": 192.1
+  "faces": 296,
+  "area_m2": 190.5
  },
  "escarpas_subidas": {
   "e004": {
@@ -3064,12 +3076,12 @@
   }
  },
  "triangulos_por_objeto": {
-  "arvores_folhosa": 161836,
-  "arvores_mata": 163592,
+  "arvores_folhosa": 161576,
+  "arvores_mata": 163593,
   "arvores_oliveira": 540,
-  "arvores_pinheiro": 74483,
-  "arvores_platano": 114177,
-  "arvores_troncos": 27830,
+  "arvores_pinheiro": 74484,
+  "arvores_platano": 114176,
+  "arvores_troncos": 27820,
   "Base": 4320,
   "Calcada_Coroada": 1600,
   "Calcada_Meio": 1079,
@@ -3082,16 +3094,19 @@
   "Chao_agua": 512,
   "Chao_asfalto": 15101,
   "Chao_balastro": 723,
-  "Chao_calcada": 57049,
+  "Chao_calcada": 56906,
   "Chao_lajeado": 974,
-  "Chao_passeio": 1561,
+  "Chao_passeio": 741,
+  "Chao_patio": 714,
+  "Chao_patio_cubos": 211,
+  "Chao_patio_faixa": 284,
   "Chao_plataforma": 2378,
   "Chao_saibro": 3323,
-  "Chao_solo": 573839,
+  "Chao_solo": 573968,
   "Chao_terraco": 993,
   "Cunhais": 25432,
-  "Escarpas": 370515,
-  "Escarpas_forro": 307,
+  "Escarpas": 370537,
+  "Escarpas_forro": 296,
   "Escarpas_remates": 3200,
   "Estatua_Sao_Teotonio": 29383,
   "Guaritas": 21624,
@@ -3102,7 +3117,7 @@
   "Porta_Coroada": 10618,
   "Porta_Gaviarra": 6999,
   "Porta_Meio": 7754,
-  "Porta_Revelim_Coroada": 12266,
+  "Porta_Revelim_Coroada": 12375,
   "Portal_Gaviarra": 460,
   "Portal_Revelim_Gaviarra": 923,
   "Portas_Sol": 6103

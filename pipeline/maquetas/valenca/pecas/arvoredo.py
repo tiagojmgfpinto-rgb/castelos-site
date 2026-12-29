@@ -130,7 +130,11 @@ def construir(cota_malha, tapado):
               # o mesmo nas canhoneiras C168, C171 e C114
               (84.5, -193.0): (81.5, -182.5, 2.0), (75.0, -185.5): (75.0, -185.5, 4.2), (88.5, -184.5): (88.5, -184.5, 3.7),
               (-39.0, -147.0): (-36.5, -148.5, 2.7), (-35.5, -145.5): (-35.5, -145.5, 2.9),
-              (136.0, -90.5): (133.8, -91.0, 2.2), (136.0, -87.0): (134.0, -88.0, 2.0)}
+              (136.0, -90.5): (133.8, -91.0, 2.2), (136.0, -87.0): (134.0, -88.0, 2.0),
+              # frente da capela do Senhor do Encontro livre, com as duas copas à esquerda de quem a olha (encontro-2 e encontro-3)
+              (14.0, -272.5): (17.0, -267.5, 3.6), (3.0, -265.0): (4.3, -262.7, 2.5),
+              # e a da estátua: as duas copas da praça, mais estreitas, ladeiam-na sem a tapar (estatua-teotonio.png)
+              (40.5, -222.5): (40.5, -222.5, 2.5), (44.0, -215.0): (44.0, -215.0, 3.1)}
     for a in dados:
         if (a[0], a[1]) in MEXIDAS:
             a[0], a[1], a[4] = MEXIDAS.pop((a[0], a[1]))
