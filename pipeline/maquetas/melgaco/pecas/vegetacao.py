@@ -140,6 +140,10 @@ def construir(ctx):
         if not len(q):
             return
         pts = [(x, y, float(r.uniform(*h)), float(r.uniform(*larg))) for x, y in q]
+        # a copa não pode sair da base redonda: o centro fica a 1,5 m do bordo
+        pts = [k for k in pts if math.hypot(k[0] - ep.BASE_C[0], k[1] - ep.BASE_C[1]) < ep.BASE_R - 1.5]
+        if not pts:
+            return
         n[nome] = PL.plantar(f"Vegetacao_{nome}", pts, M[tipo], ctx.chao, pai, sem, afunda=0.10)
     # taludes: arbustos densos, de alturas diferentes, com manchas de outra cor
     N, NE, E = ep.TALUDE_N, ep.TALUDE_NE, ep.TALUDE_E
