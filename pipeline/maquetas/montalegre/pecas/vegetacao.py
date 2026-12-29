@@ -15,13 +15,13 @@ def construir():
         lista.append(dict(x=x, y=y, z=cota(x, y), h=h, raio=0.85, tipo="conifera"))
     for x, y, h, r in FOLHOSAS:
         fora = PL.RAIO - 0.6 - math.hypot(x - PL.CENTRO[0], y - PL.CENTRO[1])
-        r = min(r, fora)
+        r = min(r * 1.2, fora)
         if r > 1.4:
             lista.append(dict(x=x, y=y, z=cota(x, y), h=h, raio=r, tipo="folhosa"))
-    # copa leve: mais vazios entre os tufos do que a do kit
+    # copa leve: vazios entre os tufos a par dos da do kit
     antes = arvores.textura_folhagem
-    arvores.textura_folhagem = lambda tipo="folhosa", **k: antes(tipo, **{**k, "densidade": 0.56 if tipo == "folhosa" else 0.42})
-    d = arvores.plantar(lista, obra=Obra(excluir=("Chao_", "Base", "Vegetacao", "muro_baixo")), pai=GRUPOS["Vegetacao"], cores={"folhosa": (0.42, 0.46, 0.26), "conifera": (0.22, 0.30, 0.17)}, tronco_frac=0.30)
+    arvores.textura_folhagem = lambda tipo="folhosa", **k: antes(tipo, **{**k, "densidade": 0.47 if tipo == "folhosa" else 0.40})
+    d = arvores.plantar(lista, obra=Obra(excluir=("Chao_", "Base", "Vegetacao", "muro_baixo")), pai=GRUPOS["Vegetacao"], cores={"folhosa": (0.42, 0.46, 0.26), "conifera": (0.22, 0.30, 0.17)}, tronco_frac=0.20)
     arvores.textura_folhagem = antes
     d.pop("objetos")
     print("árvores", d["plantadas"], "retiradas", d["retiradas"], "encolhidas", d["encolhidas"], d["triangulos"], "triângulos")

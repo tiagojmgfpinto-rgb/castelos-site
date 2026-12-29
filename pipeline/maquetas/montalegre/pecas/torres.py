@@ -63,11 +63,10 @@ def sueste():
         a, b = -meia + wc, meia - wc
         for j in range(5):
             merlao_ogiva(m, g, a + (b - a) * (j + 0.5 + (j - 2) * 0.09) / 5, w, esp, zs, zp)
-    m.objeto("torre_se", "torre_se", GRUPOS["Torres"], planos=grelha_torre(T, ("se_pedra",), 1.1, 1.1, 1009, zs), chao=True)
+    m.objeto("torre_se", "torre_se", GRUPOS["Torres"], planos=grelha_torre(T, ("se_pedra",), 0.5, 1.3, 1009, zs), chao=True)
     t = Malha([])
     anel(t, T, esp, 1.4, 1027.5, "gravilha")
-    pano_interior(t, T, 1.27, 1027.45, 1027.68, "rufo_corten", fora=True)
-    anel(t, T, 1.27, 1.37, 1027.68, "rufo_corten")
+    rufo(t, T, esp, 1027.5)
     telhado(t, T, 1.33, 1027.62, 1029.4, "telha_se")
     # alçapão de corten, deitado na água de sul (foto 11)
     za = lambda u: 1027.62 + 1.78 * (T.mu - 1.33 - abs(u)) / (T.mu - 1.33)  # noqa: E731
@@ -78,6 +77,12 @@ def sueste():
     t.objeto("telhado_se", "torre_se", GRUPOS["Torres"])
 
 
+def rufo(t, T, esp, za, alt=0.2):
+    """Rufo de chapa corten ao pé do parapeito, por dentro, com a gravilha a encostar-lhe (fotos 10 e 11)."""
+    pano_interior(t, T, esp + 0.035, za - 0.02, za + alt, "rufo_corten")
+    anel(t, T, esp - 0.01, esp + 0.035, za + alt, "rufo_corten")
+
+
 def lisa(nome, zs, esp, za, faixa, zc, vaos, extra):
     T = Torre(nome)
     m = Malha([])
@@ -85,12 +90,11 @@ def lisa(nome, zs, esp, za, faixa, zc, vaos, extra):
     pano_interior(m, T, esp, za, zs, nome + "_pedra")
     anel(m, T, 0.0, esp, zs, nome + "_parapeito")
     extra(m, T)
-    m.objeto("torre_" + nome, "torre_" + nome, GRUPOS["Torres"], planos=grelha_torre(T, (nome + "_pedra",), 1.1, 1.1, 1008, zs), chao=True)
+    m.objeto("torre_" + nome, "torre_" + nome, GRUPOS["Torres"], planos=grelha_torre(T, (nome + "_pedra",), 0.5, 1.3, 1008, zs), chao=True)
     t = Malha([])
     r = esp + faixa
     anel(t, T, esp, r + 0.06, za, "gravilha")
-    pano_interior(t, T, r - 0.06, za - 0.02, za + 0.13, "rufo_corten", fora=True)
-    anel(t, T, r - 0.06, r + 0.04, za + 0.13, "rufo_corten")
+    rufo(t, T, esp, za)
     telhado(t, T, r, za + 0.08, zc, "telha_" + nome)
     t.objeto("telhado_" + nome, "torre_" + nome, GRUPOS["Torres"])
 
@@ -110,7 +114,7 @@ def _extra_so(m, T):
 
 def construir():
     sueste()
-    lisa("s", 1025.95, 0.5, 1025.2, 0.75, 1026.55,
+    lisa("s", 1025.95, 0.5, 1025.05, 0.75, 1026.42,
          {"-v": [dict(tipo="janela", s=0.1, z=1020.75, h=1.0, w=0.22)], "+v": [dict(tipo="porta", s=0.4, z=1019.87, h=1.95, w=0.95, larg=0.35)]}, _extra_s)
     lisa("so", 1023.15, 0.3, 1022.8, 0.12, 1023.8,
          {"+u": [dict(tipo="fenda", s=0.13, z=1021.2, h=1.05)], "+v": [dict(tipo="porta", s=-0.3, z=1019.5, h=1.85, w=0.85, larg=0.3)]}, _extra_so)

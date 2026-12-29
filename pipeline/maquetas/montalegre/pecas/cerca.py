@@ -87,9 +87,9 @@ def topo_tosco(zona):
     cola = zona.buffer(0.06)
     M = "cerca_topo_tosco"
 
-    def pedra_(q, a, c, l, z, baixo=0.7, irr=0.15):
+    def pedra_(q, a, c, l, z, baixo=0.7, irr=0.075):
         if cola.contains(shapely.Point(q)):
-            bloco(t, q, a, c, l, z - baixo, z, M, r=r, irr=irr, topo=r.uniform(0.72, 0.94))
+            bloco(t, q, a, c, l, z - baixo, z, M, r=r, irr=irr, topo=r.uniform(0.86, 0.97))
     az = 27.3
     while az < AZ_TOSCO:
         monte = az > AZ_MONTE
@@ -108,7 +108,7 @@ def topo_tosco(zona):
                     c = L - s
                 q = p0 + d * (s + c / 2) + n * (skew * (s / L - 0.5) + r.normal(0, 0.035))
                 if r.random() > 0.10:
-                    pedra_(q, a + r.normal(0, 0.10), c * r.uniform(0.93, 1.03), dente * r.uniform(0.75, 1.15), ztopo(*q) + alto + r.normal(0, 0.045))
+                    pedra_(q, a + r.normal(0, 0.05), c * r.uniform(0.93, 1.03), dente * r.uniform(0.75, 1.15), ztopo(*q) + alto + r.normal(0, 0.045))
                 s += c
         # entre fiadas, e no amontoado, pedra miúda desarrumada
         larg = folga if not monte else dente + folga
@@ -119,8 +119,8 @@ def topo_tosco(zona):
                 q = p0 + d * (s + r.uniform(-0.08, 0.08)) + n * u
                 if r.random() > (0.42 if not monte else 0.12):
                     tam = r.uniform(0.16, 0.34) if not monte else r.choice([r.uniform(0.2, 0.36), r.uniform(0.36, 0.72)])
-                    dz = r.uniform(-0.20, -0.07) if not monte else r.uniform(-0.12, 0.20)
-                    pedra_(q, r.uniform(0, math.pi), tam * r.uniform(0.9, 1.5), tam, ztopo(*q) + dz, baixo=0.45, irr=0.20)
+                    dz = r.uniform(-0.20, -0.08) if not monte else r.uniform(-0.10, 0.15)
+                    pedra_(q, r.uniform(0, math.pi), tam * r.uniform(0.9, 1.5), tam, ztopo(*q) + dz, baixo=0.45, irr=0.10)
             s += passo * r.uniform(0.9, 1.35)
         az += math.degrees((dente + folga) / 17.0)
     t.objeto("cerca_topo", "cerca", GRUPOS["Muralhas"])

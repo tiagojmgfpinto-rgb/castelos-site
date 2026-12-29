@@ -93,6 +93,11 @@ def construir():
         e.caixa_face(f, s0, s1, -0.30, 0.06, zi, Z_COB - 0.05, "corten", fundo=True)
     e.caixa_face(f, -0.12, L + 0.02, -0.30, 0.06, Z_COB - 0.4, Z_COB + 0.02, "corten", fundo=True)
     e.caixa_face(f, L - 0.8, L - 0.1, -0.16, -0.12, cota(*f.xy(L - 0.4, 0.5)) - 0.1, Z_COB - 0.4, "corten_escuro", fundo=True)
+    # placa junto à entrada, do lado de fora (fotos 18 e 21)
+    fp = Plano(F_[1], F_[2] - F_[1])
+    if fp.n @ (np.array(C.CENTRO_PATIO) - F_[1]) > 0:
+        fp = Plano(F_[1], F_[2] - F_[1], n=-fp.n)
+    e.caixa_face(fp, 0.35, 0.75, 0.02, 0.06, 1013.75, 1014.30, "rodas_pavimento", fundo=True)
     # muro baixo de pedra e piso do corredor
     base = shapely.Polygon([F_[0], F_[1], F_[2]] + [D_[2], D_[1], D_[0]]).buffer(-0.03, join_style="mitre").difference(PL.TORRES["menagem"].buffer(0.1)).difference(ruina)
     dentro = shapely.Polygon([F_[0], F_[1], F_[2]] + [D_[2], D_[1], D_[0]]).buffer(-0.3, join_style="mitre")

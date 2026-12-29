@@ -29,7 +29,9 @@ def construir():
             if g.area > 0.4:
                 prisma_z(m, shapely.segmentize(g, 0.6), pe, lambda x, y: zt(x, y) - 0.09, "rodas_relva")
         empedrado(m, muro.buffer(0.03), lambda x, y: zt(x, y) - 0.16, zt, 0.27, "rodas_topo", jz=0.032, r=r, junta=0.010, falta=0.04)
-        prisma_z(m, miolo.buffer(0.05).intersection(fora), lambda x, y: Z_MIOLO[k] - 0.5, lambda x, y: Z_MIOLO[k], "rodas_pavimento")
+        pav = Malha([])                                    # à parte, para as lajes ficarem direitas e não seguirem a curva do anel
+        prisma_z(pav, miolo.buffer(0.05).intersection(fora), lambda x, y: Z_MIOLO[k] - 0.5, lambda x, y: Z_MIOLO[k], "rodas_pavimento")
+        pav.objeto("roda_pavimento_" + {"O": "poente", "E": "nascente"}[k], "ruinas", GRUPOS["Muralhas"])
         m.objeto("roda_" + {"O": "poente", "E": "nascente"}[k], "ruinas", GRUPOS["Muralhas"], linha=list(fora.exterior.coords))
     m = Malha([])
     # murete da roda nascente à menagem, em blocos rasteiros

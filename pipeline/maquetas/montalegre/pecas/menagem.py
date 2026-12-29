@@ -36,7 +36,7 @@ VAOS = {
     "+v": fenda(0.48, 0.27, 1.5) + fenda(0.58, 0.45),
     "+u": fenda(0.42, 0.68, 1.3, True) + fenda(0.60, 0.25),
 }
-SALIENTES = {"-u": [(0.33, 0.66), (0.70, 0.64), (0.72, 0.72), (0.18, 0.43), (0.30, 0.32)], "+u": [(0.23, 0.235), (0.27, 0.18), (0.43, 0.23)]}
+SALIENTES = {"-u": [(0.33, 0.66), (0.70, 0.64), (0.72, 0.72), (0.18, 0.43), (0.30, 0.32)], "+u": [(0.20, 0.36), (0.21, 0.317), (0.38, 0.42)]}
 GARGULAS = {"-v": [(0.2, 0.895), (0.76, 0.895)], "+u": [(0.24, 0.895), (0.74, 0.895)]}
 
 
@@ -208,6 +208,21 @@ def cobertura():
     b.objeto("bandeira", "torre", GRUPOS["Torre"], uv=None)
 
 
+def tufos():
+    """Tufos de erva nas juntas do alto da face poente (foto 18): molhos de lâminas a sair da pedra."""
+    m, r = Malha(["tufo"]), np.random.default_rng(18)
+    f = T.faces()["-u"][0]
+    for x, h, t in ((0.24, 0.93, 0.35), (0.27, 0.86, 0.28), (0.63, 0.90, 0.40), (0.66, 0.83, 0.34), (0.55, 0.75, 0.42), (0.80, 0.80, 0.45), (0.42, 0.88, 0.25), (0.86, 0.68, 0.30)):
+        p = np.array(f.p(X(x), 0.0, H(h)))
+        for _ in range(26):
+            d = f.n * r.uniform(0.35, 1.0) + f.t * r.normal(0, 0.8)
+            q = p + np.array([*(f.t * r.normal(0, 0.10)), r.normal(0, 0.06)])
+            e = q + np.array([*(d * t * r.uniform(0.4, 0.8)), t * r.uniform(-0.5, 0.7)])
+            lado = np.array([*(f.t * 0.02), 0.012])
+            m.face([q - lado, q + lado, e], "tufo")
+    m.objeto("menagem_tufos", "torre", GRUPOS["Torre"], uv=None)
+
+
 def construir():
     m = Malha([])
     corpo(m, T, 1011.2, Z_SILL, VAOS, {"*": "menagem_pedra", "+v": "menagem_pedra_norte", "-u": "menagem_pedra_poente"}, "menagem_aduelas", "menagem_intradorso")
@@ -226,8 +241,9 @@ def construir():
         for x, h in l:
             saliente(m, fs[n][0], X(x), H(h), "menagem_salientes", gargula=True)
     m.objeto("torre_menagem", "torre", GRUPOS["Torre"], chao=True,
-             planos=grelha_torre(T, ("menagem_pedra",), 1.2, 1.2, 1012, Z_SILL) + grelha_torre(T, ("menagem_embasamento",), 1.2, 1.5, 1011, Z_RESS)
-             + grelha_torre(T, ("menagem_pedra_norte", "menagem_pedra_poente"), 0.22, 0.8, 1012, Z_SILL))
+             planos=grelha_torre(T, ("menagem_pedra",), 0.45, 1.3, 1012, Z_SILL) + grelha_torre(T, ("menagem_embasamento",), 1.2, 1.5, 1011, Z_RESS)
+             + grelha_torre(T, ("menagem_pedra_norte", "menagem_pedra_poente"), 0.24, 0.6, 1012, Z_SILL))
     cobertura()
+    tufos()
     escada()
     MEDIDAS["torre"] = {"lado_u": 2 * T.mu, "lado_v": 2 * T.mv, "adarve": Z_ADARVE, "pontas": Z_PONTA, "merloes_por_face": 9, "balcoes": 3, "guaritas": 4, "porta": Z_PLAT}

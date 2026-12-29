@@ -120,7 +120,7 @@ def poligonos(n, metros, tam, semente):
 
 def assentar(cel, k, n, metros, cor, semente, desvio=0.13, junta=0.014, raio=0.045, onda=0.03, junta_cor=(0.22, 0.21, 0.19), branco=0.05,
              tam_branco=0.10, cor_branco=(0.90, 0.885, 0.84), miudo=0.0, preto=0.04, amarelo=0.01, ferrugem=0.03, manchas=0.12, escorr=0.0,
-             almofada=0.05, bisel=0.028):
+             almofada=0.05, bisel=0.028, aresta=0.20):
     """Pedras de cantos gastos a partir das células: junta escura e funda, face picada de grão grosso, tom e tinta de cada pedra
     (algumas cor de ferrugem), manchas largas e líquen em placas miúdas. Devolve (cor, relevo)."""
     r = np.random.default_rng(semente + 500)
@@ -158,7 +158,7 @@ def assentar(cel, k, n, metros, cor, semente, desvio=0.13, junta=0.014, raio=0.0
     if escorr:
         e = ndi.gaussian_filter1d(grao_px(n, semente + 10, 0.05 * k_m), 0.9 * k_m, axis=0, mode="wrap")
         t *= (1 - escorr * np.clip(e / e.std() - 0.7, 0, 1.5) / 1.5)[..., None]
-    t *= (0.80 + 0.20 * np.clip(s / 0.022, 0, 1))[..., None]    # aresta gasta e suja
+    t *= (1 - aresta + aresta * np.clip(s / 0.022, 0, 1))[..., None]    # aresta gasta e suja
     lp = r.normal(0, 1, k + 1)[cel]
     for j, (fr, c, f, tam) in enumerate(((preto, (0.27, 0.26, 0.25), 0.60, 0.05), (amarelo, (0.66, 0.58, 0.33), 0.45, 0.06),
                                          (branco, cor_branco, 0.80, tam_branco), (miudo, cor_branco, 0.75, 0.028))):
@@ -199,22 +199,22 @@ COR = (0.76, 0.755, 0.745)      # média das texturas de pedra; o tom de cada el
 
 def torre(n=2048, metros=8.0):
     """Menagem e torres: fiadas de 0,35 a 0,50 m, silhares de 0,4 a 1,2 m, junta fina pouco mais escura."""
-    cel, k = fiadas(n, metros, (0.34, 0.52), (0.36, 1.25), 41, calcos=0.10)
-    return assentar(cel, k, n, metros, COR, 41, desvio=0.10, junta=0.011, raio=0.030, onda=0.030, junta_cor=(0.40, 0.385, 0.36), branco=0.05, miudo=0.03,
-                    preto=0.025, amarelo=0.012, ferrugem=0.06, manchas=0.03)
+    cel, k = fiadas(n, metros, (0.32, 0.50), (0.30, 1.20), 41, calcos=0.16)
+    return assentar(cel, k, n, metros, COR, 41, desvio=0.125, junta=0.010, raio=0.038, onda=0.050, junta_cor=(0.50, 0.485, 0.455), branco=0.09, miudo=0.07,
+                    preto=0.06, amarelo=0.012, ferrugem=0.06, manchas=0.05, aresta=0.11)
 
 
 def miuda(n=2048, metros=7.0):
     """Cerca e torres S e SO: pedra mais miúda e irregular, junta mais funda e escura."""
     cel, k = fiadas(n, metros, (0.30, 0.52), (0.28, 0.95), 57, calcos=0.24)
-    return assentar(cel, k, n, metros, COR, 57, desvio=0.14, junta=0.020, raio=0.055, onda=0.060, junta_cor=(0.31, 0.295, 0.27), branco=0.06, miudo=0.03,
-                    preto=0.06, amarelo=0.015, ferrugem=0.05, manchas=0.04)
+    return assentar(cel, k, n, metros, COR, 57, desvio=0.14, junta=0.014, raio=0.055, onda=0.060, junta_cor=(0.44, 0.425, 0.39), branco=0.09, miudo=0.06,
+                    preto=0.08, amarelo=0.015, ferrugem=0.05, manchas=0.05, aresta=0.13)
 
 
 def poligonal(n=1536, metros=6.0):
     """Barbacã nova: pedras poligonais de 0,3 a 0,65 m, sem fiadas, junta de 1 a 2 cm sem argamassa."""
-    cel, k = poligonos(n, metros, (0.26, 0.72), 71)
-    return assentar(cel, k, n, metros, COR, 71, desvio=0.12, junta=0.018, raio=0.030, onda=0.012, junta_cor=(0.33, 0.315, 0.29), branco=0.02, miudo=0.0,
+    cel, k = poligonos(n, metros, (0.17, 0.54), 71)
+    return assentar(cel, k, n, metros, COR, 71, desvio=0.15, junta=0.012, raio=0.030, onda=0.022, junta_cor=(0.42, 0.405, 0.375), branco=0.04, miudo=0.03,
                     preto=0.02, amarelo=0.004, ferrugem=0.07, manchas=0.03)
 
 
@@ -228,6 +228,11 @@ def seca(n=1024, metros=4.0):
 def grao(n=1024, metros=3.0):
     """Granito sem juntas, para as peças soltas (merlões, mísulas, aduelas, lajes, blocos)."""
     return granito(n, metros, COR, 97, grao=0.09, branco=0.08, preto=0.09, laranja=0.02, tam=0.07)
+
+
+def clara(n=512, metros=3.0):
+    """Granito claro serrado (capeamento da barbacã, argamassa das cumeeiras): quase liso, sem juntas."""
+    return granito(n, metros, (0.93, 0.92, 0.895), 131, grao=0.035, branco=0.0, preto=0.03, laranja=0.012, tam=0.06)
 
 
 def guardado(nome, faz):
@@ -276,7 +281,7 @@ def madeira(n=512, metros=2.0):
 def telha(n=1024, metros=4.0):
     """Telha de canudo do kit com 20 canudos e 10 fiadas em 4 m: 0,20 m de eixo a eixo e fiadas de 0,40 m."""
     from kit.telhas import textura_telha_canudo
-    return textura_telha_canudo((0.80, 0.52, 0.38), n=n, canais=20, fiadas=10, semente=11, liquen=0.05, sujidade=0.30, escura=0.05)
+    return textura_telha_canudo((0.93, 0.56, 0.40), n=n, canais=20, fiadas=10, semente=11, liquen=0.05, sujidade=0.30, escura=0.05)
 
 
 def chao_relva(n=1024, metros=8.0):

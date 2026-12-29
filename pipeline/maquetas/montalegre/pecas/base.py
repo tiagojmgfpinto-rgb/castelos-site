@@ -63,6 +63,8 @@ def _relevo():
     w = livre.astype(float)
     dl = ndi.distance_transform_edt(~obra) * p
     so = np.clip((-8.0 - X) / 8.0, 0, 1) * np.clip((-22.0 - Y) / 8.0, 0, 1)
+    en = np.clip((X - 19.0) / 3.0, 0, 1)                       # a encosta nascente trazia ondas de mato
+    so = np.maximum(so, en)
     for sig, f in ((1.6, np.clip((dl - 1.0) / 1.5, 0, 1)), (4.0, so * np.clip((dl - 1.5) / 3.0, 0, 1))):
         m = ndi.gaussian_filter(z * w, sig) / np.maximum(ndi.gaussian_filter(w, sig), 1e-3)
         z = z * (1 - f) + m * f
