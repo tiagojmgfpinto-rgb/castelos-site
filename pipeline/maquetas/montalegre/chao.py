@@ -26,9 +26,14 @@ TRILHO = ([(-14.4, 11.4), (-13.9, 8.6), (-12.9, 5.0), (-11.6, 2.4), (-9.8, 0.7),
 ENCOSTA = [(18.5, 52), (19.5, 30), (21.5, 16), (24, 8), (26.4, -1), (27.4, -10), (28.2, -22), (29.8, -34), (30.6, -38), (30.6, -46), (28.2, -51.2), (24.6, -54.9), (21.3, -58), (16, -62.3), (13, -65.4),
            (5, -72), (-2, -79), (72, -82), (72, 52)]
 QUINTAL = [(-37.4, -49.6), (-31.0, -47.9), (-20.2, -66.2), (-25.0, -68.8), (-34.6, -63.0)]
-# terra batida ao meio do pátio; o resto do recinto é relva rala (fotos 10, 11, 13 e 14)
-PATIO_TERRA = [(-10.6, -3.0), (-7.0, -6.6), (-3.0, -8.4), (2.5, -9.2), (6.2, -9.0), (7.6, -13.5), (8.4, -20.0), (8.0, -26.5), (7.4, -32.0), (5.4, -36.4), (1.5, -38.3), (-3.5, -36.8), (-6.2, -32.0), (-6.4, -24.5),
-               (-12.0, -23.6), (-17.0, -22.5), (-18.2, -17.5), (-17.0, -13.4), (-13.0, -8.8), (-12.0, -6.8)]
+# pátio: carreiros de terra clara nus (linha, meia largura), lidos na ortofoto de 2025; à volta, terra com relva rala
+CARREIROS = [([(-9.6, -4.6), (-8.4, -7.6), (-6.6, -10.8), (-5.7, -13.4)], (1.0, 1.2, 1.3, 1.9)), ([(-5.7, -13.4), (-2.6, -13.2), (1.4, -12.2), (3.8, -11.0), (5.8, -9.4)], (1.9, 0.9, 0.6, 0.55, 0.8)),
+             ([(-5.7, -13.4), (-4.3, -17.2), (-2.3, -21.0), (-0.2, -25.9), (2.7, -29.4), (4.6, -31.6), (6.6, -33.9), (8.4, -35.5)], (1.9, 0.9, 0.5, 0.55, 1.0, 0.8, 0.6, 0.7)),
+             ([(5.8, -9.4), (7.2, -13.5), (7.7, -19.0), (7.6, -24.5), (7.2, -29.0), (6.6, -33.9)], (0.8, 0.75, 0.7, 0.55, 0.45, 0.5)), ([(-5.7, -13.4), (-7.6, -15.6), (-9.0, -18.0), (-9.3, -20.6)], (1.6, 1.0, 0.7, 0.45)),
+             ([(4.6, -31.6), (2.6, -34.6), (1.9, -38.6), (1.7, -40.6)], (0.8, 0.8, 0.7, 0.6))]
+# onde a relva do pátio é mais cerrada (fotos 10 e s05): (centro, raio, quanto). Os números negativos são sítios mais pelados
+DENSA = [((-14.5, -13.5), 3.4, 0.26), ((-14.0, -20.5), 3.0, 0.26), ((-10.5, -33.5), 4.5, 0.20), ((-4.0, -36.5), 4.0, 0.18), ((5.7, -37.6), 2.2, 0.45), ((-2.0, -8.0), 3.2, 0.12), ((-4.5, -22.0), 2.2, 0.14),
+         ((2.5, -17.5), 4.0, -0.02), ((-1.5, -31.0), 3.5, -0.05)]
 
 
 def desfeito(pol, zona, largura, semente, passo=0.2, manchas=1.0, tam=1.1):
@@ -51,6 +56,11 @@ def desfeito(pol, zona, largura, semente, passo=0.2, manchas=1.0, tam=1.1):
     return shapely.union_all(ps).buffer(-0.03).buffer(0.03).simplify(0.03).intersection(zona)
 
 
+def tira(pts, r):
+    """Faixa de largura variável ao longo de uma linha."""
+    return shapely.union_all([shapely.union_all([shapely.Point(a).buffer(ra), shapely.Point(b).buffer(rb)]).convex_hull for a, b, ra, rb in zip(pts[:-1], pts[1:], r[:-1], r[1:])])
+
+
 def classes():
     from pecas import planta as PL
     P = lambda p: shapely.Polygon(p).buffer(0)  # noqa: E731
@@ -59,11 +69,17 @@ def classes():
     trilho = shapely.union_all([shapely.MultiPoint([a, b]).convex_hull.buffer((ra + rb) / 2) for a, b, ra, rb in zip(pts[:-1], pts[1:], r[:-1], r[1:])])
     cl = {"lajes": P(LARGO_NO), "calcada": shapely.union_all([P(CAMINHO), P(LARGO_SO), P(QUINTAL)])}
     cl["trilho"] = desfeito(trilho, trilho.buffer(1.2), 0.55, 5, passo=0.15, manchas=0.35, tam=0.8)
-    cl["terra"] = desfeito(P(PATIO_TERRA), PL.PATIO.buffer(0.3), 2.6, 3, passo=0.18, manchas=0.62, tam=1.5)
+    patio = PL.PATIO.buffer(0.3)
+    carr = shapely.union_all([tira(*c) for c in CARREIROS]).intersection(patio)
+    carr = desfeito(carr, patio, 0.55, 7, passo=0.12, manchas=0.42, tam=0.45)
+    # à volta dos carreiros uma orla de terra pisada; o resto é terra com relva rala, em textura (os tufos em polígonos liam-se como camuflado)
+    cl["patio_relva"] = patio.difference(desfeito(carr.buffer(0.30), patio, 0.45, 13, passo=0.12, manchas=0.40, tam=0.5))
+    cl["patio_carreiro"] = carr
+    cl["terra"] = patio
     oeste = shapely.Polygon([(-42, 49.5), (-50, 31), (-56, 21.5), (-62, 13), (-66, 5), (-70, -4), (-90, -4), (-90, 60), (-42, 60)])
     cl["encosta"] = shapely.union_all([P(ENCOSTA), oeste])
     feito, out = shapely.Polygon(), {}
-    for n in ("lajes", "calcada", "trilho", "terra", "encosta"):
+    for n in ("lajes", "calcada", "trilho", "patio_carreiro", "patio_relva", "terra", "encosta"):
         out[n] = cl[n].intersection(disco).difference(feito).buffer(0)
         feito = shapely.union_all([feito, out[n]])
     out["relva"] = disco.difference(feito).buffer(0)

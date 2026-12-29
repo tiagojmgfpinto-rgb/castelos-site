@@ -194,3 +194,18 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - O Street View em aberto dá a altitude da câmara no endereço e bate certo com o LiDAR: chega a posição e a altitude para pôr a vitrina no mesmo ponto.
 - Uma janela vista por dentro pode não aparecer por fora. Confirmar nas duas faces antes de a anunciar como falta.
 - A nuvem apanha guardas de passadiços como se fossem muros: excluir o corredor antes de extrair as ruínas.
+
+### Montalegre 1.1 (29 dez. 2026, nota 10,0 na revisão 2)
+
+- O Street View chega a mais sítios do que as ruas: há fotosferas de visitantes dentro dos castelos. No Google Maps, com a camada do Street View ligada, clicar nos círculos azuis; ver sempre a data de cada uma (aqui de 2017 a 2020, e as ruas até 2026) e preferir a fonte mais recente. As ruas abrem também no Chromium do contentor (ver Valença 0.9.1).
+- As fotosferas têm erro de GPS de vários metros: servem para comparar peças lado a lado, não para contornos.
+- Pedras atravessadas no topo de um muro, com 10 a 20 cm de saliência, leem-se como merlões vistas do chão. Conferir o topo com a nuvem e de baixo, não só na vista aérea.
+- Relva rala sobre terra faz-se em textura com tufos de 5 a 25 cm; em polígonos lê-se como camuflado.
+- Um vão novo pede três testes: passagem livre a várias alturas e de lado a lado, 2,5 m para cada lado, e piso sempre por cima do chão.
+
+### Valença 0.9.1 (29 dez. 2026, com o Street View)
+
+- O Street View abre no Chromium do contentor, sem conta: `google.com/maps/@?api=1&map_action=pano&viewpoint=lat,lon&heading=..&pitch=..&fov=..`. Só há imagem quando a página mostra a data da captura; experimentar pontos de 20 em 20 m. Procurar aqui antes de pedir fotografias ao Tiago.
+- Um pano plano mede-se com quatro cantos conhecidos na nuvem (homografia): deu o vão, a porta pequena e a fresta com erro de poucos centímetros nas soleiras. Confirmar que o canto de baixo é a parede e não o limite da sombra.
+- Peças assentes num pano em talude: medir a face no GLB com raios, em vez de a deduzir dos parâmetros do pano.
+- O `tecnico.py` sorteia os pontos do z-fighting: uma falha de 5 pontos em peças que não mudaram pode desaparecer na passagem seguinte. Correr três vezes antes de concluir.

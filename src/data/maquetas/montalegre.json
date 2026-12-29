@@ -2,7 +2,7 @@
   "monumento": "montalegre",
   "titulo": "Castelo de Montalegre",
   "variante": "estado-atual",
-  "versao": "1.0",
+  "versao": "1.1",
   "data": "2026-12-29",
   "origem": {
     "lat": 41.826068,
@@ -50,12 +50,12 @@
     "Não foi usada planta cotada. As quatro torres são retângulos ajustados aos pontos do coroamento no LiDAR de 2024 e a cerca segue o perfil medido de 2,5° em 2,5° a partir do centro do pátio (face de dentro, face de fora e cota do adarve); o erro esperado em planta é de 0,3 a 0,5 m e as faces descem a prumo.",
     "Torre de menagem: 12,10 × 12,04 m, adarve a 1037,53 m e pontas dos merlões a 1039,72 m, c. 27 m acima do chão (LiDAR). Os nove merlões por face, os três balcões (norte, nascente e sul), as quatro guaritas, as seteiras e as pedras salientes seguem as fotografias, com erro de c. 0,5 m; a planta dos balcões mediu-se no LiDAR. A face sul está tapada no LiDAR: a porta, o patamar (1018,75 m) e a escada de aço mediram-se em fotografias com câmara resolvida. As salas interiores não foram feitas.",
     "Torres do sul: a sueste tem sete merlões por face, contando os dos cunhais, com remate em ogiva (pontas a 1029,80 m); a sul tem parapeito liso a 1025,95 m e a de sudoeste um rebordo fino a 1023,15 m (LiDAR). As portas do lado do pátio seguem as fotografias tiradas do alto da torre de menagem, com tamanho estimado.",
-    "A cerca segue o perfil do LiDAR. A poterna junto à torre sueste e a porta pequena do pátio seguem as fotografias; de fora a poterna só se vê em fotografias antigas. A escada do adarve poente e a ruína em degraus foram medidas na nuvem de pontos. A cisterna tem a grade de ferro das fotografias; o interior é esquemático.",
-    "O corredor de aço segue a cobertura medida no LiDAR (1016,25 m) e as fotografias; o interior não tem fotografia e ficou com um piso simples. O passadiço, a rampa de lajes e as ruínas a norte seguem a ortofoto de 2025 e a nuvem de pontos. Numa fotografia de 2020, de norte, o passadiço aparece com outro rumo; seguiu-se a ortofoto, mais recente.",
+    "A cerca segue o perfil do LiDAR. A poterna junto à torre sueste e a porta pequena do pátio seguem as fotografias; a largura da poterna do lado do pátio (c. 2,5 m) foi estimada numa fotosfera de 2019. A escada do adarve poente e a ruína em degraus foram medidas na nuvem de pontos. A cisterna tem a grade de ferro das fotografias; o interior é esquemático.",
+    "O corredor de aço segue a cobertura medida no LiDAR (1016,25 m) e as fotografias; o interior não tem fotografia e ficou com um piso simples. O passadiço, a rampa de gravilha e as ruínas a norte seguem a ortofoto de 2025 e a nuvem de pontos. Numa fotografia de 2020, de norte, o passadiço aparece com outro rumo; seguiu-se a ortofoto, mais recente.",
     "A barbacã segue a aresta medida na nuvem de pontos e na ortofoto de 2025, já com o muro refeito e o coroamento de lajes. As duas linhas de muralha exteriores desenhadas por Duarte de Armas (c. 1509) já não existem e não foram feitas.",
-    "Pedra: a disposição dos silhares é desenhada por código (fiadas de 0,35 a 0,54 m, pedras de 0,3 a 1,2 m; mais miúda na cerca e nas torres do sul; poligonal na barbacã) e não reproduz pedra a pedra. As cores, a pátina escura da face norte da torre de menagem e o líquen seguem as fotografias. O chão está no estado de março de 2020: relva verde, pátio de terra clara com relva; os limites das manchas são aproximados.",
+    "Pedra: a disposição dos silhares é desenhada por código (fiadas de 0,35 a 0,54 m, pedras de 0,3 a 1,2 m; mais miúda na cerca e nas torres do sul; poligonal na barbacã) e não reproduz pedra a pedra. As cores, a pátina escura da face norte da torre de menagem e o líquen seguem as fotografias. O chão está no estado de março de 2020: relva verde, pátio de terra clara com relva rala, em textura; os carreiros nus seguem a ortofoto de 2025.",
     "As árvores estão nas posições e com as alturas do LiDAR, com ramos esquemáticos e sem folha, como nas fotografias de março; só entram os três ciprestes do largo, as da encosta a nascente e poucas outras. Os edifícios da vila que cabem na base são volumes simples de um só cinzento.",
-    "O Google Street View não chega ao castelo; a conferência fez-se com os ortofotomapas da DGT (2021 e 2025) e do geoportal da Câmara (2011), com a nuvem de pontos e com as fotografias. O modelo do Sketchfab de 2019 é uma reconstituição histórica e não foi usado para o estado atual."
+    "A conferência fez-se com os ortofotomapas da DGT (2021 e 2025) e do geoportal da Câmara (2011), com a nuvem de pontos, com as fotografias e com o Google Street View (ruas à volta, 2010 a 2026, e fotosferas dentro do castelo, 2017 a 2020), sempre só como referência. As fotosferas são mais antigas do que a ortofoto; onde não batem certo, seguiu-se a mais recente. O modelo do Sketchfab de 2019 é uma reconstituição histórica e não foi usado para o estado atual."
   ],
   "distancia": 110,
   "distanciaMinima": 10,
@@ -292,7 +292,7 @@
       "grupo": "Muralhas",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "A muralha liga as quatro torres à volta da praça de armas, sem merlões. A nascente o topo é tosco e sobe em degraus para a torre de sueste, onde se abre a poterna; a sul e a poente há um adarve com guarda de ferro. Da torre pequena para norte a muralha está em ruína e desce em degraus, com uma escada de pedra.",
+      "descricao": "A muralha liga as quatro torres à volta da praça de armas, sem merlões. A nascente o topo corre direito a partir da torre de menagem e depois sobe, tosco e em degraus, para a torre de sueste, onde se abre a poterna, com um portão de duas folhas; a sul e a poente há um adarve com guarda de ferro. Da torre pequena para norte a muralha está em ruína e desce em degraus, com uma escada de pedra.",
       "medidas": "Adarve a 1016,60 m a nascente e 1019,83 m a sul (LiDAR).",
       "fontes": [
         "lidar",
@@ -320,7 +320,7 @@
       "grupo": "Muralhas",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "No troço noroeste, onde a muralha está arruinada, a entrada faz-se por um corredor moderno de aço corten em três troços, com montantes finos e painéis e cobertura de chapa perfurada. Junto à torre de menagem abre-se num pórtico para o pátio; na outra ponta liga à escada de pedra do adarve.",
+      "descricao": "No troço noroeste, onde a muralha está arruinada, a entrada faz-se por um corredor moderno de aço corten em três troços, com montantes finos e painéis e cobertura de chapa perfurada. Do lado do pátio tem uma porta de duas folhas e, junto à torre de menagem, um vão aberto; na outra ponta liga à escada de pedra do adarve.",
       "medidas": "Cobertura a 1016,25 m (LiDAR); c. 28 m de comprimento.",
       "fontes": [
         "lidar",
@@ -345,7 +345,7 @@
       "grupo": "Muralhas",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Um passadiço de tábuas atravessa o relvado desde o adro do estacionamento, a norte, até entre as duas ruínas redondas. Daí segue uma rampa de lajes claras para o corredor de aço.",
+      "descricao": "Um passadiço de tábuas atravessa o relvado desde o adro do estacionamento, a norte, até entre as duas ruínas redondas. Daí segue uma rampa de gravilha clara, entre chapas de corten, para o corredor de aço.",
       "medidas": "C. 27 m de comprimento e 1,6 m de largura (ortofoto de 2025).",
       "fontes": [
         "lidar",
@@ -434,7 +434,7 @@
       "grupo": "Muralhas",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "O pátio por dentro da cerca, com a cisterna no meio e alicerces de pedra seca a poente. Aqui ficava a casa do governador descrita em 1758.",
+      "descricao": "O pátio por dentro da cerca, com a cisterna no meio, alicerces de pedra seca e dois pilaretes a poente e três caixas de corten no chão. Aqui ficava a casa do governador descrita em 1758.",
       "medidas": "Pátio a 1010,5–1013,8 m (LiDAR).",
       "fontes": [
         "lidar",

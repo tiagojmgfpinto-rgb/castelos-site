@@ -5,6 +5,59 @@ CIST = shapely.Polygon(PL.CISTERNA)
 Z_BOCA = 1011.24
 
 
+def planta_caixa(x, y, lado, ang):
+    a = math.radians(ang)
+    return [np.array([x, y]) + np.array([math.cos(a) * u - math.sin(a) * v, math.sin(a) * u + math.cos(a) * v]) * lado / 2 for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def caixas():
+    """Caixas de luz de corten rentes ao chão, a acompanhar a inclinação do terreno (que tem ali um buraco à medida)."""
+    m = Malha([])
+    for x, y, lado, ang, tampa in PL.CAIXAS:
+        P = np.array(planta_caixa(x, y, lado * 1.15, ang) + [np.array([x, y])])
+        co = np.linalg.lstsq(np.column_stack([P, np.ones(5)]), np.array([cota(*p) for p in P]), rcond=None)[0]
+        zc = lambda p, dz: float(co[0] * p[0] + co[1] * p[1] + co[2]) + dz  # noqa: E731
+        q = lambda l: planta_caixa(x, y, l, ang)  # noqa: E731
+        lam = 0.10
+        a, b = q(lado), q(lado - 2 * lam)
+        for i in range(4):                                                               # aro
+            j = (i + 1) % 4
+            t = [a[i], a[j], b[j], b[i]]
+            m.prisma(t, [zc(p, -0.35) for p in t], [zc(p, 0.055) for p in t], "corten")
+        if tampa == "escura":
+            m.prisma(b, [zc(p, -0.2) for p in b], [zc(p, 0.035) for p in b], "caixa_tampa")
+            continue
+        d = 0.0 if tampa == "vidro" else -0.10                                           # vidro com grelha; as de fora são mais fundas
+        r1 = q(lado - 2 * lam - 0.22) if tampa == "vidro" else b
+        if tampa == "vidro":                                                             # ripas de corten à volta do vidro (s04)
+            m.prisma(b, [zc(p, -0.2) for p in b], [zc(p, 0.005) for p in b], "corten_escuro")
+            u, v = np.array(b[1]) - b[0], np.array(b[3]) - b[0]
+            for k in range(9):
+                for w0, w1 in ((0.0, 0.14), (0.86, 1.0)):
+                    p0, p1 = b[0] + u * (k + 0.5) / 9 + v * w0, b[0] + u * (k + 0.5) / 9 + v * w1
+                    m.barra((*p0, zc(p0, 0.03)), (*p1, zc(p1, 0.03)), 0.022, "corten", k=4, pontas=True)
+        m.prisma(r1, [zc(p, d - 0.15) for p in r1], [zc(p, d + 0.022) for p in r1], "caixa_vidro" if tampa == "vidro" else "caixa_vidro_escuro")
+        for k in range(1, 6):
+            p0, p1 = (np.array(r1[i]) + (np.array(r1[j]) - r1[i]) * k / 6 for i, j in ((0, 1), (3, 2)))
+            m.barra((*p0, zc(p0, d + 0.03)), (*p1, zc(p1, d + 0.03)), 0.010, "ferro", k=4)
+    m.objeto("caixas_corten", "patio", GRUPOS["Muralhas"])
+
+
+def cercadura():
+    """Cercadura de madeira no bordo do relvado a sudoeste: prumos redondos e duas travessas (s10 e s07)."""
+    m = Malha([])
+    l = shapely.LineString(PL.CERCADURA)
+    n = int(round(l.length / 2.0))
+    P = [np.array(l.interpolate(i / n, normalized=True).coords[0]) for i in range(n + 1)]
+    for p in P:
+        z = cota(*p)
+        m.barra((*p, z - 0.3), (*p, z + 1.05), 0.06, "cercadura_madeira", k=8, pontas=True)
+    for a, b in zip(P[:-1], P[1:]):
+        for h in (0.45, 0.88):
+            m.barra((*a, cota(*a) + h), (*b, cota(*b) + h), 0.04, "cercadura_madeira", k=6)
+    m.objeto("cercadura", "terreno", GRUPOS["Terreno"])
+
+
 def construir():
     r = np.random.default_rng(9)
     m, ls = Malha([]), []
@@ -20,8 +73,17 @@ def construir():
     p = Malha([])
     for c in PL.PILARES:
         z = cota(*c)
-        bloco(p, c, 0.3, 0.55, 0.55, z - 0.3, z + 0.28, "pilares_pedra", r=r)
-        bloco(p, c, 0.3, 0.42, 0.42, z + 0.27, z + 1.05, "pilares_pedra", r=r, irr=0.03)
+        q = lambda l, a=0.3: [np.array(c) + np.array([math.cos(a) * u - math.sin(a) * v, math.sin(a) * u + math.cos(a) * v]) * l / 2 for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]  # noqa: E731
+        for k, (z0, z1, l) in enumerate(((-0.35, 0.44, 0.46), (0.45, 0.88, 0.45))):     # fuste quadrado, em dois blocos
+            f0 = len(p.f)
+            p.prisma(q(l), z + z0, z + z1, "pilares_pedra", fundo=k > 0)
+            p.tom(f0, 0.97 + 0.05 * k + 1e-4)
+        f0 = len(p.f)                                                                    # capa saliente com o topo em pirâmide baixa
+        p.prisma(q(0.62), z + 0.88, z + 0.99, "pilares_pedra", topo=False, fundo=True)
+        p.piramide(q(0.62), z + 0.99, z + 1.13, "pilares_pedra")
+        p.tom(f0, 1.06)
+        for _ in range(2):                                                               # gasta os números dos blocos da 1.0, para o murete a seguir sair igual
+            bloco(Malha([]), c, 0.3, 0.5, 0.5, z, z + 1, "pilares_pedra", r=r)
     p.objeto("pilaretes", "ruinas", GRUPOS["Muralhas"])
     q = Malha([])
     l = shapely.LineString(PL.MURETE_ARCO)
@@ -30,7 +92,10 @@ def construir():
     # cisterna: paredes de pedra, fundo e escada, e a grade quadrada de ferro por cima
     k = Malha([])
     fora = CIST.buffer(0.35, join_style="mitre")
-    prisma_z(k, fora.difference(CIST), lambda x, y: Z_BOCA - 3.6, Z_BOCA, "cisterna_pedra")
+    meio = CIST.buffer(0.12, join_style="mitre")                 # aro de betão claro liso (s05); o poço é de pedra
+    prisma_z(k, fora.difference(meio), lambda x, y: Z_BOCA - 3.6, Z_BOCA, "cisterna_aro")
+    prisma_z(k, meio.difference(CIST), lambda x, y: Z_BOCA - 0.28, Z_BOCA, "cisterna_aro")
+    prisma_z(k, meio.difference(CIST), lambda x, y: Z_BOCA - 3.6, Z_BOCA - 0.27, "cisterna_pedra")
     b = np.array(shapely.geometry.polygon.orient(CIST, 1).exterior.coords)[:-1]
     k.poli([(*v, Z_BOCA - 3.4) for v in b], (0, 0, 1), "cisterna_fundo")
     c0, c1, c3 = b[0], b[1], b[3]
@@ -58,3 +123,5 @@ def construir():
         g.barra((*v, Z_BOCA - 0.05), (*v, zg), 0.05, "cisterna_grade", k=4)
     g.objeto("cisterna_grade", "cisterna", GRUPOS["Muralhas"], uv=None)
     MEDIDAS["cisterna"] = {"bocal": Z_BOCA}
+    caixas()
+    cercadura()

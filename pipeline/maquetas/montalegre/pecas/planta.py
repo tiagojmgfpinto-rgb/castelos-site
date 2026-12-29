@@ -102,7 +102,7 @@ RODA_E = dict(fora=[(-13.5, 14.8), (-13.35, 16.4), (-12.5, 17.5), (-11.4, 18.3),
               miolo=[(-12.0, 15.1), (-12.5, 16.1), (-11.7, 17.0), (-10.9, 17.5), (-9.9, 17.8), (-8.9, 17.4), (-8.1, 16.7), (-7.65, 15.8), (-7.7, 14.9), (-8.2, 14.4), (-9.2, 14.0),
                      (-10.4, 14.35), (-11.4, 14.7)])
 # muretes contínuos entre as rodas (foto 21): da ponta da roda poente à nascente, dos dois lados da soleira do passadiço
-MURETES_LIGA = [([(-15.6, 10.35), (-15.0, 10.75)], 0.62), ([(-13.35, 12.1), (-12.8, 12.8)], 0.62), ([(-15.7, 12.1), (-15.35, 12.55)], 0.5), ([(-13.75, 12.75), (-13.35, 14.2)], 0.5)]
+MURETES_LIGA = [([(-15.6, 10.35), (-15.0, 10.75)], 0.62), ([(-13.75, 11.75), (-12.6, 13.2)], 0.62), ([(-13.75, 12.75), (-13.35, 14.2)], 0.5)]
 # penedos e muro caído a poente da base norte da menagem (foto 27; ortofoto de 2025): (x, y, comprimento, largura, altura)
 PENEDOS = [(-3.5, 15.0, 1.5, 0.9, 0.42), (-2.3, 14.3, 1.2, 1.0, 0.50), (-1.4, 14.9, 0.9, 0.7, 0.30), (-1.2, 13.6, 1.5, 0.8, 0.45), (-0.3, 13.2, 0.8, 0.7, 0.35), (-2.9, 13.5, 1.0, 0.6, 0.25),
            (-4.4, 14.4, 0.8, 0.6, 0.25), (-0.1, 11.7, 0.7, 0.9, 0.28)]
@@ -111,7 +111,7 @@ MURO_CAIDO = [(-0.35, 12.7), (-0.2, 11.6), (0.0, 10.4)]
 # murete que liga a roda nascente à menagem (fotografias 13 e 21): blocos rasteiros, em curva
 MURETE_E = [(-13.4, 12.2), (-11.5, 12.9), (-9.4, 12.7), (-7.4, 11.9), (-5.6, 10.8), (-4.0, 9.7), (-2.9, 8.6)]
 
-# rampa de lajes claras da roda poente ao corredor (ortofoto de 2025; nuvem: topo plano 1011,3 a 1011,7)
+# rampa de gravilha branca, em aro de corten, da roda poente ao corredor (ortofoto de 2025; nuvem: topo plano 1011,3 a 1011,7)
 RAMPA = [(-18.95, 8.3), (-17.0, 8.7), (-16.55, 4.0), (-15.95, 0.0), (-17.35, -0.6), (-18.1, 3.6)]
 RAMPA_PLACA = (-17.05, 2.45)
 
@@ -129,7 +129,14 @@ ALICERCES = {   # linhas de blocos: (pontos, largura, altura mínima, altura má
     "interior": ([(-16.6, -18.3), (-16.4, -20.5), (-16.2, -23.0)], 0.4, 0.12, 0.3),
 }
 PILARES = [(-10.85, -17.1), (-10.35, -18.9)]
-MURETE_ARCO = [(9.0, -36.5), (7.7, -35.9), (6.3, -35.2), (5.1, -35.2), (4.2, -35.9), (3.7, -37.2), (3.55, -38.6)]  # lajes baixas em arco (foto 19)
+MURETE_ARCO = [(8.05, -37.95), (7.1, -36.75), (6.2, -35.75), (5.1, -35.25), (4.2, -35.9), (3.7, -37.2), (3.55, -38.6)]  # lajes baixas em arco; arranca ao lado da ombreira da poterna, sem lhe tapar o vão (foto 19)
+
+# caixas de corten rentes ao chão: (x, y, lado, ângulo em graus, tampa). As três do pátio são as das fotos s04 e s05; das que a foto 10
+# mostra fora da cerca ficam só as que também se veem na ortofoto de 2021 (a de poente também na de 2025)
+CAIXAS = [(-6.1, -21.7, 0.92, -28, "escura"), (-3.2, -22.5, 0.92, -12, "escura"), (2.7, -24.2, 0.95, 4, "vidro"),
+          (-31.8, -30.6, 0.95, 12, "funda"), (-19.8, -48.2, 0.95, 30, "funda"), (15.1, -45.9, 0.95, -30, "funda")]
+# cercadura de madeira no bordo do relvado, sobre o Terreiro do Açougue (s10; ortofoto de 2025)
+CERCADURA = [(-55.6, -47.9), (-51.7, -48.75), (-47.9, -50.0), (-43.5, -50.9), (-39.6, -51.4)]
 
 PATIO = shapely.Polygon([dentro(a) for a in np.arange(27, 350, 1.0)]).buffer(0).difference(TORRES["menagem"])
 
