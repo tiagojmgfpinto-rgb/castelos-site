@@ -1,52 +1,56 @@
 {
+ "postigo_ne": {
+  "chao_antes": 190.02,
+  "soleira": 189.95
+ },
  "lancis": {
-  "metros": 417.8
+  "metros": 339.3
  },
  "chao": {
   "asfalto": {
-   "area_m2": 353.4,
-   "triangulos": 1182
+   "area_m2": 379.5,
+   "triangulos": 2019
   },
   "guia": {
-   "area_m2": 464.2,
-   "triangulos": 5835
+   "area_m2": 464.5,
+   "triangulos": 5846
   },
   "calcada": {
-   "area_m2": 9777.9,
-   "triangulos": 26488
+   "area_m2": 9749.4,
+   "triangulos": 27498
   },
   "lajeado": {
-   "area_m2": 1273.8,
-   "triangulos": 4848
+   "area_m2": 1093.0,
+   "triangulos": 5163
   },
   "escadas": {
-   "area_m2": 10.4,
+   "area_m2": 10.3,
    "triangulos": 223
   },
   "terra": {
-   "area_m2": 154.2,
-   "triangulos": 1005
+   "area_m2": 178.4,
+   "triangulos": 3348
   },
   "rocha": {
-   "area_m2": 66.1,
-   "triangulos": 1003
+   "area_m2": 63.3,
+   "triangulos": 952
   },
   "relva": {
-   "area_m2": 1478.8,
-   "triangulos": 9953
+   "area_m2": 1450.4,
+   "triangulos": 10149
   },
   "erva": {
-   "area_m2": 653.6,
-   "triangulos": 4846
+   "area_m2": 634.8,
+   "triangulos": 5683
   },
   "mato": {
-   "area_m2": 2052.9,
-   "triangulos": 15989
+   "area_m2": 2261.7,
+   "triangulos": 19666
   }
  },
  "terreno": {
-  "vertices": 46554,
-  "triangulos": 71372
+  "vertices": 51123,
+  "triangulos": 80547
  },
  "afloramentos": {
   "pecas": 25,
@@ -84,7 +88,7 @@
  },
  "vegetacao": {
   "arvores": 21,
-  "triangulos": 542106
+  "triangulos": 556594
  },
  "cerca_pecas": {
   "buracos_andaime": 43,
