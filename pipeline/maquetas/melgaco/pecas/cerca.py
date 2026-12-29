@@ -15,7 +15,7 @@ TOPO = MED["e_topo_cerca"]
 V = MED["b_escadas_em_V"]
 BARB = MED["h_barbaca"]["passagem_cerca"]
 # cor (sRGB do albedo), acertada na vitrina para M06 e M07
-COR_DENTRO, COR_FORA = (0.86, 0.805, 0.745), (0.735, 0.73, 0.735)
+COR_DENTRO, COR_FORA = (0.86, 0.805, 0.745), (0.80, 0.795, 0.79)
 TERRA, TERRA_ESCURA, MUSGO = np.array([0.74, 0.65, 0.55]), np.array([0.44, 0.385, 0.31]), np.array([0.40, 0.37, 0.24])
 PROF_V = 0.90
 Z_FUNDO = 183.6
@@ -195,7 +195,8 @@ class Cerca:
                 post = any(abs((az - a + 180) % 360 - 180) < 4 for a in (11.9, 300.4))
                 if r.random() < p0 and b + 1.1 < z1 < t - 0.6 and not post and (self.em_v(s, 0.3) is None or z1 < t - 0.8):
                     w = r.uniform(0.16, 0.22)
-                    out.append(shapely.box(s - w / 2, z1 - 0.21, s + w / 2, z1))
+                    if all(abs(s - v["s0"]) > 1.6 for v in self.vs):             # nada que pareça um postigo ao pé dos V
+                        out.append(shapely.box(s - w / 2, z1 - 0.21, s + w / 2, z1))
                 s += r.uniform(1.7, 4.2)
         return out
 
@@ -242,7 +243,7 @@ class Cerca:
         for z0, z1 in zip(self.zs_f[:-1], self.zs_f[1:]):
             pano(m, self.f.q, rf, Tf, [z0, z1], 0, self.f.L, 0.50, 1.10, vaos=cheio_f, base=self.chao_f, topo=topo_f,
                  vivo=(True, True), saltar=lambda s, z: esconde[int(s * 4)], junta=0.014, aresta=0.018, calcos=0.025, saliencia=SAI,
-                 hmin_topo=0.12, grampos=self._juntas_topo(self.f, z0, z1), mem=mem)
+                 hmin_topo=0.12, grampos=self._juntas_topo(self.f, z0, z1), mem=mem, malha=self._malha(self.f))
         fundo_juntas(m, self.f.q, 0, self.f.L, 0, 0, vaos=v_f, passo=0.25, base=lambda s: self.chao_f(s) - 0.9, cor=JUNTA,
                      topo=lambda s: min(topo_f(max(s - 0.26, 0)), topo_f(s), topo_f(min(s + 0.26, self.f.L))) - 0.03)
         self._jambas(m, Td)
@@ -253,6 +254,13 @@ class Cerca:
         m.objeto("cerca", self.MATS, "cerca", self.pai)
         e.objeto("escadas_postigos", self.MATS, "escadas", self.pai)
         return {"buracos_andaime": len(bur), "degraus": {f"{v['nome']}{i}": len(self.degraus(v, la)) for v in self.vs for i, la in enumerate(v["lancos"])}}
+
+    def _malha(self, tr):
+        """Passo da cara das pedras: direita no geral; em curva apertada parte-se, para não passar para trás das juntas."""
+        S = np.arange(0, tr.L + 0.25, 0.25)
+        n = tr.q.base(S)[1]
+        volta = [math.acos(float(np.clip(n[max(i - 2, 0)] @ n[min(i + 2, len(S) - 1)], -1, 1))) for i in range(len(S))]
+        return lambda s, z: 0.28 if volta[min(int(round(s / 0.25)), len(S) - 1)] > 0.09 else None
 
     def _juntas_topo(self, tr, z0, z1):
         """Nas fiadas que acabam num degrau do topo do muro, a junta certa nesse degrau."""
@@ -274,7 +282,7 @@ class Cerca:
                 g += [la["s"] for la in v["lancos"] if zs[i] < la["z"] <= zs[i + 1] + 0.3]
             g += self._juntas_topo(self.d, zs[i], zs[i + 1])
             pano(m, self.d.q, r, T, zs[i:i + 2], 0, self.d.L, 0.45, 1.05, vaos=cheio, base=self.chao_d, topo=self.topo_dentro,
-                 vivo=(True, True), junta=0.014, aresta=0.018, calcos=0.025, saliencia=SAI, hmin_topo=0.12, grampos=sorted(set(g)), mem=mem,
+                 vivo=(True, True), junta=0.014, aresta=0.018, calcos=0.025, saliencia=SAI, hmin_topo=0.12, grampos=sorted(set(g)), mem=mem, malha=self._malha(self.d),
                  pontas=pontas.get(round(zs[i + 1], 3), []))
 
     def _jambas(self, m, T):
@@ -420,7 +428,58 @@ class Cerca:
         N = unit(np.where(N[..., 2:] < 0, -N, N))
         F = [(i * K + j, i * K + j + 1, (i + 1) * K + j + 1, (i + 1) * K + j) for i in range(M - 1) for j in range(K - 1)]
         m.juntar(Pts.reshape(-1, 3), N.reshape(-1, 3), V_uv.reshape(-1, 2), Cor.reshape(-1, 3) / 0.78, F, "terra_topo")
+        self._margens(m)
         self._soltas(m, r, saltos)
+
+    @staticmethod
+    def em_rocha(a):
+        return a > 325 or a < 14
+
+    def _margens(self, m):
+        """Troço N do adarve (91): duas margens de rocha rachada, com musgo escuro e líquen branco, e o carreiro claro a
+        serpentear entre elas."""
+        A = np.arange(325.0, 374.01, 0.20)
+        U = np.linspace(0, 1, 12)
+        r = np.random.default_rng(935)
+        for lado, (larg, alt) in enumerate(((0.62, 0.07), (0.92, 0.12))):
+            P, L = [], []
+            for a in A:
+                si, so = float(self.d.s(a % 360)), float(self.f.s(a % 360))
+                p, o = self.d.q.base(np.array([si]))[0][0], self.f.q.base(np.array([so]))[0][0]
+                e = unit(o - p)
+                esp = float(np.linalg.norm(o - p))
+                if self.em_v(si):
+                    p, esp = p + e * (PROF_V + 0.02), esp - PROF_V - 0.02
+                z = self.topo(a % 360, 0 if lado == 0 else 2)
+                w = larg * min(1, esp / 2.2) * (0.72 + 0.75 * float(fbm3(a * 0.45, lado * 7.0, 0.0, 0.8, 936)))
+                X = p + e * (U * w)[:, None] if lado == 0 else o - e * (U * w)[:, None]
+                P.append(np.column_stack([X, np.full(len(U), z)]))
+                L.append(U * w)
+            P, L = np.array(P), np.array(L)
+            G = P[..., :2].reshape(-1, 2)
+            K = G[r.random(len(G)) < 0.022]                                    # um bloco por c. 0,5 m2, de contorno livre
+            Q = G + 0.16 * np.column_stack([fbm3(G[:, 0], G[:, 1], 1.0, 0.5, 937) - 0.5, fbm3(G[:, 0], G[:, 1], 5.0, 0.5, 937) - 0.5]) * 2
+            D = np.sort(np.linalg.norm(Q[:, None] - K[None], axis=2), axis=1)
+            dono = np.argmin(np.linalg.norm(Q[:, None] - K[None], axis=2), axis=1)
+            racha = 1 - degrau(D[:, 1] - D[:, 0], 0.02, 0.13)
+            u = np.tile(U, len(A))
+            perfil_ = degrau(u, -0.05, 0.10) * (1 - degrau(u, 0.78, 1.0))
+            n = fbm3(G[:, 0], G[:, 1], 2.0, 0.35, 938)
+            h = perfil_ * (alt * (0.45 + 1.0 * n) + r.uniform(-0.05, 0.05, len(K))[dono] - 0.08 * racha + 0.07 * (fbm3(G[:, 0], G[:, 1], 6.0, 0.22, 942) - 0.5)) - 0.05 * degrau(u, 0.85, 1.0)
+            V = P.reshape(-1, 3) + np.column_stack([np.zeros((len(h), 2)), h])
+            grande = fbm3(G[:, 0], G[:, 1], 4.0, 0.9, 939)
+            musgo = degrau(grande + 1.0 * (n - 0.5), 0.36, 0.50)[:, None]
+            claro = degrau(fbm3(G[:, 0], G[:, 1], 9.0, 0.30, 941), 0.52, 0.64)[:, None]
+            c = np.array([0.66, 0.64, 0.61]) * (1 - musgo) + np.array([0.40, 0.35, 0.245]) * musgo
+            c = c * (1 - 0.6 * claro) + np.array([0.86, 0.85, 0.82]) * 0.6 * claro
+            c = c * (0.72 + 0.5 * n)[:, None] * (1 - 0.5 * racha)[:, None]
+            c = c * (1 - 0.35 * degrau(u, 0.8, 1.0))[:, None]
+            nu = len(U)
+            g = V.reshape(len(A), nu, 3)
+            N = np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1))
+            N = unit(np.where(N[..., 2:] < 0, -N, N)).reshape(-1, 3)
+            F = [(i * nu + j, i * nu + j + 1, (i + 1) * nu + j + 1, (i + 1) * nu + j) for i in range(len(A) - 1) for j in range(nu - 1)]
+            m.juntar(V, N, (V[:, :2] + 0.7 * V[:, 2:]) / METROS, c / 0.78, F, "granito_velho")
 
     def _soltas(self, m, r, saltos):
         d, f = self.d, self.f
@@ -455,6 +514,9 @@ class Cerca:
             quebras = sorted(float(tr.s(x)) for x in saltos)
             while s < tr.L - 0.3:
                 a = float(tr.azs(s))
+                if self.em_rocha(a):                                       # margens de rocha: _margens
+                    s += 0.3
+                    continue
                 zn = zona(a)
                 c = r.uniform(*zn["c" + lado])
                 w = r.uniform(*zn["p" + lado])
@@ -485,7 +547,7 @@ class Cerca:
         quebras_d = [float(d.s(x)) for x in saltos]
         for s in np.arange(0.3, d.L - 0.3, 0.5):
             a = float(d.azs(s))
-            zn = zona(a)
+            zn = dict(zona(a), solta=0.25) if self.em_rocha(a) else zona(a)
             p, n = d.q.base(np.array([s]))
             o, _ = f.q.base(np.array([float(f.s(a))]))
             esp = float(np.linalg.norm(o[0] - p[0]))

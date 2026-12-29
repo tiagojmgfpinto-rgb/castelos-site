@@ -57,7 +57,7 @@ def _chao(cota, a, b, zmax):
 def _pentagonal(m, r, cota, cerca, corpo):
     T = Tons(DOURADA, desvio=0.07, mancha=0.15, semente=131, liquen=0.22, velho=0.18,
              paleta=[((1, 1, 1), 5), ((1.03, 0.99, 0.92), 3), ((0.97, 0.985, 1.03), 2), ((1.04, 0.97, 0.92), 1)])
-    Tn = Tons(CINZA, desvio=0.075, mancha=0.18, semente=133, liquen=0.55, velho=0.45)
+    Tn = Tons((0.655, 0.635, 0.605), desvio=0.075, mancha=0.18, semente=133, liquen=0.55, velho=0.45)
     no, ne, se, sc = (np.array(P["cunhais"][k], float) for k in ("NO", "NE", "SE", "S_junto_cerca"))
     pol = shapely.Polygon([sc, se, ne, no])
     zl = P["laje"]

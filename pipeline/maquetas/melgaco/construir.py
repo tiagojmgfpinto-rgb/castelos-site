@@ -56,7 +56,7 @@ from kit.cena import Obra  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pecas.comum import MED  # noqa: E402
-from pecas import barbaca as pecas_barbaca, cerca as pecas_cerca, cisterna as pecas_cisterna, pedra as pedra_castelo, torre as torre_menagem, torres_cerca as pecas_torres_cerca  # noqa: E402
+from pecas import barbaca as pecas_barbaca, cerca as pecas_cerca, cisterna as pecas_cisterna, hera as pecas_hera, pedra as pedra_castelo, torre as torre_menagem, torres_cerca as pecas_torres_cerca  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
@@ -1124,6 +1124,7 @@ fazer("torre", lambda: torre_menagem.torre(MATS, GRUPOS["Torre"]), escada_metali
 CERCA = pecas_cerca.Cerca(cota, rin_az, rout_az, MATS, GRUPOS["Muralhas"])
 fazer("cerca", lambda: MEDIDAS.update(cerca_pecas=CERCA.fazer()))
 fazer("torres_cerca", lambda: MEDIDAS.update(pecas_torres_cerca.torres_cerca(cota, CERCA, MATS, GRUPOS["Muralhas"])))
+fazer("hera", lambda: MEDIDAS.update(hera=pecas_hera.hera(MATS, GRUPOS["Muralhas"])))
 fazer("cisterna", lambda: pecas_cisterna.cisterna(cota, MATS, GRUPOS["Muralhas"]))
 fazer("barbaca", lambda: MEDIDAS.update(barbaca=pecas_barbaca.barbaca(cota, CERCA, MATS, GRUPOS["Muralhas"])))
 fazer("muralha", muralha)
