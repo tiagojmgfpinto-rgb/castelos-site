@@ -164,6 +164,13 @@ O que aprendemos com as maquetas anteriores e com as críticas do Tiago. Todos o
 - Folhas de vidro, letras e caixilhos precisam de 2 cm entre camadas; com milímetros o `tecnico.py` acusa z-fighting.
 - Correr de novo o `tracado.py` mexe em segmentos que ninguém pediu: comparar o `muralhas.json` com o publicado e ficar só com o que se queria mudar.
 
+### Monção 1.2 (29 dez. 2026, frentes sul e nascente pelo Street View)
+
+- Um MDT que sobe em rampa até ao pé de um muro pode esconder um embasamento: tirar um perfil transversal da nuvem (mediana por faixas de 0,3 m) em cada pano antes de aceitar a rampa.
+- Guaritas provadas só pela ortofoto são hipóteses: das quatro que ficaram na 1.0, as duas que o Street View deixou ver não existem.
+- No endereço do Street View, "90y" é a abertura vertical da imagem, não a horizontal: com isso a câmara resolve-se em poucos pontos, com erros de 3 a 17 px.
+- O chão em asfalto vindo do OSM e da cor da ortofoto confunde-se com a calçada de granito: confirmar ao nível do chão.
+
 ### Silves 0.5 (28 dez. 2026, Porta da Traição)
 
 - Conferir a posição de um vão novo na lámina, em píxeis, logo no rascunho: a composição parecia certa e a porta estava meio metro ao lado.

@@ -107,7 +107,7 @@ imagens:
     autor: "Direção-Geral do Território, LiDAR 2025 (MDS 50 cm); sombreado de castelos.site"
     licenca: "CC BY 4.0"
     url: "https://cdd.dgterritorio.gov.pt"
-verificadoEm: "2026-12-24"
+verificadoEm: "2026-12-29"
 notas:
   - "As coordenadas antigas desta ficha (42.0778, −8.4811) ficavam c. 75 m a poente; passam a ser as do centro do traçado das muralhas, conferido no LiDAR."
   - "As fotografias recebidas (de blogues e do Google Maps) serviram só de referência para as cores e para as formas da maqueta; não entram na ficha."

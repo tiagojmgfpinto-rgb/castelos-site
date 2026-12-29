@@ -2,8 +2,8 @@
   "monumento": "moncao",
   "titulo": "Fortaleza de Monção",
   "variante": "estado-atual",
-  "versao": "1.1",
-  "data": "2026-12-28",
+  "versao": "1.2",
+  "data": "2026-12-29",
   "origem": {
     "lat": 42.07785,
     "lon": -8.4802,
@@ -23,7 +23,7 @@
       "url": "https://www.castelosdeportugal.pt/castelos/castles/CastlesSECXIII/moncao_en.html"
     },
     "fotos": {
-      "titulo": "Fotografias de terceiros (Krzysztof Golik e Hugo Ferreira no Wikimedia Commons, Google Street View e Google Maps, blogues) usadas só como referência de forma e cor: Porta do Rosal, Porta de Salvaterra, guaritas, baluartes, Matriz, Misericórdia, corte da EN202 e vistas aéreas"
+      "titulo": "Fotografias de terceiros (Krzysztof Golik e Hugo Ferreira no Wikimedia Commons, Google Street View e Google Maps, blogues) usadas só como referência de forma e cor: Porta do Rosal, Porta de Salvaterra, guaritas, baluartes, Matriz, Misericórdia, corte da EN202, frentes sul, sudeste e nascente e vistas aéreas"
     },
     "orto_dgt": {
       "titulo": "DGT, ortofoto de 2025 com 25 cm (CC BY 4.0). Traçado em planta das muralhas, ruas e praças, e desenho do chão natural, limpo de sombras, carros e telhados. O OrtoSat 2023 serviu de verificação.",
@@ -39,9 +39,9 @@
   },
   "limitacoes": [
     "Não foi usada planta cotada. As muralhas foram traçadas à mão, pano a pano, sobre a nuvem de pontos do LiDAR e a ortofoto de 2025 (erro esperado de cerca de meio metro). São 3,4 km de muralha, contando a segunda linha; os muros de socalco e de estrada ficam à parte, sem cordão nem parapeito. Saíram 82 panos da versão anterior que afinal eram muros, taludes ou paredes de casas.",
-    "Não há fotografias tiradas do chão das frentes sul, sudeste e nascente. Aí o perfil vem só da nuvem de pontos e da ortofoto, e a pedra é a mesma das outras frentes.",
+    "As frentes sul, sudeste e nascente foram conferidas em dezembro de 2026 no Google Street View (imagens de julho de 2026) e medidas na nuvem de pontos. O embasamento largo de pedra no pé das muralhas a sul tem a altura e a largura da nuvem; as pedras soltas e a erva que o cobre estão simplificadas. A cortina nascente vista da EN202 fica atrás de propriedades privadas e só se conhece do lado da Avenida das Caldas.",
     "O interior da Porta de Salvaterra segue uma captura do Street View enviada em dezembro de 2026, medida com a nuvem de pontos. A ombreira sul não se vê nela: é igual à outra. As casas do outro lado são volumes cinzentos, como o resto do casario.",
-    "As guaritas são 16, e não 24 como na versão anterior. Doze têm a cúpula na nuvem de pontos ou uma fotografia; as outras quatro (duas a nascente, uma a nordeste e uma a sudoeste) assentam só na ortofoto. A forma, de seis lados, segue as fotografias e é igual em todas.",
+    "As guaritas são 14. Doze têm a cúpula na nuvem de pontos ou uma fotografia; as outras duas (uma a nordeste e uma a sudoeste) assentam só na ortofoto. Saíram duas da versão anterior, a sudeste e a nascente, porque o Street View mostra esses ângulos sem guarita. A forma, de seis lados, segue as fotografias e é igual em todas.",
     "O muro que segura o terrapleno do Rosal do lado da vila é uma estimativa: o desnível está na nuvem, mas as casas tapam a face.",
     "O pinheiro manso que se vê por cima da Porta do Rosal em fotografias mais antigas não entra: já lá não estava em março de 2024, nem na ortofoto e na nuvem de pontos de 2025.",
     "A alvenaria é desenhada pedra a pedra numa textura de 7 m, em dois tons medidos nas fotografias: bege e salmão no Rosal, cinzento com líquen nas outras frentes. As pedras não correspondem uma a uma às verdadeiras.",
@@ -97,7 +97,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "Guaritas de cantaria de granito nos ângulos dos baluartes: seis lados, uma janela quadrada pequena nas faces viradas para fora, porta do lado do adarve, cornija, cúpula facetada e remate de dois blocos, sobre uma mísula de anéis e um cunhal de silharia (fotografias).",
-      "medidas": "16 guaritas, contando a da Porta do Rosal.",
+      "medidas": "14 guaritas, contando a da Porta do Rosal.",
       "fontes": [
         "lidar",
         "orto_dgt",

@@ -122,6 +122,12 @@ def main():
     xs, ys, _ = chao.grelha(lid)
     dom = shapely.box(xs[0], ys[0], xs[-1], ys[-1])
     cl = chao.aplicar({"relva": dom}, CORRECOES, dom)
+    rua = cl["asfalto"].intersection(natural.CALCADA_SV)
+    cl["asfalto"], cl["calcada"] = cl["asfalto"].difference(rua), cl["calcada"].union(rua)
+    for n, zona in (("relva", natural.RELVA_SE), ("calcada", natural.PASSEIO_E), ("terra", natural.TALUDE_E)):
+        zona = zona.difference(cl["relva"].intersection(natural.INTRAMUROS))
+        cl = {k: g.difference(zona) for k, g in cl.items()}
+        cl[n] = cl[n].union(zona)
     canteiros = shapely.union_all([*natural.pracas.CANT_RELVA, *natural.pracas.RELVADOS, natural.TALUDE_SAL, natural.CANTEIRO_SAL]).buffer(0.5)
     solta = shapely.union_all([p for p in shapely.get_parts(cl["relva"]) if p.area < 25 and not canteiros.contains(p)])   # retalhos entre pavimentos
     cl["relva"], cl["calcada"] = cl["relva"].difference(solta), cl["calcada"].union(solta)

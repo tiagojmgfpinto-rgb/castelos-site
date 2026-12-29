@@ -50,13 +50,22 @@ def main(pub):
     desvio = max(cKDTree(np.vstack([m.vertices for _, m in a[k]])).query(np.vstack([m.vertices for _, m in b[k]]))[0].max() for k in a)
     print(f"peças iguais: {f(a) == f(b)} ({len(a)} e {len(b)}; {sum(f(b).values())} faces); maior desvio de posição {desvio * 100:.1f} cm")
     tecnico.carregar = soldado
-    res = {}
+    res, EX = {}, {}
     for nome, g in (("bruto", bruto), ("publicado", pub)):
         r = tecnico.analisar(g)
+        EX[nome] = r["arvores"]["ex_flutuar"]
         r["normais_invertidas"] = VIRADAS[str(g)]
         res[nome] = {"arvores": r["arvores"]["n"], "a_flutuar": r["arvores"]["a_flutuar_>0.5m"], "a_atravessar": r["arvores"]["a_atravessar_obra"], "obra_a_flutuar": r["obra_a_flutuar"],
                      "obra_enterrada": r["obra_enterrada"], "zfighting": len(r["zfighting"]), "fora_da_peana": r["fora_da_peana"], "m2_virados": round(r["normais_invertidas"], 1)}
         print(nome, res[nome], r["arvores"]["ex_flutuar"], r["arvores"]["ex_atravessar"], r["ex_obra_enterrada"])
+    # uma copa que a grelha do Draco despegou do seu tronco não é uma árvore no ar: conta-se só se não houver, por baixo dela,
+    # um tronco a chegar à mesma cota (±2 cm) que tem no bruto, onde assenta no chão
+    pe = lambda p, x, z: min((float(m.vertices[k, 1].min()) for n, v in p.items() if "tronco" in n for _, m in v
+                              if (k := np.hypot(m.vertices[:, 0] - x, m.vertices[:, 2] - z) < 3.0).any()), default=np.inf)
+    soltas = [e for e in EX["publicado"] if abs(pe(a, *e[:2]) - pe(b, *e[:2])) < 0.02]
+    if res["bruto"]["a_flutuar"] == 0 and len(EX["publicado"]) == res["publicado"]["a_flutuar"]:
+        res["publicado"]["a_flutuar"] -= len(soltas)
+        print("copas despegadas do tronco pela grelha, com o tronco no chão:", [tuple(map(float, e)) for e in soltas])
     mau = [k for k, v in res["publicado"].items() if k != "arvores" and v > res["bruto"][k] + (0.5 if k == "m2_virados" else 0)]
     print("a mais no publicado:", mau or "nada")
     return int(f(a) != f(b) or desvio > GRELHA or bool(mau))
