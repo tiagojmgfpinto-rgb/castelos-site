@@ -6,6 +6,7 @@ from pecas.torres import porta_pequena
 LINHA = [shapely.LineString([p(a) for a in np.arange(20.0, 275.1, 1.0)]) for p in (PL.fora, PL.dentro)]     # a textura corre ao longo de cada face
 AZ_TOSCO = 150.0       # até aqui o topo é tosco (nuvem e fotografias 11 e 19); depois é adarve pisado
 AZ_POT = 136.4
+AZ_DIREITO = 96.0      # da menagem até aqui a aresta de cima é direita (nuvem: 1016,45 a 1016,65; fotos s04, s11 e 05)
 POT = {}
 
 
@@ -14,7 +15,17 @@ def zpe(x, y):
 
 
 def ztopo(x, y):
+    """Topo da cerca: o perfil da nuvem; no troço direito, a reta que o ajusta (os desvios de 10 cm da nuvem são ervas e juntas)."""
+    a = PL.azimute(x, y)
+    if 15 < a < AZ_DIREITO + 4:
+        reta = float(np.interp(a, [27.0, AZ_DIREITO], [1016.65, 1016.50]))
+        return reta if a <= AZ_DIREITO else reta + (PF.ztopo(x, y) - reta) * (a - AZ_DIREITO) / 4
     return PF.ztopo(x, y)
+
+
+def zvazio(x, y):
+    """Fundo dos vazios entre as fiadas atravessadas do topo: no troço direito quase rente, para a aresta se ler lisa."""
+    return ztopo(x, y) - (0.03 if PL.azimute(x, y) < AZ_DIREITO else 0.15)
 
 
 def _poterna():
@@ -27,43 +38,111 @@ def _poterna():
     return f, prof, z
 
 
-def _bloco_porta(m, f, meia, prof, c, za):
-    """Troço de muro de faces planas atravessado por um vão (contorno c), a encher o recorte da cerca."""
-    zt = lambda s, d: ztopo(*f.xy(s, d)) - 0.3  # noqa: E731
+W_FORA, H_FORA = 1.55, 2.75            # arco de fora
+W_DENTRO, H_DENTRO, H_NASC = 2.55, 2.95, 2.20   # vão do lado do pátio: mais largo, de abóbada rebaixada (s06)
+W_BATENTE, ESP_ARCO = 1.95, 0.75       # largura do vão encostado ao arco de fora e fundura do arco
+MEIA_FORA, MEIA_DENTRO = 1.5, 2.0
+
+
+def abatido(w, za, zi, zt, k=8):
+    """Vão de arco abatido (um só segmento de círculo), com os pontos pela ordem de `quebrado`."""
+    h, r0 = zt - zi, w / 2
+    R = (h * h + r0 * r0) / (2 * h)
+    am = math.asin(min(r0 / R, 1.0))
+    return [(-r0, za), (r0, za)] + [(R * math.sin(a), zt - R + R * math.cos(a)) for a in np.linspace(am, -am, 2 * k + 1)]
+
+
+def _face_patio(f):
+    """Face do pano do lado do pátio, na direção em que o muro ali corre (20 graus enviesada em relação ao eixo da passagem)."""
+    a, b = (np.array(PL.dentro(AZ_POT + k)) for k in (-5.5, 5.5))
+    t = unit(b - a)
+    t = t if t @ f.t > 0 else -t
+    n = np.array([-t[1], t[0]])
+    n = n if n @ f.n > 0 else -n
+    return Plano(np.array(PL.dentro(AZ_POT)) + n * 0.02, t, n)
+
+
+def _bloco_poterna(m, f, prof, za):
+    """Troço do pano atravessado pela poterna: por fora o arco de aduelas; por dentro um vão mais largo, com as ombreiras a abrir em
+    leque para o pátio e a abóbada rebaixada."""
+    zt = lambda s, d: zvazio(*f.xy(s, d)) - 0.15  # noqa: E731
     z0 = za - 1.0
-    fr = Plano(f.xy(0, -prof), -f.t, -f.n)
-    m.painel(f, [(-meia, z0), (meia, z0), (meia, zt(meia, 0)), (-meia, zt(-meia, 0))], [c], "cerca_pedra")
-    m.painel(fr, [(-meia, z0), (meia, z0), (meia, zt(-meia, -prof)), (-meia, zt(meia, -prof))], [[(-s, z) for s, z in c]], "cerca_pedra")
-    m.bordo(f, c, -prof, 0, "cerca_intradorso", dentro=True)
-    m.poli([(*f.xy(s, d), zt(s, d)) for s, d in ((-meia, 0), (meia, 0), (meia, -prof), (-meia, -prof))], (0, 0, 1), "cerca_pedra")
-    for s in (-meia, meia):
-        m.poli([f.p(s, 0, z0), f.p(s, -prof, z0), f.p(s, -prof, zt(s, -prof)), f.p(s, 0, zt(s, 0))], (*(f.t * s), 0), "cerca_pedra")
+    zi = lambda s, d: zvazio(*fi.xy(s, d)) - 0.15  # noqa: E731
+    fr, fi = Plano(f.xy(0, -prof), -f.t, -f.n), _face_patio(f)
+    cf = quebrado(0.0, W_FORA, za, za + H_FORA - 0.95, za + H_FORA)
+    c0, c1 = abatido(W_DENTRO, za, za + H_NASC, za + H_DENTRO), abatido(W_BATENTE, za, za + H_NASC, za + H_DENTRO - 0.06)
+    db, a, b = -prof + ESP_ARCO, MEIA_FORA, MEIA_DENTRO
+    m.painel(fr, [(-a, z0), (a, z0), (a, zt(-a, -prof)), (-a, zt(a, -prof))], [cf], "cerca_pedra")
+    m.bordo(f, cf, -prof, db, "cerca_intradorso", dentro=True)
+    m.painel(f, c1, [cf], "cerca_intradorso", d=db)                  # batente do portão, nas costas do arco de fora
+    for i in range(len(c0)):
+        j = (i + 1) % len(c0)
+        q = [fi.p(c0[i][0], 0, c0[i][1]), fi.p(c0[j][0], 0, c0[j][1]), f.p(c1[j][0], db, c1[j][1]), f.p(c1[i][0], db, c1[i][1])]
+        m.poli(q, np.array(f.p(0, db / 2, za + 1.5)) - np.mean(q, 0), "cerca_adarve" if i == 0 else "poterna_leque")
+    # face do pátio: plana à volta do vão e a encostar, de cada lado, à curva do pano
+    w = W_DENTRO / 2 + 0.12
+    m.painel(fi, [(-w, z0), (w, z0), (w, zi(w, 0)), (-w, zi(-w, 0))], [c0], "cerca_pedra")
+    arco = shapely.LineString([PL.dentro(x) for x in np.arange(AZ_POT - 14, AZ_POT + 14, 0.5)])
+    P = {}
+    for s in (-b, b):
+        x = shapely.LineString([fi.xy(s, -0.6), fi.xy(s, 0.6)]).intersection(arco)
+        P[s] = np.array(x.coords[0])
+        c, zc, e = fi.xy(math.copysign(w, s), 0), zi(math.copysign(w, s), 0), math.copysign(a, s)
+        zp = zvazio(*P[s]) - 0.15
+        m.poli([(*c, z0), (*P[s], z0), (*P[s], zp), (*c, zc)], (*fi.n, 0), "cerca_pedra")
+        q = f.xy(e, -prof)
+        m.poli([(*P[s], z0), (*q, z0), (*q, zt(e, -prof)), (*P[s], zp)], (*(f.t * s), 0), "cerca_pedra")
+    planta = [P[-b], fi.xy(-w, 0), fi.xy(w, 0), P[b], f.xy(a, -prof), f.xy(-a, -prof)]
+    prisma_z(m, shapely.Polygon(planta).buffer(0), 0.0, lambda x, y: zvazio(x, y) - 0.15, "cerca_topo_vazio", lados=False)
+    esq, dir_ = ((P[k], f.xy(math.copysign(a, k), -prof)) for k in (-b, b))         # os dois lados do bloco, prolongados para lá das faces do pano
+    corte = [v for p0, p1 in (esq, dir_[::-1]) for v in (p0 + (p0 - p1) * 0.5, p1 + (p1 - p0) * 0.5)]
+    POT.update(fi=fi, corte=shapely.Polygon(corte).buffer(0),
+               piso=shapely.Polygon([fi.xy(-W_DENTRO / 2, 0), fi.xy(W_DENTRO / 2, 0), f.xy(W_BATENTE / 2, db), f.xy(W_FORA / 2, -prof), f.xy(-W_FORA / 2, -prof), f.xy(-W_BATENTE / 2, db)]).buffer(0))
     return fr
+
+
+def portao(f, prof, z):
+    """Portão de duas folhas de madeira vermelho-escura, abertas para dentro e encostadas às ombreiras (s06, s07)."""
+    m = Malha([])
+    db, comp, esp = -prof + ESP_ARCO, 0.80, 0.06
+    fi = POT["fi"]
+    for sg in (-1, 1):
+        o = f.xy(sg * (W_BATENTE / 2 - 0.05), db + 0.04)
+        t = unit(fi.xy(sg * W_DENTRO / 2, 0) - f.xy(sg * W_BATENTE / 2, db))   # ao longo da ombreira, para o pátio
+        n = np.array([t[1], -t[0]])
+        if n @ f.t * sg > 0:                                         # a face da folha olha para o eixo da passagem
+            n = -n
+        g = Plano(o, t, n)
+        topo = lambda u: 1.98 + 0.30 * math.sin(math.pi / 2 * min(u / comp, 1.0))  # noqa: E731
+        for k in range(5):                                           # tábuas ao alto
+            u0, u1 = comp * k / 5 + 0.004, comp * (k + 1) / 5 - 0.004
+            f0 = len(m.f)
+            m.laje(g, [(u0, z + 0.05), (u1, z + 0.05), (u1, z + topo(u1)), (u0, z + topo(u0))], 0.0, esp - 0.012 * (k % 2), "portao_madeira", tras=True)
+            m.tom(f0, 0.94 + 0.05 * (k % 3) + 1e-4)
+        for h in (0.35, 1.65):                                       # ferragens
+            m.laje(g, retangulo(0.0, comp - 0.05, z + h, z + h + 0.09), esp - 0.02, esp + 0.012, "ferro")
+    m.objeto("poterna_portao", "cerca", GRUPOS["Muralhas"])
 
 
 def pano():
     m = Malha([])
     tor = shapely.union_all([p.buffer(-0.05) for p in PL.TORRES.values()])
     f, prof, zp = _poterna()
-    w, h = 1.55, 2.75
-    corte = shapely.Polygon([f.xy(-1.5, 1.2), f.xy(1.5, 1.2), f.xy(1.5, -prof - 1.2), f.xy(-1.5, -prof - 1.2)])
     # porta pequena: o pano passa à frente da torre; vão aberto até à torre, onde o vão continua
     fs, sp, zs = porta_pequena()
     linha = PL.CERCA.exterior
     d = max(float(shapely.LineString([fs.xy(sp, 0.02), fs.xy(sp, 3)]).intersection(PL.CERCA).length), 0.3)
     fq = Plano(fs.xy(sp, d + 0.03), fs.t, fs.n)
     corte2 = shapely.Polygon([fs.xy(sp - 1.1, -0.4), fs.xy(sp + 1.1, -0.4), fs.xy(sp + 1.1, 2), fs.xy(sp - 1.1, 2)])
-    pedra = PL.CERCA.buffer(0).difference(tor).difference(corte).difference(corte2)
+    fr = _bloco_poterna(m, f, prof, zp)
+    POT.update(f=f, prof=prof, z=zp, w=W_FORA)
+    pedra = PL.CERCA.buffer(0).difference(tor).difference(POT["corte"]).difference(corte2)
     tosco = pedra.intersection(PL.setor(27.0, AZ_TOSCO).buffer(0.01))
     liso = pedra.difference(PL.setor(27.0, AZ_TOSCO).buffer(0.01))
     # adarve pisado: o topo do muro com beiras de pedra
     prisma_z(m, shapely.segmentize(liso, 1.5), zpe, ztopo, "cerca_pedra", "cerca_adarve")
-    prisma_z(m, shapely.segmentize(tosco, 1.0), zpe, lambda x, y: ztopo(x, y) - 0.15, "cerca_pedra", "cerca_topo_vazio")
-    c = quebrado(0.0, w, zp, zp + h - 0.95, zp + h)
-    fr = _bloco_porta(m, f, 1.5, prof, c, zp)
-    for g in (f, fr):
-        aduelas_q(m, g, 0.0, w, zp + h - 0.95, zp + h, 0.5, 0.03, "cerca_aduelas", n=9)
-    POT.update(f=f, prof=prof, z=zp, w=w)
+    prisma_z(m, shapely.segmentize(tosco, 1.0), zpe, zvazio, "cerca_pedra", "cerca_topo_vazio")
+    aduelas_q(m, fr, 0.0, W_FORA, zp + H_FORA - 0.95, zp + H_FORA, 0.5, 0.03, "cerca_aduelas", n=9)
     c = quebrado(0.0, 0.95, zs, zs + 1.9 - 0.68, zs + 1.9)
     za = ztopo(*fq.xy(0, -d / 2))
     m.painel(fq, [(-1.1, zs - 1), (1.1, zs - 1), (1.1, za), (-1.1, za)], [c], "cerca_pedra")
@@ -80,16 +159,53 @@ def pano():
 AZ_MONTE = 114.0       # daqui para a torre sueste já não há fiadas: é um amontoado (foto 19)
 
 
+def fiadas_rentes(t, zona):
+    """Topo do troço direito: as fiadas atravessadas da foto 19 e a pedra miúda entre elas, todas rentes à aresta (até 1 cm acima) e
+    recolhidas das faces, para de lado não se lerem como merlões."""
+    r = np.random.default_rng(71)
+    M = "cerca_topo_tosco"
+    zona = zona.buffer(-0.02)
+
+    def pedra_(q, ang, c, l, dz):
+        ca, sa = math.cos(ang), math.sin(ang)
+        b = [np.array(q) + np.array([ca * u - sa * v, sa * u + ca * v]) + r.normal(0, 0.018, 2) for u, v in ((-c / 2, -l / 2), (c / 2, -l / 2), (c / 2, l / 2), (-c / 2, l / 2))]
+        g = shapely.Polygon(b).buffer(0).intersection(zona)
+        if g.geom_type == "Polygon" and g.area > 0.02:
+            pedra_topo(t, np.array(g.simplify(0.01).exterior.coords)[:-1], [ztopo(*q) - 0.3] * (len(g.simplify(0.01).exterior.coords) - 1), ztopo(*q) + dz, M, M, r, bisel=0.018, tomb=0.008)
+    az = 27.3
+    while az < AZ_DIREITO - 1.2:
+        dente, folga = r.uniform(0.34, 0.52), r.uniform(0.34, 0.66)
+        am = az + math.degrees(dente / 2 / 17.0)
+        p0, p1 = np.array(PL.dentro(am)), np.array(PL.fora(am))
+        d = unit(p1 - p0)
+        n, L, a = np.array([-d[1], d[0]]), float(np.hypot(*(p1 - p0))), math.atan2(d[1], d[0])
+        s = 0.0
+        while s < L - 0.1:
+            c = min(r.uniform(0.45, 0.95), L - s)
+            c = L - s if L - s - c < 0.25 else c
+            pedra_(p0 + d * (s + c / 2), a + r.normal(0, 0.02), c - 0.015, dente * r.uniform(0.86, 1.06), r.uniform(-0.004, 0.010))
+            s += c
+        s = 0.0                                                      # entre fiadas: pedra miúda, 1 a 2 cm mais baixa
+        while s < L - 0.1:
+            c = min(r.uniform(0.22, 0.5), L - s)
+            if r.random() < 0.72 or s < 0.05 or L - s - c < 0.05:
+                pedra_(p0 + d * (s + c / 2) - n * (dente + folga) / 2, a + r.normal(0, 0.05), c - 0.03, folga * r.uniform(0.7, 0.95), r.uniform(-0.022, -0.012))
+            s += c
+        az += math.degrees((dente + folga) / 17.0)
+
+
 def topo_tosco(zona):
     """Coroamento da cerca nascente (foto 19): de quando em quando uma fiada de pedras atravessada, saliente, e entre elas os
     vazios com pedra miúda mais baixa; faltam pedras e os cantos estão partidos. Perto da torre sueste é um amontoado."""
     t, r = Malha([]), np.random.default_rng(7)
+    fiadas_rentes(t, zona)
+    fora_ = Malha([])                                   # o troço direito gasta os mesmos números mas não se guarda: o amontoado fica igual
     cola = zona.buffer(0.06)
     M = "cerca_topo_tosco"
 
     def pedra_(q, a, c, l, z, baixo=0.7, irr=0.075):
         if cola.contains(shapely.Point(q)):
-            bloco(t, q, a, c, l, z - baixo, z, M, r=r, irr=irr, topo=r.uniform(0.86, 0.97))
+            bloco(t if PL.azimute(*q) >= AZ_DIREITO else fora_, q, a, c, l, z - baixo, z, M, r=r, irr=irr, topo=r.uniform(0.86, 0.97))
     az = 27.3
     while az < AZ_TOSCO:
         monte = az > AZ_MONTE
@@ -224,10 +340,30 @@ def ruina():
 Z_CHAO_S = 1012.25     # piso do corredor de aço ao fundo dos degraus
 
 
+def tubos():
+    """Feixe de tubos claros na face nascente da menagem, a c. 2,4 m do encontro com a cerca (s11): peça à parte da torre."""
+    f = Torre("menagem").faces()["+u"][0]
+    s0 = float((np.array([5.73, -3.1]) - f.o) @ f.t)
+    m = Malha([])
+    z = cota(*f.xy(s0, 0.3))
+    for k in range(5):
+        s, zt = s0 + (k - 2) * 0.052, z + 3.15 + 0.05 * (k % 2)
+        # os tubos passam por fora do soco (21 cm) e encostam à face por cima dele
+        for (d0, z0), (d1, z1) in (((0.245, z - 0.15), (0.245, 1014.78)), ((0.245, 1014.78), (0.045, 1015.05)), ((0.045, 1015.05), (0.045, zt))):
+            m.barra(f.p(s, d0, z0), f.p(s, d1, z1), 0.021, "tubo", k=8, pontas=True)
+    a = f.xy(s0, 0.03)
+    m.barra((*a, z + 3.1), (*a, z + 4.0), 0.018, "ferro", k=6, pontas=True)
+    for h in (1.35, 2.15, 2.95):
+        m.caixa_face(f, s0 - 0.15, s0 + 0.15, 0.0, 0.075, z + h, z + h + 0.03, "ferro", fundo=True)
+    m.objeto("menagem_tubos", "torre", GRUPOS["Torre"], uv=None)
+
+
 def construir():
     pano()
     guardas()
     ruina()
+    tubos()
+    portao(POT["f"], POT["prof"], POT["z"])
     f, prof, z = POT["f"], POT["prof"], POT["z"]
     MEDIDAS["cerca"] = {"portas": {"poterna": [*[round(float(v), 2) for v in f.xy(0, -prof)], round(z, 2)],
-                                   "poterna_dentro": [*[round(float(v), 2) for v in f.o], round(z, 2)]}}
+                                   "poterna_dentro": [*[round(float(v), 2) for v in f.o], round(z, 2)], "poterna_larguras": [W_FORA, W_DENTRO]}}
