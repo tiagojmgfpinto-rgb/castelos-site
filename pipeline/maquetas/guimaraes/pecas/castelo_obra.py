@@ -6,13 +6,14 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, Point, Polygon
 
+from . import castelo_pedra
 from . import castelo_planta as T
 from .castelo_corpo import Corpo, Linha, faixa, tiras_arco, vao_reto
 from .castelo_planta import cena
 
 UP = np.array([0.0, 0.0, 1.0])
 # materiais das malhas de pedra (índices): 0 parede, 1 sombra, 2 cantaria, 3 capa, 4 ponta, 5 cunhal, 6 lajes, 7 juntas
-MATS_TORRE = ["pedra", "sombra", "cantaria", "capa_merlao", "ponta_merlao", "cunhal", "lajes_adarve", "junta_laje", "hera"]
+MATS_TORRE = ["pedra", "sombra", "cantaria_castelo", "capa_merlao", "ponta_merlao", "cunhal", "lajes_adarve", "junta_laje", "hera"]
 MATS_PANO = ["pedra_panos", *MATS_TORRE[1:]]
 MATS_ALC = ["pedra_alcacova", *MATS_TORRE[1:]]
 
@@ -107,11 +108,19 @@ class Castelo:
         self.MED = g["MEDIDAS"]
         self.conta = {}
 
-    def objeto(self, m, nome, elemento, mats, grupo, uv=3.0):
-        from kit.cena import uv_mundo
+    def objeto(self, m, nome, elemento, mats, grupo, uv=3.0, topo=None, linha=None):
+        """topo: cota do parapeito (número ou função) de onde descem os escorridos; linha: paramento de fora dos panos."""
+        pedra = any(x in castelo_pedra.COM_PATINA for x in mats)
+        if pedra:
+            castelo_pedra.quadricular(m, mats)
         ob = m.objeto(nome, elemento, mats, self.GR[grupo], uv=None)
-        if uv:
-            uv_mundo(ob, uv)  # u ao longo de cada face: as fiadas não esticam nas paredes oblíquas
+        if pedra:
+            zt = max(p[2] for p in m.v) if topo is None else topo
+            f = zt if callable(zt) else (lambda x, y: np.full(len(x), float(zt)))
+            castelo_pedra.acabar(ob, mats, f, self.cota, linha, uv or 3.0)
+        elif uv:
+            from kit.cena import uv_mundo
+            uv_mundo(ob, uv)
         return ob
 
     def chao_min(self, x, y, r=1.0):
@@ -221,7 +230,7 @@ class Castelo:
             grupo, el = "Portas", tid.rsplit("_", 1)[0]
         if menagem:
             nome, grupo = "Torre_Menagem", "Torre_Menagem"
-        self.objeto(m, nome, el, MATS_TORRE + ["madeira_porta_canto"] * any(t_ == tid for t_, *_ in T.PORTAS_ADARVE), grupo)
+        self.objeto(m, nome, el, MATS_TORRE + ["madeira_porta_canto"] * any(t_ == tid for t_, *_ in T.PORTAS_ADARVE), grupo, topo=d["parapeito"])
         if d.get("cume") or menagem:  # telhado de quatro águas, em objeto próprio (UV pela pendente)
             mt = self.Malha()
             b = np.array(shapely.geometry.polygon.orient(poly.buffer(-0.62, join_style="mitre"), 1.0).exterior.coords)[:-1]
@@ -232,19 +241,17 @@ class Castelo:
                          "parapeito": d["parapeito"] + 200, "pe": min(ch) + 200, "merloes_por_face": n_mer, "frestas": n_fr}
 
     def cunhais(self, m, faces, d):
-        """Cunhais de silharia nos cantos fechados: blocos alternados, 2 cm salientes, do chão ao parapeito."""
+        """Cunhais de silharia nos cantos fechados: blocos alternados de 0,92 e 0,46 m, uma fiada cada, 1 cm salientes."""
         for i in range(4):
             if d["faces"][i] is None or d["faces"][i - 1] is None:
                 continue
             (_, _, tp, np_), (a, _, tn, nn) = faces[i - 1], faces[i]
-            z, k = self.chao_min(*a, r=0.3) - 0.3, 0  # o primeiro silhar sai sempre da terra
-            topo = d["parapeito"]
-            while z < topo - 0.1:
-                z1 = min(z + (0.45 if k else 1.0), topo)
-                l1, l2 = (0.7, 0.4) if k % 2 == 0 else (0.4, 0.7)
-                m.caixa(a + tn * (l1 / 2 - 0.02) + nn * 0.03, tn, l1, 0.1, z, z1, 5)
-                m.caixa(a - tp * (l2 / 2 - 0.02) + np_ * 0.03, tp, l2, 0.1, z, z1, 5)
-                z, k = z1, k + 1
+            # as juntas horizontais são as da silharia da parede: o cunhal lê-se na mesma fiada
+            zs = castelo_pedra.fiadas_entre(self.chao_min(*a, r=0.3) - 0.3, d["parapeito"])
+            for k, (z, z1) in enumerate(zip(zs[:-1], zs[1:])):
+                l1, l2 = (0.92, 0.46) if k % 2 == 0 else (0.46, 0.92)
+                m.caixa(a + tn * (l1 / 2 - 0.012) + nn * 0.038, tn, l1, 0.1, z + 0.006, z1 - 0.006, 5)
+                m.caixa(a - tp * (l2 / 2 - 0.012) + np_ * 0.038, tp, l2, 0.1, z + 0.006, z1 - 0.006, 5)
 
     def porta_adarve(self, m, co, a, b, s, sole, fecho):
         """Porta em arco de volta perfeita para o adarve: vão de 1,2 m recuado 0,45 m, com folha de madeira verde."""
@@ -551,7 +558,21 @@ class Castelo:
         self.alcacova_dentro(ms["alcacova"], A, uA, nA, s_x)
         for nome, m in ms.items():
             alcm = nome == "alcacova"
-            self.objeto(m, nome, nome, (MATS_ALC + ["madeira", "ferro_grade"]) if alcm else MATS_PANO, "Muralhas")
+            if alcm:
+                self.objeto(m, nome, nome, MATS_ALC + ["madeira_cinza", "ferro_grade"], "Muralhas", topo=55.0)
+                continue
+            ln, par = self.linhas[nome], np.array(T.PANOS[nome]["parapeito"], float)
+            ls_x = ln.ls
+            topo = lambda x, y, ls_x=ls_x, par=par: np.interp(shapely.line_locate_point(ls_x, shapely.points(x, y)), par[:, 0], par[:, 1])
+            if nome == "muralha_sudoeste":  # a face de dentro, abaixo do lajeado, é de pedra miúda (058)
+                for i, f in enumerate(m.f):
+                    p = np.array([m.v[k] for k in f])
+                    n = np.cross(p[1] - p[0], p[2] - p[0])
+                    n = n / max(np.linalg.norm(n), 1e-9)
+                    c = p.mean(0)
+                    if m.m[i] == 0 and n[:2] @ esq(ln.tang(3)) > 0.6 and c[2] < 51 and ln.ls.distance(Point(c[:2])) > 1.2:
+                        m.m[i] = len(MATS_PANO)
+            self.objeto(m, nome, nome, MATS_PANO + ["pedra_miuda"], "Muralhas", topo=topo, linha=ln)
         self.gates = dict(principal=(g0, g1, sp), traicao=(q0, q1, ta, tb))
         self.MED["muralha_nascente"] = {"adarve_mediano": 248.3, "merloes": 14}
         self.MED["muralha_nascente_norte"] = {"adarve_mediano": 248.1, "merloes": 7}
@@ -626,7 +647,7 @@ class Castelo:
     def portas(self):
         # folhas da porta principal: arco quebrado, verde-azuladas, chapeadas, recuadas 0,42 m
         m = self.Malha()
-        mats = ["pedra", "sombra", "cantaria", "madeira_verde", "chapa_porta"]
+        mats = ["pedra", "sombra", "cantaria_castelo", "porta_verde", "chapa_porta"]
         g0, g1, sp = self.gates["principal"]
         t = unit(g1 - g0)
         nf = -esq(t)
@@ -863,9 +884,11 @@ def aplanar_castelo(g):
 
 
 def materiais_castelo(g):
+    castelo_pedra.materiais_pedra(g)
     material = g["material"]
-    material("chapa_porta", (0.16, 0.33, 0.27), 0.6)  # chapa verde das portas (017, 012)
-    material("madeira_ripas", (0.72, 0.58, 0.40), 0.8)  # ripas verticais claras das guardas (061, 082)
+    material("porta_verde", (0.20, 0.28, 0.25), 0.7)  # madeira das folhas, por baixo da chapa
+    material("chapa_porta", (0.205, 0.315, 0.275), 0.6)  # chapa verde das portas (017, 012), no verde M10
+    material("madeira_ripas", (0.76, 0.68, 0.57), 0.85)  # ripas claras das guardas, já acinzentadas (061, 082)
     material("madeira_cinza", (0.56, 0.53, 0.48), 0.85)  # tábuas cinzentas dos estrados (061)
 
 

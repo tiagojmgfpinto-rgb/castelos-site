@@ -1522,25 +1522,7 @@ MERLAO_PACO = {"altura": 1.0, "largura": 0.8, "intervalo": 0.7}
 # fiadas de 0,45–0,5 m, blocos de 0,6–1,2 m, juntas finas. O granito do Paço e da igreja é mais dourado (#aa9c7d,
 # foto eca77b0f). 3 m por imagem (os UV de 3 m).
 PAL_GUIMARAES = [((1.0, 1.0, 1.0), 0.64), ((1.03, 0.99, 0.92), 0.16), ((0.97, 0.98, 1.0), 0.14), ((0.92, 0.91, 0.90), 0.06)]
-# Acabamento da volta 1 (cores medidas na vitrina): a silharia (M01) media #9b968b contra #bcb6a6, mais clara.
-_TEX_P, _ALT_P = textura_silhares(n=1024, metros=3.0, fiada=(0.42, 0.52), comp=(0.6, 1.2), cor=(0.78, 0.755, 0.685), desvio=0.10,
-                                  paleta=PAL_GUIMARAES, junta_m=0.009, junta_cor=(0.42, 0.41, 0.38), liquen=0.06,
-                                  liquen_cor=(0.30, 0.30, 0.28), oxido=0.05, escorrencias=0.40, semente=61)
-pedra = imagem("pedra", _TEX_P)
-# M02 (G21, L11): os panos são alvenaria mais irregular, fiadas de 0,25 a 0,40 m e peças curtas, um material à parte
-# Volta 2 (L11): imagem de 6 m (a de 3 m via-se repetida em losangos na V04)
-_TEX_PN, _ALT_PN = textura_silhares(n=1536, metros=6.0, fiada=(0.25, 0.40), comp=(0.3, 0.7), cor=(0.72, 0.66, 0.57), desvio=0.13,
-                                    paleta=PAL_GUIMARAES, junta_m=0.012, junta_cor=(0.38, 0.36, 0.33), liquen=0.08,
-                                    liquen_cor=(0.30, 0.30, 0.28), oxido=0.07, escorrencias=0.50, irregular=0.35, semente=63)
-MATS["pedra_panos"] = material_kit("pedra_panos", (1, 1, 1), 0.93, imagem("pedra_panos", _TEX_PN),
-                                   normal=imagem("pedra_panos_n", normais(_ALT_PN, 3.0)), forca=0.8, escala=0.5)
-# Volta 2 (nota do coordenador): a alcáçova saía castanho-avermelhada na V04 e na 041 é cinzenta-esverdeada, de granito
-# com líquen e escorrências (#31332c na foto, à sombra); material próprio, para não mexer na M02 dos panos
-_TEX_PA, _ALT_PA = textura_silhares(n=1536, metros=6.0, fiada=(0.28, 0.42), comp=(0.35, 0.8), cor=(0.60, 0.61, 0.56), desvio=0.12,
-                                    paleta=PAL_GUIMARAES, junta_m=0.011, junta_cor=(0.34, 0.35, 0.32), liquen=0.12,
-                                    liquen_cor=(0.22, 0.24, 0.21), oxido=0.03, escorrencias=0.7, irregular=0.25, semente=66)
-MATS["pedra_alcacova"] = material_kit("pedra_alcacova", (1, 1, 1), 0.93, imagem("pedra_alcacova", _TEX_PA),
-                                      normal=imagem("pedra_alcacova_n", normais(_ALT_PA, 3.0)), forca=0.8, escala=0.5)
+# 1.0 (29 dez. 2026): pedra, pedra_panos, pedra_alcacova, cunhal, capas e lajes do castelo em pecas/castelo_pedra.py
 # Acabamento da volta 1 (G18): o Paço estava castanho (#6c5e48 na amostra da V08, alvo #b3b0a0). Granito
 # cinzento-amarelado claro e juntas claras (094); a amostra da V08 fica na face ONO, à sombra do sol do visor (SE),
 # por isso o albedo vai quase ao máximo.
@@ -1556,17 +1538,10 @@ _TEX_PI, _ALT_PI = textura_silhares(n=1024, metros=3.0, fiada=(0.35, 0.50), comp
 MATS["pedra_igreja"] = material_kit("pedra_igreja", (1, 1, 1), 0.9, imagem("pedra_igreja", _TEX_PI),
                                     normal=imagem("pedra_igreja_n", normais(_ALT_PI, 3.5)), forca=0.7)
 grao = imagem("grao", textura_grao())
-MATS["pedra"] = material_kit("pedra", (1, 1, 1), 0.92, pedra, normal=imagem("pedra_n", normais(_ALT_P, 3.0)), forca=0.8)
 material("sombra", (0.12, 0.11, 0.10), 1.0)
 material("sombra_claustro", (0.165, 0.15, 0.135), 1.0)  # penumbra da quadra térrea do claustro (#2a2622, 097)
 material("fundo_galeria", (0.52, 0.48, 0.43), 1.0)  # L22 (volta 3): vãos ao fundo da galeria do Paço, pedra clara em penumbra (luminância ≥ 30 na CH1)
 # G21 (volta 2, revisão 1): materiais próprios para as capas e as pontas dos merlões, os cunhais e o pedestal
-material("capa_merlao", (0.78, 0.76, 0.70), 0.9)  # a fiada de capa, de granito mais limpo
-material("ponta_merlao", (0.70, 0.68, 0.63), 0.92)  # a pirâmide de remate, mais gasta e escura
-_TEX_CU, _ALT_CU = textura_silhares(n=512, metros=3.0, fiadas_fixas=[0.45], comp=(0.4, 0.7), cor=(0.86, 0.83, 0.76), desvio=0.06,
-                                    paleta=PAL_GUIMARAES, junta_m=0.008, junta_cor=(0.50, 0.48, 0.44), liquen=0.03,
-                                    liquen_cor=(0.30, 0.30, 0.28), oxido=0.03, escorrencias=0.2, semente=65)
-MATS["cunhal"] = material_kit("cunhal", (1, 1, 1), 0.9, imagem("cunhal", _TEX_CU), normal=imagem("cunhal_n", normais(_ALT_CU, 3.0)), forca=0.6)
 # pedestal da estátua: silharia de granito (revisão 2: liso era regressão em relação à 0.10), fiadas de 0,38 a 0,50 m,
 # junta de 8 mm, média alvo #9a9488
 _TEX_PE, _ALT_PE = textura_silhares(n=512, metros=3.0, fiada=(0.38, 0.50), comp=(0.5, 1.0), cor=(0.64, 0.62, 0.56), desvio=0.07,
@@ -1618,7 +1593,6 @@ material("ferro_grade", (0.18, 0.18, 0.18), 0.6)  # grades de ferro das janelas 
 material("madeira_dourada", (0.54, 0.42, 0.18), 0.7)  # porta da fachada SSO do Paço (#8a6a2e)
 material("ceu_vao", (0.80, 0.85, 0.89), 1.0)  # o céu visto pelas janelas da alcáçova arruinada
 material("fundo_quente", (0.66, 0.53, 0.38), 0.9)  # parede ao sol vista pelas janelas de baixo da alcáçova
-material("lajes_adarve", (0.74, 0.72, 0.67), 0.9)  # lajeado de granito claro do caminho de ronda (foto a4830001)
 material("junta_laje", (0.42, 0.40, 0.37), 0.95)  # juntas do lajeado
 material("ferro_guarda", (0.64, 0.65, 0.66), 0.45)  # aço galvanizado das guardas (#a3a6a8)
 material("tijolo", (0.62, 0.34, 0.24), 0.85)
