@@ -3,7 +3,7 @@ fotografias 011, 012, 017, 022 a 028, 033, 036, 041, 052, 058).
 
 Torres, panos e alcáçova têm a mesma silharia: fiadas de 0,36 a 0,49 m, blocos de 0,5 a 1,1 m, junta fina. Uma só imagem de
 8 m serve a todos; o que a impede de se ver repetida é a pátina, que não está na imagem: cor por vértice sobre uma malha de
-0,6 x 1,0 m nas paredes, calculada no espaço (escorridos a prumo, topos com líquen, pés húmidos), e um desvio da imagem por
+0,36 x 0,9 m nas paredes, calculada no espaço (escorridos a prumo, topos com líquen, pés húmidos), e um desvio da imagem por
 face e por cada 8 m de altura. Só a face interior do pano SO é de pedra miúda (058)."""
 import math
 
@@ -31,23 +31,52 @@ def fiadas_entre(z0, z1):
     return [z0, *[c for c in cs if z0 + 0.12 < c < z1 - 0.12], z1]
 
 
+def granitar(t, metros, semente, escuro=0.5, claro=0.012, grao=1.0):
+    """Granito velho por cima da silharia do kit: grão grosso, líquen negro miúdo e a escorrer, pintas de líquen branco
+    (028 e 024 de perto). Tudo de pequena escala (até 40 cm) e por igual, para a imagem repetida não se notar."""
+    from scipy import ndimage as ndi
+    n = t.shape[0]
+    px = n / metros
+    r = np.random.default_rng(semente)
+
+    def campo(sx, sy=None):
+        c = ndi.gaussian_filter(r.normal(size=(n, n)).astype(np.float32), (max(0.6, (sy or sx) * px), max(0.6, sx * px)), mode="wrap")
+        return (c - c.mean()) / c.std()
+    lin = np.clip(t, 0, 1) ** 2.2
+    m0 = np.median(lin, (0, 1))
+    fino, medio, largo = campo(0.004), campo(0.012), campo(0.035)
+    f = np.exp(grao * (0.13 * fino + 0.11 * medio + 0.08 * largo))
+    manchas = campo(0.07, 0.10) + 0.55 * largo + 0.35 * medio
+    fios = campo(0.022, 0.28) + 0.35 * medio + 0.5 * campo(0.16, 0.30)
+    a = np.maximum(np.clip((manchas - 0.75) / 1.1, 0, 1), np.clip((fios - 0.8) / 1.1, 0, 1)) * escuro
+    lin = lin * f[..., None] * (1 - a[..., None] * (1 - np.array([0.30, 0.285, 0.26])))
+    lin *= m0 / np.median(lin, (0, 1))
+    pintas = campo(0.010) + 0.8 * campo(0.09)
+    b = np.clip((pintas - np.quantile(pintas, 1 - claro)) / 0.15, 0, 1)[..., None] * 0.75
+    lin = lin * (1 - b) + np.array([0.70, 0.69, 0.62]) * b
+    return np.clip(lin, 0, 1) ** (1 / 2.2)
+
+
 def materiais_pedra(g):
     """Substitui pedra, pedra_panos, pedra_alcacova, cunhal e capas pelos do 1.0."""
     from kit.fotos import textura_foto
     imagem, normais, mk, silh, MATS = g["imagem"], g["normais"], g["material_kit"], g["textura_silhares"], g["MATS"]
     # tons do granito: cinzento, com alguns blocos mais frios, mais quentes ou mais escuros (011); nenhum amarelo vivo
-    pal = [((1.0, 1.0, 1.0), 0.60), ((1.02, 0.985, 0.93), 0.18), ((0.97, 0.985, 1.0), 0.14), ((0.93, 0.92, 0.90), 0.08)]
-    t, a = silh(n=2048, metros=PERIODO, fiadas_fixas=FIADAS, comp=(0.5, 1.1), cor=(0.885, 0.85, 0.77), desvio=0.13, paleta=pal, junta_m=0.014,
+    pal = [((1.0, 1.0, 1.0), 0.62), ((1.0, 0.985, 0.95), 0.14), ((0.975, 0.985, 1.0), 0.14), ((0.93, 0.92, 0.90), 0.10)]
+    t, a = silh(n=2048, metros=PERIODO, fiadas_fixas=FIADAS, comp=(0.5, 1.1), cor=(0.94, 0.91, 0.835), desvio=0.14, paleta=pal, junta_m=0.014,
                 junta_cor=(0.56, 0.54, 0.49), gasto_m=0.02, grao=0.95, liquen=0.16, liquen_cor=(0.50, 0.50, 0.46), oxido=0.03, escorrencias=0.22, semente=101)
+    t = granitar(t, PERIODO, 111)
     img, nor = imagem("silharia", t), imagem("silharia_n", normais(a, 3.2))
     nor.scale(1536, 1536)
     for nome, cor in (("pedra", (1, 1, 1)), ("pedra_panos", (1, 1, 1)), ("pedra_alcacova", (1, 1, 1))):
         MATS[nome] = mk(nome, cor, 0.93, img, vcor=True, normal=nor, forca=0.8, escala=3.0 / PERIODO)
     t, a = silh(n=1024, metros=5.0, fiada=(0.17, 0.30), comp=(0.2, 0.6), cor=(0.88, 0.84, 0.76), desvio=0.12, paleta=pal, junta_m=0.018,
                 junta_cor=(0.55, 0.52, 0.46), grao=0.8, liquen=0.10, liquen_cor=(0.50, 0.50, 0.46), oxido=0.04, escorrencias=0.2, irregular=0.12, semente=102)
+    t = granitar(t, 5.0, 112)
     MATS["pedra_miuda"] = mk("pedra_miuda", (1, 1, 1), 0.94, imagem("pedra_miuda", t), vcor=True, normal=imagem("pedra_miuda_n", normais(a, 3.0)), forca=0.8, escala=3.0 / 5.0)
     # granito sem juntas, para as peças talhadas uma a uma
     t, a = textura_foto("rock_01", n=512, metros=2.0, cor=(0.86, 0.835, 0.765), contraste=0.7, saturacao=0.3, liquen=0.12, liquen_cor=(0.55, 0.55, 0.50), semente=103)
+    t = granitar(t, 2.0, 113, escuro=0.4)
     img, nor = imagem("granito_liso", t), imagem("granito_liso_n", normais(a, 3.0))
     for nome in ("cunhal", "capa_merlao", "ponta_merlao", "cantaria_castelo", "lajes_adarve"):
         MATS[nome] = mk(nome, (1, 1, 1), 0.92, img, vcor=True, normal=nor, forca=0.6, escala=1.5)
@@ -90,17 +119,18 @@ def patina(P, N, nomes, topo, cota):
     h = z - cota(x, y)
     parede = np.abs(N[:, 2]) < 0.5
     # escorridos: ruído só em planta, por isso correm a prumo; fortes sob o parapeito, alguns até ao chão
-    r1, r2 = ruido(x / 0.75, y / 0.75, 0 * x, 1), ruido(x / 1.5, y / 1.5, 0 * x, 2)
+    r1, r2 = ruido(x / 0.55, y / 0.55, 0 * x, 1), ruido(x / 1.2, y / 1.2, 0 * x, 2)
     m = ruido(x / 1.3, y / 1.3, z / 2.6, 3)
-    esc = 0.50 * _deg(0.40, 0.85, r1) * np.exp(-np.clip(d, 0, 99) / 3.0) + 0.34 * _deg(0.55, 0.85, r2) * np.exp(-np.clip(d, 0, 99) / 11.0)
+    alc = 1.5 + 6.0 * ruido(x / 0.8, y / 0.8, 0 * x, 12)  # cada escorrido desce o seu tanto
+    esc = 0.62 * _deg(0.42, 0.72, r1) * np.exp(-np.clip(d, 0, 99) / alc) + 0.34 * _deg(0.60, 0.80, r2) * np.exp(-np.clip(d, 0, 99) / 12.0)
     esc = esc * (0.6 + 0.8 * m) * parede
     for (ex, ez), w, y1, y0, f in ESCORRIDOS:
         q = np.hypot(x - ex, y + ez) / w
         fio = np.exp(-(q ** 2) * 0.8) * _deg(y0, y0 + 5, z) * _deg(y1 + 0.3, y1 - 0.4, z)
         esc = np.maximum(esc, f * fio * parede)
     grande = ruido(x / 6.0, y / 6.0, z / 5.0, 4)
-    nodoa = 0.26 * _deg(0.45, 0.85, ruido(x / 0.9, y / 0.9, z / 0.8, 9)) * (0.4 + _deg(0.3, 0.7, grande)) * parede  # líquen negro em manchas
-    k = np.clip(esc + nodoa + 0.05 + 0.26 * _deg(0.35, 0.8, grande) + 0.16 * np.exp(-np.clip(h, 0, 99) / 0.9) * parede, 0, 0.85)
+    nodoa = 0.30 * _deg(0.55, 0.85, ruido(x / 0.6, y / 0.6, z / 2.4, 9)) * (0.4 + _deg(0.3, 0.7, grande)) * parede  # líquen negro em manchas
+    k = np.clip(esc + nodoa + 0.16 * _deg(0.4, 0.8, grande) + 0.16 * np.exp(-np.clip(h, 0, 99) / 0.9) * parede, 0, 0.85)
     esc_cor = np.array([0.20, 0.185, 0.155])
     c = 1 - k[:, None] * (1 - esc_cor)
     # zonas mais quentes, abrigadas (011: torre NE; 024: face E da torre S)
@@ -141,7 +171,7 @@ def patina_penedo(P, N, topo, laje, sem):
 # ------------------------------------------------------------------ malha das paredes e UV
 
 
-def quadricular(m, mats, ds=0.6, dz=1.0):
+def quadricular(m, mats, ds=0.36, dz=0.9):
     """Parte as faces grandes de parede (de silharia) numa quadrícula de ds x dz, para a pátina ter vértices onde assentar.
     As faces são convexas (triângulos e quadriláteros do Corpo)."""
     def partir(pts, val, passo):
