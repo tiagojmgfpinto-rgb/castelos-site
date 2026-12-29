@@ -351,7 +351,7 @@
       "grupo": "Igreja de São Miguel",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Pequena igreja românica de granito, de nave única e capela-mor mais baixa, entre o castelo e o Paço, com portal de arquivoltas sobre colunelos, cachorrada sob os beirados e frestas estreitas. Primeira referência documental em 1216, sagrada por volta de 1239. A tradição liga-lhe o batismo de D. Afonso Henriques.",
+      "descricao": "Pequena igreja românica de granito, de nave única e capela-mor mais baixa, entre o castelo e o Paço, com portal de duas voltas (um arco liso e um friso de lóbulos) sobre ombreiras lisas, tímpano liso, cachorrada sob os beirados e frestas estreitas. Primeira referência documental em 1216, sagrada por volta de 1239. A tradição liga-lhe o batismo de D. Afonso Henriques.",
       "medidas": "Nave c. 16,6 × 9,4 m, cumeeira a 239,4 m; capela-mor c. 6,1 × 6,9 m, cumeeira a 237,7 m (LiDAR).",
       "fontes": [
         "sipa",
@@ -389,8 +389,8 @@
       "grupo": "Estátua",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "Bronze de António Soares dos Reis, inaugurado por D. Luís a 20 de setembro de 1887, hoje junto ao Paço dos Duques: o rei de pé, de elmo e cota de malha, com o escudo e a espada, sobre um pedestal de granito, de lado para o Paço, com a esquerda virada para a fachada. Posição do OpenStreetMap conferida no LiDAR; figura simplificada a partir das fotografias.",
-      "medidas": "6,0 m do terreiro ao topo da espada, com o pedestal de c. 3,2 m (LiDAR). Terreiro lajeado a 220,2 m, c. 1 m acima da praça, com muro de suporte de granito em U de 2,5 m atrás e escadaria curva de 6 degraus à frente (LiDAR e fotografias; revisão de 13 nov. 2026).",
+      "descricao": "Bronze de António Soares dos Reis, inaugurado por D. Luís a 20 de setembro de 1887, hoje junto ao Paço dos Duques: o rei de pé, de elmo e cota de malha, com o escudo e a espada, sobre um pedestal de granito, de lado para o Paço, com a esquerda virada para a fachada. Posição do OpenStreetMap conferida no LiDAR; figura modelada a partir das fotografias.",
+      "medidas": "Figura de 2,3 m até ao elmo (226,3 m) sobre pedestal com topo a 224,0 m; terreiro lajeado a 220,2 m, c. 1 m acima da praça, com muro em exedra e nicho (topo a 222,3 m) e cinco degraus em arco (fotografias e LiDAR).",
       "fontes": [
         "wiki",
         "osm",
@@ -407,7 +407,7 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Modelo digital do terreno LiDAR da DGT (2025, 50 cm), amostrado a 1 m. O afloramento granítico do castelo e a encosta até ao Paço são os medidos. O chão é por classes (relva, erva rasa, mato debaixo das copas, saibro dos carreiros), com materiais nítidos: a ortoimagem só decide as fronteiras.",
+      "descricao": "Modelo digital do terreno LiDAR da DGT (2025, 50 cm), amostrado a 1 m. O afloramento granítico do castelo e a encosta até ao Paço são os medidos. O chão é por classes nítidas (relva, saibro, lajes, rocha, ruas), com a relva verde do inverno: a ortoimagem só decide as fronteiras. Muros de suporte do parque pelo relevo de 50 cm.",
       "fontes": [
         "lidar",
         "orto"
@@ -445,7 +445,7 @@
       "grupo": "Envolvente",
       "estado": "estado-atual",
       "confianca": "média",
-      "descricao": "592 árvores nas posições, alturas e raios de copa medidos na nuvem de pontos LiDAR, com forma esquemática.",
+      "descricao": "479 árvores nas posições, alturas e raios de copa medidos na nuvem de pontos LiDAR. Ciprestes atrás da estátua e junto à igreja, oliveiras na clareira e plátanos na praça, identificados nas fotografias; nas outras folhosas a espécie não se distingue.",
       "fontes": [
         "lidar"
       ]

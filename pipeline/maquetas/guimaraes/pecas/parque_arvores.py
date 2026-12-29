@@ -120,7 +120,7 @@ def material_raminhos():
     gt.operation = "GREATER_THAN"
     gt.inputs[1].default_value = 0.42
     nt.links.new(ti.outputs["Alpha"], gt.inputs[0]), nt.links.new(gt.outputs[0], bsdf.inputs["Alpha"])
-    mt.use_backface_culling = False
+    mt.use_backface_culling = True            # cada cartão traz as suas costas (cartoes): com duas faces no material, a normal vira-se e fica preto
     return mt
 
 
@@ -147,10 +147,15 @@ def cartoes(r, p, fora, lado, cor, ponta, luz, celulas, inclina=0.45, estica=2.8
     F = np.vstack([np.column_stack([k, k + 1, k + 2]), np.column_stack([k, k + 2, k + 3])])
     m = r.uniform(0.15, 1.0, (n, 1))
     c = (np.array(cor) * (1 - m) + np.array(ponta) * m) * (luz * r.uniform(0.88, 1.12, n))[:, None]
-    N = fora + [0, 0, 0.75]
-    # a normal abre um pouco para cada canto: o cartão não se lê como uma chapa
-    Nq = N[:, None] + (quad - p[:, None]) / s[:, None] * 0.35
-    return quad.reshape(-1, 3).tolist(), F.tolist(), np.repeat(c, 4, 0).tolist(), Nq.reshape(-1, 3).tolist(), (o[:, None] + canto_[None]).reshape(-1, 2).tolist()
+    # normais: a da chapa puxada para fora da copa e para cima, sem passar para o lado de lá (o visor pinta de preto o que
+    # tem a normal de costas para quem olha); a multiplicação por `estica` desfaz a escala da árvore
+    pe_ = fora + [0, 0, 0.6]
+    desfaz = np.array([1, 1, estica])
+    Nf, Nc = (q + 0.55 * pe_) * desfaz, (-q + [0, 0, 0.45]) * desfaz
+    V, C, UV = quad.reshape(-1, 3), np.repeat(c, 4, 0), (o[:, None] + canto_[None]).reshape(-1, 2)
+    # as costas: os mesmos cartões virados, com a sua normal e a cor um pouco mais viva (folha à contraluz)
+    F = np.vstack([F, F[:, ::-1] + len(V)])
+    return np.vstack([V, V]).tolist(), F.tolist(), np.vstack([C, 1.25 * C]).tolist(), np.vstack([np.repeat(Nf, 4, 0), np.repeat(Nc, 4, 0)]).tolist(), np.vstack([UV, UV]).tolist()
 
 
 def _malha(nome, V, F, C, N, materiais, n_miolo, UV, metros=0.9):
@@ -191,11 +196,13 @@ def miolo(r, lobos, cor, ponta, sub=2, escala=0.80, corta=-0.05):
         raio = np.maximum(raio, np.where(d > 0, (b + np.sqrt(np.maximum(d, 0))) / a, 0))
     raio = np.maximum(raio, 0.35 * raio.max()) * escala * r.uniform(0.72, 1.12, len(v0))
     V = c0 + v0 * raio[:, None]
-    f = f0[V[f0].mean(1)[:, 2] > corta]
+    nz = np.cross(V[f0[:, 1]] - V[f0[:, 0]], V[f0[:, 2]] - V[f0[:, 0]])
+    nz = nz[:, 2] / np.linalg.norm(nz, axis=1) * np.sign((nz * v0[f0].mean(1)).sum(1))
+    f = f0[(V[f0].mean(1)[:, 2] > corta) & (nz > -0.25)]      # aberta por baixo: vistas do chão, as faces de baixo eram chapas pretas
     us, inv = np.unique(f, return_inverse=True)
     alto = V[:, 2].max()
     C = (0.35 * np.array(cor) + 0.65 * np.array(ponta)) * ((0.55 + 0.95 * np.clip(V[:, 2] / alto, 0, 1)) * r.uniform(0.82, 1.18, len(V)))[:, None]
-    return V[us].tolist(), inv.reshape(-1, 3).tolist(), C[us].tolist(), (v0 + [0, 0, 1.15])[us].tolist()
+    return V[us].tolist(), inv.reshape(-1, 3).tolist(), C[us].tolist(), (v0 + [0, 0, 0.30])[us].tolist()
 
 
 def junta(*g):
@@ -369,7 +376,7 @@ def modelos():
     for cor, ponta in VERDES[:2]:
         junta_modelo("platano", copa(r, cor, ponta, 1250, 0.235, tronco=0.20, lobos=24, grosso=0.06, casca=(0.50, 0.47, 0.38)))
     for cor, ponta in VERDES:                        # as altas fora do parque: a mesma forma com menos folhas
-        junta_modelo("longe", copa(r, cor, ponta, 270, 0.44, tronco=0.24, lobos=12, grosso=0.05))
+        junta_modelo("longe", copa(r, cor, ponta, 200, 0.50, tronco=0.24, lobos=12, grosso=0.05))
     for cor, ponta in OLIVA:
         for _ in range(2):
             junta_modelo("oliveira", copa(r, cor, ponta, 420, 0.36, tronco=0.27, lobos=13, grosso=0.075, torto=0.16, dentro=0.32, celulas=(2,), casca=(0.38, 0.35, 0.31)))
