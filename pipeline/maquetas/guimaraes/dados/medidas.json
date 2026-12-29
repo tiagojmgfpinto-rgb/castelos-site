@@ -52,32 +52,32 @@
    "triangulos": 2125
   },
   "rocha": {
-   "area_m2": 576.0,
-   "triangulos": 3975
+   "area_m2": 650.4,
+   "triangulos": 4430
   },
   "lajeado": {
    "area_m2": 2983.9,
-   "triangulos": 7522
+   "triangulos": 7523
   },
   "calcada": {
    "area_m2": 1628.5,
    "triangulos": 3543
   },
   "saibro": {
-   "area_m2": 7372.3,
-   "triangulos": 19390
+   "area_m2": 7370.4,
+   "triangulos": 19407
   },
   "asfalto": {
    "area_m2": 18986.6,
-   "triangulos": 33317
+   "triangulos": 33319
   },
   "relva": {
-   "area_m2": 52978.7,
-   "triangulos": 158398
+   "area_m2": 52906.2,
+   "triangulos": 158013
   }
  },
  "menagem_hera": {
-  "tufos": 338,
+  "tufos": 1650,
   "y": [
    56.4,
    63.6
@@ -354,7 +354,7 @@
   "muralha_sul": 12
  },
  "muro_arco": {
-  "comprimento": 26.8,
+  "comprimento": 26.6,
   "altura": [
    4.0,
    6.5
@@ -368,11 +368,11 @@
  },
  "penedos": {
   "blocos": 18,
-  "lajes": 5,
-  "triangulos": 67406,
+  "lajes": 7,
+  "triangulos": 105698,
   "topos": {
    "alto_arco": {
-    "topo": 243.5
+    "topo": 243.4
    },
    "pano_s_atras": {
     "topo": 244.2
@@ -381,28 +381,28 @@
     "topo": 240.8
    },
    "pano_s_oeste": {
-    "topo": 241.2
+    "topo": 241.1
    },
    "patio_pano_s": {
     "topo": 244.0
    },
    "norte_menagem": {
-    "topo": 243.3
+    "topo": 243.2
    },
    "alcacova_poente": {
-    "topo": 242.9
+    "topo": 243.1
    },
    "alcacova_nascente": {
-    "topo": 243.5
+    "topo": 243.6
    },
    "alcacova_baixo_a": {
-    "topo": 238.6
+    "topo": 238.7
    },
    "alcacova_baixo_b": {
-    "topo": 239.7
+    "topo": 239.6
    },
    "alcacova_baixo_c": {
-    "topo": 240.0
+    "topo": 239.9
    },
    "alcacova_canto": {
     "topo": 239.5
@@ -414,31 +414,37 @@
     "topo": 242.4
    },
    "poente_sul": {
-    "topo": 241.5
+    "topo": 241.6
    },
    "traicao": {
-    "topo": 243.4
+    "topo": 243.3
    },
    "pe_pano_so": {
-    "topo": 244.3
+    "topo": 244.2
    },
    "pe_pano_so_sul": {
     "topo": 244.4
    },
    "laje_grande_patio": {
-    "topo": 244.0
+    "topo": 244.1
    },
    "laje_passadico": {
     "topo": 243.4
    },
    "laje_inclinada_so": {
-    "topo": 242.0
+    "topo": 242.1
    },
    "laje_traicao": {
-    "topo": 238.7
+    "topo": 238.8
+   },
+   "laje_alcacova_recanto": {
+    "topo": 240.2
    },
    "laje_relvado_s": {
-    "topo": 238.5
+    "topo": 238.6
+   },
+   "laje_relvado_so": {
+    "topo": 238.9
    }
   }
  },
@@ -624,21 +630,19 @@
   "cobertura_plana_concavas": 7
  },
  "vegetacao": {
-  "arvores": 479,
-  "retiradas": 92,
+  "arvores": 478,
+  "retiradas": 93,
   "baixa": 54,
-  "media": 144,
+  "media": 143,
   "alta": 80,
   "longe": 177,
   "platano": 2,
   "oliveira": 13,
   "cipreste": 9,
-  "triangulos": 710895
+  "triangulos": 709338
  },
  "texturas_polyhaven": {
-  "madeira": "dark_wooden_planks",
   "madeira_porta_canto": "dark_wooden_planks",
-  "madeira_verde": "dark_wooden_planks",
   "lancil": "rock_01"
  },
  "texturas_foto": {

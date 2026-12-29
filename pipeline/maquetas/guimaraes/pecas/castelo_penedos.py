@@ -88,7 +88,7 @@ def _fbm(p, esc, sem, oit=4):
     return noise.fractal(Vector((p[0] / esc + sem * 7.3, p[1] / esc - sem * 3.1, p[2] / esc)), 1.0, 2.0, oit)
 
 
-def bloco(g, d, sem, malha=0.3):
+def bloco(g, d, sem, malha=0.36):
     """Vértices e faces de um bloco: o poliedro dos seus planos (lados, topo e cantos partidos), com as arestas quebradas
     a 9 cm e as faces só com o grão da rocha."""
     import bmesh
@@ -191,6 +191,7 @@ def _objeto(g, nome, el, V, F, sem, laje_=False, metros=3.0):
     import bpy
     me = bpy.data.meshes.new(nome)
     me.from_pydata(V.tolist(), [], F)
+    me.validate()  # faces repetidas das arestas quebradas
     me.update()
     me.materials.append(g["MATS"]["penedo_musgo"])
     nr = np.array([p.normal[:] for p in me.polygons])

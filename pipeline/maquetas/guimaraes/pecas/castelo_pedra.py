@@ -45,7 +45,7 @@ def granitar(t, metros, semente, escuro=0.5, claro=0.012, grao=1.0, ganho=1.0):
     lin = np.clip(t, 0, 1) ** 2.2
     m0 = np.median(lin, (0, 1))
     fino, medio, largo = campo(0.004), campo(0.012), campo(0.035)
-    f = np.exp(grao * (0.13 * fino + 0.11 * medio + 0.08 * largo))
+    f = np.exp(grao * (0.10 * fino + 0.11 * medio + 0.08 * largo))
     manchas = campo(0.07, 0.10) + 0.55 * largo + 0.35 * medio
     fios = campo(0.022, 0.28) + 0.35 * medio + 0.5 * campo(0.16, 0.30)
     a = np.maximum(np.clip((manchas - 0.75) / 1.1, 0, 1), np.clip((fios - 0.8) / 1.1, 0, 1)) * escuro
@@ -73,7 +73,9 @@ def materiais_pedra(g):
     t, a = silh(n=1024, metros=5.0, fiada=(0.17, 0.30), comp=(0.2, 0.6), cor=(0.88, 0.835, 0.73), desvio=0.12, paleta=pal, junta_m=0.018,
                 junta_cor=(0.55, 0.52, 0.46), grao=0.8, liquen=0.10, liquen_cor=(0.50, 0.50, 0.46), oxido=0.04, escorrencias=0.2, irregular=0.12, semente=102)
     t = granitar(t, 5.0, 112, ganho=1.13)
-    MATS["pedra_miuda"] = mk("pedra_miuda", (1, 1, 1), 0.94, imagem("pedra_miuda", t), vcor=True, normal=imagem("pedra_miuda_n", normais(a, 3.0)), forca=0.8, escala=3.0 / 5.0)
+    img = imagem("pedra_miuda", t)
+    img.scale(768, 768)
+    MATS["pedra_miuda"] = mk("pedra_miuda", (1, 1, 1), 0.94, img, vcor=True, normal=imagem("pedra_miuda_n", normais(a, 3.0)), forca=0.8, escala=3.0 / 5.0)
     # granito sem juntas, para as peças talhadas uma a uma
     t, a = textura_foto("rock_01", n=512, metros=2.0, cor=(0.87, 0.83, 0.74), contraste=0.7, saturacao=0.3, liquen=0.12, liquen_cor=(0.55, 0.55, 0.50), semente=103)
     t = granitar(t, 2.0, 113, escuro=0.4)
