@@ -195,7 +195,7 @@ def miolo(r, lobos, cor, ponta, sub=2, escala=0.80, corta=-0.05):
     us, inv = np.unique(f, return_inverse=True)
     alto = V[:, 2].max()
     C = (0.35 * np.array(cor) + 0.65 * np.array(ponta)) * ((0.55 + 0.95 * np.clip(V[:, 2] / alto, 0, 1)) * r.uniform(0.82, 1.18, len(V)))[:, None]
-    return V[us].tolist(), inv.reshape(-1, 3).tolist(), C[us].tolist(), (v0 + [0, 0, 0.45])[us].tolist()
+    return V[us].tolist(), inv.reshape(-1, 3).tolist(), C[us].tolist(), (v0 + [0, 0, 1.15])[us].tolist()
 
 
 def junta(*g):
@@ -281,7 +281,7 @@ def _barra(g, a, b, ra, rb, k, cor=(0.36, 0.32, 0.27), plano=False):
         F += [(j + i, j + (i + 1) % k, j + k + (i + 1) % k), (j + i, j + k + (i + 1) % k, j + k + i)]
 
 
-def copa(r, cor, ponta, n, lado, tronco=0.28, lobos=9, grosso=0.045, torto=0.0, casca=(0.36, 0.32, 0.27), dentro=0.46, celulas=(0, 1)):
+def copa(r, cor, ponta, n, lado, tronco=0.28, lobos=9, grosso=0.045, torto=0.0, casca=(0.36, 0.32, 0.27), dentro=0.38, celulas=(0, 1)):
     """Copa em lobos que se interpenetram sobre um tronco com pernadas. torto: desvio do tronco (oliveiras)."""
     t = ([], [], [], [])
     p0, p1 = np.array([0, 0, -0.03]), np.array([torto * 0.5, -torto * 0.3, tronco * 0.55])
@@ -372,7 +372,7 @@ def modelos():
         junta_modelo("longe", copa(r, cor, ponta, 270, 0.44, tronco=0.24, lobos=12, grosso=0.05))
     for cor, ponta in OLIVA:
         for _ in range(2):
-            junta_modelo("oliveira", copa(r, cor, ponta, 420, 0.36, tronco=0.27, lobos=13, grosso=0.075, torto=0.16, dentro=0.36, celulas=(2,), casca=(0.38, 0.35, 0.31)))
+            junta_modelo("oliveira", copa(r, cor, ponta, 420, 0.36, tronco=0.27, lobos=13, grosso=0.075, torto=0.16, dentro=0.32, celulas=(2,), casca=(0.38, 0.35, 0.31)))
     for _ in range(3):
         junta_modelo("cipreste", cipreste(r, (0.19, 0.27, 0.145), (0.31, 0.39, 0.215)))
     return out
@@ -438,10 +438,13 @@ def lista(ARV, zref, cota, livre, obra, raio_base):
             continue
         cand.append([x, y, float(zc), h, float(np.clip(r, 1.0, 6.5))])
     cand.sort(key=lambda a: -a[3])
+    # um plátano por sítio medido: a árvore alta mais perto de cada um
+    altas = [a for a in cand if a[3] > 14]
+    plats = {tuple(min(altas, key=lambda a: math.dist((a[0], -a[1]), q))[:2]) for q in PLATANOS} if altas else set()
     postos = []
     for x, y, zc, h, r in cand:
         p = shapely.Point(x, y)
-        plat = praca.contains(p) and min(math.dist((x, -y), q) for q in PLATANOS) < 8.0 and h > 14
+        plat = praca.contains(p) and (x, y) in plats
         tipo = "oliveira" if clareira.contains(p) and h < 10 else "platano" if plat else "baixa" if r < 2.3 else "media" if r < 3.4 else "alta" if perto.contains(p) else "longe"
         if tipo == "oliveira":
             r = min(max(r, 0.36 * h), 3.4)

@@ -627,13 +627,13 @@
   "arvores": 479,
   "retiradas": 92,
   "baixa": 54,
-  "media": 142,
-  "alta": 79,
+  "media": 144,
+  "alta": 80,
   "longe": 177,
-  "platano": 5,
+  "platano": 2,
   "oliveira": 13,
   "cipreste": 9,
-  "triangulos": 428228
+  "triangulos": 423448
  },
  "texturas_polyhaven": {
   "madeira": "dark_wooden_planks",
