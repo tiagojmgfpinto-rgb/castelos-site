@@ -112,7 +112,7 @@ def pano(m, Q, s0, s1, zb, zt, cor, rng, mat="granito_env", fiada=(0.32, 0.42), 
             P = np.array([[a + JUNTA, z0 + JUNTA], [b - JUNTA, z0 + JUNTA], [b - JUNTA, z1 - JUNTA], [a + JUNTA, z1 - JUNTA]])
             P = P + rng.uniform(-0.013, 0.013, (4, 2))
             if gastas:      # cantos comidos: a pedra velha não tem cantos vivos
-                k = np.minimum(rng.uniform(0.02, 0.09, (4, 1)), 0.2 * min(b - a, h))
+                k = np.minimum(rng.uniform(0.006, 0.034, (4, 1)), 0.2 * min(b - a, h))
                 ant, seg = np.roll(P, 1, 0), np.roll(P, -1, 0)
                 P = np.stack([P + unit(ant - P) * k, P + unit(seg - P) * k * rng.uniform(0.6, 1.2, (4, 1))], 1).reshape(-1, 2)
             topo_vivo = z1 + h - dentes * h > min(zt(a + 0.05), zt(b - 0.05))

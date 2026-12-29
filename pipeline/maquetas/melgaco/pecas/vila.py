@@ -87,7 +87,7 @@ def cor_muralha(Q, dentro=False):
     def f(s, z, rng):
         x, y, _ = Q.pos(s, z, 0)
         g = fbm3(x, y, z * 0.8, 5.0, 411)
-        c = np.array([0.66, 0.65, 0.63]) * (1 + rng.normal(0, 0.055))
+        c = (np.array([0.545, 0.52, 0.49]) if dentro else np.array([0.66, 0.65, 0.63])) * (1 + rng.normal(0, 0.075))
         c = c * (0.90 + 0.22 * g)
         if rng.random() < 0.12:
             c = c * np.array([1.05, 0.98, 0.90])
@@ -102,15 +102,15 @@ def cor_porta(s, z, rng):
     """Porta de Baixo: à esquerda e em cima líquen branco, à direita castanho-escuro (fotografias 72 e 74)."""
     lim = 4.9 + 0.9 * (ruido3(0, z, 0, 0.9, 431) - 0.5) + 0.45 * max(z - 182.4, 0) * 0.5
     esc = float(degrau(s, lim - 0.7, lim + 0.7))
-    baixo = float(degrau(181.6 + 1.2 * (ruido3(s, 0, 0, 1.3, 433) - 0.5) - z, -0.6, 0.9))
-    claro, meio, escuro = np.array([0.66, 0.655, 0.645]), np.array([0.575, 0.535, 0.50]), np.array([0.475, 0.43, 0.405])
+    baixo = float(degrau(180.0 + 1.4 * (ruido3(s, 0, 0, 1.3, 433) - 0.5) - z, -0.6, 0.9))
+    claro, meio, escuro = np.array([0.80, 0.80, 0.795]), np.array([0.70, 0.66, 0.62]), np.array([0.575, 0.525, 0.50])
     c = claro * (1 - baixo) + meio * baixo
     alto = float(degrau(z, 180.6, 182.6))
-    dir_ = escuro * alto + np.array([0.545, 0.485, 0.45]) * (1 - alto)
+    dir_ = escuro * alto + np.array([0.66, 0.60, 0.56]) * (1 - alto)
     c = c * (1 - esc) + dir_ * esc
-    c = c * (1 + rng.normal(0, 0.055))
+    c = c * (1 + rng.normal(0, 0.075))
     manch = ruido3(s * 1.0, z, 3.0, 1.2, 435)
-    liq = (1 - esc) * (1.0 if z > 181.6 else 0.35 + 0.75 * manch) - 0.35 * baixo > 0.42
+    liq = (1 - esc) * (1.0 if z > 181.0 else 0.55 + 0.75 * manch) - 0.42 * baixo > 0.42
     return np.clip(c / GRAO, 0, 1), ("granito_liquen" if liq else None)
 
 
@@ -301,7 +301,7 @@ def porta_baixo(ctx):
         k = max(int(round((alvo - niv[-1]) / 0.385)), 1)
         niv += list(np.linspace(niv[-1], alvo, k + 1)[1:])
     pano(m, Q, 0.0, L, pe, zt, cor_porta, rng, vaos=[vao, *imp, painel], niveis=niv, comp=(0.5, 1.0), rel=0.018, coroa=0.55)
-    aduelas(m, Q, PB_CU, PB_ZA, PB_R, rad, PB["aduelas"]["numero"], lambda s, z, r: (np.clip(np.array([0.60, 0.57, 0.535]) * (1 + r.normal(0, 0.05)) / GRAO, 0, 1),
+    aduelas(m, Q, PB_CU, PB_ZA, PB_R, rad, PB["aduelas"]["numero"], lambda s, z, r: (np.clip(np.array([0.68, 0.65, 0.61]) * (1 + r.normal(0, 0.05)) / GRAO, 0, 1),
             "granito_liquen" if (s < 4.9 and r.random() < 0.4) else None), rng, rel=0.012, sal=0.012)
     # filete saliente (guarda-pó) à volta das aduelas
     aduelas(m, Q, PB_CU, PB_ZA, PB_R + rad, fil["largura"], 9, lambda s, z, r: (np.array([0.62, 0.61, 0.57]) / GRAO, None), rng, rel=0.006, sal=fil["saliencia"], ch=0.03)

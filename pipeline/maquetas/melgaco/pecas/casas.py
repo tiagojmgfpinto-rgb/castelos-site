@@ -156,7 +156,7 @@ def construir(ctx):
             if g.geom_type != "Polygon" or g.area < 5:
                 continue
             for h, cs in _partes(g, [c for c in cum if shapely.LineString(c[:2]).intersects(g)]):
-                h = max(shapely.get_parts(h.buffer(-0.02, join_style="mitre")), key=lambda k: k.area)
+                h = max(shapely.get_parts(h), key=lambda k: k.area)
                 q = np.array(shapely.segmentize(h.exterior, 1.0).coords)
                 chao = float(np.min(ctx.chao(q[:, 0], q[:, 1])))
                 cc = None

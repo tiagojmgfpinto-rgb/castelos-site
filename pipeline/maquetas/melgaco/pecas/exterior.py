@@ -1,4 +1,4 @@
-"""Exterior a norte e nascente: escadarias de pedra larga com muros, muros de suporte, penedos, lago, canteiros, peças da
+"""Exterior a norte e nascente: escadarias de pedra larga com muros, muros de suporte, lago, canteiros, peças da
 Porta de Baixo (canteiro, guia), mobiliário do pátio e os projetores de aço corten ao pé da cerca."""
 import json
 import math
@@ -8,7 +8,7 @@ import shapely
 
 from . import env_planta as ep
 from . import vila
-from .comum import MED, Malha, QuadroCurvo, fbm3, unit
+from .comum import MED, Malha, QuadroCurvo, unit
 from .env_materiais import GRAO, criar
 from .env_pedra import bloco, caixa, nucleo, pano
 
@@ -162,55 +162,6 @@ def escadarias(ctx):
     m.objeto("Escadarias", ctx.MATS, "caminhos", ctx.GRUPOS["Envolvente"])
 
 
-def penedo(ctx, m, x, y, rx, ry, h, rot, sem, afunda=0.35):
-    """Penedo arredondado de faces quebradas, meio enterrado."""
-    from kit.arvores import _ico
-    r = np.random.default_rng(sem)
-    V, F = _ico(3)
-    V = V / np.linalg.norm(V, axis=1)[:, None]
-    k = np.ones(len(V))
-    for _ in range(16):                      # faces de quebra
-        n = unit(r.normal(0, 1, 3) * [1, 1, 0.8])
-        k = np.minimum(k, r.uniform(0.50, 0.86) / np.maximum(V @ n, 1e-3))
-    k = k * (1 + 0.16 * (fbm3(V[:, 0] + sem, V[:, 1], V[:, 2], 0.7, 700 + sem % 7) - 0.5))
-    W = V * k[:, None] * [rx, ry, h / (1 - afunda)]
-    c, s = math.cos(rot), math.sin(rot)
-    z0 = float(min(ctx.chao(x + a, y + b) for a, b in ((0, 0), (rx * .6, 0), (-rx * .6, 0), (0, ry * .6), (0, -ry * .6))))
-    P = np.column_stack([x + W[:, 0] * c - W[:, 1] * s, y + W[:, 0] * s + W[:, 1] * c, z0 + W[:, 2] - afunda * 0.0])
-    N = np.zeros_like(P)
-    f = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
-    if (f * (P[F].mean(1) - P.mean(0))).sum() < 0:
-        F, f = F[:, ::-1], -f
-    for i in range(3):
-        np.add.at(N, F[:, i], f)
-    g = fbm3(P[:, 0], P[:, 1], P[:, 2], 0.8, 740)
-    cor = np.array([0.50, 0.475, 0.45]) * (0.72 + 0.55 * g)[:, None] * (0.75 + 0.25 * np.clip(unit(N)[:, 2] + 0.6, 0, 1))[:, None]
-    fica = P[F].max(1)[:, 2] > z0 - 0.6
-    m.juntar(P, unit(N), np.column_stack([P[:, 0] + 0.6 * P[:, 2], P[:, 1] + 0.6 * P[:, 2]]) / 3.2, np.clip(cor / 0.72, 0, 1), F[fica].tolist(), "rocha_env")
-
-
-# (x, y, meio eixo a, meio eixo b, altura, rotação) dos penedos à vista: taludes N, NE e E (drone 03, 14; 66, 77, 78) e pé
-# da muralha junto da Porta de Baixo (68, 73)
-PENEDOS = [(-2.4, 37.6, 2.2, 1.5, 2.2, 0.3), (0.6, 38.6, 1.9, 1.4, 2.0, 1.0), (2.6, 37.9, 1.5, 1.2, 1.8, 0.2), (-4.4, 38.6, 1.4, 1.1, 1.2, 0.8),
-           (5.2, 37.2, 2.0, 1.3, 2.2, 2.2), (7.4, 34.6, 1.9, 1.3, 2.0, 2.4), (6.0, 39.4, 1.7, 1.2, 1.4, 0.5), (9.6, 32.6, 1.5, 1.1, 1.5, 2.3), (4.2, 40.6, 1.4, 1.0, 1.1, 0.1),
-           (12.2, 28.6, 1.1, 0.8, 1.0, 2.3), (27.6, 6.6, 1.5, 1.1, 1.3, 0.4), (29.6, 7.6, 1.6, 1.1, 1.4, 1.2), (31.8, 6.2, 1.4, 1.0, 1.2, 0.2), (30.4, 4.6, 1.2, 0.9, 1.0, 0.9),
-           (-94.0, 5.4, 1.9, 1.3, 1.5, 1.4), (-92.6, 8.2, 2.2, 1.4, 2.0, 1.2), (-91.4, 11.4, 2.0, 1.3, 1.9, 1.3), (-90.2, 14.8, 1.8, 1.2, 1.5, 1.4), (-95.2, 7.8, 1.2, 0.9, 0.9, 0.3),
-           (-90.8, 2.4, 1.2, 0.8, 0.9, 1.3), (-89.6, 18.0, 1.6, 1.0, 1.3, 1.4)]
-
-
-def penedos(ctx):
-    m = Malha(["rocha_env"])
-    ob = shapely.union_all([ctx.cerca, vila.planta()] + [ep.lanco(n, 0.6) for n in ep.LANCOS] + [p for p, _ in ep.PATAMARES.values()])
-    ctx.penedos = []
-    for i, (x, y, a, b, h, rot) in enumerate(PENEDOS):
-        d = ob.distance(shapely.Point(x, y))
-        if d < max(a, b) * 0.55 or not ep.DISCO.buffer(-max(a, b) - 0.1).contains(shapely.Point(x, y)):
-            continue
-        penedo(ctx, m, x, y, a, b, h, rot, 31 + i)
-        ctx.penedos.append(shapely.Point(x, y).buffer(min(a, b) * 0.8))
-    m.objeto("Penedos", ctx.MATS, "terreno", ctx.GRUPOS["Envolvente"])
-
-
 def lago(ctx):
     m = Malha(["agua_env", "granito_env", "granito_liquen", "lisa_env"])
     g = ep.LAGO
@@ -251,6 +202,7 @@ def largo_porta_baixo(ctx):
     z = float(ctx.chao(-98.4, -6.0))
     muro([(-93.9, -9.1), (-97.65, -9.25)], z + 0.90)          # a cabeça do canteiro, em L (V11)
     muro([(-97.75, -9.0), (-98.25, -7.05)], z + 0.90)
+    muro([(-99.2, -20.2), (-100.4, -22.6), (-101.4, -25.4)], z + 0.62)       # a floreira dos ciprestes, a sul do bloco
     muro(ep.FLOREIRA_PB, float(ctx.chao(-103.0, -5.6)) + 0.85, 0.40)
     m.objeto("Floreiras", ctx.MATS, "caminhos", ctx.GRUPOS["Envolvente"])
 
@@ -316,7 +268,6 @@ def largo_porta_norte(ctx):
 def construir(ctx):
     criar()
     escadarias(ctx)
-    penedos(ctx)
     lago(ctx)
     largo_porta_baixo(ctx)
     largo_porta_norte(ctx)

@@ -25,14 +25,14 @@ X, Y = np.meshgrid(XS, YS)
 
 # 1.0: relva, terra e rocha com as cores medidas (M10, M11); cubos das ruas em granito cinzento
 PALETA = {
-    "calcada": {"cor": (0.46, 0.45, 0.43), "metros": 4.8},
+    "calcada": {"cor": (0.59, 0.575, 0.55), "metros": 4.8},
     "escadas": {"cor": (0.50, 0.49, 0.46), "metros": 4.8},
     "lajeado": {"cor": (0.565, 0.555, 0.525), "textura": "lajes_retas", "metros": 3.6},
     "guia": {"cor": (0.62, 0.61, 0.58), "textura": "guia", "metros": 3.6},
-    "terra": {"cor": (0.76, 0.675, 0.585)},
+    "terra": {"cor": (0.80, 0.70, 0.60)},
     "relva": {"cor": (0.66, 0.62, 0.46)},
     "erva": {"cor": (0.66, 0.62, 0.46)},
-    "mato": {"cor": (0.30, 0.36, 0.21)},
+    "mato": {"cor": (0.36, 0.41, 0.23)},
     "rocha": {"cor": (0.30, 0.31, 0.28)},
     "asfalto": {"cor": (0.36, 0.36, 0.365)},
 }
@@ -161,6 +161,9 @@ def relevo(ctx):
     w = np.clip(1 - np.maximum(Df - 3.0, 0) / 4, 0, 1) * np.clip(1 - np.maximum(np.abs(S - 4.7) - 5.5, 0) / 3, 0, 1) * (Df > -0.4)
     Z = Z * (1 - w) + 177.0 * w
     Z = _patamar(Z, ep.PASSEIO_PB.buffer(-0.1), np.maximum(Z + 0.13, 177.13 * (Df > -1) * (np.abs(S) < 3)), 0.12)
+    # o canteiro a sul do bloco fica ao nível do largo
+    w = np.clip(1 - _dist(shapely.Polygon([(-98.9, -20.2), (-97.2, -20.4), (-99.0, -26.0), (-101.4, -25.6)])) / 0.8, 0, 1)
+    Z = Z * (1 - w) + 177.2 * w
     # cisterna e barbacã: o chão desce para dar lugar às peças do castelo
     for g, alvo in ((ep.CISTERNA.buffer(-0.35), 190.55), (shapely.Polygon(MED["h_barbaca"]["patio"]["contorno"]).buffer(-0.1), 186.9)):
         w = np.clip(-_dist(g) / 0.4, 0, 1)
@@ -200,7 +203,6 @@ def construir(ctx):
     pecas = kchao.malhas_adaptativas(cl, XS, YS, Z, ep.DISCO, tol=0.05, nivel_max=4, segmento=1.0, alisar=0.6, pontos_extra=extra)
     pal = {k: v for k, v in PALETA.items() if k in cl}
     obs = solo.objetos(pecas, pai=ctx.GRUPOS["Terreno"], paleta=pal)
-    solo.solo_orto(obs, AQUI, ep.BASE_R, centro=ep.BASE_C, nomes=("mato",), tingir={"mato": PALETA["mato"]["cor"]})
     verde_e_gasto(obs, ctx)
     normais(obs, Z)
     ruas_ao_longo(obs)

@@ -14,7 +14,7 @@ GRAO = 0.80     # média da textura; a cor por vértice é a cor pretendida a di
 def criar():
     if "granito_env" in MATS:
         return MATS
-    T, A = textura_foto("rock_01", n=1024, metros=2.4, cor=(GRAO, GRAO * 0.99, GRAO * 0.965), contraste=0.85, liquen=0.05, semente=61)
+    T, A = textura_foto("rock_01", n=1024, metros=2.4, cor=(GRAO, GRAO * 0.99, GRAO * 0.965), contraste=1.35, variacao=0.22, liquen=0.10, semente=61)
     nm = imagem("granito_env_n", normais(A, 2.4))
     material("granito_env", (1, 1, 1), 0.93, imagem("granito_env", T), normal=nm, forca=0.55, vcor=True)
     # placas de líquen branco de 5 a 25 cm, de bordo nítido (Porta de Baixo, muralha: fotos 72, 74, 81)
@@ -24,7 +24,7 @@ def criar():
     b = np.clip((escuro - np.quantile(escuro, 0.80)) / 0.05, 0, 1)[..., None] * 0.35
     L = np.clip(T * (1 - b) * (1 - a) + np.array([1.0, 1.0, 0.985]) * a, 0, 1)
     material("granito_liquen", (1, 1, 1), 0.95, imagem("granito_liquen", L), normal=nm, forca=0.5, vcor=True)
-    R, B = textura_foto("rock_01", n=1024, metros=3.2, cor=(0.74, 0.725, 0.70), contraste=1.25, liquen=0.16, semente=63)
+    R, B = textura_foto("rock_01", n=1024, metros=3.2, cor=(0.74, 0.725, 0.70), contraste=1.7, variacao=0.2, liquen=0.12, semente=63)
     material("rocha_env", (1, 1, 1), 0.92, imagem("rocha_env", R), normal=imagem("rocha_env_n", normais(B, 3.0)), forca=0.9, vcor=True)
     material("junta_env", (0.27, 0.255, 0.235), 1.0, None, vcor=False)
     g = _fbm_periodico(512, 95, base=8) * 0.5 + _fbm_periodico(512, 96, base=40) * 0.5

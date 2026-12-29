@@ -12,6 +12,7 @@ import shapely
 
 from . import env_planta as ep
 from . import vila
+from .afloramentos import FORA
 from .comum import MED
 
 
@@ -31,6 +32,7 @@ CORES = {"arbusto": [((0.24, 0.33, 0.13), (0.42, 0.52, 0.22)), ((0.29, 0.36, 0.1
          "avermelhado": [((0.30, 0.22, 0.13), (0.46, 0.34, 0.20))],
          "violeta": [((0.22, 0.29, 0.13), (0.44, 0.38, 0.60))],
          "alfazema": [((0.25, 0.31, 0.19), (0.40, 0.46, 0.33))],
+         "cipreste": [((0.19, 0.29, 0.13), (0.37, 0.50, 0.23))],
          "copa": [((0.20, 0.27, 0.10), (0.35, 0.43, 0.17)), ((0.23, 0.30, 0.12), (0.40, 0.47, 0.20))],
          "copa_larga": [((0.17, 0.24, 0.10), (0.30, 0.38, 0.16)), ((0.20, 0.27, 0.11), (0.35, 0.43, 0.18))]}
 
@@ -49,13 +51,19 @@ def modelos(MATS):
         for i, (c, p) in enumerate(cores):
             for j in range(2):
                 if tipo == "copa":
-                    n, g = PL.copa(r, c, p, n=520, folha=(0.085, 0.16), lobos=10)
+                    n, g = PL.copa(r, c, p, n=700, folha=(0.10, 0.17), lobos=11)
                 elif tipo == "copa_larga":
-                    n, g = PL.copa(r, c, p, n=900, folha=(0.055, 0.11), lobos=13)
+                    n, g = PL.copa(r, c, p, n=1300, folha=(0.070, 0.12), lobos=14)
                 elif tipo == "alfazema":
                     n, g = PL.moita(r, 170, c, p, 5, (0.035, 0.42), 1.0)
-                else:
-                    n, g = PL.moita(r, 260, c, p, 6, (0.075, 0.24), 0.45, 0.60)
+                elif tipo == "cipreste":       # folhagem até ao chão, em fuso (foto 68)
+                    L = [((0.10 * math.cos(2.4 * k), 0.10 * math.sin(2.4 * k), q), (e, e, 0.16)) for k, (q, e) in
+                         enumerate([(0.10, 0.62), (0.22, 0.80), (0.36, 0.84), (0.50, 0.74), (0.64, 0.60), (0.77, 0.42), (0.88, 0.24)])]
+                    a = PL.miolo(r, L, np.array(c) * 0.9, c, 2, 0.84, -9)
+                    n, g = len(a[1]), PL.junta(a, PL.pelo(r, a, 1500, c, p, (0.07, 0.17), 0.9, 0.5, 0.8))
+                else:                          # arbusto podado pelo tempo: domo cheio, com raminhos curtos na pele
+                    a = PL.miolo(r, PL.lobos_moita(r, 6, 0.55), np.array(c) * 0.9, c, 2, 0.90, 0.0)
+                    n, g = len(a[1]), PL.junta(a, PL.pelo(r, a, 420, c, p, (0.075, 0.15), 0.35, 0.6, 0.75))
                 out[tipo].append(PL._malha(f"env_{tipo}_{i}{j}", *g, (MATS["ramagem"], MATS["folhagem"]), n, 0.45 if tipo.startswith("copa") else 0.95))
     return out
 
@@ -80,7 +88,7 @@ def construir(ctx):
     pisos = shapely.union_all([ctx.classes[c] for c in ("calcada", "lajeado", "guia", "escadas", "asfalto") if c in ctx.classes])
     lancos = shapely.union_all([ep.lanco(n, 0.6) for n in ep.LANCOS] + [p for p, _ in ep.PATAMARES.values()])
     muros = shapely.union_all([ctx.cerca, vila.planta(), getattr(ctx, "casas", shapely.Polygon())])
-    ocupado = shapely.union_all([pisos.buffer(0.1), lancos, muros.buffer(0.35)] + [p.buffer(-0.35) for p in getattr(ctx, "penedos", [])])
+    ocupado = shapely.union_all([pisos.buffer(0.1), lancos, muros.buffer(0.35)] + [shapely.Polygon(q[1]).buffer(-0.35) for q in FORA])
     n = {}
 
     def plantar(nome, g, tipo, passo, h, larg, sem, folga=0.35):
@@ -102,6 +110,7 @@ def construir(ctx):
     plantar("Violeta", shapely.union_all([E, shapely.box(-13, 41, 4, 45)]).intersection(ctx.classes["mato"]), "violeta", 3.1, (0.9, 1.6), (1.0, 1.3), 907, 0.6)
     verde = ctx.classes["mato"].difference(shapely.union_all([N, NE, E, ep.CANTEIRO_NE, ep.CANTEIRO_PB, ep.CANT_COMPRIDO])).difference(ctx.cerca)
     plantar("Quintais", verde, "arbusto", 1.7, (0.7, 1.7), (1.0, 1.4), 908, 0.5)
+    plantar("Sebe_N", shapely.Polygon([(-28.2, 36.4), (-27.2, 33.0), (-18, 33.4), (-12, 35.2), (-12.8, 41.6), (-15.0, 39.4), (-17, 37.9), (-22, 38.3), (-26, 37.8), (-28.1, 38.4)]), "arbusto", 0.95, (1.0, 1.8), (1.2, 1.6), 915, 0.5)
     # ao pé da muralha da vila, por fora (68, 73) e no canteiro da Porta de Baixo
     F, _, _ = vila.linhas()
     pe = shapely.LineString(F[12:-6]).buffer(1.5, single_sided=False).difference(vila.planta(0.35))
@@ -120,14 +129,17 @@ def construir(ctx):
     # árvores do LiDAR
     lista = []
     # mais duas copas do maciço a norte da casa baixa, que o LiDAR junta numa só (drone 03 e 09)
-    for x, y, raio, h, _ in MED["l_exterior"]["arvores"]["lista"] + [[29.9, 8.4, 2.7, 8.2, 0], [28.6, 3.9, 2.0, 6.2, 0]]:
+    for x, y, raio, h, _ in MED["l_exterior"]["arvores"]["lista"] + [[29.9, 8.4, 3.0, 8.2, 0], [28.8, 3.9, 2.4, 6.4, 0]]:
         P = shapely.Point(x, y)
         if h < 4.6 or not dentro.contains(P) or muros.distance(P) < 0.5 or ctx.recinto.contains(P):
             continue
-        raio = min(raio, muros.distance(P) - 0.25, ep.BASE_R - 0.25 - math.hypot(x - ep.BASE_C[0], y - ep.BASE_C[1]))
+        raio = min(raio * 1.15, muros.distance(P) + 0.1, ep.BASE_R - 0.25 - math.hypot(x - ep.BASE_C[0], y - ep.BASE_C[1]))
         if raio < 0.8 or lancos.buffer(-0.3).contains(P):
             continue
         lista.append({"x": x, "y": y, "z": float(ctx.chao(x, y)), "h": h, "raio": max(raio, 0.9)})
+    # os dois ciprestes a sul da Porta de Baixo (68), com o pé lido na V11
+    cip = [{"x": x, "y": y, "z": float(ctx.chao(x, y)), "h": h, "raio": q} for x, y, h, q in ((-99.4, -22.1, 5.4, 1.35), (-100.3, -24.7, 5.8, 1.3))]
+    n["ciprestes"] = PL.arvores("arvores_cipreste", cip, M["cipreste"], pai, 914)
     largas = [a for a in lista if a["raio"] > 2.2]
     n["arvores"] = PL.arvores("arvores_env", [a for a in lista if a["raio"] <= 2.2], M["copa"], pai, 912)
     n["arvores"] += PL.arvores("arvores_largas", largas, M["copa_larga"], pai, 913)
