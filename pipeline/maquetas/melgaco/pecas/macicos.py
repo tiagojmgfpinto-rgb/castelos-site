@@ -51,6 +51,23 @@ def superficie(m, pol, z, cor, mat="terra_topo", passo=0.45, ruido=0.05, semente
             m.juntar(V[t], N[t], np.column_stack([P[t] @ e, V[t, 2] + P[t] @ f * np.sign((P[t] - P[t].mean(0)) @ f @ (V[t, 2] - V[t, 2].mean()) or 1)]) / METROS, C[t], [(0, 1, 2)], mat)
 
 
+def saia(m, pol, z, prof, cor, mat="granito_velho"):
+    """Parede de pedra e terra à volta de uma superfície, da cota z para baixo: nenhum topo acaba no ar."""
+    for g in getattr(pol, "geoms", [pol]):
+        if g.geom_type != "Polygon":
+            continue
+        c = np.array(shapely.geometry.polygon.orient(shapely.segmentize(g, 0.6), 1.0).exterior.coords)
+        ac = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
+        h = np.array([z(*p) for p in c])
+        for i in range(len(c) - 1):
+            e = c[i + 1] - c[i]
+            if np.hypot(*e) < 1e-4:
+                continue
+            X = np.array([[*c[i], h[i] - prof], [*c[i + 1], h[i + 1] - prof], [*c[i + 1], h[i + 1]], [*c[i], h[i]]])
+            uv = np.array([[ac[i], 0], [ac[i + 1], 0], [ac[i + 1], prof], [ac[i], prof]]) / METROS
+            m.juntar(X, (*unit(np.array([e[1], -e[0]])), 0), uv, np.asarray(cor) / MEDIA * np.array([0.7, 0.7, 0.95, 0.95])[:, None], [(0, 1, 2, 3)], mat)
+
+
 def lado(m, r, T, a, b, base, topo, vaos=None, furos=None, fiada=(0.33, 0.45), comp=(0.5, 1.1), z0=None, sem=1, vivo=(True, True), salto=0.0, ancoras=()):
     """Um pano entre os pontos a e b (o lado de fora à direita). base e topo: cotas, números ou funções de s."""
     q = Quadro(a, b, 0.0, sem)

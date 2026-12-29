@@ -8,7 +8,7 @@ import shapely
 
 from .comum import MED, Malha, Quadro, QuadroCurvo, degrau, fbm3, unit
 from .pedra import MATERIAIS, METROS, Tons, _triangular, aduelas, arco, fiadas, forro, fundo_juntas, pano
-from .soltas import empedrado, laje, lasca, tufo
+from .soltas import MATS_PEDRA, bloco, enterradas, laje, lasca, pedra_rasa, tufo
 
 CENTRO = np.array([-0.56, -1.09])
 TOPO = MED["e_topo_cerca"]
@@ -17,6 +17,8 @@ BARB = MED["h_barbaca"]["passagem_cerca"]
 # cor (sRGB do albedo), acertada na vitrina para M06 e M07
 COR_DENTRO, COR_FORA = (0.86, 0.805, 0.745), (0.93, 0.89, 0.855)
 TERRA, TERRA_ESCURA, MUSGO = np.array([0.665, 0.615, 0.555]), np.array([0.43, 0.395, 0.345]), np.array([0.40, 0.37, 0.24])
+MIOLO = np.array([0.56, 0.52, 0.455])
+CAMINHO = np.array([0.82, 0.745, 0.65])         # terra clara do carreiro do adarve (91, 36 e drone 14)
 PROF_V = 0.90
 Z_FUNDO = 183.6
 SAI = lambda r: r.normal(0, 0.010)   # noqa: E731  (pedras desencontradas)
@@ -26,6 +28,12 @@ JUNTA = (0.25, 0.23, 0.205)
 def az_de(p):
     d = np.asarray(p, float) - CENTRO
     return math.degrees(math.atan2(d[0], d[1])) % 360
+
+
+def claro_ne(az):
+    """1 no pano de fora a N e NE, 0 do pano E para lá: morre aos poucos entre 38 e 66 graus."""
+    az = np.asarray(az, float)
+    return degrau(az, 300, 330) + degrau(66 - az, 0, 28) * (az < 200)
 
 
 class Traco:
@@ -166,17 +174,33 @@ class Cerca:
                 g1 = fbm3(P[:, 0], P[:, 1], P[:, 2] * 0.8, 4.2, 521, 4)
                 g2 = fbm3(P[:, 0], P[:, 1], P[:, 2] * 0.5, 3.4, 531, 4)
                 e = (0.35 + 0.65 * degrau(az, 45, 68)) * degrau(az, 8, 30) * degrau(140 - az, 0, 20)
-                c = c * (1 - 0.46 * e * degrau(g1, 0.43, 0.62))[:, None]
+                c = c * (1 - 0.46 * e * (1 - 0.50 * claro_ne(az)) * degrau(g1, 0.43, 0.62))[:, None]
                 cl = (0.45 * e * degrau(g2, 0.52, 0.64) * (1 - degrau(g1, 0.43, 0.60)))[:, None]
                 c = c * (1 - cl) + np.array([1.08, 1.05, 1.0]) * cl
+            if not dentro:                              # pano N e NE: cinzento-claro de líquen (M06), a morrer aos poucos até ao pano E
+                g = claro_ne(az)[:, None]
+                claro = c.mean(1, keepdims=True) * (1 - 0.65) + c * 0.65
+                c = c * (1 - g) + g * (claro * 0.62 + 0.46) * np.array([0.975, 0.99, 1.01])
             if not dentro:                              # junto à pentagonal, mais manchada e escura (55 e drone 09)
                 pent = (degrau(az, 78, 96) * degrau(128 - az, 0, 10) * degrau(n, 0.42, 0.60))[:, None]
                 c = c * (1 - 0.20 * pent)
             t = np.interp(az, self.topo.az, self.topo.c[:, 1], period=360)
             escorre = (degrau(P[:, 2] - t + 2.2 * n, 0.2, 1.4) * 0.16)[:, None]
             return c * (1 - escorre)
-        return Tons(COR_DENTRO if dentro else COR_FORA, desvio=0.065, mancha=0.16, escala=2.4, semente=61 if dentro else 67,
+        T = Tons(COR_DENTRO if dentro else COR_FORA, desvio=0.065, mancha=0.16, escala=2.4, semente=61 if dentro else 67,
                     liquen=0.50 if dentro else 0.36, velho=0.34 if dentro else 0.16, pintar=pintar)
+        if not dentro:                                  # a N e NE as pedras são de granito claro; para nascente vão rareando
+            base = T.pedra
+
+            def pedra(r, c3):
+                k, mat = base(r, c3)
+                g = float(claro_ne(az_de(c3[:2])))
+                a, b = np.random.default_rng(int(abs(c3[0] * 7919 + c3[1] * 104729 + c3[2] * 1299709) * 10) % 2 ** 32).random(2)
+                if a > g * 0.96:                         # umas quantas ficam como as do resto do pano
+                    return k, mat
+                return k * (1.0 if b > 0.15 else 0.80 + 0.6 * b), "granito_claro"
+            T.pedra = pedra
+        return T
 
     # ------------------------------------------------------------ panos
     def _chao(self, tr, azs_off):
@@ -417,7 +441,8 @@ class Cerca:
         az = np.arange(A0, A1, 0.55)
         ex = [((a - A0) % 360) + A0 for a in saltos]
         az = np.array(sorted({*[a for a in az if not ex or np.abs(np.array(ex) - a).min() > 0.12], *[a - 0.03 for a in ex], *[a + 0.03 for a in ex], A0, A1}))
-        U = np.array([0, 0.08, 0.18, 0.28, 0.38, 0.5, 0.62, 0.76, 0.90, 1.0])
+        U = np.array([0, 0.09, 0.19, 0.28, 0.36, 0.43, 0.5, 0.57, 0.64, 0.72, 0.81, 0.91, 1.0])
+        self._sec = {}
         Pts, Cor = [], []
         for a in az:
             si, so = float(d.s(a % 360)), float(f.s(a % 360))
@@ -433,27 +458,33 @@ class Cerca:
                 p = p + unit(o - p) * (PROF_V + 0.02)
             zi, zm, zo = (self.topo(a, c) for c in range(3))
             if 121 < a % 360 < 325:                                         # à beira dos degraus a terra mergulha por baixo das pedras
-                zi, zm, zo = (min(z_, self.topo(a - 0.6, c), self.topo(a + 0.6, c)) - 0.03 for c, z_ in enumerate((zi, zm, zo)))
+                zi, zm, zo = (min(z_, self.topo(a - 0.6, c), self.topo(a + 0.6, c)) for c, z_ in enumerate((zi, zm, zo)))
             if a % 360 > 357 or a % 360 < 2.2:                             # mancha de terra rebaixada
                 zm -= 0.12
             X = p + (o - p) * U[:, None]
             z = np.interp(U, [0, 0.5, 1], [zi, zm, zo])
             n = fbm3(X[:, 0], X[:, 1], 0.0, 0.7, 940) - 0.5
             borda = np.minimum(U, 1 - U)
-            z = z + n * 0.16 * degrau(borda, 0, 0.2) - 0.015
+            z = z + n * (0.16 if 15 < a % 360 < 121 else 0.07) * degrau(borda, 0, 0.2) - 0.015
             Pts.append(np.column_stack([X, z]))
             t = degrau(borda + 0.35 * n, 0.12, 0.34)[:, None]
-            if self.em_rocha(a % 360):                                      # terra clara só no carreiro; entre as lajes, escura
+            claro = float(degrau(a % 360, 199, 207)) if a % 360 > 180 else 1 - float(degrau(a % 360, 13, 21))
+            if claro > 0:                                                  # a poente e a norte a terra clara é só o carreiro
                 esp = float(np.linalg.norm(o - p))
                 eixo, meia = self._carreiro(((a - 180) % 360 + 180) * self.ML, esp)
-                t = 1 - degrau(np.abs(U * esp - eixo) + 0.3 * n, meia * 0.8, meia * 0.8 + 0.25)[:, None]
+                t = t * (1 - claro) + claro * (1 - degrau(np.abs(U * esp - eixo) + 0.2 * n, meia * 0.85, meia * 0.85 + 0.30))[:, None]
             g = fbm3(X[:, 0], X[:, 1], 3.0, 1.6, 950)[:, None]
             seca = np.array([0.61, 0.57, 0.47])                            # erva seca nos bordos (90)
             lado = MUSGO * 0.45 + TERRA_ESCURA * 0.55 if not 15 < a % 360 < 103 else seca * 0.7 + TERRA_ESCURA * 0.3
-            Cor.append((lado * (1 - t) + TERRA * t) * (0.86 + 0.28 * g))
+            if 121 < a % 360 < 325:                                         # miolo: terra cinzento-castanha entre as pedras
+                lado = MIOLO
+            terra = TERRA * (1 - claro) + CAMINHO * claro
+            if 121 < a % 360 < 199:
+                terra = MIOLO * 1.08
+            Cor.append((lado * (1 - t) + terra * t) * (0.88 + 0.24 * g))
         Pts, Cor = np.array(Pts), np.array(Cor)
         # textura desenrolada pelo comprimento verdadeiro, com a cota: os desníveis não esticam
-        ao_longo = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Pts[:, 4], axis=0), axis=1))])
+        ao_longo = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Pts[:, 6], axis=0), axis=1))])
         traves = np.column_stack([np.zeros(len(az)), np.cumsum(np.linalg.norm(np.diff(Pts, axis=1), axis=2), axis=1)])
         V_uv = np.dstack([np.repeat(ao_longo[:, None], len(U), 1), traves]) / METROS
         M, K = len(az), len(U)
@@ -463,7 +494,6 @@ class Cerca:
         N = unit(np.where(N[..., 2:] < 0, -N, N))
         F = [(i * K + j, i * K + j + 1, (i + 1) * K + j + 1, (i + 1) * K + j) for i in range(M - 1) for j in range(K - 1)]
         m.juntar(Pts.reshape(-1, 3), N.reshape(-1, 3), V_uv.reshape(-1, 2), Cor.reshape(-1, 3) / 0.78, F, "terra_topo")
-        self._sec = {}
         self._margens(m)
         self._pedra_s(m, saltos)
         self._soltas(m, r, saltos)
@@ -504,10 +534,16 @@ class Cerca:
         esp = [1 / max(self._planta_topo(a * self.ML, 1.0)[1], 1e-6) for a in A]
         return shapely.Polygon([*[(a * self.ML, borda) for a in A], *[(a * self.ML, w - borda) for a, w in zip(A[::-1], esp[::-1])]]).buffer(0)
 
-    @staticmethod
-    def _carreiro(l, esp):
-        """Eixo e meia largura (m) do carreiro do troço N, a serpentear."""
-        return esp * (0.42 + 0.30 * (float(fbm3(l, 0.0, 0.0, 2.6, 936, 2)) - 0.5)), esp * (0.03 + 0.24 * float(fbm3(l, 5.0, 0.0, 1.1, 937, 2)))
+    def _carreiro(self, l, esp):
+        """Eixo (a contar do bordo de dentro) e meia largura do carreiro de terra do adarve: 0,8 a 1,0 m, a serpentear."""
+        if not hasattr(self, "_eixo"):
+            L = np.arange(180, 541, 0.5) * self.ML
+            e = np.array([1 / max(self._planta_topo(x, 1.0)[1], 1e-6) for x in L])
+            k = np.exp(-0.5 * (np.arange(-20, 21) / 7.0) ** 2)
+            e = np.convolve(np.pad(e, 20, mode="edge"), k / k.sum(), "valid")     # nos V o muro estreita: o carreiro desvia-se sem canto
+            self._eixo = (L, 0.5 * e + 0.28 * (fbm3(L, 0.0, 0.0, 2.6, 936, 2) - 0.5))
+        fora = float(np.interp(l, *self._eixo))
+        return esp - fora, 0.40 + 0.18 * (float(fbm3(l, 5.0, 0.0, 1.1, 937, 2)) - 0.5)
 
     def _margens(self, m):
         """Troço N do adarve (90 e 91): rocha rasa e fendida nos dois lados, em lajes encostadas umas às outras, com musgo
@@ -536,26 +572,24 @@ class Cerca:
         D = np.linalg.norm(Q[:, None] - K[None], axis=2)
         dono = D.argmin(1)
         D.sort(axis=1)
-        racha = 1 - degrau(D[:, 1] - D[:, 0], 0.0, 0.07)
-        inc = r.normal(0, 0.055, (len(K), 2))
-        cel = r.uniform(0.02, 0.07, len(K))[dono] + ((Q - K[dono]) * inc[dono]).sum(1)
-        rugas = 0.05 * (fbm3(l, w, 2.0, 0.28, 938, 3) - 0.5)
-        ha = degrau(fora.ravel() + 0.25 * n1, -0.05, 0.06)                   # há rocha: 1 fora do carreiro
-        rente = (r.random(len(K)) < 0.65)[dono] * (1 - degrau(racha, 0.0, 0.3))
-        h = ha * (cel + rugas - 0.045 * racha) + (1 - ha) * (rente * (0.026 + 0.6 * rugas) - 0.05 * (1 - rente))
+        racha = 1 - degrau(D[:, 1] - D[:, 0], 0.0, 0.055)
+        inc = r.normal(0, 0.018, (len(K), 2))
+        cel = r.uniform(0.045, 0.085, len(K))[dono] + ((Q - K[dono]) * inc[dono]).sum(1)
+        rugas = 0.035 * (fbm3(l, w, 2.0, 0.28, 938, 3) - 0.5)
+        ha = degrau(fora.ravel() + 0.60 * n1 + 0.02, 0.0, 0.08)                   # há rocha: 1 fora do carreiro
+        rente = (r.random(len(K)) < 0.45)[dono] * (1 - degrau(racha, 0.0, 0.3))
+        h = ha * (cel + rugas - 0.045 * racha) + (1 - ha) * (rente * (0.034 + 0.6 * rugas) - 0.05 * (1 - rente))
         V = np.column_stack([X.reshape(-1, 2), Z.ravel() + h])
         g = V.reshape(len(A), J, 3)
         tom = r.uniform(0.80, 1.08, len(K))[dono] * (1 - 0.42 * racha) * (0.86 + 0.5 * (fbm3(l, w, 9.0, 0.9, 939) - 0.22))
         tom = tom * (1 + 0.22 * (1 - ha))
-        cor = np.outer(tom, [1.0, 0.99, 0.97])
-        ar_l = np.concatenate([np.zeros((1, J)), np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=2), axis=0)]).mean(1)
-        ar_w = np.column_stack([np.zeros(len(A)), np.cumsum(np.linalg.norm(np.diff(g, axis=1), axis=2), axis=1)])
-        uv = np.column_stack([np.repeat(ar_l, J), (ar_w - ar_w[:, J // 2:J // 2 + 1]).ravel()]) / 2.0
+        cor = np.outer(tom, [0.98, 0.93, 0.85])                              # mais castanha e escura do que a terra do meio (91)
+        uv = np.column_stack([l, w]) / 2.0                                   # quase em metros de verdade: o topo é quase plano
         N = np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1))
         N = unit(np.where(N[..., 2:] < 0, -N, N)).reshape(-1, 3)
         ix = np.arange(len(A) * J).reshape(len(A), J)
         F = [(ix[i, j], ix[i, j + 1], ix[i + 1, j + 1], ix[i + 1, j]) for i in range(len(A) - 1) for j in range(J - 1)
-             if h[[ix[i, j], ix[i, j + 1], ix[i + 1, j + 1], ix[i + 1, j]]].max() > -0.03]
+             if h[[ix[i, j], ix[i, j + 1], ix[i + 1, j + 1], ix[i + 1, j]]].max() > -0.03 and np.linalg.norm(X[i, 0] - X[i + 1, 0]) < 0.5]
         m.juntar(V, N, uv, cor, F, "rocha_adarve")
         # testas até à pedra dos panos, nos dois bordos e nas pontas do troço
         for linha, ref in ((ix[:, 0], ix[:, 3]), (ix[:, -1], ix[:, -4]), (ix[0], ix[3]), (ix[-1], ix[-4])):
@@ -567,7 +601,7 @@ class Cerca:
             c = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))])
             k = len(P)
             m.juntar(np.vstack([B, P]), np.tile(n * s_, (2, 1)), np.column_stack([np.tile(c, 2), np.concatenate([B[:, 2], P[:, 2]])]) / 2.0,
-                     np.vstack([cor[linha] * 0.6, cor[linha] * 0.9]), [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)], "rocha_adarve")
+                     np.vstack([cor[linha] * 0.6, cor[linha] * 0.9]), [(i, i + 1, k + i + 1, k + i) for i in range(k - 1) if np.linalg.norm(P[i, :2] - P[i + 1, :2]) < 0.5], "rocha_adarve")
 
     def _pedra_s(self, m, saltos):
         """Topo em ruína a S, SO e O: pedra angulosa e densa, encaixada e meio enterrada, quase sem terra (V10, drone 14)."""
@@ -576,7 +610,7 @@ class Cerca:
         luz = [1.0]                                                    # a poente o topo é mais claro (V02)
 
         def cor(r_):
-            c = np.array([0.625, 0.595, 0.55]) / 0.78 * r_.uniform(0.66, 1.16) * luz[0]
+            c = np.array([0.625, 0.595, 0.55]) / 0.78 * r_.uniform(0.80, 1.12) * luz[0]
             if r_.random() < 0.22:
                 f = r_.uniform(0.25, 0.55)
                 c = c * (1 - f) + np.array([0.37, 0.345, 0.27]) / 0.78 * f
@@ -584,35 +618,54 @@ class Cerca:
 
         def fica(l, v):
             return not any(pl.buffer(-0.1).contains(shapely.Point(*self._planta_topo(l, v)[0])) for pl in self.fora_pol)
-        k = dict(cor=cor, tam=0.36, estica=1.25, incl=0.16, junta=0.02, ponta=0.08, fica=fica)
-        for a0, a1, falta, alt in ((121, 142, 0.05, (0.02, 0.18)), (142, 163, 0.08, (0.01, 0.13)), (163, 176, 0.04, (0.02, 0.24)), (194, 250, 0.05, (0.02, 0.22)), (250, 325, 0.20, (0.01, 0.14))):
-            lim, luz[0] = [a0], 0.90 if a0 < 180 else 1.03 if a0 < 250 else 1.12
-            for x in sorted(x for x in saltos if a0 < x < a1):        # à beira de cada degrau as pedras descem até ao de baixo
-                salto = self.topo(x + 0.1, 1) - self.topo(x - 0.1, 1)
-                w = 0.40 / self.ML
-                if abs(salto) >= 0.12 and x - w > lim[-1] and x + w < a1:
-                    b0, b1 = (x + 0.01, x + w) if salto > 0 else (x - w, x - 0.01)
-                    sg = 1 if salto > 0 else -1
 
-                    def recuada(Q, beira=(b0 if salto > 0 else b1) * self.ML, sg=sg):    # a beira do degrau é irregular, pedra a pedra
-                        Q = np.array(Q, float)
-                        Q[np.abs(Q[:, 0] - beira) < 0.05, 0] += sg * r.uniform(0.0, 0.16)
-                        return self._leva(Q)
-                    empedrado(m, r, self._faixa(b0, b1), self._cota_topo, alt=(0.02, 0.10), falta=0.0, leva=recuada, baixo=abs(salto) + 0.12, **k)
-                    lim += [b0 - 0.02, b1] if salto > 0 else [b0, b1 + 0.02]
-                else:
-                    lim += [x - 0.01, x + 0.01]
-            lim.append(a1)
-            for b0, b1 in zip(lim[::2], lim[1::2]):
-                if b1 - b0 > 0.5:
-                    empedrado(m, r, self._faixa(b0, b1), self._cota_topo, alt=alt, falta=falta, leva=self._leva, baixo=0.14, **k)
+        bocas = [float(self.d.azs(la["s"])) for v in self.vs for la in v["lancos"]]      # nenhuma pedra passa por cima da boca de um V
+        quebras = sorted([*saltos, *bocas])
+        for a0, a1, terra, alt in ((121, 163, 0.36, (0.02, 0.10)), (163, 176, 0.36, (0.02, 0.10)), (194, 203, 0.36, (0.02, 0.10)), (203, 285, 0.38, (0.02, 0.10)), (285, 325, 0.62, (0.01, 0.07))):
+            luz[0] = 0.92 if a0 < 180 else 1.03 if a0 < 250 else 1.10
+            lim = [a0, *[x for x in quebras if a0 + 0.2 < x < a1 - 0.2], a1]
+            for b0, b1 in zip(lim[:-1], lim[1:]):
+                salto = lambda x: x not in (a0, a1) and abs(self.topo(x + 0.1, 1) - self.topo(x - 0.1, 1)) >= 0.12   # noqa: E731, B023
+                b0, b1 = b0 + (0.45 if salto(b0) else 0.02) / self.ML, b1 - (0.45 if salto(b1) else 0.02) / self.ML   # os degraus: _soltas
+                if b1 - b0 < 0.4:
+                    continue
+                self._bordos_rasos(m, r, b0, b1, cor, fica)
+                faixa = self._faixa(b0, b1, 0.50)
+                if a0 >= 203:
+                    X = np.arange(b0, b1 + 0.5, 0.5)
+                    esp = [1 / max(self._planta_topo(x * self.ML, 1.0)[1], 1e-6) for x in X]
+                    E = [self._carreiro(x * self.ML, e) for x, e in zip(X, esp)]
+                    faixa = faixa.difference(shapely.Polygon([*[(x * self.ML, c - w) for x, (c, w) in zip(X, E)], *[(x * self.ML, c + w) for x, (c, w) in zip(X[::-1], E[::-1])]]).buffer(0))
+                enterradas(m, r, faixa, self._cota_topo, cor, alt=alt, terra=terra, leva=self._leva, fica=fica)
         # as duas pontas junto à passagem, onde o corte do muro não segue o azimute: em planta
-        k["fica"], luz[0] = None, 0.92
+        luz[0] = 0.92
+        face_d, face_f = shapely.LineString(self.d.q.p), shapely.LineString(self.f.q.p)
         for a0, a1 in ((176, 185), (185, 194)):
             g = np.radians([a0, a1])
             setor = shapely.Polygon([CENTRO, *(CENTRO + 60 * np.column_stack([np.sin(g), np.cos(g)]))])
-            z = lambda x, y, lado=(180.9 if a1 == 185 else 189.1), alto=a1 == 185: self.topo((min if alto else max)(az_de((x, y)), lado), 1)   # noqa: E731
-            empedrado(m, r, self.planta().buffer(-0.02).intersection(setor), z, alt=(0.02, 0.18), falta=0.03, baixo=0.16, **k)
+
+            def z(x, y, lado=(180.9 if a1 == 185 else 189.1), alto=a1 == 185):
+                a, pt = (min if alto else max)(az_de((x, y)), lado), shapely.Point(x, y)
+                u, v = face_d.distance(pt), face_f.distance(pt)
+                return float(np.interp(u / max(u + v, 1e-6), [0, 0.5, 1], [self.topo(a, c) for c in range(3)]))
+            enterradas(m, r, self.planta().buffer(-0.02).intersection(setor), z, cor, alt=(-0.02, 0.05), terra=0.36, tam=0.44, fundo=0.8)
+
+    def _bordos_rasos(self, m, r, a0, a1, cor, fica):
+        """Os dois bordos do topo: pedras rasas de 0,5 a 0,7 m, umas a seguir às outras, de largura e altura desiguais."""
+        for lado in (0, 1):
+            l, fim = a0 * self.ML, a1 * self.ML
+            while l < fim - 0.2:
+                c = r.uniform(0.45, 0.75)
+                c = fim - l if fim - l - c < 0.3 else c
+                esp = 1 / max(self._planta_topo(l + c / 2, 1.0)[1], 1e-6)
+                w = r.uniform(0.26, 0.80) + r.uniform(-0.05, 0.05, 2)
+                Q = np.array([[l + 0.006, 0.015], [l + c - 0.006, 0.015], [l + c - r.uniform(0.006, 0.07), w[0]], [l + c * r.uniform(0.35, 0.65), w.max() + r.uniform(0, 0.06)], [l + r.uniform(0.006, 0.07), w[1]]])
+                if lado:
+                    Q[:, 1] = esp - Q[:, 1]
+                l += c
+                if r.random() < 0.14 or not fica(*Q.mean(0)):
+                    continue
+                pedra_rasa(m, r, Q, self._cota_topo, r.uniform(0.02, 0.06) + (r.random() < 0.18) * 0.05, cor(r), r.normal(0, 0.02, 2), self._leva)
 
     def _soltas(self, m, r, saltos):
         d, f = self.d, self.f
@@ -691,7 +744,7 @@ class Cerca:
                 lasca(m, r, [*x, z], np.array([math.cos(g), math.sin(g)]), t, t * r.uniform(0.6, 0.95), t * r.uniform(0.10, 0.35), cor(a))
         for a in saltos:
             baixo, cima = sorted((self.topo(a - 0.1, 1), self.topo(a + 0.1, 1)))
-            if cima - baixo < 0.12 or 121 < a < 325:                       # a S e a O: _pedra_s
+            if cima - baixo < 0.12 or self.em_rocha(a):
                 continue
             acima = a + 0.1 if self.topo(a + 0.1, 1) > self.topo(a - 0.1, 1) else a - 0.1
             p, _ = d.q.base(np.array([float(d.s(a))]))
@@ -701,6 +754,9 @@ class Cerca:
             tg = np.array([-ax[1], ax[0]])
             pc, _ = d.q.base(np.array([float(d.s(acima))]))
             tg = tg if (pc[0] - p[0]) @ tg > 0 else -tg
+            if 121 <= a < 325:                                              # a S e a O o desnível é um talude de pedra grossa (48, m05)
+                self._talude(m, r, p[0], ax, tg, esp, baixo, cima, lambda: cor(100) * r.uniform(0.80, 1.0))
+                continue
             u = 0.05
             while u < esp - 0.25:
                 c = r.uniform(0.45, 0.85)
@@ -721,6 +777,25 @@ class Cerca:
                 continue
             x = p[0] - n[0] * rec
             tufo(m, r, [*x, self.topo(a, col) - 0.02], r.uniform(0.07, 0.20), seca=0.75 if 15 < a < 160 else 0.4)
+
+    @staticmethod
+    def _talude(m, r, p, ax, tg, esp, baixo, cima, cor):
+        """Desnível do topo em ruína: fiadas de pedra grossa e desigual, cada uma mais saída do que a de cima."""
+        k = max(1, int(math.ceil((cima - baixo) / 0.36)))
+        h = (cima - baixo) / k
+        for j in range(k):
+            u = 0.03
+            while u < esp - 0.06:
+                c = r.uniform(0.30, 0.62)
+                c = esp - 0.03 - u if esp - 0.03 - u - c < 0.28 else c
+                frente = -0.40 * j - r.uniform(-0.05, 0.24)
+                w = r.uniform(0.0, 0.10, 4)
+                q = np.array([[u + 0.01, frente + w[0]], [u + c * r.uniform(0.3, 0.7), frente - 0.04], [u + c - 0.01, frente + w[1]],
+                              [u + c - 0.01, frente + 0.62], [u + 0.01, frente + 0.62]])
+                inc = r.normal(0, 0.10, 2)                                  # tombadas, cada uma para seu lado
+                zt = cima - h * j + r.uniform(-0.13, 0.03) + (q - q.mean(0)) @ inc
+                bloco(m, r, p + q[:, :1] * ax + q[:, 1:] * tg, zt, float(zt.min()) - h - 0.16, cor(), MATS_PEDRA[r.choice(3, p=[0.35, 0.25, 0.40])], 0.04, 0.72)
+                u += c
 
     # ------------------------------------------------------------ matacães
     def _matacaes(self, m, T):

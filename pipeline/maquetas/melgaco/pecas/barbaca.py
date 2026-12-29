@@ -4,10 +4,11 @@ dados/fotogrametria.json (h_barbaca); fotografias 43 a 48 e drone 14."""
 import numpy as np
 import shapely
 
+from .cerca import az_de
 from .comum import MED, Malha, Quadro, fbm3, unit
-from .macicos import ccw, lado, lajeado, superficie, tom_pedra
+from .macicos import ccw, lado, lajeado, saia, superficie, tom_pedra
 from .pedra import MATERIAIS, MEDIA, METROS, Tons, _pol_plano, aduelas, arco, forro
-from .soltas import empedrado, laje, tufo
+from .soltas import enterradas, laje, tufo
 
 B = MED["h_barbaca"]
 COR = (0.76, 0.735, 0.70)
@@ -94,12 +95,13 @@ def barbaca(cota, cerca, MATS, pai):
     alto = corpo.difference(dentro_cerca)
     cima = lambda V, d: (TERRA * (0.82 + 0.40 * fbm3(V[:, 0], V[:, 1], 3.0, 1.2, 950))[:, None])   # noqa: E731
     superficie(m, alto, topo, cima, passo=0.30, ruido=0.05, semente=3)
+    saia(m, alto.buffer(-0.06), lambda x, y: topo(x, y) - 0.03, 1.0, TERRA * 1.25)       # onde o braço encosta à cerca, mais baixa
     alto1 = max(getattr(alto, "geoms", [alto]), key=lambda g: g.area)
-    # pedra angulosa e encaixada em todo o topo, maior na crista (V10); nenhuma pedra a cavalo dos degraus de fiada
+    # pedra meio enterrada, com terra à vista, maior na crista (48, m05); nenhuma pedra a cavalo dos degraus de fiada
     livre = alto1.buffer(-0.02).difference(shapely.union_all([shapely.box(x - 0.50, -40, x + 0.02, -30) for x in (-0.5, 0.25, 1.0, 2.0)]))
     alta = crista.buffer(1.0)
-    empedrado(m, r, livre.difference(alta), topo, _tom, tam=0.36, estica=1.25, alt=(0.02, 0.20), incl=0.16, junta=0.02, ponta=0.08, falta=0.05, baixo=0.14)
-    empedrado(m, r, livre.intersection(alta), topo, _tom, tam=0.45, estica=1.3, alt=(0.04, 0.30), incl=0.18, junta=0.02, ponta=0.10, falta=0.04, baixo=0.16)
+    enterradas(m, r, livre.difference(alta), topo, _tom, tam=0.44, alt=(0.01, 0.08), terra=0.36, fundo=0.8)
+    enterradas(m, r, livre.intersection(alta), topo, _tom, tam=0.46, alt=(0.04, 0.13), incl=0.08, terra=0.30)
     for x, z0, z1 in ((-0.5, 190.30, 190.5), (0.25, 189.95, 190.3), (1.0, 189.6, 189.95), (2.0, 189.4, 189.6)):
         y0 = [p for p in np.arange(-37.2 if x < 1.9 else -34.4, -32.7, 0.1) if corpo.contains(shapely.box(x - 0.24, p - 0.1, x + 0.24, p + 0.1))]
         if not y0:
@@ -109,7 +111,7 @@ def barbaca(cota, cerca, MATS, pai):
             w = min(r.uniform(0.5, 0.9), yf - y)
             laje(m, r, [x - 0.24, y + w / 2, z1 - 0.03], (0, 1), w * 0.5, 0.25, 0.05, tom_pedra(r), quadrada=1.0, baixo=z1 - z0 + 0.06)
             y += w + 0.01
-    _bloco(m, r, T, cota, dentro_cerca)
+    _bloco(m, r, T, cota, dentro_cerca, cerca)
     # pátio lajeado e a passagem com as três lajes largas
     patio = shapely.Polygon(B["patio"]["contorno"]).buffer(0)
     saida = shapely.Polygon([(1.5, -30.5), (2.7, -31.0), (3.5, -30.9), (3.5, -33.3), (2.05, -33.1)])
@@ -122,7 +124,7 @@ def barbaca(cota, cerca, MATS, pai):
             (_, ya), (_, yb) = g.coords[0], g.coords[-1]
             X = np.array([[x, ya, z - 0.20], [x, yb, z - 0.20], [x, yb, z], [x, ya, z]])
             m.juntar(X, (1, 0, 0), X[:, 1:] / METROS, CLARA / MEDIA * 0.85, [(0, 1, 2, 3)], "granito")
-    _passagem(m, r)
+    _passagem(m, r, cota)
     m.objeto("barbaca", MATS, "porta_castelo", pai)
     return {"topo": cr["topo_fora"], "patio": Z_PATIO, "camaras": sorted(vaos_q)}
 
@@ -161,7 +163,7 @@ def _camara(m, r, T, q, s, w, g, v):
         laje(m, r, X, (1, r.uniform(-1, 1)), t, t * 0.75, t * 0.8, tom_pedra(r) * 0.75, quadrada=0.4)
 
 
-def _bloco(m, r, T, cota, dentro_cerca):
+def _bloco(m, r, T, cota, dentro_cerca, cerca):
     """O engrossamento da cerca a nascente da passagem: silharia por fora, terra e pedra por cima (189,65)."""
     pol = shapely.Polygon(B["bloco_E"]["contorno"])
     # encostado à cerca sem frestas: a cova entre o bloco e a curva da cerca é entulho (V02, V10)
@@ -169,7 +171,17 @@ def _bloco(m, r, T, cota, dentro_cerca):
     pol = shapely.union_all([pol, junto.intersection(shapely.box(0.5, -31.2, 4.2, -26.5)).difference(dentro_cerca)]).buffer(0.01).buffer(-0.01)
     pol = shapely.Polygon(shapely.simplify(max(getattr(pol, "geoms", [pol]), key=lambda g: g.area), 0.03).exterior)
     c = ccw(np.array(pol.exterior.coords)[:-1])
-    z = lambda x, y: B["bloco_E"]["topo"] + 0.22 * (fbm3(x, y, 0.0, 1.3, 613) - 0.5)   # noqa: E731
+    planta, face_d, face_f = cerca.planta(), shapely.LineString(cerca.d.q.p), shapely.LineString(cerca.f.q.p)
+
+    def z(x, y):
+        """189,65; junto à cerca acompanha-lhe o topo, para não ficar uma fiada solta entre os dois."""
+        z0 = B["bloco_E"]["topo"] + 0.22 * (fbm3(x, y, 0.0, 1.3, 613) - 0.5)
+        k = float(np.clip(1.4 - planta.distance(shapely.Point(x, y)) / 0.5, 0, 1))
+        a = az_de((x, y))
+        pt = shapely.Point(x, y)
+        u, v = face_d.distance(pt), face_f.distance(pt)
+        cols = [cerca.topo(min(a, 180.9), q) for q in range(3)]
+        return z0 * (1 - k) + k * (float(np.interp(u / max(u + v, 1e-6), [0, 0.5, 1], cols)) + 0.01)
     for i in range(len(c)):
         a, b = c[i], c[(i + 1) % len(c)]
         t = unit(b - a)
@@ -178,27 +190,40 @@ def _bloco(m, r, T, cota, dentro_cerca):
         if np.linalg.norm(b - a) < 0.15 or dentro_cerca.buffer(0.05).contains(shapely.Point(*meio)) or meio[1] > -28.0 and meio[0] < -1.0:
             continue
         lado(m, r, T, a, b, lambda s, a=a, t=t, n=n: min(float(cota(*(a + t * s + n * 0.3))), 187.7) - 0.6,
-             lambda s, a=a, t=t, n=n: z(*(a + t * s - n * 0.2)), sem=80 + i)
+             lambda s, a=a, t=t, n=n: z(*(a + t * s - n * 0.2)), sem=80 + i, ancoras=(189.30,))
     fora = pol.difference(dentro_cerca)
     for g in getattr(fora, "geoms", [fora]):
         superficie(m, g, z, lambda V, d: TERRA * (0.85 + 0.35 * fbm3(V[:, 0], V[:, 1], 3.0, 1.2, 950))[:, None], passo=0.35, ruido=0.05, semente=4)
+        saia(m, g.buffer(-0.06), lambda x, y: z(x, y) - 0.03, 0.6, TERRA * 1.25)
         if g.area > 0.5:
-            empedrado(m, r, g.buffer(-0.02), z, _tom, tam=0.36, estica=1.25, alt=(0.02, 0.20), incl=0.16, junta=0.02, ponta=0.08, falta=0.05, baixo=0.14)
+            enterradas(m, r, g.buffer(-0.02), z, _tom, tam=0.44, alt=(0.01, 0.07), terra=0.36, fundo=0.8)
 
 
-def _passagem(m, r):
+def _passagem(m, r, cota):
     """Terra batida e erva entre as jambas, a rocha a nascente da primeira laje e as três lajes largas."""
     p = B["passagem_cerca"]
     fO, fE = [np.array(x) for x in p["face_O"]], [np.array(x) for x in p["face_E"]]
     pol = shapely.Polygon([fO[1], fE[1], fE[0] + [0, 0.02], fO[0] + [0, 0.02]])
+    cama = pol.buffer(0.14, join_style="mitre")                       # entra pelas jambas e por baixo do lajeado: sem frestas
     D = B["degraus"]
-    zr = lambda x, y: float(np.interp(y, [-28.4, -27.7, -26.6, -25.0], [Z_PATIO - 0.03, 187.76, 187.92, 188.07])) + 0.10 * min(abs(x + 2.4) / 1.2, 1.0) * float(np.interp(y, [-28.2, -27.6], [0, 1]))   # noqa: E731
+    zp = lambda x, y: float(np.interp(y, [-28.4, -27.7, -26.6, -25.0], [Z_PATIO - 0.012, 187.76, 187.92, 188.07])) + 0.10 * min(abs(x + 2.4) / 1.2, 1.0) * float(np.interp(y, [-28.2, -27.6], [0, 1]))   # noqa: E731
+
+    patio = shapely.Polygon(B["patio"]["contorno"]).buffer(0.03)
+
+    def zr(x, y):
+        """A sair para o pátio a terra morre no chão, sem degrau."""
+        k = float(np.clip((y + 26.0) / 0.6, 0, 1))
+        q = float(np.clip(patio.distance(shapely.Point(x, y)) / 0.5, 0, 1))        # e encosta ao lajeado sem ressalto
+        if q < 1:
+            return zp(x, y) * q + (Z_PATIO - 0.012) * (1 - q)
+        return zp(x, y) * (1 - k) + k * min(zp(x, y), float(cota(x, y)) - 0.02)
     erva = np.array([0.42, 0.43, 0.25])
 
     def cor(V, d):
         g = np.clip((fbm3(V[:, 0], V[:, 1], 2.0, 0.9, 615) - 0.42) * 5, 0, 1)[:, None]
         return (TERRA * 1.15) * (1 - g) + erva * g
-    superficie(m, pol, zr, cor, passo=0.25, ruido=0.04, semente=6)
+    superficie(m, cama, zr, cor, passo=0.25, ruido=0.04, semente=6)
+    saia(m, cama, zr, 0.6, TERRA * 1.4)
     w = p["lajes"]["largura"] / 2
     eixo = unit(np.array(p["lajes"]["eixo"][1]) - np.array(p["lajes"]["eixo"][0]))
     lat = np.array([-eixo[1], eixo[0]])
@@ -213,9 +238,9 @@ def _passagem(m, r):
         m.juntar(top, (0, 0, 1), c / METROS, k, [(0, 1, 2, 3)], "granito")
         for i in range(4):
             j = (i + 1) % 4
-            X = np.array([[*c[i], zz - 0.28], [*c[j], zz - 0.28], [*c[j], zz], [*c[i], zz]])
+            X = np.array([[*c[i], zz - 0.55], [*c[j], zz - 0.55], [*c[j], zz], [*c[i], zz]])
             n = (c[i] + c[j]) / 2 - c.mean(0)
-            m.juntar(X, (*unit(n), 0), np.array([[0, 0], [1.2, 0], [1.2, 0.28], [0, 0.28]]) / METROS, k * 0.85, [(0, 1, 2, 3)], "granito")
+            m.juntar(X, (*unit(n), 0), np.array([[0, 0], [1.2, 0], [1.2, 0.55], [0, 0.55]]) / METROS, k * 0.85, [(0, 1, 2, 3)], "granito")
     for x, y, a in ((-1.62, -25.75, 0.34), (-1.72, -26.5, 0.26), (-1.85, -27.2, 0.22), (-3.75, -27.0, 0.18), (-3.6, -25.9, 0.15)):
         if pol.buffer(-0.05).contains(shapely.Point(x, y)):
             laje(m, r, [x, y, zr(x, y)], (0.2, 1), a, a * 0.55, a * 0.5, tom_pedra(r), quadrada=0.5)

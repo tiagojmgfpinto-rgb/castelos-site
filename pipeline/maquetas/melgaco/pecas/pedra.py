@@ -23,7 +23,7 @@ METROS = 4.0           # o que cada imagem cobre
 MEDIA = 0.78           # média de referência das texturas (a cor por vértice não passa de 1 no glTF)
 MEDIAS = {"granito": 0.90, "granito_liquen": 0.72, "granito_velho": 0.76}   # a de cada uma: quanto mais líquen, mais folga para o branco
 PEDRAS = ["granito", "granito_liquen", "granito_velho"]
-MATERIAIS = PEDRAS + ["junta", "sombra", "terra_topo", "rocha_adarve"]
+MATERIAIS = PEDRAS + ["junta", "sombra", "terra_topo", "rocha_adarve", "granito_claro"]
 
 
 def _manchas(n, metros, tam, semente, parte, orla=0.06, oit=5):
@@ -103,7 +103,12 @@ def fazer_materiais():
     for nome, br, es, sem in (("granito", 0.05, 0.10, 31), ("granito_liquen", 0.22, 0.12, 47), ("granito_velho", 0.10, 0.30, 63)):
         T, A = _granito(1024, MEDIAS[nome], br, es, sem)
         Malha.ESCALA[nome] = MEDIA / MEDIAS[nome]
-        material(nome, (1, 1, 1), 0.93, imagem(nome, T), normal=imagem(nome + "_n", normais(A, 5.0)), forca=0.6, vcor=True)
+        nm = imagem(nome + "_n", normais(A, 5.0))
+        material(nome, (1, 1, 1), 0.93, imagem(nome, T), normal=nm, forca=0.6, vcor=True)
+        if nome == "granito_liquen":
+            # o mesmo granito coberto de líquen claro, para o pano de fora a N e NE (M06): menos contraste, quase todo no branco
+            Malha.ESCALA["granito_claro"] = MEDIA / 0.975
+            material("granito_claro", (1, 1, 1), 0.93, imagem("granito_claro", np.clip(0.975 + 0.40 * (T - T.mean()), 0, 1)), normal=nm, forca=0.6, vcor=True)
     material("junta", (1, 1, 1), 1.0, None, vcor=True)
     T, A = _rocha_adarve(1024)
     material("rocha_adarve", (1, 1, 1), 1.0, imagem("rocha_adarve", T), normal=imagem("rocha_adarve_n", normais(A, 5.0)), forca=0.7, vcor=True)

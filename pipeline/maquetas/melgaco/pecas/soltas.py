@@ -149,3 +149,64 @@ def empedrado(m, r, pol, z, cor, tam=0.5, estica=1.3, alt=(0.02, 0.16), incl=0.1
                     base = np.clip(base, np.median(base) - 0.08, np.median(base) + 0.08)
                 zt = base + np.maximum(h + (q - ce) @ inc, 0.005) + r.uniform(-0.012, 0.012, len(q)) - 0.015 * k
                 bloco(m, r, leva(q), zt, base - baixo, tom, mt, ponta, fundo)
+
+
+def pedra_rasa(m, r, q, z, h, cor, inc=(0.0, 0.0), leva=None, mat=None, fundo=0.70):
+    """Pedra enterrada quase toda: só a cara de cima, plana e pouco inclinada, e um chanfro curto até à terra. q: contorno
+    (n x 2) nas coordenadas do topo; z: cota da terra em cada canto; h: quanto sobe."""
+    q = np.asarray(q, float)
+    ce, n = q.mean(0), len(q)
+    leva = leva or (lambda Q: Q)
+    base = np.array([z(*v) for v in q])
+    base = np.clip(base, np.median(base) - 0.05, np.median(base) + 0.05)
+    d = q - ce
+    T2 = ce + d * (1 - np.minimum(r.uniform(0.035, 0.075, n) / np.maximum(np.linalg.norm(d, axis=1), 1e-3), 0.35))[:, None]
+    B = np.column_stack([leva(q), base - 0.09])
+    T = np.column_stack([leva(T2), base + np.clip(h + (T2 - ce) @ np.asarray(inc) + r.uniform(-0.008, 0.008, n), 0.008, 0.14)])
+    C = np.append(T[:, :2].mean(0), T[:, 2].mean() + 0.004)
+    mt = mat or MATS_PEDRA[r.choice(3, p=[0.40, 0.25, 0.35])]
+    du = r.uniform(0, 1, 2)
+    cor = np.asarray(cor, float)
+    nn = unit(np.cross(T[1] - C, T[n // 2 + 1] - C)) if n > 3 else np.array([0, 0, 1.0])
+    nn = nn if nn[2] > 0 else -nn
+    nn = unit(nn + [0, 0, 1.0])
+    m.juntar(np.vstack([T, C]), nn, np.vstack([T, C])[:, :2] / METROS + du, cor, [(i, (i + 1) % n, n) for i in range(n)], mt)
+    for i in range(n):
+        j = (i + 1) % n
+        e = B[j, :2] - B[i, :2]
+        L = float(np.hypot(*e))
+        if L < 0.02:
+            continue
+        f = np.array([e[1], -e[0]]) / L
+        f = f if f @ ((B[i, :2] + B[j, :2]) / 2 - C[:2]) > 0 else -f
+        uv = np.array([[0, 0], [L, 0], [L, 0.2], [0, 0.2]]) / METROS + du
+        m.juntar(np.array([B[i], B[j], T[j], T[i]]), (*f, 0.75), uv, cor * np.array([fundo, fundo, 0.95, 0.95])[:, None], [(0, 1, 2, 3)], mt)
+
+
+def enterradas(m, r, pol, z, cor, tam=0.40, estica=1.2, alt=(0.02, 0.10), incl=0.05, terra=0.35, leva=None, fica=None, fundo=0.70):
+    """Topo de miolo: pedras de 0,3 a 0,5 m metidas na terra, que fica à vista em cerca de `terra` da área: em manchas onde
+    não há pedra e nas juntas largas (48, m05 e drone 14)."""
+    for g in getattr(pol, "geoms", [pol]):
+        if g.geom_type != "Polygon" or g.area < 0.05:
+            continue
+        x0, y0, x1, y1 = g.bounds
+        dx, dy = tam * estica, tam
+        X, Y = np.meshgrid(np.arange(x0 - dx, x1 + 2 * dx, dx), np.arange(y0 - dy, y1 + 2 * dy, dy))
+        X = X + (np.arange(X.shape[0])[:, None] % 2) * dx / 2
+        Q = np.column_stack([X.ravel(), Y.ravel()]) + r.uniform(-0.34, 0.34, (X.size, 2)) * [dx, dy]
+        cel = [c.intersection(g) for c in shapely.voronoi_polygons(shapely.MultiPoint(Q), extend_to=g.envelope).geoms if c.intersects(g)]
+        cel = [c for c in cel if c.geom_type == "Polygon" and c.area > 0.03]
+        if not cel:
+            continue
+        ce = np.array([c.centroid.coords[0] for c in cel])
+        # as juntas largas já dão cerca de um quinto de terra; o resto são manchas
+        n = fbm3(ce[:, 0], ce[:, 1], 7.0, 1.1, 961, 2) + r.uniform(-0.10, 0.10, len(ce))
+        vazio = n < np.quantile(n, np.clip((terra - 0.20) / 0.80, 0, 1))
+        for c, o, v in zip(cel, ce, vazio):
+            if v or (fica is not None and not fica(*o)):
+                continue
+            p = c.buffer(-r.uniform(0.012, 0.045), join_style="mitre").simplify(0.05)
+            if p.geom_type != "Polygon" or p.area < 0.02:
+                continue
+            q = np.array(shapely.geometry.polygon.orient(p, 1.0).exterior.coords)[:-1]
+            pedra_rasa(m, r, q, z, r.uniform(*alt), cor(r), r.normal(0, incl, 2), leva, None, fundo)
