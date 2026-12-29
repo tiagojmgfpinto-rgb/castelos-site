@@ -36,8 +36,16 @@
     9.17,
     -36.33,
     1011.9
+   ],
+   "poterna_larguras": [
+    1.55,
+    2.55
    ]
   }
+ },
+ "porta_corredor": {
+  "largura": 1.87,
+  "altura": 3.81
  },
  "corredor": {
   "cobertura": 1016.25,
