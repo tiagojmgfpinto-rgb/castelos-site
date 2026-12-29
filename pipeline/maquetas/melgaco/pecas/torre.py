@@ -9,6 +9,7 @@ from kit import telhas
 
 from .comum import MED, Malha, QuadroTorre, degrau, fbm3, ruido3, unit
 from .pedra import (FUNDO, MATERIAIS, METROS, PEDRAS, Tons, _pol_plano, fiadas, forro, fundo_juntas, pano, partir, recorte)
+from .soltas import tufo
 
 K = MED["k_torre"]
 ROT = math.radians(26.7)
@@ -61,6 +62,8 @@ def pintura(nome, q):
         s, z = _ss(q, P), P[:, 2]
         n1 = fbm3(P[:, 0], P[:, 1], P[:, 2], 1.1, 301)
         c = c * (1 - 0.13 * degrau(191.2 - z + 1.2 * (n1 - 0.5), 0, 1.4))[:, None]
+        # e os três metros de baixo escurecem aos poucos, sem linha (L04: humidade do chão)
+        c = c * (1 - 0.20 * degrau(193.4 - z + 1.6 * (n1 - 0.5), 0, 3.0))[:, None]
         # o alto da face é mais cinzento e escuro (escorridos do coroamento)
         alto = degrau(z + 3.0 * (n1 - 0.5), 203.5, 206.6)[:, None]
         cinza = c.mean(1, keepdims=True) * np.array([0.98, 0.98, 0.99])
@@ -154,9 +157,24 @@ def corpo():
             f_malha = lambda s, z: 0.16 if 2.3 < s < 3.7 and 196.5 < z < 202.5 else 0.45   # noqa: E731
         else:
             f_malha = 0.45
+        if nome == "SSE":
+            _erva(m, q, T)
         pano(m, q, r, T, zs, -A, A, 0.50, 0.90, vaos=V, vivo=(True, True), malha=f_malha)
         fundo_juntas(m, q, -A, A, Z_PE, zs[-1], vaos=furo, cor=(0.42, 0.35, 0.27) if nome == "SSE" else (0.36, 0.35, 0.34))
     return m, porta
+
+
+def _erva(m, q, T):
+    """Os tufos de erva da escorrência da SSE (26 e 13): pousados na cara do pano, das mísulas até à mancha amarela."""
+    r = np.random.default_rng(626)
+    e = K["escorrencia_SSE"]
+    z = 205.55
+    for i in range(17):
+        s = r.uniform(e["s"][0] + 0.02, e["s"][1] - 0.02)
+        p = q.pos(np.array([s]), np.array([z]), np.array([0.0]))[0]
+        tufo(m, r, p, r.uniform(0.17, 0.33), seca=0.12, fora=q.en, n=int(r.integers(11, 17)))
+        z -= r.choice([0.13, 0.20, 0.62], p=[0.4, 0.25, 0.35])            # aos grupos, com falhas pelo meio
+        z = max(z, 200.0)
 
 
 def _folha(m, q, P, d):
