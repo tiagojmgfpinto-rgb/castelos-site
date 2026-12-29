@@ -20,8 +20,8 @@
    "triangulos": 27498
   },
   "lajeado": {
-   "area_m2": 1093.0,
-   "triangulos": 5163
+   "area_m2": 1091.0,
+   "triangulos": 5134
   },
   "escadas": {
    "area_m2": 10.3,
@@ -37,25 +37,30 @@
   },
   "relva": {
    "area_m2": 1450.4,
-   "triangulos": 10149
+   "triangulos": 10478
   },
   "erva": {
    "area_m2": 634.8,
-   "triangulos": 5683
+   "triangulos": 6568
   },
   "mato": {
-   "area_m2": 2261.7,
-   "triangulos": 19666
+   "area_m2": 2263.7,
+   "triangulos": 19709
   }
  },
  "terreno": {
-  "vertices": 51123,
-  "triangulos": 80547
+  "vertices": 51706,
+  "triangulos": 81775
+ },
+ "penedos": {
+  "blocos": 66,
+  "altura_max": 2.6,
+  "triangulos": 26252
  },
  "afloramentos": {
   "pecas": 25,
   "area_m2": 275.4,
-  "triangulos": 59129
+  "triangulos": 67084
  },
  "muralha": {
   "topo_inicio": 195.04,
@@ -88,7 +93,7 @@
  },
  "vegetacao": {
   "arvores": 21,
-  "triangulos": 556594
+  "triangulos": 742454
  },
  "cerca_pecas": {
   "buracos_andaime": 43,

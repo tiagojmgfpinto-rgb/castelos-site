@@ -188,8 +188,8 @@ def _folha(m, q, P, d):
         _pol_plano(m, q, t, d, c / 0.62, "madeira")
     _pol_plano(m, q, P, d - 0.03, (0.05, 0.03, 0.03), "junta")
     for z in (z0 + 0.45, z0 + 1.45):
-        _pol_plano(m, q, shapely.box(s0 + 0.03, z, s1 - 0.12, z + 0.05), d + 0.008, (0.14, 0.13, 0.13), "junta")
-    _pol_plano(m, q, shapely.box(s0 + 0.62, z0 + 1.02, s0 + 0.86, z0 + 1.34), d + 0.010, (0.80, 0.80, 0.78), "junta")
+        _pol_plano(m, q, shapely.box(s0 + 0.03, z, s1 - 0.12, z + 0.05), d + 0.022, (0.14, 0.13, 0.13), "junta")
+    _pol_plano(m, q, shapely.box(s0 + 0.62, z0 + 1.02, s0 + 0.86, z0 + 1.34), d + 0.024, (0.80, 0.80, 0.78), "junta")
 
 
 # ---------------------------------------------------------------- coroamento
