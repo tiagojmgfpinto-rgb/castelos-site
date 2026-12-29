@@ -2,8 +2,8 @@
   "monumento": "valenca",
   "titulo": "Fortaleza de Valença",
   "variante": "estado-atual",
-  "versao": "0.8 provisória",
-  "data": "2026-12-24",
+  "versao": "0.9 provisória",
+  "data": "2026-12-29",
   "origem": {
     "lat": 42.030224,
     "lon": -8.645232,
@@ -26,7 +26,7 @@
       "titulo": "Burgenwelt — Festung Valença: 10 baluartes e 2 meios-baluartes, 5 revelins, 2 contraguardas, 34 guaritas e 214 canhoneiras"
     },
     "fotos": {
-      "titulo": "Fotografias da fortaleza (vistas aéreas, portas da Coroada e do Meio, guarita, rua e igrejas) fornecidas pelo autor do projeto como referência, novembro de 2026"
+      "titulo": "Fotografias da fortaleza (vistas aéreas, portas da Coroada e do Meio, guarita, rua e igrejas) fornecidas pelo autor do projeto como referência, novembro de 2026, e das Portas do Sol, das portas do revelim da Coroada, da Porta do Meio do lado da vila, da capela do Senhor do Encontro e da estátua de São Teotónio, dezembro de 2026"
     },
     "drone": {
       "titulo": "Fotografias aéreas de Vitor Oliveira, 20 de agosto de 2024, Wikimedia Commons (CC BY-SA 4.0): remates das muralhas, canhoneiras, terraço da Porta da Coroada, caminho coberto, arvoredo e cores de verão",
@@ -38,13 +38,13 @@
     }
   },
   "limitacoes": [
-    "Não foi usada planta cotada. As escarpas (os panos de muralha em talude) foram traçadas automaticamente no MDT de 50 cm e encostadas à aresta medida (erro esperado de 0,5 a 1 m em planta); nas portas da Coroada, do Meio e da Gaviarra foram refeitas pela nuvem de pontos e pelas fotografias. Troços muito baixos ou tapados por casas e árvores podem faltar ou estar partidos.",
+    "Não foi usada planta cotada. As escarpas (os panos de muralha em talude) foram traçadas automaticamente no MDT de 50 cm e encostadas à aresta medida (erro esperado de 0,5 a 1 m em planta); nas portas da Coroada, do Meio, do Sol e da Gaviarra e no pátio do revelim da Coroada foram refeitas pela nuvem de pontos e pelas fotografias. Troços muito baixos ou tapados por casas e árvores podem faltar ou estar partidos.",
     "Topo e pé de cada pano medidos no LiDAR de metro a metro e filtrados ao longo dele (erro de 0,3 a 0,5 m na vertical). O perfil é esquemático: talude de 1/10 a 1/4, cordão de meia-cana, parapeito baixo de alvenaria e terrapleno por trás.",
     "As guaritas são as 34 que a nuvem de pontos mostra, o mesmo número da Burgenwelt. A forma segue fotografias e é igual em todas; não se mediu cada uma.",
     "As canhoneiras são 169, lidas uma a uma na nuvem e na ortofoto. A Burgenwelt conta 214: as que faltam não se leem hoje no terreno e não foram inventadas, e sete leituras duvidosas foram retiradas. A largura, a fundura (0,9 a 1,15 m) e os dois muros de cada uma são regularizados; as plataformas lajeadas só estão nas obras onde os drones as mostram (Santa Bárbara, São Jerónimo, Faro e os revelins da Coroada e da Gaviarra).",
     "A pedra, o líquen, a erva nas juntas e a escorrência sob o cordão são texturas feitas a partir de uma fotografia de alvenaria da Poly Haven, com a escala e a cor medidas nas fotografias da fortaleza; não reproduzem cada pedra. A linha fina de erva que os drones mostram a meia altura de alguns panos não está feita.",
-    "As portas da Coroada, do Meio (face sul) e da Gaviarra seguem fotografias; as outras faces são vãos simples. As armas são interpretações simplificadas do relevo gasto. O remate de pedra do caminho coberto segue a linha da nuvem e do drone, com largura regular de 0,5 m.",
-    "As igrejas e capelas têm a pegada do OpenStreetMap, rodada até 10° onde a nuvem de pontos o prova, e as alturas do LiDAR; as fachadas seguem fotografias, com vãos e cantarias aproximados. A capela do Senhor do Encontro e a estátua de São Teotónio não têm fotografia de perto e são hipóteses.",
+    "As portas da Coroada, do Meio (as duas faces), do Sol (por fora), da Gaviarra e do revelim da Coroada (as duas) seguem fotografias. São vãos simples, sem fotografia, o lado de dentro da Coroada e da Gaviarra e o portal do revelim da Gaviarra; as Portas do Sol por dentro são aproximadas. Nas bolas da Porta da Coroada vale a fotografia: a nuvem de pontos dá-as c. 0,7 m mais baixas. As armas são interpretações simplificadas do relevo gasto. O remate de pedra do caminho coberto segue a linha da nuvem e do drone, com largura regular de 0,5 m.",
+    "As igrejas e capelas têm a pegada do OpenStreetMap, rodada até 10° onde a nuvem de pontos o prova, e as alturas do LiDAR; as fachadas seguem fotografias, com vãos e cantarias aproximados. A capela do Senhor do Encontro e a estátua de São Teotónio seguem fotografias. Na estátua, a altura da cabeça e da mitra vem só da fotografia, porque a nuvem de pontos acaba nos ombros; as costas não se veem e são hipótese.",
     "O casario e os edifícios militares e modernos (pousada, câmara, paióis, quartéis) são volumes simples em cinzento neutro, com a altura medida no LiDAR, para o destaque ficar nas muralhas, nas portas e nas igrejas.",
     "O terreno é o MDT de 50 cm numa malha adaptativa, com o chão em classes nítidas no estado de agosto; o estaleiro de 2025 na frente poente da Coroada não está representado. Dentro da vila as ruas são todas calçada, sem confirmação rua a rua. As árvores estão nas posições e alturas da nuvem, com forma e espécie esquemáticas. A base é um círculo de 440 m de raio: a cidade nova e quase todo o rio Minho ficam de fora."
   ],
@@ -79,7 +79,7 @@
       "estado": "estado-atual",
       "confianca": "média",
       "descricao": "Duas praças fortificadas, a Coroada a sul e a Magistral a norte, unidas e cercadas por panos de muralha em talude, de granito, com cordão e parapeito. Na Magistral ficam os baluartes do Socorro, do Carmo, de São João, da Lapa, da Esperança, do Faro e de São Francisco; na Coroada, os de Santa Ana, de São Jerónimo e de Santa Bárbara e os meios-baluartes de São José e de Santo António. À frente há revelins, fossos secos, caminho coberto e esplanadas de terra, ao modo francês do século XVII (traçado de Vauban), sobre a muralha medieval. Nos parapeitos abrem-se canhoneiras entre dois muros de alvenaria.",
-      "medidas": "112 panos traçados, com c. 8,7 km. Sobem em mediana 5,3 m acima do pé e até 16,4 m (LiDAR). 169 canhoneiras e 1,3 km de remate do caminho coberto.",
+      "medidas": "114 panos traçados, com c. 8,7 km. Sobem em mediana 5,1 m acima do pé e até 16,1 m (LiDAR). 169 canhoneiras e 1,3 km de remate do caminho coberto.",
       "fontes": [
         "lidar",
         "orto",
@@ -91,7 +91,7 @@
       "resumo": "Coroada e Magistral: baluartes, revelins e fossos em estrela",
       "ancora": [
         -40.0,
-        87.5,
+        87.6,
         300.0
       ],
       "desde": 1641,
@@ -113,7 +113,7 @@
       "resumo": "Guaritas de pedra nos salientes dos baluartes",
       "ancora": [
         11.5,
-        75.7,
+        75.9,
         409.4
       ]
     },
@@ -124,7 +124,7 @@
       "estado": "estado-atual",
       "confianca": "alta",
       "descricao": "A entrada principal da praça da Coroada, a meio do pano sul: frontispício barroco de cantaria com dois pares de pilastras de almofadado, arco de volta perfeita, escudo coroado no fecho, entablamento e ático com as armas reais entre volutas, rematado em arco com cruz e pináculos em bola. Chega-se por uma calçada estreita entre muros com guardas baixas de granito, sobre o fosso, que liga ao revelim.",
-      "medidas": "Soleira a c. 73,5 m; vão de 2,9 × 4,8 m (LiDAR e fotografias). Por cima há um terraço lajeado de c. 390 m².",
+      "medidas": "Soleira a c. 73,5 m; vão de 2,9 × 4,8 m (LiDAR e fotografias). Por cima há um terraço lajeado de c. 400 m².",
       "fontes": [
         "fotos",
         "drone",
@@ -143,19 +143,20 @@
       "nome": "Portas do revelim da Coroada",
       "grupo": "Portas",
       "estado": "estado-atual",
-      "confianca": "média",
-      "descricao": "O revelim triangular em frente à Porta da Coroada abre-se por uma porta interior, para o pátio, e por um túnel com saída no pano sudoeste, para a ponte e o caminho que vem de fora. São vãos simples no pano, sem frontão.",
-      "medidas": "Soleiras a c. 71,3 m e 69,9 m (LiDAR).",
+      "confianca": "alta",
+      "descricao": "O revelim triangular em frente à Porta da Coroada abre-se por uma porta interior, para o pátio, e por um túnel com saída no pano sudoeste, para a ponte e o caminho que vem de fora. A de fora tem um frontispício de cantaria saliente do pano: duas pilastras lisas com capitel, aduelas, um pequeno escudo no fecho, entablamento e, por cima, as armas reais coroadas entre volutas e duas bolas sobre pedestais em pirâmide. A de dentro é um arco liso, da mesma pedra do muro, num pátio de muros em declive com espigões de relva.",
+      "medidas": "Soleiras a c. 71,3 m (dentro) e 70,0 m (fora); vão de fora de 2,2 × 3,4 m (LiDAR e fotografias).",
       "fontes": [
+        "fotos",
         "osm",
         "lidar",
         "drone"
       ],
       "resumo": "Passagem pelo revelim, à frente da Coroada",
       "ancora": [
-        -13.0,
-        80.9,
-        391.1
+        -12.5,
+        81.0,
+        392.0
       ]
     },
     {
@@ -164,8 +165,8 @@
       "grupo": "Portas",
       "estado": "estado-atual",
       "confianca": "alta",
-      "descricao": "Túnel através do maciço que separa a Coroada da praça Magistral. A face sul, para o fosso, tem moldura de cantaria com pilastras, arco de volta perfeita e entablamento, e por cima as armas reais coroadas entre enrolamentos e duas bolas sobre plintos; chega-se a ela por uma calçada de cubos entre dois passeios de laje, com guardas baixas e uma alminha. A face norte, sóbria, abre para a vila.",
-      "medidas": "Soleira a sul a c. 71,8 m, a norte a c. 71,2 m; vão de 2,8 × 4,0 m (LiDAR e fotografias).",
+      "descricao": "Túnel através do maciço que separa a Coroada da praça Magistral. A face sul, para o fosso, tem moldura de cantaria com pilastras, arco de volta perfeita e entablamento, e por cima as armas reais coroadas entre enrolamentos e duas bolas sobre plintos; chega-se a ela por uma calçada de cubos entre dois passeios de laje, com guardas baixas e uma alminha. A face da vila é um pano liso a prumo, com os dois cantos em bico, um arco redondo simples a nascente do meio e, ao lado, uma portinha verde de duas folhas com uma fresta gradeada por cima.",
+      "medidas": "Soleira a sul a c. 71,8 m, a norte a c. 71,3 m; vão a sul de 2,8 × 4,0 m e do lado da vila de 2,3 × 4,0 m (LiDAR e fotografias).",
       "fontes": [
         "fotos",
         "drone",
@@ -184,9 +185,9 @@
       "nome": "Portas do Sol",
       "grupo": "Portas",
       "estado": "estado-atual",
-      "confianca": "média",
-      "descricao": "Porta da frente nascente da praça Magistral: um arco simples num pano liso. Por dentro ficam as casamatas, com portas verdes, janelas gradeadas e óculos ovais. Foi mandada rebentar pelas tropas do marechal Soult, em 1809, e reconstruída.",
-      "medidas": "Soleira por fora a c. 59,2 m e por dentro a c. 62,8 m (LiDAR).",
+      "confianca": "alta",
+      "descricao": "Porta da frente nascente da praça Magistral: um arco redondo num pano de silharia de blocos grandes, com aduelas compridas à face, uma mísula gasta no fecho, uma folha de madeira verde aberta para dentro e dois frades à entrada. A meio do pano corre uma banqueta com erva. Por dentro ficam as casamatas, com portas verdes, janelas gradeadas e óculos ovais. Foi mandada rebentar pelas tropas do marechal Soult, em 1809, e reconstruída.",
+      "medidas": "Soleira por fora a c. 59,2 m e por dentro a c. 62,8 m; vão de 2,8 × 3,7 m (LiDAR e fotografias).",
       "fontes": [
         "fotos",
         "drone",
@@ -196,9 +197,9 @@
       ],
       "resumo": "Porta nascente, rebentada pelos franceses em 1809",
       "ancora": [
-        154.8,
+        154.7,
         70.2,
-        35.1
+        35.2
       ]
     },
     {
@@ -306,18 +307,19 @@
       "id": "capela_encontro",
       "nome": "Capela do Senhor do Encontro",
       "grupo": "Igrejas",
-      "estado": "hipotese",
-      "confianca": "baixa",
-      "descricao": "Pequena capela caiada da Coroada, com cunhais de granito, porta de arco e cruz na empena.",
-      "medidas": "Cumeeira a c. 80,5 m sobre o chão a 74,5 m (MDS).",
+      "estado": "estado-atual",
+      "confianca": "média",
+      "descricao": "Pequena capela barroca da Coroada, caiada, com pilastras de granito nos cantos e empena recortada em curva e contracurva, com volutas, pináculos e cruz. O portal tem a verga curva e uma cornija quebrada em duas volutas, entre duas janelinhas ovais, e por cima abre-se um óculo quadrilobado. Ao canto há um sino num braço de ferro.",
+      "medidas": "Cumeeira a c. 81,2 m e topo da cruz a c. 84,2 m, sobre o chão a 74,3 m; 10,1 m de comprimento (LiDAR e fotografias).",
       "fontes": [
+        "fotos",
         "lidar",
         "osm"
       ],
-      "resumo": "Pequena capela da Coroada",
+      "resumo": "Capela barroca de empena recortada, na Coroada",
       "ancora": [
-        23.6,
-        83.6,
+        23.7,
+        84.6,
         280.9
       ]
     },
@@ -325,17 +327,20 @@
       "id": "estatua",
       "nome": "Estátua de São Teotónio",
       "grupo": "Igrejas",
-      "estado": "hipotese",
-      "confianca": "baixa",
-      "descricao": "Estátua de bronze de São Teotónio, natural de Ganfei (Valença) e primeiro santo português, sobre pedestal de granito na praça da Coroada.",
+      "estado": "estado-atual",
+      "confianca": "média",
+      "descricao": "Estátua de bronze de São Teotónio, natural de Ganfei (Valença) e primeiro santo português, na praça da Coroada, de costas para a Capela do Bom Jesus: um bispo com mitra e capa, uma esfera na mão direita e o báculo na esquerda, sobre um só bloco de granito com o nome gravado.",
+      "medidas": "Figura de c. 3 m sobre um bloco de 1,07 × 1,07 × 1,19 m (LiDAR e fotografia).",
       "fontes": [
+        "fotos",
+        "lidar",
         "osm"
       ],
       "resumo": "São Teotónio, o primeiro santo português",
       "ancora": [
-        31.9,
-        80.3,
-        215.0
+        34.4,
+        78.6,
+        215.4
       ]
     },
     {
