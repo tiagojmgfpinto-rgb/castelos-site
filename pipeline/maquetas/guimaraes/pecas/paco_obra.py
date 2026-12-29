@@ -31,10 +31,14 @@ def materiais(ns):
     """Materiais só do Paço (um por elemento), com as cores medidas na vitrina contra M03, M04, M07 e M08."""
     MATS, material, material_telha = ns["MATS"], ns["material"], ns["material_telha"]
 
-    def com_textura(nome, t, a, rug, relevo, forca):
-        MATS[nome] = material_kit(nome, (1, 1, 1), rug, imagem(nome, t), normal=imagem(nome + "_n", normais(a, relevo)), forca=forca)
+    def com_textura(nome, t, a, rug, relevo, forca, meio=False):
+        """meio: o relevo a metade da resolução da cor (pesa menos no GLB e à distância do visor não se nota)."""
+        nn = normais(a, relevo)
+        if meio:
+            nn = (nn[::2, ::2] + nn[1::2, ::2] + nn[::2, 1::2] + nn[1::2, 1::2]) / 4
+        MATS[nome] = material_kit(nome, (1, 1, 1), rug, imagem(nome, t), normal=imagem(nome + "_n", nn), forca=forca)
 
-    com_textura("paco_silharia", *T.silharia((0.96, 0.945, 0.86)), 0.92, 3.5, 0.7)
+    com_textura("paco_silharia", *T.silharia((0.96, 0.945, 0.86)), 0.92, 3.5, 0.7, meio=True)
     com_textura("paco_alvenaria", *T.alvenaria((0.81, 0.77, 0.66)), 0.95, 6.5, 1.0)
     com_textura("paco_tijolo", *T.tijolo(), 0.9, 5.0, 0.9)
     com_textura("paco_patio_laje", *T.lajes(), 0.92, 3.0, 0.5)
@@ -66,10 +70,10 @@ def materiais(ns):
     # vidro em losangos ao sol: claro e esverdeado (094 no 1.º andar, 010, 125); nas outras faces fica o escuro
     vd = ns["textura_losangos"]()
     lum = vd.mean(2, keepdims=True) / vd.mean()
-    MATS["paco_vidro_claro"] = material_kit("paco_vidro_claro", (1, 1, 1), 0.35, imagem("paco_vidro_claro", np.clip(np.array([0.52, 0.62, 0.50]) * (0.45 + 0.55 * lum), 0, 1)))
+    MATS["paco_vidro_claro"] = material_kit("paco_vidro_claro", (1, 1, 1), 0.35, imagem("paco_vidro_claro", np.clip(np.array([0.52, 0.62, 0.50]) * (0.45 + 0.55 * lum), 0, 1)[::2, ::2]))
     # interior das galerias: a mesma pedra, na sombra funda da 097
     for nome, t, k in (("paco_silharia_sombra", T.silharia((0.93, 0.915, 0.835), n=1024, semente=68)[0], 0.52),
-                       ("paco_alvenaria_sombra", T.alvenaria((0.80, 0.765, 0.66), semente=86)[0], 0.62)):
+                       ("paco_alvenaria_sombra", T.alvenaria((0.80, 0.765, 0.66), n=768, semente=86)[0], 0.62)):
         MATS[nome] = material_kit(nome, (1, 1, 1), 0.95, imagem(nome, t * k))
     material_telha("telha_paco_escura", (0.265, 0.225, 0.205), 12, rug=0.85, liquen=0.04, sujidade=0.25)   # os outros corpos (094, 126, 148)
     material_telha("telha_paco_ruiva", (0.35, 0.245, 0.21), 15, rug=0.85, liquen=0.05, sujidade=0.3)  # SO, SE e NO (009, 010)
@@ -258,7 +262,7 @@ def vao(m, F, tipo, s, z0, z1, w):
         recuo(m, F, g, 0.45, MO, "vidro_losangos", 0.025)
         m.poli(F, g.difference(unary_union([ret(s - w / 4, w / 2 - 0.16, z0 + 0.1, z1 - 0.1), ret(s + w / 4, w / 2 - 0.16, z0 + 0.1, z1 - 0.1)])),
                "paco_caixilho", -0.40)
-        grade(m, F, s, z0 - 0.05, z1 + 0.05, w + 0.06, 0.10, losango=True)
+        grade(m, F, s, z0 - 0.05, z1 + 0.05, w + 0.06, 0.10, losango=True, e=0.055)
         for sx in (-1, 1):
             for zz in (z0 + 0.3, z1 - 0.3):
                 m.bloco(F, s + sx * w / 2 - 0.02, s + sx * w / 2 + 0.02, zz, zz + 0.04, 0.0, 0.08, "ferro_grade", "cbed")
@@ -351,7 +355,7 @@ def porta_principal(m, F, s, z0, z1, w):
     m.poli(F, v.difference(g), "paco_silharia", -0.7, dentro=True)
     m.lados(F, v.exterior, -pr, -0.7, "paco_silharia", False, saltar=lambda x0, y0, x1, y1: max(y0, y1) < z0 + 0.01)
     m.poli(F, v, "paco_fundo_vao", -pr)
-    zs = z0 + 0.08  # soleira por cima do terreno
+    zs = z0 + 0.29  # soleira por cima do terreno
     m.face([F.P(s - a, zs, 0.05), F.P(s + a, zs, 0.05), F.P(s + a, zs, -0.7), F.P(s - a, zs, -0.7)], "paco_degrau")
     m.face([F.P(s - a - 0.5, zs, -0.7), F.P(s + a + 0.5, zs, -0.7), F.P(s + a + 0.5, zs, -pr), F.P(s - a - 0.5, zs, -pr)], "paco_lajeado")
     m.face([F.P(s - a, z0 - 0.3, 0.05), F.P(s + a, z0 - 0.3, 0.05), F.P(s + a, zs, 0.05), F.P(s - a, zs, 0.05)], "paco_degrau")
@@ -671,7 +675,7 @@ def fustes(m, mm, fach, chamines, pai, U, V):
             z0 = 239.2
         zc = zt - 0.46
         # o fuste engrossa e afina 1 cm em cada 0,5 m: as fiadas não são de torno (131)
-        zz = np.arange(z0, zc - 0.2, 0.6)
+        zz = np.arange(z0, zc - 0.2, 1.1)
         rr = np.random.default_rng(n).uniform(-0.012, 0.012, len(zz))
         perf = [(r + e, z) for e, z in zip(rr, zz)] + [(r, zc)]
         mc.torno(c, perf, "paco_tijolo", 16, voltas=3)

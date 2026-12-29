@@ -56,7 +56,7 @@ def silharia(cor, n=2048, semente=62):
     return np.clip(t, 0, 1), a
 
 
-def alvenaria(cor, n=1536, semente=82):
+def alvenaria(cor, n=1152, semente=82):
     """Alvenaria grossa (125, 123): pedra de 0,2–0,5 m mal esquadrada, em fiadas que ondulam e se perdem, com junta clara de
     2–4 cm."""
     pal = [((1.0, 1.0, 1.0), 0.5), ((1.03, 0.97, 0.87), 0.2), ((0.95, 0.97, 0.98), 0.16), ((0.84, 0.82, 0.78), 0.14)]
@@ -88,7 +88,7 @@ def tijolo(n=512, fiadas=12, semente=81):
     return np.clip(tex, 0, 1), 1 - junta + 0.1 * _ruido2(n, 32, semente + 1)
 
 
-def lajes(n=1024, semente=84):
+def lajes(n=768, semente=84):
     """Lajeado do pátio (097): lajes grandes de granito cinzento em fiadas de 0,5–0,7 m, junta escura."""
     return textura_silhares(n=n, metros=6.0, fiada=(0.50, 0.72), comp=(0.7, 1.5), cor=(0.66, 0.65, 0.62), desvio=0.08,
                             junta_m=0.018, junta_cor=(0.42, 0.41, 0.39), liquen=0.05, liquen_cor=(0.80, 0.80, 0.76), oxido=0.0,

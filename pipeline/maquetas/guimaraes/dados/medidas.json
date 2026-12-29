@@ -444,52 +444,133 @@
   }
  },
  "paco": {
-  "fachadas": {
-   "topo": [
-    238.1,
-    246.1
-   ],
-   "altura": [
-    15.4,
-    21.3
-   ]
-  },
-  "corpos_telhado": 10,
-  "cumes": {
-   "cunhal_sudoeste": 246.3,
-   "ala_sul": 245.1,
-   "cunhal_sueste": 246.6,
-   "ala_poente": 245.5,
-   "cunhal_noroeste": 246.3,
-   "ala_norte": 244.8,
-   "cunhal_nordeste": 246.5,
-   "nascente_sul": 245.8,
-   "capela": 249.0,
-   "nascente_norte": 245.8
-  },
-  "chamines": 38,
-  "chamines_sem_apoio": [],
-  "chamines_no_caminho_de_ronda": 7,
+  "chamines": 39,
   "guaritas": 4,
-  "cumeeiras": 249.0,
+  "corpos_telhado": 10,
+  "misulas_parapeito": [
+   34,
+   1.0
+  ],
+  "cumes": {
+   "SO": 246.7,
+   "S": 245.1,
+   "SE": 246.8,
+   "P": 245.4,
+   "NO": 246.5,
+   "N": 244.8,
+   "NE": 246.7,
+   "NaN": 245.6,
+   "CAP": 249.5,
+   "NaS": 245.6
+  },
+  "cumeeiras": 249.5,
+  "caixas": [
+   "SE",
+   "NE",
+   "E_RNE",
+   "E_RSE"
+  ],
+  "chamines_altura": [
+   4.0,
+   9.3
+  ],
+  "patio_arcos": {
+   "E": 6,
+   "N": 4,
+   "O": 6,
+   "S": 4
+  },
+  "patio_colunas_E": 9,
   "galeria": {
-   "beirado": 231.9,
-   "encontro": 236.2,
-   "chao_patio": 222.7
+   "beirado": 231.5,
+   "encontro": 233.6,
+   "chao_patio": 222.8
   },
-  "fachada_sso": {
-   "comprimento": 60.5,
-   "corpos": [
-    0.3,
-    0.7
-   ],
-   "janelas": 22,
-   "frestas": 9,
-   "gradeadas": 2,
-   "porta_soleira": 222.3
+  "alpendre": {
+   "vertice": 239.0,
+   "beirado": 231.3,
+   "largura": 9.5,
+   "eixo_v": 33.5
   },
-  "porta_principal_soleira": 222.8,
-  "fachada_principal_vaos_baixos": 10
+  "merloes_patio": 62,
+  "cachorros_parapeito_patio": 29,
+  "vaos": {
+   "S_SO": {
+    "cruz": 6,
+    "fresta": 1,
+    "grade": 1
+   },
+   "S_M": {
+    "cruz": 5,
+    "lumes": 5,
+    "fresta": 11,
+    "porta_s": 1
+   },
+   "S_SE": {
+    "cruz": 6,
+    "fresta": 1,
+    "grade": 1
+   },
+   "E_SE": {
+    "cruz": 4,
+    "seteira": 4
+   },
+   "E_RSE": {
+    "cruz": 1,
+    "funda": 1
+   },
+   "E_CAP": {
+    "janelao": 2,
+    "grade": 3
+   },
+   "N_CAP": {
+    "funda_t": 2,
+    "grade": 2
+   },
+   "E_RNE": {
+    "cruz": 1,
+    "arco_v": 2,
+    "funda": 1,
+    "fresta": 3
+   },
+   "E_NE": {
+    "seteira": 1,
+    "janelinha": 4,
+    "cruz": 1,
+    "funda": 1
+   },
+   "N_NE": {
+    "cruz_t": 3,
+    "funda_t": 4,
+    "fresta": 4
+   },
+   "N_M": {
+    "funda_t": 3,
+    "cruz_g": 3,
+    "arco": 1,
+    "fresta": 6
+   },
+   "N_NO": {
+    "cruz_t": 3,
+    "funda_t": 4,
+    "fresta": 1
+   },
+   "O_NO": {
+    "cruz": 2,
+    "fresta": 1
+   },
+   "O_P": {
+    "cruz": 12,
+    "fresta": 10,
+    "porta_o": 1
+   },
+   "O_SO": {
+    "cruz": 2,
+    "janelinha": 4,
+    "fresta": 1
+   }
+  },
+  "merloes_fora": 249
  },
  "igreja": {
   "nave": {
@@ -529,34 +610,19 @@
  },
  "vegetacao": {
   "arvores": 577,
-  "encolhidas": 24,
+  "encolhidas": 23,
   "retiradas": 13,
   "tiradas_da_estrada": 16,
   "a_atravessar_obra": 0
  },
  "texturas_polyhaven": {
   "madeira": "dark_wooden_planks",
-  "madeira_escura": "dark_wooden_planks",
   "madeira_porta": "dark_wooden_planks",
   "madeira_porta_canto": "dark_wooden_planks",
   "madeira_verde": "dark_wooden_planks",
-  "telha_cone": "clay_roof_tiles",
   "lancil": "rock_01"
  },
  "texturas_foto": {
-  "clay_roof_tiles": {
-   "titulo": "Clay Roof Tiles",
-   "autores": [
-    "Amal Kumar"
-   ],
-   "licenca": "CC0 1.0 (domínio público)",
-   "pagina": "https://polyhaven.com/a/clay_roof_tiles",
-   "metros": [
-    4.0,
-    4.0
-   ],
-   "uso": "telha de barro (telhados de casas e anexos)"
-  },
   "dark_wooden_planks": {
    "titulo": "Dark Wooden Planks",
    "autores": [
