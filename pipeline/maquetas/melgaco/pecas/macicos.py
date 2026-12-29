@@ -110,6 +110,38 @@ def mureta(m, r, T, a, b, esp, zs, comp=(0.6, 1.2), vaos=(), cor=None):
     return q
 
 
+def lajeado(m, r, pol, z, cor, comp=(0.9, 1.7), larg=(0.75, 1.1), quebras=(), eixo=(0, 1), mat="granito", fundo=(0.33, 0.30, 0.26)):
+    """Lajes de peças grandes com juntas de 1 cm sobre um fundo escuro; o lado comprido segue o eixo."""
+    e = unit(np.asarray(eixo, float))
+    R = np.array([[e[1], -e[0]], [e[0], e[1]]])               # do mundo para o referencial em que o eixo é +y
+    loc = shapely.transform(pol, lambda p: p @ R.T)
+    x0, y0, x1, y1 = loc.bounds
+    lim = [x0, *[q for q in quebras if x0 < q < x1], x1]
+    for a, b in zip(lim[:-1], lim[1:]):
+        x = a
+        while x < b - 1e-6:                                  # colunas ao longo do eixo, com as juntas desencontradas
+            w = r.uniform(*larg)
+            xb = b if b - x - w < 0.4 else x + w
+            y = y0 - r.uniform(0, comp[0] * 0.9)
+            while y < y1:
+                yb = y + r.uniform(*comp)
+                g = shapely.box(x, y, xb, yb).intersection(loc).buffer(-0.006)
+                y = yb
+                for p in getattr(g, "geoms", [g]):
+                    if p.geom_type != "Polygon" or p.area < 0.02:
+                        continue
+                    tri = shapely.constrained_delaunay_triangles(shapely.segmentize(p, 1.2))
+                    V = np.array([np.array(k.exterior.coords)[:3] for k in tri.geoms]).reshape(-1, 2)
+                    dz = r.uniform(-0.004, 0.004)
+                    c0 = np.array(p.centroid.coords[0])
+                    M, D = V @ R, (V * 0.999 + c0 * 0.001) @ R       # a cota lê-se um nada para dentro: os degraus não se misturam
+                    X = np.column_stack([M, [z(*q) + dz for q in D]])
+                    m.juntar(X, (0, 0, 1), V / METROS + r.uniform(0, 1, 2), np.asarray(cor) * r.uniform(0.90, 1.05) / MEDIA,
+                             [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(V) // 3)], mat)
+            x = xb
+    superficie(m, pol, lambda x, y: z(x, y) - 0.022, fundo, passo=0.6, ruido=0.0)
+
+
 def tom_pedra(r):
     """Cor de uma pedra solta: granito com líquen, umas com musgo."""
     c = np.array([0.67, 0.63, 0.575]) / MEDIA * r.uniform(0.82, 1.12)

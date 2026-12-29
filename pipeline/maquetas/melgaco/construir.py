@@ -56,7 +56,7 @@ from kit.cena import Obra  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pecas.comum import MED  # noqa: E402
-from pecas import barbaca as pecas_barbaca, cerca as pecas_cerca, cisterna as pecas_cisterna, pedra as pedra_castelo, torre as torre_menagem  # noqa: E402
+from pecas import barbaca as pecas_barbaca, cerca as pecas_cerca, cisterna as pecas_cisterna, pedra as pedra_castelo, torre as torre_menagem, torres_cerca as pecas_torres_cerca  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
@@ -528,60 +528,6 @@ def adarve_az(az):
     return float(np.interp(az % 360, np.append(AZ_C, 360), np.append(ADARVE_C, ADARVE_C[0])))
 
 
-# torre pentagonal a sudeste (LiDAR: topo a 196,3 m, parapeitos a 197,3 m nos lados de fora) e plataforma do
-# cunhal noroeste (topo a 195,5 m, parapeito a 196,6 m a poente)
-TORRE_SE = [(25.0, -17.7), (29.5, -18.5), (31.7, -15.8), (31.6, -10.6), (23.8, -10.6), (21.8, -16.2)]  # anti-horário
-TORRE_SE_PARAP = [((25.0, -17.7), (29.5, -18.5)), ((29.5, -18.5), (31.7, -15.8)), ((31.7, -15.8), (31.6, -10.6)),
-                  ((31.6, -10.6), (27.8, -10.6))]  # parapeito a sul, sueste, nascente e na ponta nascente do lado norte
-PLAT_NO = [(-29.4, 16.6), (-20.5, 16.6), (-20.5, 22.4), (-29.4, 22.4)]
-JUNTA_NO = [(-31.6, 22.4), (-26.0, 22.0), (-24.0, 25.6), (-29.6, 27.4), (-31.6, 26.8)]
-
-
-def _parapeito_lado(m, a, b, z0, z1, esp, mat="muro", mat_topo="muro_topo"):
-    """Parapeito ao longo do lado a→b (por dentro do polígono, à esquerda de a→b se for anti-horário)."""
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    t = unit(b - a)
-    n_in = np.array([-t[1], t[0]])
-    q = [a, b, b + n_in * esp, a + n_in * esp]
-    m.prisma(q, z0, z1, mat, mat_topo=mat_topo)
-
-
-def torres_cerca():
-    m = Malha(["muro", "muro_topo"])
-    # torre SE
-    pol = shapely.Polygon(TORRE_SE)
-    base = np.array(pol.exterior.coords)[:-1]
-    if not pol.exterior.is_ccw:
-        base = base[::-1]
-    zb = float(min(cota(*p) for p in base)) - 0.5
-    m.prisma(base, zb, 196.30, "muro", mat_topo="muro_topo")
-    # parapeito contínuo, com os cantos em meia-esquadria (sem cunhas abertas entre os lados)
-    cad = [np.asarray(TORRE_SE_PARAP[0][0], float)] + [np.asarray(b_, float) for _, b_ in TORRE_SE_PARAP]
-    esp = 0.9
-    dentro = []
-    for i, v in enumerate(cad):
-        ns = []
-        if i > 0:
-            t = unit(v - cad[i - 1]); ns.append(np.array([-t[1], t[0]]))
-        if i < len(cad) - 1:
-            t = unit(cad[i + 1] - v); ns.append(np.array([-t[1], t[0]]))
-        nm = unit(sum(ns))
-        dentro.append(v + nm * esp / max(0.3, float(np.dot(nm, ns[0]))))
-    m.prisma(cad + dentro[::-1], 196.30, 197.30, "muro", mat_topo="muro_topo")
-    MEDIDAS["torre_se"] = {"topo": 196.3, "parapeito": 197.3, "chao_fora": round(float(cota(31.0, -14.0)), 2)}
-    # plataforma NO e junção com a muralha da vila
-    for pl, z in ((PLAT_NO, 195.50), (JUNTA_NO, 195.80)):
-        p = shapely.Polygon(pl)
-        b = np.array(p.exterior.coords)[:-1]
-        if not p.exterior.is_ccw:
-            b = b[::-1]
-        zb = float(min(cota(*q) for q in b)) - 0.5
-        m.prisma(b, zb, z, "muro", mat_topo="muro_topo")
-    # parapeito a poente da plataforma (LiDAR: 196,5–196,6)
-    _parapeito_lado(m, (-29.4, 22.4), (-29.4, 16.6), 195.50, 196.55, 2.6)
-    m.objeto("torres_cerca", "torres_cerca", GRUPOS["Muralhas"], uv=2.0, vcor=patine_muro)
-
-
 # ---------------------------------------------------------------- muralha da vila
 
 def estacoes_vila():
@@ -980,8 +926,10 @@ def monumento_pl():
     torre_pl = shapely.Polygon([W(-5.4, -5.4), W(5.4, -5.4), W(5.4, 5.4), W(-5.4, 5.4)])
     pb = shapely.Polygon([Plano(PB_O, PB_T, PB_N).xy(s, d) for s, d in ((PB_S0, 0.6), (PB_S1, 0.6), (PB_S1, -PB_PROF), (PB_S0, -PB_PROF))])
     return shapely.union_all([poligono_castelo().buffer(0.5), torre_pl, poligono_muralha(0.3), pb,
-                              shapely.Polygon(TORRE_SE).buffer(0.3), shapely.Polygon(PLAT_NO).buffer(0.3),
-                              shapely.Polygon(JUNTA_NO).buffer(0.3), shapely.union_all([shapely.Polygon(MED["h_barbaca"][k]['contorno']) for k in ('muro_O', 'muro_S')]).buffer(0.3),
+                              shapely.Polygon(MED["f_pentagonal"]["planta_topo_fora"]).buffer(0.3),
+                              shapely.Polygon([MED["f_plataforma_NO"]["planta_topo_fora"][k] for k in ("SO", "SE", "NE", "NO")]).buffer(0.3),
+                              shapely.Polygon(pecas_torres_cerca.RUINA).buffer(0.3),
+                              *(shapely.Polygon(MED["h_barbaca"][k]["contorno"]).buffer(0.3) for k in ("muro_O", "muro_S")),
                               shapely.Polygon(MED["h_barbaca"]['bloco_E']['contorno']).buffer(0.3)])
 
 
@@ -1175,7 +1123,7 @@ fazer("terreno", construir_terreno)
 fazer("torre", lambda: torre_menagem.torre(MATS, GRUPOS["Torre"]), escada_metalica)
 CERCA = pecas_cerca.Cerca(cota, rin_az, rout_az, MATS, GRUPOS["Muralhas"])
 fazer("cerca", lambda: MEDIDAS.update(cerca_pecas=CERCA.fazer()))
-fazer("torres_cerca", torres_cerca)
+fazer("torres_cerca", lambda: MEDIDAS.update(pecas_torres_cerca.torres_cerca(cota, CERCA, MATS, GRUPOS["Muralhas"])))
 fazer("cisterna", lambda: pecas_cisterna.cisterna(cota, MATS, GRUPOS["Muralhas"]))
 fazer("barbaca", lambda: MEDIDAS.update(barbaca=pecas_barbaca.barbaca(cota, CERCA, MATS, GRUPOS["Muralhas"])))
 fazer("muralha", muralha)

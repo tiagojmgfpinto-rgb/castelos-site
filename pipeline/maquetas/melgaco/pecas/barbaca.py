@@ -5,7 +5,7 @@ import numpy as np
 import shapely
 
 from .comum import MED, Malha, Quadro, fbm3, unit
-from .macicos import bordo, ccw, entulho, lado, superficie, tom_pedra
+from .macicos import bordo, ccw, entulho, lado, lajeado, superficie, tom_pedra
 from .pedra import MATERIAIS, MEDIA, METROS, Tons, _pol_plano, aduelas, arco, forro
 from .soltas import laje, tufo
 
@@ -23,33 +23,6 @@ def _cotas_lajeado(x, y):
     if x < 0.1:
         return Z_PATIO - 0.17
     return float(np.interp(x, [0.1, 1.0, 3.5], [Z_PATIO - 0.34, 187.10, 186.95]))
-
-
-def _lajes(m, r, pol, z, comp=(0.9, 1.7), larg=(0.75, 1.1), quebras=()):
-    """Lajeado de peças grandes, com juntas de 1 cm sobre um fundo escuro."""
-    x0, y0, x1, y1 = pol.bounds
-    lim = [x0, *[q for q in quebras if x0 < q < x1], x1]
-    for a, b in zip(lim[:-1], lim[1:]):
-        x = a
-        while x < b - 1e-6:                                  # colunas norte-sul, com as juntas desencontradas
-            w = r.uniform(*larg)
-            xb = b if b - x - w < 0.4 else x + w
-            y = y0 - r.uniform(0, 0.8)
-            while y < y1:
-                yb = y + r.uniform(*comp)
-                g = shapely.box(x, y, xb, yb).intersection(pol).buffer(-0.006)
-                y = yb
-                for p in getattr(g, "geoms", [g]):
-                    if p.geom_type != "Polygon" or p.area < 0.02:
-                        continue
-                    tri = shapely.constrained_delaunay_triangles(shapely.segmentize(p, 1.2))
-                    V = np.array([np.array(t.exterior.coords)[:3] for t in tri.geoms]).reshape(-1, 2)
-                    dz = r.uniform(-0.004, 0.004)
-                    X = np.column_stack([V, [z(*(q * 0.999 + np.array(p.centroid.coords[0]) * 0.001)) + dz for q in V]])
-                    c = CLARA * r.uniform(0.90, 1.05) / MEDIA
-                    m.juntar(X, (0, 0, 1), V / METROS + r.uniform(0, 1, 2), c, [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(V) // 3)], "granito")
-            x = xb
-    superficie(m, pol, lambda x, y: z(x, y) - 0.022, (0.33, 0.30, 0.26), passo=0.6, ruido=0.0)
 
 
 def barbaca(cota, cerca, MATS, pai):
@@ -131,7 +104,7 @@ def barbaca(cota, cerca, MATS, pai):
     saida = shapely.Polygon([(1.5, -30.5), (2.7, -31.0), (3.5, -30.9), (3.5, -33.3), (2.05, -33.1)])
     piso = shapely.union_all([patio.buffer(0.03), saida]).difference(corpo.buffer(-0.02)).buffer(0)
     piso = max(getattr(piso, "geoms", [piso]), key=lambda g: g.area)
-    _lajes(m, r, piso, _cotas_lajeado, quebras=(-0.3, 0.1))
+    lajeado(m, r, piso, _cotas_lajeado, CLARA, quebras=(-0.3, 0.1))
     for x, z in ((-0.3, Z_PATIO), (0.1, Z_PATIO - 0.17)):          # espelhos dos dois degraus
         ln = shapely.LineString([(x, -40), (x, -20)]).intersection(piso)
         for g in getattr(ln, "geoms", [ln]):
