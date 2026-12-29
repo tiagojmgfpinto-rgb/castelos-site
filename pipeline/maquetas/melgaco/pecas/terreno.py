@@ -213,7 +213,7 @@ def construir(ctx):
     return obs
 
 
-VERDE, SECO = np.array([0.415, 0.465, 0.285]), np.array([0.600, 0.555, 0.415])
+VERDE, SECO = np.array([0.490, 0.470, 0.315]), np.array([0.620, 0.560, 0.395])
 
 
 def verde_e_gasto(obs, ctx):
@@ -227,7 +227,7 @@ def verde_e_gasto(obs, ctx):
         me.vertices.foreach_get("co", V)
         x, y = V.reshape(-1, 3)[:, :2].T
         dg = shapely.distance(ep.GASTO.boundary, shapely.points(x, y)) * np.where(shapely.contains_xy(ep.GASTO, x, y), 1, -1)
-        w = 0.45 + dg / 1.5 + 1.5 * (fbm3(x, y, 0, 4.5, 821) - 0.5) + 0.8 * (fbm3(x, y, 0, 1.3, 822) - 0.5)
+        w = 0.75 + dg / 3.0 + 1.9 * (fbm3(x, y, 0, 4.5, 821) - 0.5) + 0.8 * (fbm3(x, y, 0, 1.3, 822) - 0.5)
         w = np.where(shapely.contains_xy(ctx.recinto.buffer(1.0), x, y), degrau(w, 0.0, 1.0), 0.25)
         c = VERDE * (1 - w[:, None]) + SECO * w[:, None]
         c = c * (0.90 + 0.2 * fbm3(x, y, 0, 2.2, 823))[:, None] / np.array(PALETA[nome]["cor"])

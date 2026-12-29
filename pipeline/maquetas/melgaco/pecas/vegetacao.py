@@ -13,7 +13,7 @@ import shapely
 from . import env_planta as ep
 from . import vila
 from .afloramentos import FORA
-from .comum import MED
+from .comum import MED, unit
 
 
 def _castro(modulo):
@@ -32,9 +32,50 @@ CORES = {"arbusto": [((0.24, 0.33, 0.13), (0.42, 0.52, 0.22)), ((0.29, 0.36, 0.1
          "avermelhado": [((0.30, 0.22, 0.13), (0.46, 0.34, 0.20))],
          "violeta": [((0.22, 0.29, 0.13), (0.44, 0.38, 0.60))],
          "alfazema": [((0.25, 0.31, 0.19), (0.40, 0.46, 0.33))],
-         "cipreste": [((0.19, 0.29, 0.13), (0.37, 0.50, 0.23))],
-         "copa": [((0.20, 0.27, 0.10), (0.35, 0.43, 0.17)), ((0.23, 0.30, 0.12), (0.40, 0.47, 0.20))],
-         "copa_larga": [((0.17, 0.24, 0.10), (0.30, 0.38, 0.16)), ((0.20, 0.27, 0.11), (0.35, 0.43, 0.18))]}
+         "cipreste": [((0.19, 0.29, 0.13), (0.37, 0.50, 0.23))]}
+COPAS = [((0.21, 0.28, 0.10), (0.36, 0.45, 0.18)), ((0.17, 0.24, 0.10), (0.31, 0.39, 0.16)), ((0.24, 0.31, 0.12), (0.42, 0.49, 0.21))]
+PROPORCOES = (1.3, 1.9, 2.7)      # altura a dividir pelo raio da copa
+
+
+def copa_cheia(r, cor, ponta, prop, n, conica=False):
+    """Folhosa de copa redonda e cheia, quase até ao chão (drone 03 e 09; 56, 77). Modela-se já com a proporção da árvore, para
+    as folhas não esticarem ao alto quando se escala, e devolve-se com 1 m de altura e 1 m de raio."""
+    base = 0.16 * prop
+    if conica:
+        L = [((0.10 * math.cos(2.4 * k), 0.10 * math.sin(2.4 * k), q * prop), (e, e, 0.42)) for k, (q, e) in
+             enumerate([(0.09, 0.72), (0.20, 0.88), (0.32, 0.90), (0.45, 0.80), (0.58, 0.66), (0.71, 0.48), (0.83, 0.32), (0.92, 0.17)])]
+        return _fechar(r, L, cor, ponta, prop, n, (0.05, 0.12), 0.9, 0.5, base * 0.5)
+    c0, e0 = np.array([0, 0, (prop + base) / 2]), np.array([0.70, 0.70, (prop - base) / 2 * 0.86])
+    L = [(c0, e0)]
+    k = 13
+    for i in range(k):              # gomos à volta da pele do volume principal
+        q = 1 - 2 * (i + 0.5) / k
+        a = 2.4 * i + r.uniform(-0.3, 0.3)
+        d = np.array([math.sqrt(1 - q * q) * math.cos(a), math.sqrt(1 - q * q) * math.sin(a), q])
+        e = r.uniform(0.30, 0.42)
+        L.append((c0 + d * (e0 * 0.92 - [0, 0, 0.12]), np.array([e, e, e * 0.9])))
+    return _fechar(r, L, cor, ponta, prop, n, (0.085, 0.15), 0.25, 0.75, base)
+
+
+def _fechar(r, L, cor, ponta, prop, n, folha, sobe, desvio, base):
+    a = PL.miolo(r, L, np.array(cor) * 0.9, cor, 2, 0.88, -9)
+    g = PL.junta(a, PL.pelo(r, a, n, cor, ponta, folha, sobe, desvio, 0.6))
+    V, F, C, N = (list(q) for q in g)
+    j = len(V)
+    for z, q in ((-0.05, 0.075), (base + 0.35, 0.05)):       # tronco
+        for w in range(5):
+            t = 2 * math.pi * w / 5
+            V.append((q * math.cos(t), q * math.sin(t), z))
+            N.append((math.cos(t), math.sin(t), 0.0))
+            C.append((0.33, 0.29, 0.24))
+    for w in range(5):
+        a0, a1 = j + w, j + (w + 1) % 5
+        F += [(a0, a1, a1 + 5), (a0, a1 + 5, a0 + 5)]
+    V = np.array(V, float)
+    V[:, 2] /= prop
+    N = np.array(N, float)
+    N[:, 2] *= prop
+    return len(a[1]), (V, F, C, N)
 
 
 def modelos(MATS):
@@ -50,21 +91,17 @@ def modelos(MATS):
         out[tipo] = []
         for i, (c, p) in enumerate(cores):
             for j in range(2):
-                if tipo == "copa":
-                    n, g = PL.copa(r, c, p, n=700, folha=(0.10, 0.17), lobos=11)
-                elif tipo == "copa_larga":
-                    n, g = PL.copa(r, c, p, n=1300, folha=(0.070, 0.12), lobos=14)
-                elif tipo == "alfazema":
+                if tipo == "alfazema":
                     n, g = PL.moita(r, 170, c, p, 5, (0.035, 0.42), 1.0)
-                elif tipo == "cipreste":       # folhagem até ao chão, em fuso (foto 68)
-                    L = [((0.10 * math.cos(2.4 * k), 0.10 * math.sin(2.4 * k), q), (e, e, 0.16)) for k, (q, e) in
-                         enumerate([(0.10, 0.62), (0.22, 0.80), (0.36, 0.84), (0.50, 0.74), (0.64, 0.60), (0.77, 0.42), (0.88, 0.24)])]
-                    a = PL.miolo(r, L, np.array(c) * 0.9, c, 2, 0.84, -9)
-                    n, g = len(a[1]), PL.junta(a, PL.pelo(r, a, 1500, c, p, (0.07, 0.17), 0.9, 0.5, 0.8))
+                elif tipo == "cipreste":       # tuia em cone largo, de folhagem miúda até ao chão (foto 68)
+                    n, g = copa_cheia(r, c, p, 3.2, 2600, conica=True)
                 else:                          # arbusto podado pelo tempo: domo cheio, com raminhos curtos na pele
                     a = PL.miolo(r, PL.lobos_moita(r, 6, 0.55), np.array(c) * 0.9, c, 2, 0.90, 0.0)
                     n, g = len(a[1]), PL.junta(a, PL.pelo(r, a, 420, c, p, (0.075, 0.15), 0.35, 0.6, 0.75))
-                out[tipo].append(PL._malha(f"env_{tipo}_{i}{j}", *g, (MATS["ramagem"], MATS["folhagem"]), n, 0.45 if tipo.startswith("copa") else 0.95))
+                out[tipo].append(PL._malha(f"env_{tipo}_{i}{j}", *g, (MATS["ramagem"], MATS["folhagem"]), n, 0.95))
+    for q in PROPORCOES:
+        out[q] = [PL._malha(f"env_copa_{int(q * 10)}_{i}", *g, (MATS["ramagem"], MATS["folhagem"]), n, 0.45)
+                  for i, (c, p) in enumerate(COPAS) for n, g in [copa_cheia(r, c, p, q, 1500)]]
     return out
 
 
@@ -133,23 +170,33 @@ def construir(ctx):
         P = shapely.Point(x, y)
         if h < 4.6 or not dentro.contains(P) or muros.distance(P) < 0.5 or ctx.recinto.contains(P):
             continue
-        raio = min(raio * 1.15, muros.distance(P) + 0.1, ep.BASE_R - 0.25 - math.hypot(x - ep.BASE_C[0], y - ep.BASE_C[1]))
-        if raio < 0.8 or lancos.buffer(-0.3).contains(P):
+        # a copa mede-se no LiDAR, mas junto a um muro só apanha o que passa dele: afasta-se até caber redonda
+        quer, p = min(max(raio * 1.15, h / 2.9), 0.75 * h), np.array([x, y], float)
+        for _ in range(20):
+            falta = quer * 0.95 - muros.distance(shapely.Point(p))
+            if falta <= 0:
+                break
+            o = np.array(shapely.shortest_line(muros, shapely.Point(p)).coords)
+            p = p + unit(o[1] - o[0]) * min(falta, 0.25)
+        P = shapely.Point(p)
+        raio = min(quer, muros.distance(P) + 0.1, ep.BASE_R - 0.25 - math.hypot(*(p - ep.BASE_C)))
+        if raio < 0.3 * h or lancos.buffer(-0.3).contains(P):
             continue
-        lista.append({"x": x, "y": y, "z": float(ctx.chao(x, y)), "h": h, "raio": max(raio, 0.9)})
+        lista.append({"x": p[0], "y": p[1], "z": float(ctx.chao(*p)), "h": h, "raio": raio})
     # os dois ciprestes a sul da Porta de Baixo (68), com o pé lido na V11
-    cip = [{"x": x, "y": y, "z": float(ctx.chao(x, y)), "h": h, "raio": q} for x, y, h, q in ((-99.4, -22.1, 5.4, 1.35), (-100.3, -24.7, 5.8, 1.3))]
+    cip = [{"x": x, "y": y, "z": float(ctx.chao(x, y)), "h": h, "raio": q} for x, y, h, q in ((-99.5, -22.2, 5.4, 1.7), (-100.4, -25.1, 5.8, 1.6))]
     n["ciprestes"] = PL.arvores("arvores_cipreste", cip, M["cipreste"], pai, 914)
-    largas = [a for a in lista if a["raio"] > 2.2]
-    n["arvores"] = PL.arvores("arvores_env", [a for a in lista if a["raio"] <= 2.2], M["copa"], pai, 912)
-    n["arvores"] += PL.arvores("arvores_largas", largas, M["copa_larga"], pai, 913)
+    n["arvores"] = 0
+    for i, q in enumerate(PROPORCOES):
+        deste = [a for a in lista if min(PROPORCOES, key=lambda k: abs(math.log(k * a["raio"] / a["h"]))) == q]
+        n["arvores"] += PL.arvores(f"arvores_{i}", deste, M[q], pai, 912 + 7 * i)
     ctx.anotar("vegetacao", arvores=len(lista), triangulos=int(sum(n.values())))
     seca(ctx)
 
 
 def seca(ctx):
     """A árvore seca encostada à cerca a nascente, debaixo do matacão (drone 03, 09)."""
-    from .comum import Malha, unit
+    from .comum import Malha
     from .env_materiais import criar
     criar()
     m = Malha(["lisa_env"])

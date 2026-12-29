@@ -6,8 +6,9 @@ import numpy as np
 import shapely
 
 from .comum import fbm3, ruido3, unit
+from .env_materiais import PB_LADO
 
-JUNTA = 0.007      # metade da junta entre pedras
+JUNTA = 0.005      # metade da junta entre pedras
 FUNDO = 0.028      # fundura da junta
 
 
@@ -52,7 +53,9 @@ def _emite(m, Q, P, mat, cor, rng, rel, ch, prof=None, metros=2.4, incl=0.012):
     for i in range(1, n - 1):
         N += np.cross(A[i] - A[0], A[i + 1] - A[0])
     vira = N @ nf < 0
-    desv = np.zeros(2) if mat == "granito_liquen" else rng.random(2) * metros
+    desv = np.zeros(2) if mat in ("granito_liquen", "granito_pb") else rng.random(2) * metros
+    if mat == "granito_pb":     # uma só imagem para a frente toda
+        metros = PB_LADO
     uvA, uvB = (f + desv) / metros, (P + desv) / metros
     cor = np.asarray(cor, float)
     ordem = tuple(range(n)) if not vira else tuple(range(n))[::-1]
@@ -60,11 +63,13 @@ def _emite(m, Q, P, mat, cor, rng, rel, ch, prof=None, metros=2.4, incl=0.012):
     fora = unit(np.vstack([A[i] - A.mean(0) for i in range(n)]))
     m.juntar(A, unit(nf * 0.94 + fora * 0.20), uvA, cor * 1.0, [ordem], mat)
     m.juntar(np.vstack([A, B]), np.vstack([unit(nf * 0.8 + fora * 0.6), unit(nf * 0.25 + fora)]), np.vstack([uvA, uvB]),
-             np.vstack([np.tile(cor * 0.92, (n, 1)), np.tile(cor * 0.60, (n, 1))]),
+             np.vstack([np.tile(cor * 0.92, (n, 1)), np.tile(cor * 0.70, (n, 1))]),
              [((i, i + n, (i + 1) % n + n, (i + 1) % n) if not vira else ((i + 1) % n, (i + 1) % n + n, i + n, i)) for i in range(n)], mat)
     if prof:   # pedra do coroamento: lados, topo e tardoz à vista
         T = Q.pos(P[:, 0], P[:, 1], np.full(n, -prof + rng.uniform(-0.05, 0.05)))
         ct = np.vstack([B, T]).mean(0)
+        if mat == "granito_pb":
+            mat, metros, cor = "granito_env", 2.4, cor * 0.85
         for i in range(n):
             j = (i + 1) % n
             q = np.array([B[i], B[j], T[j], T[i]])

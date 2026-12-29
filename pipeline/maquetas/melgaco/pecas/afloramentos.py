@@ -20,7 +20,7 @@ FENDAS = {"R1": [((-3.9, -7.0), (-3.9, -16.0), 0.22), ((-9.0, -12.1), (-2.0, -12
           "R2": [((-10.4, -11.0), (-10.2, -14.2), 0.18)], "R13": [((-16.0, 9.6), (-13.0, 8.4), 0.12)], "R17": [((-9.6, 16.2), (-2.4, 16.0), 0.10), ((-6.0, 13.0), (-5.6, 17.8), 0.10)]}
 
 
-def _laje(ctx, nome, pol, d, passo, sem, rumo=-38, banda=0.95, cor0=COR):
+def _laje(ctx, nome, pol, d, passo, sem, rumo=-38, banda=1.15, cor0=COR):
     alt = d["altura"]
     borda = ep.ondular(pol, 0.26 if pol.area > 6 else 0.14 if pol.area > 3 else 0.06, 0.8, sem)
     borda = max(shapely.get_parts(borda), key=lambda g: g.area)
@@ -53,15 +53,16 @@ def _laje(ctx, nome, pol, d, passo, sem, rumo=-38, banda=0.95, cor0=COR):
     tr = np.floor(uu)
     fu = uu - tr
     jj = tr.astype(int) % 59 + 1
-    dz = (ru[ii, jj] - 0.5) * min(0.30, alt * 0.45)
-    dente = np.clip(1 - frac / 0.90, 0, 1)
-    passo_z = min(0.24, 0.10 + alt * 0.17)
-    plano = dz + passo_z * (dente - 0.45)
+    r2 = np.random.default_rng(1900 + sem).uniform(0, 1, (400, 60))
+    # cada placa é um plano: inclina uns graus para SO e está um pouco mais acima ou abaixo do que as vizinhas
+    dz = (ru[ii, jj] - 0.5) * min(0.22, 0.06 + alt * 0.20)
+    passo_z = min(0.20, 0.07 + alt * 0.13)
+    plano = dz + passo_z * (0.6 + 0.8 * r2[ii, jj]) * (0.5 - frac) + 0.10 * (r2[jj, ii % 60] - 0.5) * (fu - 0.5)
     junta = np.minimum(np.minimum(frac, 1 - frac) * banda, np.minimum(fu, 1 - fu) * banda * 2.1)
-    acima = np.maximum(med - terra, 0.0)
-    corpo = 0.50 * alt * (0.55 + 0.9 * fbm3(x, y, 0, 2.6, 330 + sem)) + 0.85 * acima
+    acima = np.clip(med - terra, 0.0, 0.55)
+    corpo = (0.20 if "cota_max" in d else 0.55) * alt * (0.5 + 1.0 * fbm3(x, y, 0, 3.2, 330 + sem)) + 0.75 * acima
     riscos = fbm3(u * 0.25, v, 0, 0.30, 365 + sem) - 0.5      # a pedra é estriada ao comprido das diaclases
-    z = terra + corpo + plano + 0.06 * (fbm3(x, y, 0, 0.35, 360 + sem) - 0.5) * 2 + 0.14 * riscos
+    z = terra + corpo + plano + 0.05 * (fbm3(x, y, 0, 0.35, 360 + sem) - 0.5) + 0.04 * riscos
     z = np.minimum(z, max(d["cota_max"] + 0.15, terra.max() + 0.05)) if "cota_max" in d else z
     # as fendas
     z = z - np.clip(1 - junta / 0.07, 0, 1) * min(0.10, 0.05 + alt * 0.08) * degrau(fbm3(x, y, 0, 1.4, 370 + sem), 0.40, 0.50)
@@ -70,9 +71,9 @@ def _laje(ctx, nome, pol, d, passo, sem, rumo=-38, banda=0.95, cor0=COR):
         z = z - np.clip(1 - df / 0.20, 0, 1) * (f + 0.12)
     # bordo: a prumo onde o degrau é alto, a morrer na terra onde é baixo
     lado = fbm3(x, y, 0, 2.2, 390 + sem)
-    larg = 0.12 + 0.75 * degrau(lado, 0.42, 0.62) * (1 if alt < 0.6 else 0.7)
+    larg = 0.15 + 0.95 * degrau(lado, 0.36, 0.60)
     b = np.clip(dist / larg, 0, 1)
-    z = terra + np.maximum(z - terra, 0.03) * (b ** 0.6) - 0.02 * (1 - b)
+    z = terra + np.maximum(z - terra, -0.05) * b - 0.02 * (1 - b)      # onde a laje mergulha, a terra passa por cima dela
     z = np.where(dist < 0, terra - np.clip(-dist / 0.22, 0, 1) * 0.30, z)
     T = Delaunay(np.column_stack([x, y])).simplices
     cen = np.column_stack([x[T].mean(1), y[T].mean(1)])
@@ -99,10 +100,10 @@ def _laje(ctx, nome, pol, d, passo, sem, rumo=-38, banda=0.95, cor0=COR):
     # arestas vivas: cada triângulo leva sobretudo a sua normal
     i = T.ravel()
     Nf = np.repeat(unit(fn), 3, 0)
-    N = unit(0.45 * N[i] + 0.55 * Nf)
+    N = unit(0.30 * N[i] + 0.70 * Nf)
     V, cor, x, y, z = V[i], cor[i], x[i], y[i], z[i]
     T = np.arange(len(i)).reshape(-1, 3)
-    uv = np.column_stack([x + 0.7 * z, y + 0.7 * z]) / 3.2
+    uv = np.column_stack([u[i], v[i] + 0.8 * z]) / 3.2        # as fendas da textura correm com as diaclases
     return V, N, uv, np.clip(cor / 0.72, 0, 1), T
 
 

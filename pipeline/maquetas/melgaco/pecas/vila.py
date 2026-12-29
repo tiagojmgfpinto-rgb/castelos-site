@@ -35,8 +35,8 @@ def eixo():
     est = json.loads((AQUI / "dados" / "muralhas.json").read_text())["vila"]
     g = {k: np.array([e[k] for e in est], float) for k in ("s", "x", "y", "largura", "topo")}
     topo = ndi.median_filter(g["topo"], 3, mode="nearest")
-    larg = ndi.gaussian_filter1d(ndi.median_filter(g["largura"], 5, mode="nearest"), 1.5, mode="nearest")
-    x, y = (ndi.gaussian_filter1d(g[k], 1.5, mode="nearest") for k in ("x", "y"))
+    larg = ndi.gaussian_filter1d(ndi.median_filter(g["largura"], 5, mode="nearest"), 4.0, mode="nearest")
+    x, y = (ndi.gaussian_filter1d(g[k], 3.0, mode="nearest") for k in ("x", "y"))
     x[0], y[0] = g["x"][0], g["y"][0]
     # sobre a porta norte, o topo da fotografia 85
     tp = PN["topo_pano"]
@@ -83,35 +83,24 @@ def corredor_pb(folga=0.0):
 # ---------------------------------------------------------------- cor
 
 def cor_muralha(Q, dentro=False):
-    """Granito cinzento-claro, com zonas brancas de líquen e escorrências escuras a partir do topo."""
+    """Por fora, granito cinzento-claro com zonas brancas de líquen (66, 68); por dentro, cinzento-escuro acastanhado, quase
+    sem líquen (85). Escorrências escuras a partir do topo."""
     def f(s, z, rng):
         x, y, _ = Q.pos(s, z, 0)
         g = fbm3(x, y, z * 0.8, 5.0, 411)
-        c = (np.array([0.545, 0.52, 0.49]) if dentro else np.array([0.66, 0.65, 0.63])) * (1 + rng.normal(0, 0.075))
+        c = (np.array([0.45, 0.405, 0.37]) if dentro else np.array([0.69, 0.68, 0.655])) * (1 + rng.normal(0, 0.10 if dentro else 0.08))
         c = c * (0.90 + 0.22 * g)
-        if rng.random() < 0.12:
-            c = c * np.array([1.05, 0.98, 0.90])
         esc = degrau(ruido3(x, y, z * 0.25, 1.6, 415), 0.62, 0.80)
-        c = c * (1 - 0.34 * esc)
-        liq = float(degrau(g + 0.25 * (ruido3(x, y, z, 1.1, 417) - 0.5), 0.44, 0.56)) > (0.8 if dentro else 0.45)
+        c = c * (1 - (0.20 if dentro else 0.34) * esc)
+        liq = not dentro and float(degrau(g + 0.25 * (ruido3(x, y, z, 1.1, 417) - 0.5), 0.44, 0.56)) > 0.45
         return np.clip(c / GRAO, 0, 1), ("granito_liquen" if liq else None)
     return f
 
 
 def cor_porta(s, z, rng):
-    """Porta de Baixo: à esquerda e em cima líquen branco, à direita castanho-escuro (fotografias 72 e 74)."""
-    lim = 4.9 + 0.9 * (ruido3(0, z, 0, 0.9, 431) - 0.5) + 0.45 * max(z - 182.4, 0) * 0.5
-    esc = float(degrau(s, lim - 0.7, lim + 0.7))
-    baixo = float(degrau(180.0 + 1.4 * (ruido3(s, 0, 0, 1.3, 433) - 0.5) - z, -0.6, 0.9))
-    claro, meio, escuro = np.array([0.80, 0.80, 0.795]), np.array([0.70, 0.66, 0.62]), np.array([0.575, 0.525, 0.50])
-    c = claro * (1 - baixo) + meio * baixo
-    alto = float(degrau(z, 180.6, 182.6))
-    dir_ = escuro * alto + np.array([0.66, 0.60, 0.56]) * (1 - alto)
-    c = c * (1 - esc) + dir_ * esc
-    c = c * (1 + rng.normal(0, 0.075))
-    manch = ruido3(s * 1.0, z, 3.0, 1.2, 435)
-    liq = (1 - esc) * (1.0 if z > 181.0 else 0.55 + 0.75 * manch) - 0.42 * baixo > 0.42
-    return np.clip(c / GRAO, 0, 1), ("granito_liquen" if liq else None)
+    """Porta de Baixo: a cor e o líquen vêm da imagem da frente (env_materiais._frente_porta); aqui só o tom de cada pedra."""
+    tom = 0.02 if s < 4.5 and z > 179.5 else 0.05
+    return np.full(3, 1 - abs(rng.normal(0, tom))) * np.array([1.0, 1 - 0.02 * rng.random(), 1 - 0.04 * rng.random()]), "granito_pb"
 
 
 def cor_sombra(k, base=(0.60, 0.56, 0.51)):
@@ -120,7 +109,7 @@ def cor_sombra(k, base=(0.60, 0.56, 0.51)):
     return f
 
 
-MATERIAIS = ["granito_env", "granito_liquen", "junta_env", "topo_env", "lisa_env", "ferro_env", "corten_env", "inscricao_env"]
+MATERIAIS = ["granito_env", "granito_pb", "granito_liquen", "junta_env", "topo_env", "lisa_env", "ferro_env", "corten_env", "inscricao_env"]
 
 
 def tunel(m, Q, sc, r, za, zs, d0, d1, cor, rng):
@@ -149,7 +138,7 @@ def muralha(ctx):
     rng = np.random.default_rng(1263)
     m = Malha(MATERIAIS)
     F, D, topo = linhas()
-    QF, QD = QuadroCurvo(F, onda=0.09, semente=11), QuadroCurvo(D[::-1], onda=0.09, semente=12)   # fora à direita
+    QF, QD = QuadroCurvo(F, onda=0.035, semente=11), QuadroCurvo(D[::-1], onda=0.035, semente=12)   # fora à direita
     sF, sD = np.array([QF.de_xy(p) for p in F]), np.array([QD.de_xy(p) for p in D])
 
     def zt(ss):
@@ -170,7 +159,7 @@ def muralha(ctx):
         v = vao_arco(sc, PN_R, PN_ZA, PN_ZS, extra=rad)
         vaos = [v]
         cor = cor_muralha(Q, nome == "D")
-        reais[nome] = pano(m, Q, 0.0, Q.L, zb(Q), zt(ss), cor, rng, vaos=vaos, fiada=(0.33, 0.45), comp=(0.45, 1.05), rel=0.03, falhas=0.10)
+        reais[nome] = pano(m, Q, 0.0, Q.L, zb(Q), zt(ss), cor, rng, vaos=vaos, fiada=(0.27, 0.37) if nome == "D" else (0.33, 0.45), comp=(0.35, 0.85) if nome == "D" else (0.45, 1.05), rel=0.03, falhas=0.10)
         aduelas(m, Q, sc, PN_ZA, PN_R, rad, 11, cor, rng, rel=0.02)
     # miolo do topo
     k = np.linspace(0, len(sF) - 1, 4 * len(sF))
@@ -195,8 +184,11 @@ def muralha(ctx):
     # matacão por fora: cinco mísulas logo abaixo do topo
     mf = PN["matacao_fora"]
     s_m = [QF.de_xy((x_, mf["y"])) for x_ in np.linspace(mf["x"][0], mf["x"][1], mf["misulas"])]
-    for s_ in s_m:
-        misula(m, QF, s_, 0.28, mf["cota_pe"], mf["cota_pe"] + 0.30, mf["cota_topo"] + 0.10, 0.30, mf["saliencia"], rng, 0.62)
+    for s_ in s_m:      # pedras curtas e boleadas, rentes ao topo (65)
+        z1, sal = min(mf["cota_topo"], float(reais["F"](s_)) + 0.05), mf["saliencia"]
+        z0 = z1 - (mf["cota_topo"] - mf["cota_pe"])
+        arco = [(-0.5, z0)] + [(sal * math.sin(a), z1 - 0.12 - (z1 - 0.12 - z0) * math.cos(a)) for a in np.linspace(0, math.pi / 2, 7)] + [(sal - 0.02, z1), (-0.5, z1)]
+        _extrude(m, QF, s_, 0.42, arco, np.array([0.66, 0.65, 0.61]) * (1 + rng.normal(0, 0.05)) / GRAO, "granito_liquen")
     ctx.anotar("muralha", topo_inicio=round(float(topo[1]), 2), topo_fim=round(float(topo[-1]), 2), comprimento=round(float(QF.L), 1))
     ctx.anotar("porta_carvalho", vao=[PN["largura"], PN["altura"]], soleira=PN_ZS, centro=[-48.4, 30.7], topo=PN["topo_pano"]["sobre_arco"])
     return m.objeto("muralha", ctx.MATS, "muralha", ctx.GRUPOS["Muralha_vila"])
