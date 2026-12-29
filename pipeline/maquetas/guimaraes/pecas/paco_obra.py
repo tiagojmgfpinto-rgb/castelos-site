@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 import shapely
-from kit.materiais import MATS, material as material_kit
+from kit.materiais import material as material_kit
 from kit.geometria import normais
 from kit.silhares import textura_silhares
 from kit.texturas import imagem
@@ -15,6 +15,7 @@ from shapely.geometry import LineString, Polygon, box
 from shapely.ops import unary_union
 
 from . import paco_dados as D
+from . import paco_malha
 from .paco_malha import ZREF, Fachada, Peca, linha_ogiva, ogiva, poligonos, ret
 
 PARAP = 0.45  # espessura do parapeito e dos merlões
@@ -45,7 +46,7 @@ def _tijolo(n=512, fiadas=14, semente=81):
     return np.clip(tex, 0, 1), np.clip(1 - junta, 0, 1) * 0.8 + r.normal(0, 0.03, (n, n))
 
 
-def materiais(material, material_telha):
+def materiais(material, material_telha, MATS):
     """Materiais só do Paço (um por elemento). Os tons são provisórios: a cor mede-se na fase completa."""
     t, a = textura_silhares(n=1024, metros=4.0, fiada=(0.24, 0.46), comp=(0.28, 0.75), cor=(0.80, 0.755, 0.655), desvio=0.13,
                             junta_m=0.03, junta_cor=(0.60, 0.565, 0.50), liquen=0.05, liquen_cor=(0.34, 0.33, 0.30),
@@ -70,6 +71,11 @@ def materiais(material, material_telha):
     material("paco_fundo_vao", (0.20, 0.19, 0.17), 1.0)    # interior visto pelas frestas
     material("paco_madeira", (0.36, 0.17, 0.12), 0.75)     # asnas castanho-vermelhas do alpendre (095, 097)
     material("paco_tabuado", (0.44, 0.25, 0.17), 0.8)      # forro dos telhados do pátio
+    material("paco_guarita", (0.86, 0.83, 0.75), 0.9)      # granito claro das guaritas
+    material("paco_colunelo", (0.95, 0.94, 0.90), 0.8)     # colunelos claros do portal da capela (097)
+    material("paco_junta", (0.50, 0.47, 0.41), 0.95)       # juntas das aduelas
+    material("paco_patio_laje", (0.66, 0.65, 0.62), 0.92)  # chão do pátio
+    MATS["paco_silharia_patio"] = MATS["pedra_paco"]
     material("paco_lajeado", (0.68, 0.66, 0.61), 0.92)     # lajeado das galerias
     material_telha("telha_paco_ruiva", (0.47, 0.27, 0.20), 15, rug=0.85, liquen=0.06, sujidade=0.3)  # SO, SE e NO (009, 010)
     material_telha("telha_guarita", (0.74, 0.36, 0.23), 16, rug=0.8, liquen=0.02, sujidade=0.1)
@@ -426,7 +432,8 @@ def construir(ns):
     puv, cota, pai = ns["puv"], ns["cota"], ns["GRUPOS"]["Paco"]
     U, V = ns["PACO_U"], ns["PACO_V"]
     cumeeira = ns["cumeeira"]
-    materiais(ns["material"], ns["material_telha"])
+    paco_malha.MATS = ns["MATS"]
+    materiais(ns["material"], ns["material_telha"], ns["MATS"])
     fach = {f[0]: Fachada(puv, f[1], f[2], f[0]) for f in D.FACHADAS}
     med = {"chamines": len(D.CHAMINES), "guaritas": len(D.GUARITAS), "corpos_telhado": len(D.CORPOS)}
 

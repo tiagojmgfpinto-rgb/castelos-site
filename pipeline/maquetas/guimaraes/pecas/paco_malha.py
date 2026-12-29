@@ -12,10 +12,10 @@ import bpy
 import numpy as np
 import shapely
 import shapely.affinity
-from kit.materiais import MATS
 from shapely.geometry import Polygon, box
 
 ZREF = 200.0
+MATS = {}  # os materiais do construir.py, dados por construir() antes de começar
 
 
 def poligonos(g):
