@@ -39,6 +39,8 @@ ASA = [(-18.3, 751.4), (-12, 753.25), (-1.0, 754.65), (1.0, 754.65), (12, 753.25
 
 # ---------------------------------------------------------------- pontes
 PA = b.Loc((-177.2, -44.0), (-0.988, -0.154))
+# a passagem ao fosso junto ao revelim, medida na fotografia do lado norte (T12): 3,0 m de vão e 2,6 m de altura
+PASSA = dict(loc=PA, t0=41.7, t1=44.7, nasc=746.95, flecha=0.55)
 PA_E = [(-2.8, 0.7), (-2.85, 10), (-3.2, 16), (-3.3, 22), (-3.55, 28), (-3.7, 34), (-3.9, 42), (-4.0, 46)]
 PA_D = [(2.0, 0.7), (2.0, 10), (1.6, 16), (1.6, 22), (1.5, 28), (1.2, 34), (0.9, 42), (1.1, 46)]
 zpa = b.interp_t(PA, [0, 2, 10, 22, 34, 46, 52], [749.4, 749.75, 749.6, 749.3, 749.1, 748.9, 748.7])
@@ -154,6 +156,10 @@ def preparar():
         b.CHAO.append(("relva", g.buffer(5).difference(loc.poly([(-15, fim - 1), (15, fim - 1), (15, 99), (-15, 99)])).difference(loc.poly([(-20, -20), (20, -20), (20, 0.3), (-20, 0.3)]))))
         b.DENSOS.append(g.buffer(1.5))
     b.nivelar(PA.poly([(-7, 1.6), (6, 1.6), (4, 42), (-7, 42)]), 745.6, 0.5, so_baixar=True)
+    passa = PA.poly([(-5.6, 41.6), (2.9, 41.6), (2.9, 44.8), (-5.6, 44.8)])
+    b.nivelar(passa, 745.0, 0.4)
+    b.vazar(PA.poly([(-4.6, PASSA["t0"] - 0.08), (1.9, PASSA["t0"] - 0.08), (1.9, PASSA["t1"] + 0.08), (-4.6, PASSA["t1"] + 0.08)]), 745.0)
+    b.CHAO.append(("terra", PA.poly([(-5.0, 41.6), (2.4, 41.6), (2.4, 44.8), (-5.0, 44.8)])))
     b.nivelar(PR.poly([(-6, 1.2), (6, 1.2), (6, 16.4), (-6, 16.4)]), 741.7, 0.5, so_baixar=True)
 
 
@@ -519,7 +525,7 @@ def pontes():
         m.face([(*pe, 743.7), (*alto, 743.7), (*alto, 748.8)], ALV)
     b.murete(m, MURO_R, 0.55, 740.4, 746.1, CAN)
     m.face([(-341.5, -8.1, 740.5), (-342.2, -7.3, 740.5), (-342.2, -7.3, 745.9)], ALV)
-    b.ponte(m, PA.pts(PA_E), PA.pts(PA_D), zpa, 744.4, guarda=0.78)
+    b.ponte(m, PA.pts(PA_E), PA.pts(PA_D), zpa, 744.4, guarda=0.78, passagem=PASSA)
     b.ponte(m, PR.pts(PR_E), PR.pts(PR_D), zpr, 740.4, guarda=0.82)
     # o maciço da ponte chega ao talude da escarpa: sem isto ficava uma fenda com terra entre os dois (revisão 2)
     b.solido(m, PA.poly([(-2.99, -0.9), (2.19, -0.9), (2.19, 0.9), (-2.99, 0.9)]), 740.4, 749.33, ALV, topo=LAJ)
@@ -528,7 +534,7 @@ def pontes():
     b.objeto(m, "Pontes_Santo_Antonio", "pontes", "Portas", uv=2.5)
     for nome, loc, e, d in (("ponte_santo_antonio", PA, PA_E, PA_D), ("ponte_santo_antonio_revelim", PR, PR_E, PR_D)):
         b.evitar(loc.poly(e + d[::-1]).buffer(1.2))
-        K.MEDIDAS[nome] = {"comprimento": e[-1][1], "largura": round(d[0][0] - e[0][0], 1), "arcos": 0}
+        K.MEDIDAS[nome] = {"comprimento": e[-1][1], "largura": round(d[0][0] - e[0][0], 1), "passagens": int(loc is PA)}
     return len(m.f)
 
 

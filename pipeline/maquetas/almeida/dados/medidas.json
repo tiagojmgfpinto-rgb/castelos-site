@@ -9,31 +9,31 @@
  "chao": {
   "asfalto": {
    "area_m2": 17943.5,
-   "triangulos": 12053
+   "triangulos": 12057
   },
   "calcada": {
-   "area_m2": 83445.9,
-   "triangulos": 46570
+   "area_m2": 83444.8,
+   "triangulos": 46572
   },
   "lajeado": {
    "area_m2": 1869.6,
-   "triangulos": 5753
+   "triangulos": 5780
   },
   "saibro": {
    "area_m2": 1241.6,
    "triangulos": 1941
   },
   "terra": {
-   "area_m2": 44966.4,
-   "triangulos": 71092
+   "area_m2": 45000.0,
+   "triangulos": 71423
   },
   "relva": {
-   "area_m2": 344572.1,
-   "triangulos": 279803
+   "area_m2": 344539.6,
+   "triangulos": 282815
   },
   "erva": {
    "area_m2": 164025.3,
-   "triangulos": 82567
+   "triangulos": 83805
   },
   "mato": {
    "area_m2": 25264.2,
@@ -41,8 +41,8 @@
   }
  },
  "terreno": {
-  "vertices": 328049,
-  "triangulos": 523130,
+  "vertices": 330393,
+  "triangulos": 527744,
   "area_ha": 68.3
  },
  "sa_dentro": {
@@ -150,17 +150,17 @@
   "vao_dentro_m": 2.6,
   "frontispicio_m": 9.8,
   "razao": 3.8,
-  "faces": 12386
+  "faces": 12410
  },
  "ponte_santo_antonio": {
   "comprimento": 46,
   "largura": 4.8,
-  "arcos": 0
+  "passagens": 1
  },
  "ponte_santo_antonio_revelim": {
   "comprimento": 25,
   "largura": 4.6,
-  "arcos": 0
+  "passagens": 0
  },
  "quartel": {
   "arcos_por_fachada": 21,
@@ -179,14 +179,14 @@
   "projetores": 6
  },
  "vila": {
-  "edificios": 262,
-  "do_osm": 218,
+  "edificios": 261,
+  "do_osm": 217,
   "do_lidar": 44,
-  "medidos": 717,
+  "medidos": 714,
   "recusas": {
    "fora": 516,
    "evitar": 23,
-   "escarpa": 8
+   "escarpa": 3
   }
  },
  "vegetacao": {

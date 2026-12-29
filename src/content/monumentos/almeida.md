@@ -118,14 +118,14 @@ visita:
     titulo: "Município de Almeida — Museu Histórico Militar de Almeida (Casamatas)"
     url: "https://www.cm-almeida.pt/espacos-municipais/1678-2/casamatas/"
     consultado: "2026-10-27"
-verificadoEm: "2026-12-23"
+verificadoEm: "2026-12-28"
 notas:
   - "O SIPA atribui a perda da torre de menagem à explosão de 1695 e regista outra explosão do paiol do castelo durante o cerco de 1810."
   - "Orientação das Portas de Santo António: o SIPA diz noroeste e a Wikipédia diz que estão «rasgadas a Norte», mas o LiDAR de 2024 e o OpenStreetMap põem-nas a poente do centro da praça. A maqueta segue o LiDAR."
   - "A porta magistral do revelim da Cruz, a sul-sudeste, é a que o Município e o OpenStreetMap chamam Portas de São Francisco; na maqueta tem esse nome."
   - "Coordenadas: centro do anel da contraescarpa no OpenStreetMap (origem da maqueta, 40,725642, -6,906288), a menos de 20 m das que a ficha tinha da Wikipédia (40,7258, -6,9064)."
   - "Canhoneiras na maqueta: as posições vêm da ortofoto de 2025 e contam 22 em Santa Bárbara, 27 em São João de Deus, 17 em São Francisco, 10 em São Pedro, 13 em Santo António e 13 nas Brotas; o SIPA conta mais uma em cada um dos três primeiros."
-  - "As pontes das portas são maciças, sem arcos: as fotografias aéreas mostram os dois lados fechados."
+  - "As pontes das portas são maciças: a maior das de Santo António tem um só arco de passagem, junto ao revelim, e a de São Francisco uma porta baixa para o passadiço do fosso."
   - "Guaritas nos ângulos das muralhas: a nuvem de pontos do LiDAR mostra nove de pé."
 maquetas:
   - tipo: estado-atual

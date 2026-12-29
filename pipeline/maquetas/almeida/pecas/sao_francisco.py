@@ -24,6 +24,8 @@ zagua = lambda s: np.interp(s, [a[0] for a in AGUAS], [a[1] for a in AGUAS])
 TALUDE = [(-12.3, 0.3), (12.5, 0.9), (12.7, 4.6), (-12.1, 4.0)]
 PD_E = [(-2.35, 0.75), (-2.35, 9), (-2.0, 16), (-2.1, 25), (-2.15, 37.0)]
 PD_D = [(1.75, 0.95), (1.75, 9), (1.55, 16), (1.75, 26), (1.7, 30.6)]
+# a porta do passadiço de madeira, que atravessa a ponte para lá do contraforte (T13 e ortofoto)
+PASSA = dict(loc=D, t0=29.3, t1=30.5, nasc=740.05, flecha=0.0, mat=b.TUN)
 zpd = b.interp_t(D, [0, 8, 24, 38], [742.45, 742.4, 742.2, 742.08])
 
 # ---------------------------------------------------------------- porta de fora
@@ -71,7 +73,7 @@ def cortar():
     b.CORTES.append(F_.poly([(W0 - 0.3, -9), (W1 + 0.2, -9), (W1 + 0.2, 5), (W0 - 0.3, 5)]))
 
 
-PASSADICO = [[(139.5, -203.0), (131.4, -208.0), (121.4, -218.3), (112.4, -229.0), (106.6, -241.0), (103.4, -253.5), (101.2, -260.8)],
+PASSADICO = [[tuple(D.p(-2.75, 29.9)), (135.6, -204.2), (131.4, -208.0), (121.4, -218.3), (112.4, -229.0), (106.6, -241.0), (103.4, -253.5), (101.2, -260.8)],
              [(167.5, -191.7), (177.0, -189.6), (186.5, -188.0), (201.0, -187.0), (211.4, -188.5)]]
 CAMINHO = [(147.0, -206.0), (149.8, -213.0), (151.8, -219.0), (153.4, -230.0), (153.4, -238.0), (150.6, -248.0)]
 
@@ -135,9 +137,12 @@ def preparar():
     fn = Pg([D.p(1.9, 24), D.p(1.9, 30.4), (147.0, -204.95), (149.7, -203.2), (153.3, -200.8), (152, -196.5), (143, -194)])
     b.nivelar(fn, 737.75, 0.3, so_baixar=True)
     b.CHAO.append(("relva", fn))
+    b.nivelar(D.poly([(-3.6, 29.2), (3.0, 29.2), (3.0, 30.6), (-3.6, 30.6)]), 737.85, 0.5)
+    b.CHAO.append(("terra", D.poly([(-3.4, 29.2), (3.0, 29.2), (3.0, 30.6), (-3.4, 30.6)])))
     # a guarda de nascente da ponte e a que abre para o largo do revelim
     b.degrau_muro([D.p(1.75, 1.8), D.p(1.75, 9), D.p(1.55, 16), D.p(1.75, 26), D.p(1.7, 30.6)], None, None)
     b.degrau_muro(GUARDA_E, None, lambda x, y: np.interp(x, [147.0, 149.6, 152.0, 153.6], [742.09, 741.75, 741.05, 740.55]))
+    b.vazar(D.poly([(-2.75, PASSA["t0"] - 0.08), (2.3, PASSA["t0"] - 0.08), (2.3, PASSA["t1"] + 0.08), (-2.75, PASSA["t1"] + 0.08)]), 737.85)
     # porta de fora: corpo e ponte
     cf = F_.poly(_corpo_f())
     b.buraco(cf.buffer(-0.05))
@@ -302,7 +307,7 @@ def dentro():
         g = D.poly([(s0, 0.2), (s1, 0.0), (s1, t), (s0, t)])
         b.solido(m, g, 736.8, 742.25, ALV, topo=CAN)
     # ponte maciça com o contraforte a dois terços (G-015)
-    b.ponte(m, D.pts(PD_E), D.pts(PD_D), zpd, 736.2, guarda=0.88, segue=SEGUE_XY, zsegue=lambda x, y: float(K.cota_t(x, y)) + 0.01)
+    b.ponte(m, D.pts(PD_E), D.pts(PD_D), zpd, 736.2, guarda=0.88, segue=SEGUE_XY, zsegue=lambda x, y: float(K.cota_t(x, y)) + 0.01, passagem=PASSA)
     for lado, s0, s1 in ((-1, -2.6, -4.1), (1, 2.05, 3.5)):
         q = [D.p(s0, 24.6), D.p(s0, 27.0), D.p(s1, 26.6), D.p(s1, 25.0)]
         if lado > 0:
