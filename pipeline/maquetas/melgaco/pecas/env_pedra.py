@@ -93,9 +93,9 @@ def _emite(m, Q, P, mat, cor, rng, rel, ch, prof=None, metros=2.4, incl=0.012):
 
 
 def pano(m, Q, s0, s1, zb, zt, cor, rng, mat="granito_env", fiada=(0.32, 0.42), comp=(0.45, 0.95), vaos=(), coroa=0.45,
-         rel=0.022, ch=0.016, junta_mat="junta_env", dentes=0.5, niveis=None, tardoz=True, falhas=0.0, gastas=True):
+         rel=0.022, ch=0.016, junta_mat="junta_env", dentes=0.5, niveis=None, tardoz=True, falhas=0.0, gastas=True, ajusta=False, torto=None):
     """Pano de silharia entre s0 e s1, da cota zb(s) à cota zt(s). cor(s, z, rng) -> (rgb, material ou None). vaos: polígonos
-    (s, z) a deixar livres. Devolve a função da cota real do topo (as fiadas não se cortam: o topo faz degraus de pedra)."""
+    (s, z) a deixar livres. ajusta: a última fiada acaba mesmo à cota zt. torto(s, z): encolhimento desigual da pedra (m). Devolve a função da cota real do topo (as fiadas não se cortam: o topo faz degraus de pedra)."""
     am = np.linspace(s0, s1, max(int((s1 - s0) / 0.25), 2) + 1)
     tb, tt = np.broadcast_to(fn(zb)(am), am.shape).astype(float), np.broadcast_to(fn(zt)(am), am.shape).astype(float)
     zb, zt = (lambda s: float(np.interp(s, am, tb))), (lambda s: float(np.interp(s, am, tt)))
@@ -121,14 +121,21 @@ def pano(m, Q, s0, s1, zb, zt, cor, rng, mat="granito_env", fiada=(0.32, 0.42), 
             s = e
             if z1 < zb(meio) or z1 - dentes * h > zt(meio):
                 continue
-            if falhas and rng.random() < falhas and z1 + h - dentes * h > zt(meio):
+            if falhas and rng.random() < (falhas(meio) if callable(falhas) else falhas) and z1 + h - dentes * h > zt(meio):
                 continue
             sel = (am >= a - 1e-6) & (am <= b + 1e-6)
-            topo[sel] = np.maximum(topo[sel], z1)
-            P = np.array([[a + JUNTA, z0 + JUNTA], [b - JUNTA, z0 + JUNTA], [b - JUNTA, z1 - JUNTA], [a + JUNTA, z1 - JUNTA]])
+            zc = z1
+            if ajusta and z1 + h - dentes * h > zt(meio):
+                zc = max(zt(meio), z0 + (0.45 if dentes < 1 else 0.20) * h)
+            topo[sel] = np.maximum(topo[sel], zc)
+            P = np.array([[a + JUNTA, z0 + JUNTA], [b - JUNTA, z0 + JUNTA], [b - JUNTA, zc - JUNTA], [a + JUNTA, zc - JUNTA]])
+            if torto:
+                q = torto(meio, (z0 + zc) / 2)
+                if q > 0:
+                    P = P + rng.uniform(0, q, (4, 2)) * np.array([[1, 1], [-1, 1], [-1, -1], [1, -1]])
             P = P + rng.uniform(-0.013, 0.013, (4, 2))
             if gastas:      # cantos comidos: a pedra velha não tem cantos vivos
-                k = np.minimum(rng.uniform(0.006, 0.034, (4, 1)), 0.2 * min(b - a, h))
+                k = np.minimum(rng.uniform(0.006, 0.034, (4, 1)) * (3.0 if torto and torto((a + b) / 2, (z0 + zc) / 2) > 0.015 else 1.0), 0.2 * min(b - a, h))
                 ant, seg = np.roll(P, 1, 0), np.roll(P, -1, 0)
                 P = np.stack([P + unit(ant - P) * k, P + unit(seg - P) * k * rng.uniform(0.6, 1.2, (4, 1))], 1).reshape(-1, 2)
             topo_vivo = z1 + h - dentes * h > min(zt(a + 0.05), zt(b - 0.05))
@@ -154,7 +161,7 @@ def pano(m, Q, s0, s1, zb, zt, cor, rng, mat="granito_env", fiada=(0.32, 0.42), 
                 if g.geom_type != "Polygon" or g.area < 1e-4:
                     continue
                 c = np.array(g.exterior.coords)[:-1]
-                P3 = Q.pos(c[:, 0], c[:, 1], np.full(len(c), -FUNDO + 0.004))
+                P3 = Q.pos(c[:, 0], c[:, 1], np.full(len(c), -FUNDO + (0.004 if not hasattr(Q, "nv") else -0.045)))      # numa curva a pedra corta a direito: o fundo recua
                 nf = Q.pos(a, zz, 0.5) - Q.pos(a, zz, 0.0)
                 nn = sum(np.cross(P3[i] - P3[0], P3[i + 1] - P3[0]) for i in range(1, len(P3) - 1))
                 P3 = P3 if nn @ nf > 0 else P3[::-1]

@@ -1,4 +1,4 @@
-"""Materiais da envolvente: granito com grão de fotografia (um tom por pedra na cor por vértice), granito com placas de
+"""Materiais da envolvente: granito com grao_ de fotografia (um tom por pedra na cor por vértice), granito com placas de
 líquen branco, fundo das juntas, terra dos topos, rocha dos afloramentos e as peças de ferro e água."""
 import numpy as np
 from scipy import ndimage as ndi
@@ -29,13 +29,18 @@ def _frente_porta(T, A):
     fundo = 177.6 + 0.95 * np.clip(S, 0, 4.0) + 2.2 * (largo[::-1] - 0.5)
     rampa = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))  # noqa: E731
     branco = rampa((lim - S) / 1.5 + 0.5) * rampa((Z - fundo) / 2.2 + 0.5)
-    parte = np.clip(0.05 + 0.95 * branco, 0, 1)
-    f = ordem(0.20 * largo + 0.34 * medio + 0.46 * miudo)
-    liq = np.clip((f - (1 - parte)) / 0.10, 0, 1)[..., None]
+    parte = np.clip(0.05 + 0.88 * branco, 0, 1)
+    # pintas de líquen (74): manchas de 5 a 25 cm feitas de rosetas de 1 a 4 cm, de bordo vivo, e salpicos soltos à volta
+    roseta, salpico, grao_ = (ordem(fbm(195 + k, b)) for k, b in enumerate((120, 210, 420)))
+    f = ordem(0.12 * largo + 0.26 * medio + 0.22 * miudo + 0.40 * roseta)
+    liq = np.clip((f - (1 - parte)) / 0.035, 0, 1)
+    liq = np.maximum(liq, np.clip((salpico - (0.965 - 0.17 * branco)) / 0.02, 0, 1))
+    # por dentro do branco, o granito volta a aparecer em grao_s e fendas cinzentas
+    liq = (liq * (1 - 0.55 * np.clip((grao_ - 0.82) / 0.10, 0, 1)) * (0.90 + 0.10 * salpico))[..., None]
     # pedra nua: escura e quente em cima à direita, mais clara e dourada em baixo; escorrências escuras a prumo
     alto = rampa((Z - 180.4) / 2.6 + 0.5)[..., None]
     pedra = np.array([0.77, 0.715, 0.675]) * (1 - alto) + np.array([0.67, 0.615, 0.59]) * alto
-    pedra = pedra * (1 + 0.60 * branco[..., None])
+    pedra = pedra * (1 - 0.02 * branco[..., None])
     esc = ordem(np.repeat(fbm(194, 24)[:1], n, 0) * 0.75 + 0.25 * medio)
     pedra = pedra * (1 - 0.24 * np.clip((esc - 0.62) / 0.2, 0, 1))[..., None] * (0.90 + 0.2 * medio)[..., None]
     grao = np.tile((T / GRAO)[::2, ::2], (4, 4, 1))
@@ -58,7 +63,21 @@ def criar():
     L = np.clip(T * (1 - b) * (1 - a) + np.array([1.0, 1.0, 0.985]) * a, 0, 1)
     material("liquen_env", (1, 1, 1), 0.95, imagem("liquen_env", L), normal=nm, forca=0.5, vcor=True)
     L, AL = _frente_porta(T, A)
-    material("granito_pb", (1, 1, 1), 0.95, imagem("granito_pb", L), normal=imagem("granito_pb_n", normais(AL, PB_LADO)), forca=0.5, vcor=True)
+    material("granito_pb", (1, 1, 1), 0.95, imagem("granito_pb", L), normal=imagem("granito_pb_n", normais(AL[::2, ::2], PB_LADO)), forca=0.5, vcor=True)
+    # granito escuro com pintas de líquen e uma ou outra roseta grande (porta norte por dentro, 85)
+    f = _fbm_periodico(512, 111, base=60) * 0.6 + _fbm_periodico(512, 112, base=14) * 0.4
+    a = np.clip((f - np.quantile(f, 0.88)) / 0.03, 0, 1) * 0.50
+    r = np.random.default_rng(85)
+    gy, gx = np.mgrid[0:512, 0:512]
+    for _ in range(7):
+        y, x, q = r.uniform(0, 512), r.uniform(0, 512), r.uniform(6, 14)
+        d = np.hypot((gx - x + 256) % 512 - 256, (gy - y + 256) % 512 - 256) + 26 * (_fbm_periodico(512, 113, base=30) - 0.5)
+        a = np.maximum(a, 0.62 * np.clip((q - d) / 2.0, 0, 1))
+    cova = _fbm_periodico(512, 114, base=90)
+    P5 = T[::2, ::2] * (1 - 0.35 * np.clip((cova - np.quantile(cova, 0.86)) / 0.05, 0, 1))[..., None]
+    # o branco sobressai mais porque a cor da pedra (por vértice) é escura: a textura vai até 1
+    P5 = np.clip(P5 * 0.59 * (1 - a[..., None]) + a[..., None], 0, 1)
+    material("pintas_env", (1, 1, 1), 0.95, imagem("pintas_env", P5), normal=nm, forca=0.8, vcor=True)
     R, B = textura_foto("rock_01", n=1024, metros=3.2, cor=(0.74, 0.725, 0.70), contraste=1.7, variacao=0.2, liquen=0.12, semente=63)
     # granito fendido (28, 42): fendas finas e escuras ao comprido, umas poucas de través, e placas de líquen claro
     f0, f1, f2 = (_fbm_periodico(1024, 97 + k, base=5) for k in range(3))
