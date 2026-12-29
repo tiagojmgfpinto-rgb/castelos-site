@@ -44,10 +44,10 @@ _E = {
     # pátio
     "alicerces_pedra": ("seca", "a89f8b"), "alicerces_topo": ("grao", "b2a892"), "cisterna_escada": ("grao", "b9b2a4"), "penedo": ("grao", "8f8a7e"), "pilares_pedra": ("clara", "a29c91"), "cisterna_pedra": ("seca", "7f8268"), "cisterna_aro": ("clara", "b7b3aa"), "cercadura_madeira": ("madeira", "8d7a64"), "caixa_tampa": ("ferrugem", "4a3228"), "murete_arco": ("grao", "a59e90"),
     # chão
-    "chao_relva": ("relva", "566e30"), "chao_encosta": ("encosta", "6f7043"), "chao_terra": ("terra", "a09378"), "chao_trilho": ("terra", "b3a68e"), "chao_patio_relva": ("rala", "918b69"), "chao_patio_carreiro": ("terra", "b8aa91"), "chao_calcada": ("calcada", "cfc8bd"),
+    "chao_relva": ("relva", "566e30"), "chao_encosta": ("encosta", "6f7043"), "chao_terra": ("terra", "a09378"), "chao_trilho": ("terra", "b3a68e"), "chao_patio_relva": ("rala", "918b69"), "chao_patio_carreiro": ("terra", "b1a48b"), "chao_calcada": ("calcada", "cfc8bd"),
     "chao_lajes": ("lajes", "d6d0c6"), "rodas_relva": ("relva", "667540"),
 }
-_LISOS = {"caixa_vidro": "c3cccd", "caixa_vidro_escuro": "8e8b85", "grelha": "a59c92", "tubo": "b9b2a6", "zinco": "5a5e63", "mastro": "d0d0cc", "ferro": "6e6056", "cisterna_grade": "5b4a3e", "cisterna_fundo": "3d4434", "vao_fundo": "1b1917", "porta_madeira": "5f3428", "base": "4d463d",
+_LISOS = {"caixa_vidro": "c3cccd", "caixa_vidro_escuro": "8e8b85", "grelha": "a59c92", "tubo": "a59d90", "zinco": "5a5e63", "mastro": "d0d0cc", "ferro": "6e6056", "cisterna_grade": "5b4a3e", "cisterna_fundo": "3d4434", "vao_fundo": "1b1917", "porta_madeira": "5f3428", "base": "4d463d",
           "envolvente": "bdbdba", "envolvente_telhado": "adadaa", "bandeira_verde": "1d6b3a", "bandeira_vermelha": "c2261f", "bandeira_amarela": "e6c52e", "ramos": "75675b", "tufo": "6f7a3c", "musgo": "6b5f2e"}
 SECO = "857a50"         # relva seca ou pisada
 METROS = {n: TEX[t][1] for n, (t, _) in _E.items()} | {"corten_chapa": 0.4}

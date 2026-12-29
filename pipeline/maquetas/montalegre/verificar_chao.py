@@ -6,7 +6,7 @@ Sem argumento mede o GLB publicado (o Draco descodifica-se para uma pasta tempor
 
 1. Raios verticais numa grelha de 0,25 m dentro da base redonda: o que bate primeiro na base, ou em nada, é um buraco; o que bate
    nas costas de uma face é uma peça aberta por cima.
-2. Túnel da poterna a 1,1 m da soleira: livre de lado a lado.
+2. Túnel da poterna de 0,35 a 1,8 m acima do piso, e 2,5 m para dentro do pátio: livre de lado a lado.
 3. Topos: o chão não está por cima do capeamento da barbacã, do adarve, do passadiço, das lajes nem dos muretes; e, com raios de
    cima a cada 5 cm na planta do passadiço, dos degraus, da soleira, da rampa e das rodas, nunca se vê terreno.
    Do lado do vale do muro tosco de baixo, o chão não sobe pela face.
@@ -104,11 +104,18 @@ def main():
             print(f"   {f.sum() * PASSO ** 2:6.2f} m2  x {X[f].min():.1f}..{X[f].max():.1f}  y {Y[f].min():.1f}..{Y[f].max():.1f}  {nomes[C[T[f][0]]]} {mats[C[T[f][0]]]}")
         mau += int(M.sum())
     p = json.loads((AQUI / "dados" / "medidas.json").read_text())["cerca"]["portas"]
-    a, b = (np.array(p[k]) + [0, 0, 1.1] for k in ("poterna_dentro", "poterna"))
-    d = (b - a) / np.linalg.norm(b - a)
-    a, L = a - d * 0.8, np.linalg.norm(b - a) + 1.6
-    loc = m.ray.intersects_location([a], [d], multiple_hits=True)[0]
-    bate = [round(float(np.linalg.norm(q - a)), 2) for q in loc if np.linalg.norm(q - a) < L]
+    a0, b0 = (np.array(p[k], float) for k in ("poterna_dentro", "poterna"))
+    e = np.array([*(a0 - b0)[:2], 0.0]) / np.linalg.norm((a0 - b0)[:2])
+    lado = np.array([-e[1], e[0], 0.0])
+    bate = []
+    for h in (0.35, 0.7, 1.1, 1.8):                                  # três raios por altura, de lado a lado e mais 2,5 m para o pátio
+        for v in (-0.55, 0.0, 0.55):
+            pts = [b0 - e * 0.8, b0, a0, a0 + e * 2.5]
+            for p0, p1 in zip(pts[:-1], pts[1:]):
+                p0, p1 = p0 + lado * v + [0, 0, h], p1 + lado * v + [0, 0, h]
+                L = np.linalg.norm(p1 - p0)
+                loc = m.ray.intersects_location([p0], [(p1 - p0) / L], multiple_hits=True)[0]
+                bate += [(h, v, *np.round(q, 2).tolist()) for q in loc if np.linalg.norm(q - p0) < L]
     print("túnel da poterna:", "livre" if not bate else bate)
     mau += bool(bate)
     solo = junta([p for p in pecas if p[0].startswith("Chao_")])

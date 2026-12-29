@@ -40,6 +40,7 @@ def _poterna():
 
 W_FORA, H_FORA = 1.55, 2.75            # arco de fora
 W_DENTRO, H_DENTRO, H_NASC = 2.55, 2.95, 2.20   # vão do lado do pátio: mais largo, de abóbada rebaixada (s06)
+SOBE = 0.34           # o piso da passagem sobe de fora para o nível do pátio (nuvem: 1011,9 por fora, 1012,25 por dentro)
 W_BATENTE, ESP_ARCO = 1.95, 0.75       # largura do vão encostado ao arco de fora e fundura do arco
 MEIA_FORA, MEIA_DENTRO = 1.5, 2.0
 
@@ -70,7 +71,7 @@ def _bloco_poterna(m, f, prof, za):
     zi = lambda s, d: zvazio(*fi.xy(s, d)) - 0.15  # noqa: E731
     fr, fi = Plano(f.xy(0, -prof), -f.t, -f.n), _face_patio(f)
     cf = quebrado(0.0, W_FORA, za, za + H_FORA - 0.95, za + H_FORA)
-    c0, c1 = abatido(W_DENTRO, za, za + H_NASC, za + H_DENTRO), abatido(W_BATENTE, za, za + H_NASC, za + H_DENTRO - 0.06)
+    c0, c1 = abatido(W_DENTRO, za + SOBE, za + H_NASC, za + H_DENTRO), abatido(W_BATENTE, za, za + H_NASC, za + H_DENTRO - 0.06)
     db, a, b = -prof + ESP_ARCO, MEIA_FORA, MEIA_DENTRO
     m.painel(fr, [(-a, z0), (a, z0), (a, zt(-a, -prof)), (-a, zt(a, -prof))], [cf], "cerca_pedra")
     m.bordo(f, cf, -prof, db, "cerca_intradorso", dentro=True)
@@ -114,10 +115,11 @@ def portao(f, prof, z):
             n = -n
         g = Plano(o, t, n)
         topo = lambda u: 1.98 + 0.30 * math.sin(math.pi / 2 * min(u / comp, 1.0))  # noqa: E731
+        baixo = lambda u: SOBE * (u + 0.04) / -db  # noqa: E731   # o pé acompanha o piso
         for k in range(5):                                           # tábuas ao alto
             u0, u1 = comp * k / 5 + 0.004, comp * (k + 1) / 5 - 0.004
             f0 = len(m.f)
-            m.laje(g, [(u0, z + 0.05), (u1, z + 0.05), (u1, z + topo(u1)), (u0, z + topo(u0))], 0.0, esp - 0.012 * (k % 2), "portao_madeira", tras=True)
+            m.laje(g, [(u0, z + 0.05 + baixo(u0)), (u1, z + 0.05 + baixo(u1)), (u1, z + topo(u1)), (u0, z + topo(u0))], 0.0, esp - 0.012 * (k % 2), "portao_madeira", tras=True)
             m.tom(f0, 0.94 + 0.05 * (k % 3) + 1e-4)
         for h in (0.35, 1.65):                                       # ferragens
             m.laje(g, retangulo(0.0, comp - 0.05, z + h, z + h + 0.09), esp - 0.02, esp + 0.012, "ferro")
@@ -347,10 +349,10 @@ def tubos():
     m = Malha([])
     z = cota(*f.xy(s0, 0.3))
     for k in range(5):
-        s, zt = s0 + (k - 2) * 0.052, z + 3.15 + 0.05 * (k % 2)
+        s, zt = s0 + (k - 2) * 0.070, z + 3.15 + 0.05 * (k % 2)
         # os tubos passam por fora do soco (21 cm) e encostam à face por cima dele
         for (d0, z0), (d1, z1) in (((0.245, z - 0.15), (0.245, 1014.78)), ((0.245, 1014.78), (0.045, 1015.05)), ((0.045, 1015.05), (0.045, zt))):
-            m.barra(f.p(s, d0, z0), f.p(s, d1, z1), 0.021, "tubo", k=8, pontas=True)
+            m.barra(f.p(s, d0, z0), f.p(s, d1, z1), 0.030, "tubo", k=8, pontas=True)
     a = f.xy(s0, 0.03)
     m.barra((*a, z + 3.1), (*a, z + 4.0), 0.018, "ferro", k=6, pontas=True)
     for h in (1.35, 2.15, 2.95):
@@ -366,4 +368,4 @@ def construir():
     portao(POT["f"], POT["prof"], POT["z"])
     f, prof, z = POT["f"], POT["prof"], POT["z"]
     MEDIDAS["cerca"] = {"portas": {"poterna": [*[round(float(v), 2) for v in f.xy(0, -prof)], round(z, 2)],
-                                   "poterna_dentro": [*[round(float(v), 2) for v in f.o], round(z, 2)], "poterna_larguras": [W_FORA, W_DENTRO]}}
+                                   "poterna_dentro": [*[round(float(v), 2) for v in f.o], round(z + SOBE, 2)], "poterna_larguras": [W_FORA, W_DENTRO]}}

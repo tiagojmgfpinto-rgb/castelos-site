@@ -43,12 +43,11 @@ def _retoques():
     for k, R in (("O", PL.RODA_O), ("E", PL.RODA_E)):
         d = shapely.contains_xy(shapely.Polygon(R["fora"]).buffer(-0.25), X, Y)
         Z[d] = np.minimum(Z[d], norte.Z_MIOLO[k] - 0.12)
-    d = shapely.contains_xy(shapely.Polygon(PL.RAMPA).buffer(-0.1), X, Y)
-    Z[d] -= 0.3
     # passadiço, soleira, rampa e rodas: o terreno passa sempre por baixo (pelo menos 12 cm nos nós da grelha)
     for g, fz in norte.pisos():
-        k = shapely.contains_xy(g.buffer(0.7), X, Y)
-        Z[k] = np.minimum(Z[k], fz(X[k], Y[k]) - 0.14)
+        rampa = g.equals(shapely.Polygon(PL.RAMPA))            # a rampa acaba rente ao terreno: não se cava à volta dela
+        k = shapely.contains_xy(g.buffer(0.05 if rampa else 0.7), X, Y)
+        Z[k] = np.minimum(Z[k], fz(X[k], Y[k]) - (0.06 if rampa else 0.14))
     # barbacã: o degrau do relevo fica todo dentro da espessura do muro. De cada lado, junto ao muro, o chão continua o que está
     # mais longe, para não subir pela face nem furar o capeamento
     from scipy.spatial import cKDTree
@@ -76,10 +75,12 @@ def _retoques():
     dx, dy = X - f.o[0], Y - f.o[1]
     s, q = dx * f.t[0] + dy * f.t[1], dx * f.n[0] + dy * f.n[1]
     fora = np.maximum(np.maximum(q - 0.3, -prof - 0.3 - q), 0)
-    lim = z - 0.02 + 0.3 * fora + 0.6 * np.maximum(np.abs(s) - np.where(q > -prof / 2, 1.45, 1.0), 0)
+    piso = z - 0.03 + cerca.SOBE * np.clip((q + prof - cerca.ESP_ARCO) / (prof - cerca.ESP_ARCO), 0, 1)     # sobe para o pátio, como o piso da passagem
+    lim = piso + 0.01 + 0.3 * fora + 0.6 * np.maximum(np.abs(s) - np.where(q > -prof / 2, 1.45, 1.0), 0)
     k = (np.abs(s) < 2.6) & (fora < 3)
     Z[k] = np.minimum(Z[k], lim[k])
-    Z[shapely.contains_xy(cerca.POT["piso"].buffer(0.45), X, Y)] = z - 0.02
+    k = shapely.contains_xy(cerca.POT["piso"].buffer(0.45), X, Y)
+    Z[k] = piso[k]
     return Z
 
 

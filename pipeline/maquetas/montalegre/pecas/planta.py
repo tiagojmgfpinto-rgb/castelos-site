@@ -102,7 +102,7 @@ RODA_E = dict(fora=[(-13.5, 14.8), (-13.35, 16.4), (-12.5, 17.5), (-11.4, 18.3),
               miolo=[(-12.0, 15.1), (-12.5, 16.1), (-11.7, 17.0), (-10.9, 17.5), (-9.9, 17.8), (-8.9, 17.4), (-8.1, 16.7), (-7.65, 15.8), (-7.7, 14.9), (-8.2, 14.4), (-9.2, 14.0),
                      (-10.4, 14.35), (-11.4, 14.7)])
 # muretes contínuos entre as rodas (foto 21): da ponta da roda poente à nascente, dos dois lados da soleira do passadiço
-MURETES_LIGA = [([(-15.6, 10.35), (-15.0, 10.75)], 0.62), ([(-13.35, 12.1), (-12.8, 12.8)], 0.62), ([(-15.7, 12.1), (-15.35, 12.55)], 0.5), ([(-13.75, 12.75), (-13.35, 14.2)], 0.5)]
+MURETES_LIGA = [([(-15.6, 10.35), (-15.0, 10.75)], 0.62), ([(-13.75, 11.75), (-12.6, 13.2)], 0.62), ([(-13.75, 12.75), (-13.35, 14.2)], 0.5)]
 # penedos e muro caído a poente da base norte da menagem (foto 27; ortofoto de 2025): (x, y, comprimento, largura, altura)
 PENEDOS = [(-3.5, 15.0, 1.5, 0.9, 0.42), (-2.3, 14.3, 1.2, 1.0, 0.50), (-1.4, 14.9, 0.9, 0.7, 0.30), (-1.2, 13.6, 1.5, 0.8, 0.45), (-0.3, 13.2, 0.8, 0.7, 0.35), (-2.9, 13.5, 1.0, 0.6, 0.25),
            (-4.4, 14.4, 0.8, 0.6, 0.25), (-0.1, 11.7, 0.7, 0.9, 0.28)]
@@ -129,7 +129,7 @@ ALICERCES = {   # linhas de blocos: (pontos, largura, altura mínima, altura má
     "interior": ([(-16.6, -18.3), (-16.4, -20.5), (-16.2, -23.0)], 0.4, 0.12, 0.3),
 }
 PILARES = [(-10.85, -17.1), (-10.35, -18.9)]
-MURETE_ARCO = [(9.0, -36.5), (7.7, -35.9), (6.3, -35.2), (5.1, -35.2), (4.2, -35.9), (3.7, -37.2), (3.55, -38.6)]  # lajes baixas em arco (foto 19)
+MURETE_ARCO = [(8.05, -37.95), (7.1, -36.75), (6.2, -35.75), (5.1, -35.25), (4.2, -35.9), (3.7, -37.2), (3.55, -38.6)]  # lajes baixas em arco; arranca ao lado da ombreira da poterna, sem lhe tapar o vão (foto 19)
 
 # caixas de corten rentes ao chão: (x, y, lado, ângulo em graus, tampa). As três do pátio são as das fotos s04 e s05; das que a foto 10
 # mostra fora da cerca ficam só as que também se veem na ortofoto de 2021 (a de poente também na de 2025)

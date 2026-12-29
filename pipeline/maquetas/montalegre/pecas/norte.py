@@ -12,7 +12,7 @@ def ztaipal(p0, z0, p1, z1):
     return lambda x, y: z0 + (z1 - z0) * float(np.clip((np.array([x, y]) - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1))
 
 
-Z_RAMPA = ztaipal((-18, 8.5), 1011.05, (-16.65, -0.3), 1011.62)
+Z_RAMPA = ztaipal((-18, 8.5), 1011.17, (-16.65, -0.3), 1011.47)     # nuvem de 2024: acaba rente ao terreno
 
 
 # passadiço: as tábuas acabam antes das rodas e quatro degraus de madeira sobem à soleira de lajes (foto 27)
