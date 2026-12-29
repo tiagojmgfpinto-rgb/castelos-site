@@ -351,22 +351,38 @@ class Castelo:
         # hera: folhagem miúda do cunhal S, sobretudo na face SE, y 57 a 63, em manchas com escorrimento (028, 052)
         rng = np.random.default_rng(52)
         n = 0
-        for i, sg, k in ((1, -1, 9), (2, 1, 4)):
+        for i, sg, k in ((1, -1, 8), (2, 1, 3)):
             a, b, t, nin = faces[i]
             c0 = b if sg < 0 else a
-            for _ in range(k):  # manchas
-                zc, sc, ra = rng.uniform(58.2, 62.6), abs(rng.normal(0, 0.5)) + 0.15, rng.uniform(0.35, 0.8)
-                for _ in range(26):
-                    s = abs(sc + rng.normal(0, 0.45 * ra))
-                    z = zc + rng.normal(0, 0.75 * ra) - 0.5 * rng.random() ** 3
-                    if not 56.4 < z < 63.6:
-                        continue
-                    w = rng.uniform(0.09, 0.2)
-                    c, e = c0 + t * sg * (s + w / 2) - nin * 0.02, rng.uniform(-0.05, 0.05, 4)
-                    v = [(-w / 2, -w * 0.45 + e[0]), (w * 0.35, -w / 2 + e[1]), (w / 2, w * 0.3 + e[2]), (-w * 0.2, w / 2 + e[3])]
-                    extrudir(m, [(x, z + y) for x, y in v], c, t, -nin, -0.02, rng.uniform(0.05, 0.13), 8)
-                    n += 1
+            for z in np.linspace(57.0, 63.2, k):  # tufos pelo cunhal abaixo, com folgas, a escorrer (052)
+                n += self.hera(m, rng, c0 + t * sg * abs(rng.normal(0.15, 0.2)), z + rng.normal(0, 0.25), t, -nin, rng.uniform(0.2, 0.45), rng.uniform(0.35, 0.8), 75, 8)
         self.MED["menagem_hera"] = {"tufos": n, "y": [56.4, 63.6]}
+
+    def hera(self, m, rng, c, z, t, nf, larg, alt, n, mat):
+        """Mancha de hera numa parede: folhas soltas de 9 a 17 cm, densas ao meio e ralas na borda, a cair."""
+        for _ in range(n):
+            s, h = rng.normal(0, larg * 0.6), rng.normal(0, alt * 0.55) - 0.35 * alt * rng.random() ** 3
+            w, a_ = rng.uniform(0.09, 0.17), rng.uniform(-0.7, 0.7)
+            p = np.array([*(c + t * s + nf * rng.uniform(0.03, 0.03 + 0.14 * math.exp(-(s / larg) ** 2))), z + h])
+            e1 = np.array([*(t * math.cos(a_) + nf * rng.uniform(-0.25, 0.25)), math.sin(a_)]) * w / 2
+            e2 = np.array([*(-t * math.sin(a_) + nf * rng.uniform(0.0, 0.7)), -math.cos(a_)]) * w * 0.6
+            m.face([p - e1, p + e2, p + e1, p - e2 * 0.7], mat, fixa=True)
+        return n
+
+    def moita(self, m, rng, c, r, n, mat):
+        """Hera sobre as rochas (036, 041): folhas numa calote achatada de raio r assente em c = (x, y da cena, z)."""
+        for _ in range(n):
+            d = rng.normal(0, 1, 3)
+            d[2] = abs(d[2]) * 0.8 + 0.05
+            d /= np.linalg.norm(d)
+            q = rng.uniform(0.75, 1.08) * (0.8 + 0.35 * math.sin(3 * math.atan2(d[1], d[0]) + c[0]))
+            p = np.array(c) + d * np.array([r, r, r * 0.62]) * q
+            e1 = np.cross(d, rng.normal(0, 1, 3))
+            e1 = e1 / np.linalg.norm(e1)
+            e2 = np.cross(d, e1) + d * rng.uniform(-0.5, 0.5)
+            w = rng.uniform(0.12, 0.22)
+            m.face([p - e1 * w / 2, p + e2 * w * 0.6, p + e1 * w / 2, p - e2 * w * 0.45], mat, fixa=True)
+        return n
 
     # ------------------------------------------------------------ panos, alcáçova e portas
     def adarve(self, x, y):
@@ -556,6 +572,15 @@ class Castelo:
         merlao(ms["muralha_sudoeste"], q0 + ut * Lt / 2 + esq(ut) * 0.3, ut, 0.85, 49.6, 51.1, 0.85)
         self.juntas(ms, reg)
         self.alcacova_dentro(ms["alcacova"], A, uA, nA, s_x)
+        # hera no canto da torre NE com a alcáçova (036: c. 1 m de largo, y 45 a 54) e sobre as rochas do pé (036, 041)
+        rng = np.random.default_rng(36)
+        for z in np.linspace(45.0, 53.2, 9):
+            f = (53.8 - z) / 8.8
+            self.hera(ms["alcacova"], rng, A + uA * (0.25 + 0.2 * rng.random()), z, uA, -nA, 0.18 + 0.3 * f, 0.55, int(45 + 60 * f), 8)
+        for x, z, r in ((38.6, -113.4, 0.9), (39.4, -112.6, 0.7), (37.0, -114.2, 0.8), (35.3, -116.3, 0.9), (34.4, -115.2, 0.6), (30.6, -108.8, 0.9), (28.9, -108.6, 0.8), (32.2, -109.6, 0.7), (42.6, -113.8, 0.6)):
+            p = cena((x, z))
+            zt = max([float(self.cota(*p))] + [q[2] for q in self.topos_penedos(x, z)])
+            self.moita(ms["alcacova"], rng, (*p, zt - 0.05), r, int(260 * r), 8)
         for nome, m in ms.items():
             alcm = nome == "alcacova"
             if alcm:
@@ -580,6 +605,20 @@ class Castelo:
         self.MED["muralha_sudoeste"] = {"adarve": [248.6, 251.0], "merloes": 9}
         self.MED["muralha_sul"] = {"adarve_mediano": 248.4, "adarve": [248.4, 251.0], "merloes": 12}
         self.MED["alcacova"] = {"topo": [255.0, 255.4], "vaos": 7, "chamine": 257.8, "espessura": [2.0, 0.85]}
+
+    def topos_penedos(self, x, z):
+        """(…, cota) do topo do bloco que está em (x, z), se houver (planos do topo em castelo_penedos.BLOCOS)."""
+        from .castelo_penedos import BLOCOS
+        out = []
+        for d in BLOCOS.values():
+            if Polygon(d["planta"]).buffer(-0.2).contains(Point(x, z)):
+                zs = []
+                for t in d["topo"]:
+                    a, b, c = (np.array(q, float) for q in t)
+                    n = np.cross(b - a, c - a)
+                    zs.append(a[2] - (n[0] * (x - a[0]) + n[1] * (z - a[1])) / n[2])
+                out.append((x, z, float(min(zs))))
+        return out
 
     def juntas(self, ms, reg):
         """Juntas transversais das lajes do adarve (058): uma a cada 0,8 a 1,1 m, da base do parapeito ao beiral."""
@@ -674,18 +713,25 @@ class Castelo:
         rec = max(getattr(rec, "geoms", [rec]), key=lambda q: q.area)
         N, passo = 10, 0.53
         rng = np.random.default_rng(17)
-        # comprimentos por degrau: 2,2 a 2,9 m entre as torres; os três de baixo abrem até 3,6 m
-        niveis = []
-        for k in range(N):
-            d = 0.35 + passo * k
+        Lq = float(np.hypot(*(q1 - q0)))
+        for k in range(N):  # estreitos em cima (a largura da porta), a abrir em baixo; cada um de duas ou três pedras gastas
+            d = 0.35 + passo * (k + 1)
             z = 39.5 - (39.5 - 37.4) * k / (N - 1)
-            ext = 0.0 if k < 7 else 0.28 * (k - 6)
-            niveis.append((d + passo, z, ext))
-        for k, (d, z, ext) in enumerate(niveis):
-            f = faixa(q0, q1, -d - rng.uniform(-0.03, 0.03), 0.02, -0.4 - ext, float(np.hypot(*(q1 - q0))) + 0.4 + ext * 0.6).intersection(rec)
-            f = max(getattr(f, "geoms", [f]), key=lambda q: q.area)
-            f = np.array(shapely.geometry.polygon.orient(f, 1.0).exterior.coords)[:-1]
-            solido(m, [(*p, z - 1.4) for p in f], [(*p, z) for p in f], 2)
+            ab = max(0.0, (k - 3) / (N - 4)) ** 1.3
+            s0, s1 = ta - 0.05 - 0.75 * ab + rng.uniform(-0.1, 0.1) * (k > 3), tb + 0.05 + 0.6 * ab + rng.uniform(-0.12, 0.12) * (k > 3)
+            cortes = np.sort(rng.uniform(0.25, 0.75, rng.integers(1, 3)))
+            cortes = [0.0, *[c_ for i_, c_ in enumerate(cortes) if i_ == 0 or c_ - cortes[i_ - 1] > 0.2], 1.0]
+            for u0, u1 in zip(cortes[:-1], cortes[1:]):
+                av = rng.uniform(-0.07, 0.07)
+                f = faixa(q0, q1, -d - av, 0.02, s0 + (s1 - s0) * u0 + 0.008, s0 + (s1 - s0) * u1 - 0.008).intersection(rec)
+                if f.is_empty:
+                    continue
+                f = max(getattr(f, "geoms", [f]), key=lambda q: q.area)
+                f = np.array(shapely.geometry.polygon.orient(f, 1.0).exterior.coords)[:-1]
+                dz = rng.uniform(-0.03, 0.015)
+                cai = rng.uniform(-0.012, 0.012)
+                ut_ = (f - f.mean(0)) @ t
+                solido(m, [(*p, z - 1.4) for p in f], [(*p, z + dz + cai * w_) for p, w_ in zip(f, ut_)], 2)
         self.objeto(m, "Porta_Traicao", "porta_traicao", mats, "Portas")
         self.MED["porta_traicao"] = {"soleira": 239.6, "topo": [242.35, 242.55], "largura": tb - ta, "degraus": N, "chao_frente": 237.4}
 
@@ -798,11 +844,21 @@ class Castelo:
                 p = a + t * L * (i + 0.5) / ns
                 m0 = self.chao_min(*p, r=0.5) - 0.6
                 bloco(mp, p + patio * (fora - 0.1) / 2, t, L / ns, larg + 0.1 + fora, m0, z - 0.18, 0)
-            # guarda de ripas do lado do pátio, alta na escada norte (duas alturas alternadas), baixa na sul
-            alt = 1.08 if nome == "norte" else 1.0
-            for k, s in enumerate(np.arange(0.06, L, 0.165)):
+            # guarda do lado do pátio (082): réguas altas e afastadas, inclinadas para fora e escada acima, com as pontas
+            # desencontradas, e entre elas ripas estreitas e baixas
+            alt, pas = (1.22, 0.235) if nome == "norte" else (1.0, 0.2)
+            def ripa(s, w, esp, z0_, z1_, d_, cai):
+                q = [(a + t * (s + i_ * w / 2) + patio * (larg / 2 + d_ + j_ * esp / 2)) for i_, j_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                q = q if np.cross([*(q[1] - q[0]), 0], [*(q[2] - q[1]), 0])[2] > 0 else q[::-1]
+                des = t * 0.10 * cai + patio * 0.16 * cai
+                solido(m, [(*p, z0_) for p in q], [(*(p + des), z1_) for p in q], 0)
+            for k, s in enumerate(np.arange(0.08, L, pas)):
                 z = z0 + (z1 - z0) * s / L
-                bloco(m, a + t * s + patio * (larg / 2 + 0.03 + 0.03 * (k % 2)), t, 0.13, 0.04, z - 0.05, z + alt - (0.14 if k % 2 else 0), 0)
+                ripa(s, 0.105, 0.045, z - 0.12, z + alt - (0.0, 0.07, 0.15, 0.04)[k % 4], 0.03, 1.0)
+                for e_ in (0.32, 0.55, 0.78):
+                    if s + pas * e_ < L:
+                        z_ = z0 + (z1 - z0) * (s + pas * e_) / L
+                        ripa(s + pas * e_, 0.035, 0.02, z_ - 0.30, z_ + 0.30, 0.012, 0.25)
             for s in (0.1, L - 0.1):  # prumos das pontas
                 bloco(m, a + t * s + patio * (larg / 2 - 0.05), t, 0.1, 0.1, z0 + (z1 - z0) * s / L - 0.05, z0 + (z1 - z0) * s / L + alt, 0)
         # patamar comum
@@ -888,7 +944,7 @@ def materiais_castelo(g):
     material = g["material"]
     material("porta_verde", (0.20, 0.28, 0.25), 0.7)  # madeira das folhas, por baixo da chapa
     material("chapa_porta", (0.205, 0.315, 0.275), 0.6)  # chapa verde das portas (017, 012), no verde M10
-    material("madeira_ripas", (0.76, 0.68, 0.57), 0.85)  # ripas claras das guardas, já acinzentadas (061, 082)
+    material("madeira_ripas", (0.84, 0.76, 0.64), 0.85)  # ripas claras das guardas, já acinzentadas (061, 082)
     material("madeira_cinza", (0.56, 0.53, 0.48), 0.85)  # tábuas cinzentas dos estrados (061)
 
 

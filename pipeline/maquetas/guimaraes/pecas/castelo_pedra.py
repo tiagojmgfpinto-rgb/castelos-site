@@ -37,8 +37,8 @@ def materiais_pedra(g):
     imagem, normais, mk, silh, MATS = g["imagem"], g["normais"], g["material_kit"], g["textura_silhares"], g["MATS"]
     # tons do granito: cinzento, com alguns blocos mais frios, mais quentes ou mais escuros (011); nenhum amarelo vivo
     pal = [((1.0, 1.0, 1.0), 0.60), ((1.02, 0.985, 0.93), 0.18), ((0.97, 0.985, 1.0), 0.14), ((0.93, 0.92, 0.90), 0.08)]
-    t, a = silh(n=2048, metros=PERIODO, fiadas_fixas=FIADAS, comp=(0.5, 1.1), cor=(0.90, 0.872, 0.80), desvio=0.085, paleta=pal, junta_m=0.014,
-                junta_cor=(0.56, 0.54, 0.49), gasto_m=0.03, grao=0.85, liquen=0.10, liquen_cor=(0.50, 0.50, 0.46), oxido=0.03, escorrencias=0.22, semente=101)
+    t, a = silh(n=2048, metros=PERIODO, fiadas_fixas=FIADAS, comp=(0.5, 1.1), cor=(0.885, 0.85, 0.77), desvio=0.13, paleta=pal, junta_m=0.014,
+                junta_cor=(0.56, 0.54, 0.49), gasto_m=0.02, grao=0.95, liquen=0.16, liquen_cor=(0.50, 0.50, 0.46), oxido=0.03, escorrencias=0.22, semente=101)
     img, nor = imagem("silharia", t), imagem("silharia_n", normais(a, 3.2))
     nor.scale(1536, 1536)
     for nome, cor in (("pedra", (1, 1, 1)), ("pedra_panos", (1, 1, 1)), ("pedra_alcacova", (1, 1, 1))):
@@ -51,6 +51,8 @@ def materiais_pedra(g):
     img, nor = imagem("granito_liso", t), imagem("granito_liso_n", normais(a, 3.0))
     for nome in ("cunhal", "capa_merlao", "ponta_merlao", "cantaria_castelo", "lajes_adarve"):
         MATS[nome] = mk(nome, (1, 1, 1), 0.92, img, vcor=True, normal=nor, forca=0.6, escala=1.5)
+    t, a = g["textura_granito"]((0.60, 0.575, 0.52), n=512, musgo_=False, semente=104)  # penedos: o musgo vem na cor por vértice
+    MATS["penedo_musgo"] = mk("penedo_musgo", (1, 1, 1), 0.96, imagem("penedo_musgo", t), vcor=True, normal=imagem("penedo_musgo_n", normais(a, 9.0)), forca=1.0)
 
 
 # ------------------------------------------------------------------ ruído e pátina
@@ -97,7 +99,8 @@ def patina(P, N, nomes, topo, cota):
         fio = np.exp(-(q ** 2) * 0.8) * _deg(y0, y0 + 5, z) * _deg(y1 + 0.3, y1 - 0.4, z)
         esc = np.maximum(esc, f * fio * parede)
     grande = ruido(x / 6.0, y / 6.0, z / 5.0, 4)
-    k = np.clip(esc + 0.22 * _deg(0.35, 0.8, grande) + 0.16 * np.exp(-np.clip(h, 0, 99) / 0.9) * parede, 0, 0.85)
+    nodoa = 0.26 * _deg(0.45, 0.85, ruido(x / 0.9, y / 0.9, z / 0.8, 9)) * (0.4 + _deg(0.3, 0.7, grande)) * parede  # líquen negro em manchas
+    k = np.clip(esc + nodoa + 0.05 + 0.26 * _deg(0.35, 0.8, grande) + 0.16 * np.exp(-np.clip(h, 0, 99) / 0.9) * parede, 0, 0.85)
     esc_cor = np.array([0.20, 0.185, 0.155])
     c = 1 - k[:, None] * (1 - esc_cor)
     # zonas mais quentes, abrigadas (011: torre NE; 024: face E da torre S)
@@ -115,6 +118,24 @@ def patina(P, N, nomes, topo, cota):
     c[b] *= (0.88 + 0.12 * _hash(np.floor(x[b] * 1.1), np.floor(y[b] * 1.1), np.round(z[b] / 0.42), 7))[:, None]
     c[~np.isin(nomes, COM_PATINA)] = 1.0
     return np.clip(c, 0, 1)
+
+
+def patina_penedo(P, N, topo, laje, sem):
+    """Penedos: musgo por cima e a escorrer pelo alto das faces a pique, líquen escuro em baixo (022, 023, 024, 026)."""
+    x, y, z = P.T
+    r = ruido(x / 0.8, y / 0.8, z / 0.8, sem)
+    f = ruido(x / 0.3, y / 0.3, z / 0.3, sem + 1)
+    g_ = ruido(x / 2.6, y / 2.6, z / 2.6, sem + 2)
+    if laje:  # dorsos largos: musgo em línguas, com a rocha nua à vista
+        m = _deg(0.50, 0.68, 0.55 * g_ + 0.3 * r + 0.15 * f) * 0.85
+    else:
+        alto = np.clip(1 - (topo - z) / 1.9, 0, 1)
+        m = np.maximum(_deg(0.45, 0.85, N[:, 2] + 0.5 * (r - 0.5)), _deg(0.45, 0.8, alto * 0.75 + 0.45 * (r - 0.4) + 0.25 * (f - 0.5)))
+        m = m * np.where(topo - z < 2.4, 1.0, 0.35)
+    k = 0.42 * _deg(0.4, 0.8, ruido(x / 0.6, y / 0.6, z / 3.0, sem + 3)) + 0.25 * _deg(0.5, 0.8, f)
+    c = 1 - np.clip(k, 0, 0.8)[:, None] * (1 - np.array([0.30, 0.29, 0.26]))
+    verde = np.array([0.50, 0.56, 0.10]) * (0.65 + 0.7 * f)[:, None]
+    return np.clip(c * (1 - m[:, None]) + verde * m[:, None], 0, 1)
 
 
 # ------------------------------------------------------------------ malha das paredes e UV
